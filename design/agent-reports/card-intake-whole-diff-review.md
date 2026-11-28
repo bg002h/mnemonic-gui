@@ -279,3 +279,195 @@ None.
   - the `Run` node is disabled;
   - the label `1 unsorted card is not part of this command` exists;
   - the Copy buttons are disabled.
+
+## Round 2: scoped re-review of the fold `94c090b`
+
+**Scope.** Two questions: did each round-1 finding get fixed, and did the fold
+add a defect? I read the fold diff. I checked the length caps against the
+codecs the pinned `mnemonic` v0.107.1 links: `mk-codec` 0.4.1 from crates.io,
+and `md-codec` at git rev `cf35d61` (both from the toolkit's `Cargo.lock` at
+tag `mnemonic-toolkit-v0.107.1`). I re-ran the tests and 14 new mutations by
+the same method. This time every restored file was `utime`-touched, the
+baseline was re-run after the mutations, and `git status` is clean apart
+from this report.
+
+**Verdict: 0 Critical, 0 Important, 4 Minor.** Every round-1 finding is
+fixed, or (M7) recorded as a merge blocker. The fold adds no safety
+defect. The new Minors are a residual scoped too narrowly, three
+fail-closed false refusals, a length boundary no test pins, and one
+overstated claim in the commit message.
+
+### Baseline
+
+| run | result |
+|---|---|
+| `card_intake` (14), `card_intake_realcli` (1), `card_intake_widget` (7), `gui_render_emit` (15), `gui_render_faithfulness` (4), `secret_reveal_toggle` (13) | all pass |
+| lib `form::card_intake::tests` (2) | pass |
+
+### Per-finding check
+
+| finding | fixed? | evidence |
+|---|---|---|
+| I1 | yes | Test 16 now uses public-first rows only, plus a kittest `Event::Paste` test. With rules 1-3 **and** rule 5 removed (R13), both fail. See N4 for the claim in the commit message. |
+| I2 | yes, with a residual | Rule 5 (`card_intake.rs` `public_row_checks`). R1, R2, R3 and R12 each bite. The caps are right (below). The residual is honest, but narrower than the real gap (N1). |
+| M1 | yes | `trim_in_place` returns `#[must_use] bool`, and every range is checked before anything moves. A lib test reads the vacated tail through the raw pointer. R11 (no tail zeroize) bites. |
+| M2 | yes | `NoSeparator` reason added. Whitespace-only rows are blank for both `plan_sort` and `unsorted_count`. R6 bites. |
+| M3 | yes | `show_with_id` returns `changed`, and the refusal clears on edit, ✕ or "+ add". R7 (edit) and R8 (✕ / add) bite. |
+| M4 | yes | Test 18 gains a pre-filled verify-bundle `--ms1` leg. The oracle confirms exit 0 vs 4, so an insert in place of an append is caught. R14 bites (an earlier leg may catch it first). |
+| M5 | yes, by record | FOLLOWUP `card-intake-t2-t3prime-sorted-cases`, plus `sorted_state_plans_exactly_like_the_typed_state` on linux, macos and windows. |
+| M6 | yes | The belt FOLLOWUP now states #61's word-prefix probe and what it misses. |
+| M7 | recorded | FOLLOWUP `card-intake-form-snapshots-rerender`, marked as a merge blocker. Still open, as it should be. |
+| M8 | yes | `unsorted_intake_card_disables_run_and_copy_and_notes_preview` on the real app window. R9 (the `run_blocker` clause off) bites, and so does `preview_and_copy_never_read_the_intake`. |
+
+### The length caps against the codecs
+
+- **mk1: 111 is right.**
+  - `mk-codec` 0.4.1 `string_layer/bch.rs:117-121`: `bch_code_for_length`
+    accepts a data part of 14..=93 (regular) or 96..=108 (long). The max is
+    therefore 3 + 108 = 111.
+  - The fixture's first chunks are exactly 111.
+- **md1: 96 is right.**
+  - `md-codec` `cf35d61` `codex32.rs:20-33`: `REGULAR_CODE_SYMBOLS_MAX` is
+    80 + 13 = 93. Strings over it are refused by `unwrap_string`
+    (`:174`) and by `chunk::decode_with_correction` (`:541`). md1 has no
+    long code at this rev.
+  - The max is 3 + 93 = 96.
+- **What is counted.** The cap counts characters other than separators.
+  md-codec skips `is_whitespace()` and `-`. The GUI also skips `,`; no valid
+  card contains a comma, so this can only loosen the cap, never refuse a
+  valid card.
+
+### Can rule 5 refuse a valid card?
+
+An ungrouped, valid card in either case is never refused: it is ASCII, has
+one group, and is within the cap. These are the fail-closed false refusals
+(N2):
+
+- **(b) grouped cards.** A later group starting `ms` is refused by design.
+  The code says "about once in 1024 groups". Per card, that is about
+  27/1024 ≈ 2.6% for a 111-character mk1 in groups of 4 (28 groups), and
+  about 2% for a max-length md1. A valid card that starts `mk1 ms…` (HRP as
+  its own group) is refused the same way. The refusal says how to fix it
+  (remove the spaces). The test's grouped fixture card has no such group
+  (checked), so its acceptance check really runs.
+- **(a) NBSP grouping.** An md1 grouped with NBSP (from a PDF or HTML copy)
+  is refused as "not plain ASCII". md-codec would accept it (it skips
+  `is_whitespace()`), and so would a typed `--md1`. The test pins this as
+  intended fail-closed behaviour.
+- **(c) indel repair input.** A max-length chunk with ONE inserted character
+  (112 / 97) is a normal `repair --max-indel` input; the toolkit's indel
+  path covers mk1 and md1. It is refused as "longer than any card of its
+  kind; put one card per row". The fixture's 111-character chunks are
+  max-length, so this is not rare. The toolkit positional would accept it.
+  This is a new §2.2 divergence that the spec does not name.
+
+### Is the residual honest, and is it the only bypass left?
+
+The honest part: the residual needs a damaged `1` on the ms1, and the
+toolkit then rejects the public card. It is still too narrow in two ways
+(N1):
+
+- **mk1 is affected too, not only md1.** mk-codec 0.4.1 splits the stream
+  into fixed 53-byte fragments (`string_layer/chunk.rs:72-84`), so the LAST
+  chunk carries the remainder (1..53 bytes). With an 8-symbol chunked
+  header and a 13-symbol checksum, a last chunk can be about 3 + 8 + 2 + 13
+  = 26 characters. Such a chunk glued to a 48-character `msl0…` ms1 is 74,
+  under 111.
+- **"Glued, with no space" is not the only join.** Rule (b) splits on
+  whitespace, `,` and `-`, then tests `starts_with("ms")`. A group that
+  starts with any other punctuation passes, for example:
+  - `md1…;msl0…`, `md1…|msl0…`, `md1… (msl0…)`;
+  - a JSON-style `"md1…", "msl0…"`, whose second group is `"msl0…"`.
+
+  The length cap is then the only check left, which is the same bound as
+  the glued case.
+
+The space-joined case needs two damaged characters (`ms` and `1`), because
+an intact `1` trips rule 2. That is the only other shape I found, and it is
+also bounded by the cap.
+
+### Mutations (round 2)
+
+| # | mutation | caught by |
+|---|---|---|
+| R1 | (a) ASCII check off | `sort_refuses_public_row_hiding_a_damaged_ms1`, test 16 |
+| R2 | (b) `ms` group check off | `sort_refuses_public_row_hiding_a_damaged_ms1` |
+| R3 | (c) length cap off | `sort_refuses_public_row_hiding_a_damaged_ms1`, test 16 |
+| R4 | cap test `> max + 4` | **nothing** (N3) |
+| R5 | `MD1_MAX_CHARS` 96 → 95 | `sort_refuses_public_row_hiding_a_damaged_ms1` |
+| R6 | whitespace-only row not blank again | `empty_rows_are_ignored` |
+| R7 | refusal kept on edit | `a_stale_refusal_clears_when_the_rows_change` |
+| R8 | refusal kept on ✕ / add | `a_stale_refusal_clears_when_the_rows_change` |
+| R9 | `run_blocker` intake clause off | `unsorted_intake_card_disables_run_and_copy_and_notes_preview`, `preview_and_copy_never_read_the_intake` |
+| R10 | rules 1-3 off (rule 5 kept) | test 6 and the damaged-ms1 test; **test 16 and the kittest paste test pass** (N4) |
+| R11 | no tail zeroize | `trim_in_place_zeroizes_the_vacated_tail` |
+| R12 | rule 5 off (rules 1-3 kept) | the damaged-ms1 test, test 16 |
+| R13 | rules 1-3 **and** rule 5 off | test 6, the damaged-ms1 test, test 16, the kittest paste test |
+| R14 | verify-bundle `--ms1` insert(0) | `card_intake_realcli` |
+
+### Round 2 Minor
+
+#### N1 — The residual FOLLOWUP is scoped narrower than the real gap
+
+- **Where:** `FOLLOWUPS.md` `card-intake-glued-short-public-ms1-residual`;
+  `src/form/card_intake.rs` `is_group_separator` / `public_row_checks` (b).
+- **Failure scenario.** Either of these is sorted into the cleartext public
+  field and persisted:
+  - a short final mk1 chunk (about 26+ characters) glued to `msl0…`;
+  - `"md1…", "msl0…"` pasted from a JSON-like list.
+
+  The FOLLOWUP names only "a short md1 glued, with no space".
+- **Fix.**
+  - Make rule (b) split groups on any character that is not ASCII
+    alphanumeric. Valid card groups are pure alphanumeric, so this refuses
+    no additional valid card, and it closes every punctuation join. The
+    residual is then only the truly glued shape.
+  - Widen the FOLLOWUP to "a short md1, or a short final mk1 chunk, glued to
+    an ms1 whose `1` is damaged".
+  - The FOLLOWUP's BCH-check fix remains the real closure.
+
+#### N2 — Fail-closed false refusals, with misleading messages, undeclared in the spec
+
+- **Where:** `src/form/card_intake.rs` `public_row_checks`; spec §2.2.
+- **Failure scenario.** Three valid inputs are refused (see "Can rule 5
+  refuse a valid card?" above):
+  - about 2-3% of grouped max-length cards (b);
+  - NBSP-grouped cards, which the codec accepts (a);
+  - a max-length chunk with one insertion, which `repair --max-indel`
+    exists to fix (c).
+
+  The user is told "put one card per row" or "a fullwidth `1`?" in cases
+  where neither applies. Nothing leaks, and typing the card into the field
+  still works.
+- **Fix.**
+  - Add the three cases to the spec's §2.2 table as deliberate divergences.
+  - Extend the `TooLong` and `NotAscii` messages: "…or, for a damaged card
+    to repair, type it into `--mk1`/`--md1` directly"; "…a non-breaking
+    space? use plain spaces".
+  - Correct the code comment's "once in 1024 groups" to state the per-card
+    rate.
+
+#### N3 — No test pins the cap boundary
+
+- **Where:** `tests/card_intake.rs`
+  `sort_refuses_public_row_hiding_a_damaged_ms1`.
+- **Failure scenario.** R4 (`> max + 4`) survives. The over-length cases
+  are 129 and 101 characters long, and the only at-cap case is the 111-char
+  fixture, which must pass. A cap that drifts upward by a few characters
+  widens the N1 residual unnoticed.
+- **Fix.** Add a 112-character mk1 row and a 97-character md1 row, each
+  refused, beside the 111/96 rows that must sort.
+
+#### N4 — The commit message's mutation claim no longer holds
+
+- **Where:** commit `94c090b` message ("Both fail with rules 1-3 removed
+  (checked, then restored)").
+- **Failure scenario.** With rule 5 in place, R10 (rules 1-3 off) leaves
+  test 16 and `pasted_public_first_block_never_reaches_a_public_field`
+  green, because rule 5 refuses those rows. They fail only when rules 1-3
+  and rule 5 are both off (R13). The tests still have teeth as a guard on
+  the union of the two layers, and test 6 still pins rules 1-3 alone. A
+  reader of the claim, though, would think test 16 pins rules 1-3.
+- **Fix.** Reword the claim (and test 16's doc comment) as "fail with the
+  one-card rule and rule 5 both removed; test 6 pins rules 1-3 on their
+  own". No code change.

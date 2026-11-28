@@ -255,10 +255,12 @@ mirrors it.
 - **Owner of the step:** whichever of PR #61 (`claude/address-of-seed`) and the card-intake PR (`claude/project-thread-xmm60t`) merges SECOND adds the six rows, with a test that an ms1 typed into `inspect --mk1` refuses Run.
 - **Status:** open (owed by the second of the two merges).
 
-### `card-intake-glued-short-public-ms1-residual` — a glued md1 + damaged-separator ms1 under 96 characters is not caught by the intake
+### `card-intake-glued-short-public-ms1-residual` — a short md1 or a short final mk1 chunk, glued to a damaged-separator ms1, is not caught by the intake
 
 - **Surfaced:** 2026-11-28, card-intake whole-diff review I2 (`design/agent-reports/card-intake-whole-diff-review.md`).
-- **What:** rule 5 refuses a public row that is not ASCII, that has a later group starting `ms`, or that is longer than the longest card of its kind. A row of a short md1 glued, with no space, to an ms1 whose `1` became `l` or `I` (for example a 24-character md1 plus a 50-character ms1 = 74 ≤ 96) passes all three. It is sorted into the cleartext `--md1`. A substring test for `ms` cannot help: `m` and `s` are both in the bech32 data charset, so about 10% of valid cards would be refused. That shape needs two independent mistakes (cards glued together AND a damaged `1`). The toolkit then rejects the md1.
+- **What:** rule 5 refuses a public row in three cases: it is not ASCII; a later group (split on any non-alphanumeric character, so `;`, `(` and quoted lists are covered) starts with `ms`; or it is longer than the longest card of its kind. Two shapes still pass all three, when glued with nothing between them to an ms1 whose `1` became `l` or `I`:
+  - a short md1, for example 24 characters plus a 50-character ms1 = 74 ≤ 96;
+  - a short FINAL mk1 chunk. mk-codec 0.4.1 cuts fixed 53-byte fragments, so the last chunk can be about 26 characters; plus a 48-character `msl0…` that makes 74 ≤ 111 (round-2 review N1). It is sorted into the cleartext `--md1`. A substring test for `ms` cannot help: `m` and `s` are both in the bech32 data charset, so about 10% of valid cards would be refused. That shape needs two independent mistakes (cards glued together AND a damaged `1`). The toolkit then rejects the md1.
 - **Possible fix:** check the md1/mk1 BCH checksum before the sort (the md-codec/mk-codec string layer is already linked), and refuse a row that is neither a valid card nor a correctable one.
 - **Status:** open (low).
 
@@ -273,6 +275,7 @@ mirrors it.
 - **Surfaced:** 2026-11-28, card-intake whole-diff review M5.
 - **What:** spec §5 said T2/T3' gain cases where `--ms1` is filled BY a sort and `--mk1` rows are appended by it. They were not added. `tests/card_intake.rs::sorted_state_plans_exactly_like_the_typed_state` shows a sorted form's `RunPlan` equals the same form typed by hand on linux, macos and windows. A sort leaves the same keys, values and order as typing, so the T2/T3' corpus over typed fields covers the sorted path. `tests/card_intake_realcli.rs` (spec test 18) checks the sorted plans against the pinned binary, including both verify-bundle orders and a pre-filled `--ms1`. Spec §6 test 16 is now driven through kittest too (`card_intake_widget::pasted_public_first_block_never_reaches_a_public_field`).
 - **Status:** resolved by record (no T2/T3' change). Reopen if a sort ever writes state that typing cannot.
+- **Correction to commit `94c090b`'s message (round-2 review N4; not amended):** it says test 16 and the kittest paste test "fail with rules 1-3 removed". That was measured before rule 5 existed. With rule 5 in place they fail only when rules 1-3 AND rule 5 are both removed. Rules 1-3 on their own are pinned by `sort_refuses_multi_card_row_without_echo`, and rule 5 on its own by `sort_refuses_public_row_hiding_a_damaged_ms1`.
 
 ### `toolkit-f352-positional-ms1-scope` — companion to toolkit F-352: a positional ms1 skips the argv-secret gate on more commands than F-352 says
 

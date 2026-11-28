@@ -228,9 +228,14 @@ the toolkit first gives positionals a channel (OQ-1).
 | display-grouped card on `verify-bundle` | not stripped, fails: verify-bundle strips separators from flag values (`verify_bundle.rs:394-407`) BEFORE merging the positionals (`:453`) | succeeds, as a typed flag would |
 | display-grouped card on inspect/repair | identical: both strip after the merge (`src/repair.rs:364-373`) | identical |
 | two cards in one row | the CLI sees one argv word, and fails | refused by the one-card rule |
+| a grouped valid mk1/md1 with a later group starting `ms` (about 2-3% of max-length cards in groups of 4) | accepted | refused by rule 5 (b), fail-closed; the message says to remove the spaces |
+| a valid md1/mk1 grouped with a non-breaking space | accepted (the codec skips `is_whitespace()`) | refused by rule 5 (a), fail-closed; the message says to use plain spaces |
+| a max-length chunk with one inserted character (a `repair --max-indel` input) | accepted, repaired | refused by rule 5 (c), fail-closed; the message says to type it into its field |
 
-None of these differences is unsafe: each sorted result equals what the user
-would get by typing the card into the flag.
+None of these differences is unsafe. Each sorted result equals what the user
+would get by typing the card into the flag. The last three rows are deliberate
+fail-closed refusals of valid input (whole-diff review round 2, N2), and
+typing the card into its field still works.
 
 **xpub-search positionals: not mirrored (WONTFIX, documented).** The
 positional is one ms1, mutually exclusive with `--ms1`/`--ms1-stdin`, and has

@@ -230,6 +230,28 @@ fn sort_refuses_public_row_hiding_a_damaged_ms1() {
             format!("{MD},msl0{tail}"),
             RefusalReason::LaterGroupStartsMs,
         ),
+        (
+            format!("{MD};msl0{tail}"),
+            RefusalReason::LaterGroupStartsMs,
+        ),
+        (
+            format!("{MD} (msl0{tail})"),
+            RefusalReason::LaterGroupStartsMs,
+        ),
+        (
+            format!("\"{MD}\", \"msl0{tail}\""),
+            RefusalReason::UnknownPrefix,
+        ),
+        (
+            // JSON-style join, the row starting inside the list.
+            format!("{MD}\", \"msl0{tail}\""),
+            RefusalReason::LaterGroupStartsMs,
+        ),
+        (format!("{MK_A}q"), RefusalReason::TooLong { max: 111 }),
+        (
+            format!("md1{}", "q".repeat(94)),
+            RefusalReason::TooLong { max: 96 },
+        ),
         (format!("{MK_B}ms\u{FF11}0{tail}"), RefusalReason::NotAscii),
         (format!("{MD}ms\u{B9}0{tail}"), RefusalReason::NotAscii),
         (format!("{MK_A}\u{A0}{MD}"), RefusalReason::MoreThanOneCard),
@@ -273,6 +295,9 @@ fn sort_refuses_public_row_hiding_a_damaged_ms1() {
     if !grouped.split(' ').skip(1).any(|g| g.starts_with("ms")) {
         all.push(grouped);
     }
+    // The cap boundary: 111 / 96 characters sort (planning checks no
+    // checksum); 112 / 97 are refused above.
+    all.push(format!("md1{}", "q".repeat(93)));
     let rows: Vec<&str> = all.iter().map(String::as_str).collect();
     assert!(plan_sort(&rows, 0, ALL, t).is_ok());
     assert_eq!(
@@ -414,7 +439,10 @@ fn exit_sweep_zeroizes_intake_rows() {
 /// the corrupted-separator shapes of review I2. With an mk1 or md1 FIRST, a
 /// rule miss would route the whole row to the PUBLIC `--mk1`/`--md1` value,
 /// which persists; an ms1-first row would only reach the `serde(skip)`
-/// `--ms1` and could not fail this test.
+/// `--ms1` and could not fail this test. These rows are refused by the
+/// one-card rule (rules 1-3) AND by rule 5, so test 16 and the kittest paste
+/// test fail only with both layers removed; rules 1-3 on their own are pinned
+/// by `sort_refuses_multi_card_row_without_echo`.
 fn public_first_rows() -> Vec<String> {
     let tail = &MS_A[4..]; // the ms1 data after `ms10`
     vec![

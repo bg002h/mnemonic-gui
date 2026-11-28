@@ -184,7 +184,8 @@ impl fmt::Display for IntakeRefusal {
             RefusalReason::NotAscii => write!(
                 f,
                 "holds a character that is not plain ASCII; cards are ASCII \
-                 (a fullwidth or superscript `1`?)"
+                 (a non-breaking space? use plain spaces, or remove them; \
+                 a fullwidth or superscript `1`?)"
             ),
             RefusalReason::LaterGroupStartsMs => write!(
                 f,
@@ -195,7 +196,8 @@ impl fmt::Display for IntakeRefusal {
             RefusalReason::TooLong { max } => write!(
                 f,
                 "is longer than any card of its kind ({max} characters); \
-                 put one card per row"
+                 put one card per row (a damaged card with an inserted \
+                 character, for repair: type it into its field directly)"
             ),
             RefusalReason::Changed => {
                 write!(f, "changed while sorting; press Sort again")
@@ -273,8 +275,10 @@ fn classify_row(row: &str) -> Result<(CardKind, Range<usize>), RefusalReason> {
 pub const MK1_MAX_CHARS: usize = 3 + 108;
 pub const MD1_MAX_CHARS: usize = 3 + 93;
 
+/// Valid card groups are pure ASCII alphanumeric, so anything else (space,
+/// comma, hyphen, `;`, `(`, a quote) separates groups for rule 5 (b).
 fn is_group_separator(c: char) -> bool {
-    c.is_whitespace() || c == ',' || c == '-'
+    !c.is_ascii_alphanumeric()
 }
 
 /// Rule 5 on a lowercased mk1/md1 row (see [`classify_row`]).
@@ -285,8 +289,10 @@ fn public_row_checks(kind: CardKind, probe: &str) -> Result<(), RefusalReason> {
         return Err(RefusalReason::NotAscii);
     }
     // (b) No display group after the first starts with `ms` (a second card,
-    // possibly an ms1 with a mistyped `1`). A grouped single card hits this
-    // about once in 1024 groups; the refusal says how to fix that.
+    // possibly an ms1 with a mistyped `1`). Each later group of a grouped
+    // valid card starts `ms` with chance 1/1024, so a max-length card in
+    // groups of 4 is refused about 2-3% of the time; the refusal says to
+    // remove the spaces. An ungrouped valid card is never refused here.
     if probe
         .split(is_group_separator)
         .filter(|g| !g.is_empty())
@@ -295,8 +301,10 @@ fn public_row_checks(kind: CardKind, probe: &str) -> Result<(), RefusalReason> {
     {
         return Err(RefusalReason::LaterGroupStartsMs);
     }
-    // (c) No longer than the longest card of its kind (catches a glued
-    // `mk1…msl0…` with no space between).
+    // (c) No longer than the longest card of its kind, separators not
+    // counted (catches a glued `mk1…msl0…` with no space between). A
+    // max-length chunk with one inserted character (a `repair --max-indel`
+    // input) is refused too; the message says to type it into the field.
     let max = match kind {
         CardKind::Mk1 => MK1_MAX_CHARS,
         _ => MD1_MAX_CHARS,
