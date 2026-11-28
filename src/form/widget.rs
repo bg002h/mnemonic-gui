@@ -15,6 +15,7 @@
 use eframe::egui;
 
 use crate::app::CliTab;
+use crate::form::secret_file::{self, LoadKey};
 use crate::help::url;
 use crate::schema::{
     FlagKind, FlagSchema, FlagValue, FormState, TaggedOrIndexedValue, TimestampValue,
@@ -101,24 +102,29 @@ pub fn render_with_dispatch(
         // — NEVER `state.values` — so the never-persist invariant stays
         // TYPE-level (#[serde(skip)]).
         if !flag.repeating {
-            // Scalar (non-repeating) secret — behavior byte-identical to
-            // pre-v0.31.1: one widget = vec[0].
+            // Scalar (non-repeating) secret: one widget = vec[0], with its
+            // "Load from file…" control (SPEC_gui_secret_from_file §3.2).
+            let key = LoadKey::new(tab.bin_name(), subcommand, flag.name, 0);
+            let rows = state
+                .secret_widgets
+                .entry(flag.name.to_string())
+                .or_insert_with(|| vec![crate::form::secret_widget::SecretLineEdit::default()]);
+            if rows.is_empty() {
+                // Defensive: an externally-inserted empty vec must not
+                // panic the render (e.g. test-constructed state).
+                rows.push(crate::form::secret_widget::SecretLineEdit::default());
+            }
+            let w = &mut rows[0];
+            secret_file::poll_into_line(ui, &key, w);
             ui.horizontal(|ui| {
-                let rows = state
-                    .secret_widgets
-                    .entry(flag.name.to_string())
-                    .or_insert_with(|| vec![crate::form::secret_widget::SecretLineEdit::default()]);
-                if rows.is_empty() {
-                    // Defensive: an externally-inserted empty vec must not
-                    // panic the render (e.g. test-constructed state).
-                    rows.push(crate::form::secret_widget::SecretLineEdit::default());
-                }
-                rows[0].show(ui, flag.name, flag.help);
+                w.show_with_id(ui, flag.name, flag.help, key.field_id());
+                secret_file::button(ui, &key, flag.name, "", w.bytes());
                 render_help_icon(ui, tab, subcommand, flag);
                 if flag.required {
                     ui.colored_label(egui::Color32::from_rgb(220, 60, 60), "*");
                 }
             });
+            secret_file::note(ui, &key, "", w.bytes());
             return;
         }
 
@@ -136,6 +142,9 @@ pub fn render_with_dispatch(
         //   - One masked TextEdit per row + per-row ✕ (collect-then-apply;
         //     egui's positional auto-IDs keep the rows distinct — no salt
         //     work needed). Empty rows emit nothing (assembler-side guard).
+        // While a load is pending on this form, "+ add" and ✕ are disabled
+        // so no row moves under it (SPEC_gui_secret_from_file §3.2).
+        let load_busy = secret_file::pending_on_form(ui.ctx(), tab.bin_name(), subcommand);
         let rows = state.secret_widgets.entry(flag.name.to_string()).or_default();
         ui.horizontal(|ui| {
             ui.label(flag.name).on_hover_text(flag.help);
@@ -143,27 +152,46 @@ pub fn render_with_dispatch(
             if flag.required {
                 ui.colored_label(egui::Color32::from_rgb(220, 60, 60), "*");
             }
-            if ui.button("+ add").clicked() {
+            if ui.add_enabled(!load_busy, egui::Button::new("+ add")).clicked() {
                 rows.push(crate::form::secret_widget::SecretLineEdit::new());
+                let key = LoadKey::new(tab.bin_name(), subcommand, flag.name, rows.len() - 1);
+                secret_file::forget(ui.ctx(), &key);
             }
         });
         if flag.required && rows.is_empty() {
             rows.push(crate::form::secret_widget::SecretLineEdit::new());
         }
         let mut remove_at: Option<usize> = None;
+        let n = rows.len();
         for (row_idx, w) in rows.iter_mut().enumerate() {
+            let key = LoadKey::new(tab.bin_name(), subcommand, flag.name, row_idx);
+            secret_file::poll_into_line(ui, &key, w);
             ui.horizontal(|ui| {
                 // The header row owns the label/help chrome (the
                 // render_repeating convention); rows render the masked
                 // TextEdit only.
-                w.show(ui, "", "");
-                if ui.small_button("✕").on_hover_text("remove row").clicked() {
+                w.show_with_id(ui, "", "", key.field_id());
+                secret_file::button(ui, &key, flag.name, "", w.bytes());
+                if ui
+                    .add_enabled(!load_busy, egui::Button::new("✕").small())
+                    .on_hover_text("remove row")
+                    .clicked()
+                {
                     remove_at = Some(row_idx);
                 }
             });
+            secret_file::note(ui, &key, "", w.bytes());
         }
         if let Some(i) = remove_at {
-            rows.remove(i);
+            let mut gone = rows.remove(i);
+            gone.zeroize();
+            // Every row from `i` on moved up one position.
+            for r in i..n {
+                secret_file::forget(
+                    ui.ctx(),
+                    &LoadKey::new(tab.bin_name(), subcommand, flag.name, r),
+                );
+            }
         }
         return;
     }
@@ -224,8 +252,92 @@ pub fn render_with_dispatch(
     };
     render(ui, tab, subcommand, flag, &mut value, state, disabled_options);
     match idx {
-        Some(i) => state.values[i].1 = value,
+        Some(i) => {
+            // The previous value is zeroized, not just dropped (§3.7, I3).
+            write_back(&mut state.values[i].1, value);
+        }
         None => state.values.push((flag.name.to_string(), value)),
+    }
+}
+
+/// Store `new` in `slot` and return the previous value with its string
+/// arms (`Text`, `Dropdown`, `Path`, `NodeValueComposite`) already zeroized
+/// (`SPEC_gui_secret_from_file` §3.7, I3/N7). A plain assignment would drop
+/// the previous value's buffers unscrubbed every frame; `FlagValue` has no
+/// `Drop` (it would forbid moving fields out of it across the crate). Callers
+/// drop the result.
+pub fn write_back(slot: &mut FlagValue, new: FlagValue) -> FlagValue {
+    let mut old = std::mem::replace(slot, new);
+    zeroize_flag_value(&mut old);
+    old
+}
+
+/// Zeroize the string-bearing arms of `v` in place.
+pub fn zeroize_flag_value(v: &mut FlagValue) {
+    use zeroize::Zeroize;
+    match v {
+        FlagValue::Text(s) | FlagValue::Dropdown(s) | FlagValue::Path(s) => s.zeroize(),
+        FlagValue::NodeValueComposite { node, value } => {
+            node.zeroize();
+            value.zeroize();
+        }
+        _ => {}
+    }
+}
+
+/// Render a SECRET positional's rows (v0.34.0 audit I5): per-row
+/// `SecretLineEdit`s stored under the `"positional:<name>"` key (type-level
+/// never-persist; the assembler reads the same key), each with its
+/// "Load from file…" control (`SPEC_gui_secret_from_file` §3.2). A repeating
+/// positional gets a ✕ per row (while it has more than one) and
+/// "+ add <name>"; both are disabled while a load is pending on the form.
+/// The app window and the faithfulness harness both call this.
+pub fn render_secret_positional(
+    ui: &mut egui::Ui,
+    bin: &str,
+    sub: &str,
+    pos: &crate::schema::PositionalArgSchema,
+    label: &str,
+    state: &mut FormState,
+) {
+    let field = format!("positional:{}", pos.name);
+    let load_busy = secret_file::pending_on_form(ui.ctx(), bin, sub);
+    let rows = state
+        .secret_widgets
+        .entry(field.clone())
+        .or_insert_with(|| vec![crate::form::secret_widget::SecretLineEdit::new()]);
+    let mut remove: Option<usize> = None;
+    let n = rows.len();
+    for (ri, row) in rows.iter_mut().enumerate() {
+        let lk = LoadKey::new(bin, sub, &field, ri);
+        secret_file::poll_into_line(ui, &lk, row);
+        ui.horizontal(|ui| {
+            row.show_with_id(ui, label, pos.help, lk.field_id());
+            secret_file::button(ui, &lk, pos.name, "", row.bytes());
+            if pos.repeating
+                && n > 1
+                && ui.add_enabled(!load_busy, egui::Button::new("✕")).clicked()
+            {
+                remove = Some(ri);
+            }
+        });
+        secret_file::note(ui, &lk, "", row.bytes());
+    }
+    if let Some(ri) = remove {
+        let mut removed = rows.remove(ri);
+        removed.zeroize();
+        // Every row from `ri` on moved up one position.
+        for r in ri..n {
+            secret_file::forget(ui.ctx(), &LoadKey::new(bin, sub, &field, r));
+        }
+    }
+    if pos.repeating
+        && ui
+            .add_enabled(!load_busy, egui::Button::new(format!("+ add {}", pos.name)))
+            .clicked()
+    {
+        rows.push(crate::form::secret_widget::SecretLineEdit::new());
+        secret_file::forget(ui.ctx(), &LoadKey::new(bin, sub, &field, rows.len() - 1));
     }
 }
 
@@ -294,14 +406,16 @@ pub(crate) fn render_repeating(
     // positions' Browse state, so nothing stale is inherited.
     let is_path = matches!(flag.kind, FlagKind::Path { .. });
     let n_rows = state.values.iter().filter(|(k, _)| k == flag.name).count();
-    let browse_busy = is_path
+    let browse_busy = (is_path
         && crate::form::path_picker::flag_has_waiting_dialog(
             ui.ctx(),
             tab.bin_name(),
             subcommand,
             flag.name,
             n_rows,
-        );
+        ))
+        // A pending secret load on this form locks every row too (§3.2).
+        || secret_file::pending_on_form(ui.ctx(), tab.bin_name(), subcommand);
 
     // Header row: label + `?` + required marker + optional annotation +
     // "+ add" (suppressible via the annotation — R0-r1 C1).
@@ -376,10 +490,11 @@ pub(crate) fn render_repeating(
                 remove_at = Some((i, row_idx));
             }
         });
-        state.values[i].1 = value;
+        write_back(&mut state.values[i].1, value);
     }
     if let Some((i, row_idx)) = remove_at {
-        state.values.remove(i);
+        let (_, mut gone) = state.values.remove(i);
+        zeroize_flag_value(&mut gone);
         if is_path {
             // Every row from `row_idx` on moved up one position.
             for r in row_idx..indices.len() {
@@ -489,6 +604,8 @@ fn render_row(
     // *value mid-match would conflict with the destructured borrow inside
     // each arm; collect any swap intent here and apply it after the match.
     let mut transition: Option<FlagValue> = None;
+    // A secret composite's load note goes under the row (§3.8).
+    let mut composite_note: Option<(LoadKey, String, bool)> = None;
     ui.horizontal(|ui| {
         if row.is_none() {
             ui.label(flag.name).on_hover_text(flag.help);
@@ -679,7 +796,12 @@ fn render_row(
                 // switches secret→non-secret the eye disappears AND any stale
                 // latch for this field is cleared (composite gating, test #8).
                 let ctx = ui.ctx().clone();
-                let field_id = ui.unique_id().with("composite_secret_reveal");
+                // SPEC_gui_secret_from_file §3.1: the explicit LoadKey Id, so
+                // a load can drop this field's TextEditState.
+                let load_key =
+                    LoadKey::new(tab.bin_name(), subcommand, flag.name, row.unwrap_or(0));
+                let field_id = load_key.field_id();
+                secret_file::poll_into_string(ui, &load_key, node.as_str(), value, is_secret_node);
                 let reveal = if is_secret_node {
                     crate::form::secret_widget::reveal_toggle(ui, &ctx, field_id)
                 } else {
@@ -694,6 +816,10 @@ fn render_row(
                         .password(is_secret_node && !reveal),
                 );
                 crate::form::secret_widget::clear_reveal_on_blur(&ctx, field_id, &response);
+                if is_secret_node {
+                    secret_file::button(ui, &load_key, flag.name, node.as_str(), value.as_bytes());
+                }
+                composite_note = Some((load_key, node.clone(), is_secret_node));
                 let pasted_len = ui.input(|i| {
                     i.events.iter().find_map(|e| match e {
                         egui::Event::Paste(s) => Some(s.chars().count()),
@@ -810,7 +936,15 @@ fn render_row(
             ui.colored_label(egui::Color32::from_rgb(220, 60, 60), "*");
         }
     });
+    if let Some((key, node, true)) = &composite_note {
+        if let FlagValue::NodeValueComposite { value: v, .. } = &*value {
+            secret_file::note(ui, key, node, v.as_bytes());
+        }
+    }
+    if let Some(mut node) = composite_note.map(|(_, n, _)| n) {
+        zeroize::Zeroize::zeroize(&mut node);
+    }
     if let Some(new) = transition {
-        *value = new;
+        let _ = write_back(value, new);
     }
 }

@@ -95,10 +95,10 @@ fn t_b4_three_direct_secretlineedit_show_sites() {
     // The ctx-data bus is set INSIDE `show`, so `show` is the single
     // chokepoint covering every site (the 3 direct + every transitive
     // archetype path through render_with_dispatch → widget.rs). These are the
-    // 3 DIRECT call sites: widget.rs:110 (scalar), widget.rs:153 (repeating),
-    // app_window.rs (positional — relocated VERBATIM from main.rs:843 in the
-    // gui_example_tutorial P0 app-shell extraction; main.rs stays in the scan
-    // set so a re-added direct site there is still caught). A 4th is still
+    // 3 DIRECT call sites, all in widget.rs since SPEC_gui_secret_from_file:
+    // the scalar, the repeating rows and `render_secret_positional` (moved
+    // from app_window.rs; app_window.rs and main.rs stay in the scan set so a
+    // re-added direct site there is still caught). A 4th is still
     // bus-covered, but is a deliberate surface change — this tripwire
     // documents it.
     //
@@ -113,7 +113,12 @@ fn t_b4_three_direct_secretlineedit_show_sites() {
         // (`w.show(\n  ui,\n  …)`) still matches — the impl-review M-1
         // hardening (a line-wrapped 4th site must not evade the tripwire).
         let flat: String = src.split_whitespace().collect();
+        // SPEC_gui_secret_from_file §3.1: the three sites now pass the
+        // field's explicit LoadKey Id (`show_with_id`), and the positional
+        // renderer moved into widget.rs (`render_secret_positional`), so all
+        // three now live there.
         flat.matches(".show(ui,").count() - flat.matches(".show(ui,|").count()
+            + flat.matches(".show_with_id(ui,").count()
     };
     let total =
         non_closure_show_ui(widget) + non_closure_show_ui(app_window) + non_closure_show_ui(main);

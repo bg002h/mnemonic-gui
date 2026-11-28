@@ -57,7 +57,6 @@ use egui_kittest::kittest::Queryable;
 use egui_kittest::Harness;
 
 use mnemonic_gui::app::CliTab;
-use mnemonic_gui::form::secret_widget::SecretLineEdit;
 use mnemonic_gui::form::widget::render_with_dispatch;
 use mnemonic_gui::schema::{
     FlagKind, FlagSchema, FlagValue, FormState, PositionalArgSchema, Schema, SubcommandSchema,
@@ -498,16 +497,17 @@ pub fn render_one_positional(
         if pos.repeating { "..." } else { "" }
     );
     if pos.secret {
-        let key = format!("positional:{}", pos.name);
-        let rows = state
-            .secret_widgets
-            .entry(key)
-            .or_insert_with(|| vec![SecretLineEdit::new()]);
-        for row in rows.iter_mut() {
-            ui.horizontal(|ui| {
-                row.show(ui, &label, pos.help);
-            });
-        }
+        // The production renderer (the app window calls the same function).
+        // The positional faithfulness gate has no form context, so the load
+        // keys use a placeholder form.
+        mnemonic_gui::form::widget::render_secret_positional(
+            ui,
+            "harness",
+            "positional",
+            pos,
+            &label,
+            state,
+        );
         return;
     }
     ui.horizontal(|ui| {

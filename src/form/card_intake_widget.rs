@@ -13,6 +13,7 @@
 use eframe::egui;
 
 use crate::form::card_intake::{self, INTAKE_KEY};
+use crate::form::secret_file::{self, LoadKey};
 use crate::form::secret_widget::{clear_revealed_field, SecretLineEdit};
 use crate::schema::{FormState, SubcommandSchema};
 
@@ -45,13 +46,22 @@ pub fn shown_refusal(ctx: &egui::Context, cli: &str, sub: &str) -> Option<String
     ctx.data(|d| d.get_temp::<String>(refusal_id(cli, sub)))
 }
 
-/// Drop egui's `TextEditState` (cursor + undo ring) for rows `from..to`.
+/// The "Load from file…" key of intake row `row` on form `cli:sub`.
+pub fn load_key(cli: &str, sub: &str, row: usize) -> LoadKey {
+    LoadKey::new(cli, sub, INTAKE_KEY, row)
+}
+
+/// Drop egui's `TextEditState` (cursor + undo ring) and any pending load for
+/// rows `from..to`.
 fn forget_rows(ctx: &egui::Context, cli: &str, sub: &str, from: usize, to: usize) {
     ctx.data_mut(|d| {
         for i in from..to {
             d.remove::<egui::text_edit::TextEditState>(row_id(cli, sub, i));
         }
     });
+    for i in from..to {
+        secret_file::forget(ctx, &load_key(cli, sub, i));
+    }
 }
 
 /// Render the intake on `cli sub`, if that form has one.
@@ -61,6 +71,9 @@ pub fn render(ui: &mut egui::Ui, cli: &str, sub: &SubcommandSchema, state: &mut 
     }
     let ctx = ui.ctx().clone();
     let sub_name = sub.name;
+    // SPEC_gui_secret_from_file §3.2: while a load is pending on the form,
+    // "+ add", ✕ and Sort are disabled.
+    let load_busy = secret_file::pending_on_form(&ctx, cli, sub_name);
     ui.separator();
     let mut add = false;
     ui.horizontal(|ui| {
@@ -71,7 +84,7 @@ pub fn render(ui: &mut egui::Ui, cli: &str, sub: &SubcommandSchema, state: &mut 
                 .fill(egui::Color32::from_gray(96)),
         )
         .on_hover_text(HELP);
-        if ui.button("+ add").clicked() {
+        if ui.add_enabled(!load_busy, egui::Button::new("+ add")).clicked() {
             add = true;
         }
     });
@@ -86,13 +99,27 @@ pub fn render(ui: &mut egui::Ui, cli: &str, sub: &SubcommandSchema, state: &mut 
     let n = rows.len();
     let mut remove: Option<usize> = None;
     let mut edited = false;
+    let mut loaded = false;
     for (i, row) in rows.iter_mut().enumerate() {
+        let lk = load_key(cli, sub_name, i);
+        if secret_file::poll_into_line(ui, &lk, row) {
+            // The row renders under `row_id`, not the load key's Id: drop that
+            // Id's edit state and latch too (§3.7).
+            let id = row_id(cli, sub_name, i);
+            ctx.data_mut(|d| d.remove::<egui::text_edit::TextEditState>(id));
+            if crate::form::secret_widget::revealed_field(&ctx) == Some(id) {
+                clear_revealed_field(&ctx);
+            }
+            loaded = true;
+        }
         ui.horizontal(|ui| {
             edited |= row.show_with_id(ui, ROW_LABEL, HELP, row_id(cli, sub_name, i));
-            if n > 1 && ui.button("✕").clicked() {
+            secret_file::button(ui, &lk, ROW_LABEL, "", row.bytes());
+            if n > 1 && ui.add_enabled(!load_busy, egui::Button::new("✕")).clicked() {
                 remove = Some(i);
             }
         });
+        secret_file::note(ui, &lk, "", row.bytes());
     }
     if let Some(i) = remove {
         let mut gone = rows.remove(i);
@@ -102,12 +129,17 @@ pub fn render(ui: &mut egui::Ui, cli: &str, sub: &SubcommandSchema, state: &mut 
         forget_rows(&ctx, cli, sub_name, i, n);
         clear_revealed_field(&ctx);
     }
+    // A loaded row clears the sort refusal, as an edit does.
+    edited |= loaded;
     // A refusal names a row number: once the rows change it may name the
     // wrong one, so it goes (review M3).
     if add || edited || remove.is_some() {
         ctx.data_mut(|d| d.remove::<String>(refusal_id(cli, sub_name)));
     }
-    if ui.button(SORT_LABEL).clicked() {
+    if ui
+        .add_enabled(!load_busy, egui::Button::new(SORT_LABEL))
+        .clicked()
+    {
         let n = state.secret_widgets.get(INTAKE_KEY).map_or(0, Vec::len);
         match card_intake::sort_into_fields(cli, sub, state) {
             Ok(_) => {

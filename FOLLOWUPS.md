@@ -277,6 +277,43 @@ mirrors it.
 - **Status:** resolved by record (no T2/T3' change). Reopen if a sort ever writes state that typing cannot.
 - **Correction to commit `94c090b`'s message (round-2 review N4; not amended):** it says test 16 and the kittest paste test "fail with rules 1-3 removed". That was measured before rule 5 existed. With rule 5 in place they fail only when rules 1-3 AND rule 5 are both removed. Rules 1-3 on their own are pinned by `sort_refuses_multi_card_row_without_echo`, and rule 5 on its own by `sort_refuses_public_row_hiding_a_damaged_ms1`.
 
+### `secret-file-form-snapshots-rerender` — re-render the "Load from file…" forms before merge (MERGE BLOCKER)
+
+- **Surfaced:** 2026-11-28, `SPEC_gui_secret_from_file` R13.
+- **What:** 34 forms gain a "Load from file…" button on their secret rows, so their PNGs under `tests/snapshots/forms/` change, and so do the tutorial shots of those forms. Not regenerated here (no wgpu adapter). The forms: `mnemonic` addresses, bundle, convert, derive-child, electrum-decrypt, export-wallet, final-word, import-wallet, inspect, ms-shares-combine, ms-shares-split, nostr, repair, restore, seed-xor-combine, seed-xor-split, seedqr-decode, seedqr-encode, silent-payment, slip39-combine, slip39-split, verify-bundle, xpub-search-account-of-descriptor, xpub-search-passphrase-of-xpub, xpub-search-path-of-xpub; `ms` combine, decode, derive, encode, hashlock, inspect, repair, split, verify. Regenerate on a wgpu runner: `UPDATE_SNAPSHOTS=1 GUI_SNAPSHOTS=1 cargo test --locked --test gui_form_snapshots --test gui_tutorial_snapshots`, and commit only changed PNGs and transcripts. Overlaps `card-intake-form-snapshots-rerender` (inspect, repair, verify-bundle); one re-render closes both.
+- **Status:** open. **Must close before branch `claude/project-thread-xmm60t` merges.**
+
+### `secret-file-manual-gui-companion` — manual-gui pages for "Load from file…"
+
+- **Surfaced:** 2026-11-28, `SPEC_gui_secret_from_file` §10.
+- **What:** the toolkit's `docs/manual-gui` (mnemonic-toolkit) owes: the control and its file rules (one trailing line end, single line, 4096/4094-byte caps, no BOM/NUL, channel lookalikes refused), the post-load note, the Run/Copy wait, the macOS/Windows argv line and the 13 sibling file flags with how each reads the file (spec §2.1; `nostr` and `silent-payment` trim every channel, measured in `tests/secret_file_realcli.rs`), plus the ` [load]` marker in its `.gui` renders and the re-rendered figures.
+- **Companion:** owed in mnemonic-toolkit `design/FOLLOWUPS.md` (not filed from here).
+- **Status:** open.
+
+### `secret-file-dialog-recent-files` — keep a loaded secret file out of the OS recent-files lists
+
+- **Surfaced:** 2026-11-28, `SPEC_gui_secret_from_file` R4.
+- **What:** the portal (GTK `recently-used.xbel`) and the Windows dialog (MRU, Quick Access) may list the chosen file. This discloses the path, not the contents; the post-load note says so. Ask rfd for a no-recent option; as a bounded alternative on Windows, open an `IFileOpenDialog` directly with `FOS_DONTADDTORECENT` (the GUI already links `windows-rs`). macOS is unmeasured.
+- **Status:** open.
+
+### `secret-file-zbus-logging` — measure whether zbus logs the chosen file's URI
+
+- **Surfaced:** 2026-11-28, `SPEC_gui_secret_from_file` R15.
+- **What:** with `RUST_LOG` raised, zbus (the portal's D-Bus client) may log the portal's reply, which carries the chosen file's URI. Unverified; applies equally to Browse…. Measure it, and if it does, filter that target in `main.rs`'s subscriber.
+- **Status:** open.
+
+### `secret-file-windows-ci-test-step` — run `secret_file_read` on Windows in CI
+
+- **Surfaced:** 2026-11-28, `SPEC_gui_secret_from_file` test 7d (R0 round 2 N4).
+- **What:** build.yml's windows row only builds. The Windows `open_regular_nofollow` (`FILE_FLAG_OPEN_REPARSE_POINT`, name-surrogate refusal, `\\.\NUL`) has no automated test and was not compiled on this branch (no Windows target here). Add `cargo test --locked --test secret_file_read` to that row, and a `cfg(windows)` case: a symlink (or junction) gives `Symlink`, `\\.\NUL` gives `NotRegular`.
+- **Status:** open. Until then 7d is manual only.
+
+### `secret-file-onedrive-placeholder` — measure a OneDrive placeholder that is not downloaded yet
+
+- **Surfaced:** 2026-11-28, `SPEC_gui_secret_from_file` §3.4.
+- **What:** a cloud-file reparse point is read normally. Whether a not-yet-hydrated placeholder blocks the reader or fails is unmeasured. Cancel covers a block (the UI never waits). Measure on Windows and say which in the manual.
+- **Status:** open.
+
 ### `toolkit-f352-positional-ms1-scope` — companion to toolkit F-352: a positional ms1 skips the argv-secret gate on more commands than F-352 says
 
 - **Surfaced:** 2026-11-28, measured for SPEC `design/SPEC_gui_positional_intake.md` §1.1 against the pinned `mnemonic-toolkit-v0.107.1` release binary.

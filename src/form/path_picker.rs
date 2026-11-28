@@ -53,6 +53,19 @@ pub struct PickRequest {
     pub start_dir: Option<PathBuf>,
     /// For a save dialog, the file name already in the field.
     pub file_name: Option<String>,
+    /// Who asks: Browse… (only a path is filled in) or a secret field's
+    /// "Load from file…" (`SPEC_gui_secret_from_file` §3.3: the file is read,
+    /// and `start_dir` / `file_name` are always `None`).
+    pub purpose: PickPurpose,
+}
+
+/// Who asks for a path: the dialog's title says what the file is for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PickPurpose {
+    /// The Browse… button beside a Path field.
+    Browse,
+    /// A secret field's "Load from file…" control.
+    SecretLoad,
 }
 
 /// The OS dialogs behind a small trait, so tests give a stub.
@@ -89,7 +102,11 @@ fn system_dialog(req: &PickRequest) -> Option<PathBuf> {
     }
 }
 
-fn dialog_title(req: &PickRequest) -> String {
+/// The dialog's title.
+pub fn dialog_title(req: &PickRequest) -> String {
+    if req.purpose == PickPurpose::SecretLoad {
+        return format!("Choose the file holding {}", req.flag);
+    }
     let what = match req.dialog {
         PathDialog::Open => "Choose the file to read",
         PathDialog::Save => "Choose where to write",
@@ -134,7 +151,7 @@ pub fn install_path_picker(ctx: &egui::Context, picker: Arc<dyn PathPicker>) {
     ctx.data_mut(|d| d.insert_temp(picker_id(), InstalledPicker(picker)));
 }
 
-fn picker_for(ctx: &egui::Context) -> Arc<dyn PathPicker> {
+pub(crate) fn picker_for(ctx: &egui::Context) -> Arc<dyn PathPicker> {
     ctx.data(|d| d.get_temp::<InstalledPicker>(picker_id()))
         .map(|p| p.0)
         .unwrap_or_else(|| Arc::new(SystemPicker))
@@ -295,6 +312,7 @@ pub fn browse_button(
             flag,
             start_dir,
             file_name,
+            purpose: PickPurpose::Browse,
         };
         let pick = Arc::new(Mutex::new(Pick::Waiting));
         ctx.data_mut(|d| {

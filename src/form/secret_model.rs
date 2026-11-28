@@ -75,6 +75,19 @@ impl SecretLineEdit {
         self.buf.is_empty()
     }
 
+    /// Replace the value with `buf` (a value loaded from a file,
+    /// `SPEC_gui_secret_from_file` §3.7): the old buffer is zeroized and the
+    /// new one is moved in, with no copy.
+    pub fn replace_with(&mut self, buf: Zeroizing<Vec<u8>>) {
+        self.buf.zeroize();
+        self.buf = buf;
+    }
+
+    /// The buffer's bytes, borrowed (fingerprinting a load, §3.7).
+    pub fn bytes(&self) -> &[u8] {
+        &self.buf
+    }
+
     /// Explicit zero — called from `secrets::zeroize_form_state` on exit.
     pub fn zeroize(&mut self) {
         self.buf.zeroize();

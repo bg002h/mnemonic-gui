@@ -359,7 +359,9 @@ const CASEFOLD_NOT_LOWER: &[(char, &str)] = &[
 /// Full case folding, as `str.casefold()`: the table above, else the full
 /// lowercase mapping.
 fn casefold(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
+    // Room for the largest expansion, so the buffer never regrows (a regrow
+    // would free an unscrubbed copy).
+    let mut out = String::with_capacity(s.len() * 3);
     for c in s.chars() {
         match CASEFOLD_NOT_LOWER.binary_search_by(|(k, _)| k.cmp(&c)) {
             Ok(i) => out.push_str(CASEFOLD_NOT_LOWER[i].1),
@@ -369,11 +371,14 @@ fn casefold(s: &str) -> String {
     out
 }
 
-/// `channel_policy.json` `channel_lookalike.normalize`.
-pub fn normalize_for_lookalike(v: &str) -> String {
-    let nfkc: String = v.nfkc().collect();
-    let kept: String = nfkc.chars().filter(|&c| !is_cc(c) && !is_cf(c)).collect();
-    casefold(kept.trim())
+/// `channel_policy.json` `channel_lookalike.normalize`. The value may be a
+/// secret, so the NFKC copy, the filtered copy and the result are all
+/// zeroizing (`SPEC_gui_secret_from_file` §3.5, I3).
+pub fn normalize_for_lookalike(v: &str) -> zeroize::Zeroizing<String> {
+    let nfkc: zeroize::Zeroizing<String> = zeroize::Zeroizing::new(v.nfkc().collect());
+    let kept: zeroize::Zeroizing<String> =
+        zeroize::Zeroizing::new(nfkc.chars().filter(|&c| !is_cc(c) && !is_cf(c)).collect());
+    zeroize::Zeroizing::new(casefold(kept.trim()))
 }
 
 /// R4 NI8: could this value be read as a channel under any plausible
@@ -381,7 +386,7 @@ pub fn normalize_for_lookalike(v: &str) -> String {
 pub fn looks_like_channel(policy: &Policy, v: &str) -> bool {
     let n = normalize_for_lookalike(v);
     let rule = &policy.channel_lookalike;
-    rule.refuse_if_equals.contains(&n)
+    rule.refuse_if_equals.iter().any(|e| e.as_str() == n.as_str())
         || rule
             .refuse_if_startswith
             .iter()

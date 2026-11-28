@@ -422,6 +422,8 @@ pub struct FlagProjection {
     pub disabled: bool,
     /// Meaningful only when `Present`.
     pub control: ControlClass,
+    /// The scalar field carries "Load from file…" ([`flag_has_load_control`]).
+    pub load: bool,
 }
 
 /// The tree-observable projection of one positional argument (always rendered).
@@ -431,6 +433,9 @@ pub struct PositionalProjection {
     /// Secret positionals render as a masked `PasswordInput`; non-secret as a
     /// plain `TextInput`.
     pub secret: bool,
+    /// The row carries "Load from file…" (`SPEC_gui_secret_from_file` §5):
+    /// every secret positional row.
+    pub load: bool,
 }
 
 /// The full tree-observable projection of a form: every schema flag (with its
@@ -488,6 +493,15 @@ pub fn flag_has_reveal_eye(flag: &FlagSchema) -> bool {
     matches!(control_class(flag), ControlClass::Secret)
 }
 
+/// Does `flag`'s scalar widget render the "Load from file…" control
+/// (`SPEC_gui_secret_from_file` §5)? Exactly the scalar secret `Text` fields,
+/// like [`flag_has_reveal_eye`]. Repeating rows, slot rows and secret
+/// composite values carry it too, but per row or per chosen node; the
+/// kittest cells cover those (`secret_file_widget`).
+pub fn flag_has_load_control(flag: &FlagSchema) -> bool {
+    matches!(control_class(flag), ControlClass::Secret)
+}
+
 /// Which dialog the "Browse…" button beside `flag`'s field opens, or `None`
 /// when the field renders no such button (FOLLOWUP
 /// `gui-path-flag-no-file-picker`). Every scalar `FlagKind::Path` field
@@ -539,6 +553,7 @@ pub fn project_form(tab: CliTab, sub: &SubcommandSchema) -> FormProjection {
                     presence: Presence::Present,
                     disabled: matches!(vis, Visibility::Disabled) || is_secret_bool,
                     control: control_class(flag),
+                    load: flag_has_load_control(flag),
                 }
             }
             None => FlagProjection {
@@ -546,6 +561,7 @@ pub fn project_form(tab: CliTab, sub: &SubcommandSchema) -> FormProjection {
                 presence: Presence::Absent,
                 disabled: false,
                 control: control_class(flag),
+                load: false,
             },
         })
         .collect();
@@ -556,6 +572,7 @@ pub fn project_form(tab: CliTab, sub: &SubcommandSchema) -> FormProjection {
         .map(|pos| PositionalProjection {
             name: pos.name,
             secret: pos.secret,
+            load: pos.secret,
         })
         .collect();
 
@@ -632,8 +649,10 @@ fn flag_body(flag: &FlagSchema, vis: &Visibility) -> String {
     // determinism contract §6). Exactly the `<masked>` rows (site #1), so the
     // marker set == the `<masked>` census (the 28 masked-on-load forms). A
     // secret `*-stdin` Boolean has no value payload → no eye → no marker.
+    // SPEC_gui_secret_from_file §5: the same rows carry the "Load from file…"
+    // control, depicted as ` [load]` after ` [reveal]`.
     let reveal_marker = if is_secret && !is_secret_bool {
-        " [reveal]"
+        " [reveal] [load]"
     } else {
         ""
     };
@@ -754,7 +773,8 @@ fn positional_body(pos: &PositionalArgSchema, required: bool) -> String {
     let value = if pos.secret { MASKED } else { "<empty>" };
     // v0.57.0: a secret positional renders via `SecretLineEdit::show` → carries
     // the reveal (👁) eye; depicted as ` [reveal]` (same ASCII marker as flags).
-    let reveal_marker = if pos.secret { " [reveal]" } else { "" };
+    // SPEC_gui_secret_from_file §5: and the "Load from file…" control.
+    let reveal_marker = if pos.secret { " [reveal] [load]" } else { "" };
     format!("{kind}  {markers_str}-> {value}{reveal_marker}")
 }
 

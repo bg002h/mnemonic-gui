@@ -18,6 +18,7 @@ pub mod flag_defaults;
 pub mod invocation;
 pub mod mode_predicates;
 pub mod render_emit;
+pub mod secret_file_read;
 pub mod secret_model;
 pub mod slot_model;
 pub mod tree_model;
@@ -29,6 +30,8 @@ pub mod archetype_form;
 pub mod card_intake_widget;
 #[cfg(feature = "gui")]
 pub mod path_picker;
+#[cfg(feature = "gui")]
+pub mod secret_file;
 #[cfg(feature = "gui")]
 pub mod secret_widget;
 #[cfg(feature = "gui")]

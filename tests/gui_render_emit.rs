@@ -38,7 +38,7 @@ fn exact_render_secret_bearing_form_masks_secret() {
     // (SPEC_gui_positional_intake §4).
     let expected = "\
 [ mnemonic > inspect ]
-  --ms1             text  (required, secret) -> <masked> [reveal]
+  --ms1             text  (required, secret) -> <masked> [reveal] [load]
   --mk1             text  (required, repeating) -> <empty>
   --md1             text  (required, repeating) -> <empty>
   --json            checkbox  -> [ ] off
@@ -184,7 +184,7 @@ fn slot_form_renders_slot_editor_placeholder() {
     // A secret Text flag masks + carries the reveal (👁) ` [reveal]` marker; a
     // secret `*-stdin` Boolean stays a disabled checkbox (no secret payload, no
     // eye), NOT masked.
-    assert!(out.contains("--passphrase            text  (secret) -> <masked> [reveal]"), "{out}");
+    assert!(out.contains("--passphrase            text  (secret) -> <masked> [reveal] [load]"), "{out}");
     assert!(
         out.contains("--passphrase-stdin      checkbox  (secret) -> [ ] off [disabled]"),
         "{out}"
@@ -206,7 +206,37 @@ fn secret_positional_is_masked() {
     // `ms inspect`'s positional `ms1` is secret → `<masked>`, never a value, and
     // carries the reveal (👁) ` [reveal]` marker (renders via SecretLineEdit::show).
     let out = render(CliTab::Ms, "inspect");
-    assert!(out.contains("ms1     positional  (secret) -> <masked> [reveal]"), "{out}");
+    assert!(out.contains("ms1     positional  (secret) -> <masked> [reveal] [load]"), "{out}");
+}
+
+/// SPEC_gui_secret_from_file §7 test 21: a secret row carries the
+/// "Load from file…" control, depicted as ` [load]` after ` [reveal]`; a
+/// public row carries neither.
+#[test]
+fn secret_row_carries_load_marker() {
+    let out = render(CliTab::Ms, "encode");
+    let phrase = out
+        .lines()
+        .find(|l| l.trim_start().starts_with("--phrase "))
+        .expect("ms encode renders --phrase");
+    assert!(phrase.ends_with("-> <masked> [reveal] [load]"), "{phrase}");
+    for line in out.lines().filter(|l| !l.contains("<masked>")) {
+        assert!(!line.contains("[load]"), "a public row carries [load]: {line}");
+    }
+    // Every masked value-bearing row, flag or positional, carries it, on
+    // every form.
+    for (tab, sub) in render_emit::all_forms() {
+        for line in render_emit::render_form(tab, sub).lines() {
+            if line.contains("-> <masked>") {
+                assert!(
+                    line.contains("[reveal] [load]"),
+                    "{} {}: {line}",
+                    tab.bin_name(),
+                    sub.name
+                );
+            }
+        }
+    }
 }
 
 #[test]
