@@ -1,10 +1,12 @@
 # SPEC — intake for the toolkit's unmirrored card positionals
 
-Status: **DRAFT, spec only, not implemented.** This draft folds R0 round 1
-(`design/agent-reports/positional-intake-spec-R0.md`: 1C/3I/7M; see §11). It
-handles secrets, so R0 must reach 0C/0I before any code is written. If built,
-it closes `toolkit-secret-capable-positionals-unmirrored` and
-`xpub-search-gui-positional-intake` (both in `FOLLOWUPS.md`).
+Status: **GREEN (R0 round 2: 0C/0I/4M, folded in §12).** Round 1
+(`design/agent-reports/positional-intake-spec-R0.md`: 1C/3I/7M) is folded in
+§11, round 2 (`design/agent-reports/positional-intake-spec-R0-r2.md`) in §12.
+It closes `toolkit-secret-capable-positionals-unmirrored` for
+inspect/repair/verify-bundle, and proposes `xpub-search-gui-positional-intake`
+as WONTFIX (owner to confirm). The owner asked for the intake before PR #61
+lands, so it is built on master; only the §3 belt waits for #61 (OQ-5).
 
 **Tree.** Citations are at mnemonic-gui `ab23bf7` (branch
 `claude/project-thread-xmm60t`, which carries the Browse… commits on top of
@@ -152,14 +154,21 @@ convenience, and the GUI provides that **client-side**.
     (`src/form/invocation.rs:393-411`), so a pushed row would be invisible
     and emitted.
   - `ms1_already` = the number of target rows with `!is_empty()`.
-  - Prefer MOVING the intake's `SecretLineEdit` (`Vec::remove`, then place
-    it) to copying bytes and zeroizing the source. If the row's text had edge
-    whitespace, the moved widget's buffer is set to `t` in place.
+  - The intake's `SecretLineEdit` is MOVED (taken out of the intake vec and
+    placed), never copied. If the row's text had edge whitespace, the moved
+    widget is trimmed with the new `SecretLineEdit::trim_in_place`, which
+    shifts `t` to the front of the same buffer and zeroizes the vacated tail
+    before truncating (R0-r2 N2: the type had no setter; `from_text` plus a
+    zeroize of the original would be the alternative, but it makes a second
+    live buffer for a moment).
 - **Repeating `--ms1` (verify-bundle).** Accepted ms1 rows are appended in
   row order.
-- **Targets must be live (R0 I1).** Sort refuses if any field it would write
-  is `Disabled` or `Hidden` under the current visibility (the same
-  `sub.conditional` evaluation the form uses). Example: verify-bundle with
+- **Targets must be live (R0 I1; per kind, R0-r2 N1).** Liveness is computed
+  per card kind (ms1, mk1, md1) from the same `sub.conditional` evaluation the
+  form uses: a kind's target is live unless it is `Disabled` or `Hidden`. Sort
+  refuses only when the batch routes at least one card to a kind whose target
+  is not live; a batch that holds no card of a dead kind is unaffected. Today
+  the three fields disable together, but the rule does not depend on that. Example: verify-bundle with
   `--bundle-json` set disables `--ms1`/`--mk1`/`--md1`
   (`src/form/conditional.rs:419-422`), and the refusal reads "clear
   --bundle-json first; cards and a bundle file are exclusive". Otherwise the
@@ -172,6 +181,18 @@ convenience, and the GUI provides that **client-side**.
   intake row left behind (blank rows) is zeroized and removed, and
   `clear_revealed_field` is called so a revealed intake row leaves no stale
   reveal latch (`src/form/secret_widget.rs:92`).
+- **egui's per-Id TextEdit memory (R0-r2 N2).** Moving the buffer does not
+  move egui's `TextEditState`, whose undo ring holds `String` snapshots of what
+  was typed. It stays with the row's widget Id, so a later intake row at the
+  same index could Ctrl+Z the old text back. The intake rows therefore render
+  through `SecretLineEdit::show_with_id` with an explicit Id per (form, row
+  index), and on Sort and on ✕ the `TextEditState` of every affected row Id is
+  removed from egui memory. That drops the undo ring; it does not scrub the
+  freed `String`s, which is the residue class already recorded as
+  `gui-secret-buffer-allocator-residue`. "Zeroized and removed" above means
+  the primary buffers; the undo snapshots are dropped, not zeroized. They are
+  masked on screen and never persisted (eframe's `persistence` feature is
+  off, and `undoer` is `serde(skip)` in egui 0.31.1 `text_edit/state.rs`).
 - **No positional is ever emitted** for these subcommands. The schema keeps
   `NO_POSITIONALS`. The intake is neither a `PositionalArgSchema` nor a
   `FlagSchema`, because it never reaches argv. So these are all UNCHANGED:
@@ -222,12 +243,16 @@ would only move an ms1 into `--ms1`. Recommendation: close
     `IntakeTargets { ms1: "--ms1", mk1: "--mk1", md1: "--md1", ms1_single: bool }`
     for `inspect` (single), `repair` (single) and `verify-bundle`
     (repeating).
-  - A pure `plan_sort(rows: &[&str], ms1_filled: usize, targets_live: bool,
-    t: &IntakeTargets) -> Result<SortPlan, IntakeRefusal>`.
-  - `SortPlan` holds `(row_index, CardKind)` pairs and the trimmed text. The
-    refusal holds the row index and reason only; its `Display` never contains
-    row text.
-  - The egui side applies the plan, moving widgets (§2).
+  - A pure `plan_sort(rows: &[&str], ms1_filled: usize, live: Live,
+    t: &IntakeTargets) -> Result<SortPlan, IntakeRefusal>`, where `Live` holds
+    one bool per `CardKind` (R0-r2 N1).
+  - `SortPlan` holds `(row_index, CardKind, trim range)` triples: the byte
+    range of `t` inside the row, not a copy of it, so planning makes no second
+    copy of a secret. The refusal holds the row index and reason only; its
+    `Display` never contains row text.
+  - Applying the plan (`sort_into_fields`) is egui-free too: it moves widgets
+    and writes `state.values` (§2). The egui side only clears the reveal latch
+    and the rows' `TextEditState`.
 - Rows live in `state.secret_widgets["intake:cards"]`, a NEW reserved key
   next to `"positional:<name>"`.
   - `secret_widgets` is `#[serde(skip)]` (`src/schema/mod.rs:369`), so the
@@ -258,7 +283,8 @@ would only move an ms1 into `--ms1`. Recommendation: close
 ## 4. Rendering, Run, Preview, Copy, persistence
 
 - **Render** (`app_window.rs`, beside the flag grid on the three forms): a
-  header "Cards (any kind)" + `?` + "+ add", then masked rows
+  header "Cards (any kind)" + `?` (hover help only until the manual-gui
+  companion adds an anchor) + "+ add", then masked rows
   (`SecretLineEdit::show`, with reveal eye and paste-warn, both raised inside
   `show`, `secret_widget.rs:197-224`) each with a ✕, then "Sort into
   fields". Refusal text is shown in red under the button.
@@ -270,9 +296,12 @@ would only move an ms1 into `--ms1`. Recommendation: close
     Message: "sort the cards into their fields first".
   - Never auto-sort at Run. The user must see where each card went before it
     is used; a silent move is how a card lands in the wrong cosigner slot.
-- **Copy and Preview** show a one-line note "N unsorted cards are not part of
-  this command". Otherwise they are computed from the fields only and never
-  read the intake.
+- **Copy and Preview.** Preview shows a one-line note "N unsorted cards are
+  not part of this command" and is computed from the fields only. Copy is
+  disabled while rows are unsorted, because `copy_commands` already applies
+  `run_blocker` ("Copy is gated exactly as Run is", review M1 of the secret
+  channels work), and the disabled tooltip names the reason. Neither reads the
+  intake.
 - **`should_confirm_run`** (`src/secrets.rs:263`): unchanged. A sorted ms1 is
   in `--ms1` and already triggers confirmation, and an unsorted intake cannot
   run.
@@ -330,12 +359,18 @@ would only move an ms1 into `--ms1`. Recommendation: close
    accepts both.
 5. `empty_rows_are_ignored`.
 6. `sort_refuses_multi_card_row_without_echo` (C1) — cases: newline-joined,
-   CR-joined, space-joined, comma-joined, ms1 as the second card, and a
-   `mk1…ms1…` row glued with no separator. A display-grouped single card is
+   CR-joined, space-joined, comma-joined, ms1 as the second card, a
+   `mk1…ms1…` row glued with no separator, and the same glued row in
+   uppercase (`MK1…MS1…`, R0-r2 N3). A display-grouped single card is
    accepted.
 7. `sort_stores_trimmed_original_case_bytes` (I3) — a `  MS1…  ` row arrives
    as `MS1…`, and a mixed-case row arrives un-normalised.
-8. `sort_refuses_while_bundle_json_is_set` (I1) — also a Hidden target.
+8. `sort_refuses_while_bundle_json_is_set` (I1) — on the real verify-bundle
+   conditional. Per-kind liveness (R0-r2 N1, N4) is covered by direct
+   `plan_sort` cases: a dead ms1 target refuses a batch holding an ms1 and
+   accepts an mk1/md1-only batch. No conditional hides these fields today, so
+   no "Hidden" case is driven through a conditional; the `plan_sort` cases
+   cover Hidden and Disabled alike, since both mark the kind not live.
 
 **Widget/kittest** (`tests/card_intake_widget.rs`):
 9. `intake_rows_render_masked_with_reveal_eye`.
@@ -359,7 +394,9 @@ would only move an ms1 into `--ms1`. Recommendation: close
     I3-net test, which was near-vacuous because `secret_widgets` is
     `serde(skip)` by type) — drive a paste of a multi-card block and a
     one-card batch through kittest, sort, then assert on
-    `redact_for_persistence(state)` that no persisted value contains `ms1`.
+    `redact_for_persistence(state)` that no persisted value contains `ms1`
+    under `to_ascii_lowercase` (R0-r2 N3), so an uppercase `MS1` regression
+    is caught too.
 
 **Emit/faithfulness:**
 17. A `gui_render_emit` exact pin for `mnemonic inspect` with the
@@ -412,7 +449,11 @@ it):
     - also `invocation.rs`, `persistence.rs`, `widget.rs`, `app_window.rs`
       (~24 lines), CHANGELOG, FOLLOWUPS, and the form census in
       `tests/gui_render_faithfulness.rs` (66 → 67).
-  - The §3 belt builds on #61's machinery. **Build this on top of #61.**
+  - The §3 belt builds on #61's machinery. The owner asked for the intake
+    now, so it is built on master and the belt is a FOLLOWUP
+    (`card-intake-public-field-ms1-belt`): whichever of this PR and #61 merges
+    second adds the three subcommands' `--mk1`/`--md1` rows to
+    `PRIVATE_KEY_CONTENT_FIELDS`.
 - **PR #58** (`claude/project-thread-utm1aa`, G1-G5):
   - G1 (`cli_version` refuses a secret-bearing run on an older CLI) applies
     to sorted runs as it does to any run.
@@ -463,9 +504,9 @@ it):
 4. **OQ-4: F-352's scope.** I recommend asking upstream to widen F-352 to
    verify-bundle and xpub-search (no advisory there today); it is
    independent of the GUI work.
-5. **OQ-5: sequencing.** I recommend building on top of PR #61 (the §3 belt
-   needs its machinery), as a minor release, with the manual-gui companion
-   for the new intake rows.
+5. **OQ-5: sequencing.** Decided by the owner: build on master now; the §3
+   belt is added by whichever of this PR and #61 merges second. A minor
+   release, with the manual-gui companion for the new intake rows.
 
 ## 11. R0 round 1 fold (`agent-reports/positional-intake-spec-R0.md`)
 
@@ -482,3 +523,17 @@ it):
 | M5 render path | §2/§4: `SecretLineEdit::show` directly, not `render_with_dispatch` |
 | M6 Run gate, reveal latch | §4 `run_blocker` path, "unsorted" = `!is_empty()`; §2 `clear_revealed_field` on Sort; test 11 |
 | M7 test sufficiency | old test 11 replaced by test 16 (persisted state after a sort); test 18 gains the pre-filled `--mk1`, uppercase and verify-bundle ms1-order cases; tests for C1/I1/I2/I3 added |
+
+## 12. R0 round 2 fold (`agent-reports/positional-intake-spec-R0-r2.md`)
+
+| finding | fold |
+|---|---|
+| N1 `targets_live: bool` bakes in that the fields disable together | §2 and §3: `Live` holds one bool per kind; refuse only a kind the batch routes to a dead target |
+| N2 no setter; egui undo ring stays with the row Id | §2: new zeroizing `SecretLineEdit::trim_in_place`; intake rows use `show_with_id`, and Sort/✕ remove the rows' `TextEditState`; undo snapshots are dropped, not zeroized (`gui-secret-buffer-allocator-residue`) |
+| N3 test 16 probe case-sensitive | test 16 probes under `to_ascii_lowercase`; test 6 gains `MK1…MS1…` |
+| N4 test 8's Hidden case has no producer | test 8 drives only the real `--bundle-json` case; Hidden/Disabled per kind are `plan_sort` cases |
+
+Also recorded while folding: the plan holds trim ranges rather than copies
+(§3), Copy is disabled rather than annotated while rows are unsorted (§4, the
+existing `run_blocker` gate), and the `?` is hover help until the manual-gui
+anchor exists.
