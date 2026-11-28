@@ -718,8 +718,10 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "Explicit origin derivation path for keyless single-sig \
-               template restore (supplies the path the template elided).",
+        help: "Explicit origin derivation path of the account key: \
+               single-sig restore derives one wallet at it (its purpose \
+               names the type when no template is chosen); a keyless \
+               template restore takes it as the path the template elided.",
         secret: false,
         default_value: None,
         global: false,
