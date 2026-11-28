@@ -337,3 +337,169 @@ These need no re-check in the next round.
   carries R4 and R5, which hover text does not reliably deliver.
 - **OQ-5: 4 KiB is right for the raw file.** Refuse a post-strip value over
   4095 bytes, so a load never accepts what Run must refuse (M4).
+
+---
+
+## Round 2 (scoped: fold check + new defects), spec at `43048d3`
+
+**Scope.** Round 2 asked two questions only. Did each fold fix its finding?
+Did the fold add a defect? It is not a fresh audit.
+
+**Re-checked against the tree:**
+- citations `app_window.rs:870`, `secret_widget.rs:174/214`,
+  `path_picker.rs:92/116`, `conditional.rs:1262` (`run_blocker`) and
+  `channel_policy.json:30`;
+- the channel table's terminators;
+- the CI workflows.
+
+**Verdict: NOT GREEN — 0 Critical / 2 Important / 6 Minor.** All 17
+round-1 findings are addressed in substance. Two new Important defects come
+from the fold itself:
+- the undefined "pending" predicate (N1);
+- a soundness hole in the `from_utf8_unchecked` choice (N2).
+
+Both have small fixes. After they are folded, a sonnet-tier mechanical
+re-check of N1-N8 should be enough.
+
+### Fold check
+
+| finding | fixed? | note |
+|---|---|---|
+| I1 | yes | The fingerprint covers key, `@N`, subkey or node, length and a keyed hash. The locks now include the slot editor and Sort. Tests 12c-12f and 14 target each mutation path. |
+| I2 | yes, with a gap | Run and Copy are blocked (§3.6, test 23). The predicate is undefined; see N1. |
+| I3 | yes, with a gap | The writeback uses `mem::replace` plus zeroize, the lookalike intermediates are `Zeroizing`, and §3.7 now states the residue honestly. `from_utf8_unchecked` brings in N2. |
+| I4 | yes | `open_regular_nofollow` and `read_capped` split the reader. Tests 7a-7c now fail when their defence is removed. Test 17 is a grep plus a Cargo check, test 8 runs as root, and 15a/15b are added. 7d never runs; see N4. |
+| M1 | yes | The path moves into the reader thread, and the slot never holds it. |
+| M2 | yes | `cancelled` is checked in the reply and the reader. |
+| M3 | yes | `LoadRegistry` is drained in `on_exit`; test 24. |
+| M4 | partly | The value cap of 4095 assumes a one-byte terminator, which is wrong; see N3. |
+| M5 | yes | `SIBLING_FILE_FLAGS`, 13 fields. |
+| M6 | yes | The per-flag rules are stated, and test 20 has expected-difference rows. |
+| M7 | yes, with caveats | See N4 and N5. |
+| M8 | yes, with a gap | One parked reader per field. Its interaction with the Run block is undefined; see N1. |
+| M9 | yes | These sites move to `show_with_id`. |
+| M10 | yes | `PickRequest.purpose`, and its own type and namespace. |
+| M11 | yes | §1.2 lists the fields; test 18. |
+| M12 | yes | The post-load note, and a `FOS_DONTADDTORECENT` FOLLOWUP. |
+| M13 | yes | The claim is scoped, with R15. |
+
+### Important (new)
+
+#### N1 — "A load is pending" is undefined, and both obvious readings are harmful
+
+**Evidence.**
+- §3.6 blocks Run and Copy, and §3.2 locks add, ✕, `@N` and Sort, "while
+  ANY load is pending on a form". The registry holds `Weak<SecretLoadInner>`
+  (§3.1).
+- §3.2/M8 says that after a Cancel, a parked reader keeps that field's Load
+  button disabled until the reader returns. Something must therefore stay
+  alive per field after the Cancel. In practice the reader thread holds an
+  `Arc` to store its result into.
+- If "pending" means "the `Weak` upgrades", one Cancel on a stalled
+  NFS/FUSE/iCloud file locks the whole form. Run, Copy, add, ✕ and Sort stay
+  disabled until the blocked read returns, which may be never. R2 and test
+  15b say Cancel ends the wait, but 15b checks only the Load button, not Run.
+- If "pending" means "state is `Waiting`", an answer that has arrived but
+  not yet been applied counts as not pending. This happens on a form that is
+  not drawn. Run would then be enabled while the field still holds its old
+  value. That is safe only by draw-order accident.
+
+**Fix.** Define the predicate in one place. Pending means:
+- not `cancelled`;
+- and the state is `Waiting`, or `Read` and not yet applied or dropped.
+
+A cancelled slot whose reader is parked is "parked". It disables only that
+field's Load button. Extend test 15b so that, after Cancel with the reader
+still blocked, Run, Copy, add and ✕ are enabled. Extend test 23 so that an
+answer that arrived but was not applied still blocks Run.
+
+#### N2 — The `from_utf8_unchecked` SAFETY argument rests on a swappable seam
+
+**Evidence.**
+- §3.3 makes the reader a ctx-installed
+  `Arc<dyn Fn(PathBuf) -> Result<Zeroizing<Vec<u8>>, LoadError>>`
+  (`install_secret_reader`). Kittest integration tests can only reach it if
+  it is `pub`.
+- §3.4 puts the §3.5 rules inside `read_secret_file`, the default reader. A
+  fake reader therefore returns bytes that were never validated, whether in
+  tests or in any later caller.
+- §3.7 then calls `String::from_utf8_unchecked` on whatever the reader
+  returned. Its SAFETY note claims "§3.5 already validated the bytes, on
+  this buffer". That holds only for the default reader. A safe public fn
+  that can lead to UB is an unsound API.
+- Two-byte terminators: see N3. They are not a factor here.
+
+**Fix.** Make the seam return raw bytes only. Apply the §3.5 rules in the
+GUI after the seam, so the rules cannot be swapped out. Carry the result as
+a private-constructor newtype `ValidatedSecret(Zeroizing<String>)` built
+inside the validator.
+
+Alternatively, drop `unchecked`:
+`String::from_utf8(v).unwrap_or_else(|e| { let mut b = e.into_bytes(); b.zeroize(); String::new() })`
+is safe, copy-free and needs no SAFETY note.
+
+The first option also makes the widget tests (10, 12) exercise the real
+rules, instead of a fake that skips them.
+
+### Minor (new)
+
+- **N3 — The terminator can be two bytes, so a 4095-byte value can still
+  refuse at Run.** `channel_table.json` has 95 channels with terminator
+  `"\r\n"`, 4 with `"\n"`, 41 with `""` and 29 with `null`.
+  `channel_data` appends the terminator (`channels/mod.rs:95`), so a
+  4095-byte value on a `\r\n` channel is 4097 bytes, over
+  `pipe_payload_max` 4096. The rationale "plus its one-byte terminator" in
+  §3.5 is false. **Fix:** set `VALUE_MAX = pipe_payload_max - 2 = 4094`, or
+  derive it from the longest terminator in the table. Update test 6's
+  boundary to match.
+- **N4 — Test 7d has no CI job to run on.** It says "CI windows job", but
+  no workflow runs tests on Windows. build.yml's windows and macOS matrix
+  rows only `cargo build --release`. As written, the Windows reparse and
+  `NotRegular` refusal is untested. **Fix:** add a
+  `cargo test --test secret_file_read` step to the windows row, or record
+  7d as manual-only with a FOLLOWUP. Do not claim it as CI coverage.
+- **N5 — The Windows reparse check is wider than the spec assumes
+  (unmeasured).**
+  - Refusing *any* `FILE_ATTRIBUTE_REPARSE_POINT` likely refuses every
+    OneDrive cloud file, hydrated and "always keep on this device" ones
+    included, since they keep their cloud reparse tag. It also refuses
+    dedup-volume files. The advice "make the file available offline first"
+    may not help.
+  - Opening `\\.\NUL` may make `metadata()` fail rather than report
+    not-a-file. Test 7d would then see `ReadFailed`, not `NotRegular`.
+  - **Fix:** refuse only name-surrogate tags (symlink, junction; via
+    `GetFileInformationByHandleEx(FileAttributeTagInfo)`, windows-rs is
+    already linked), or measure before promising the message. Map a failed
+    handle-metadata call to `NotRegular`.
+- **N6 — Dropping the pre-`lstat` in production now opens device nodes.**
+  "No pre-lstat; the open itself is the check" is right for the *tested*
+  function. But `read_secret_file` now `open`s every non-regular pick, and
+  on some devices opening has a side effect: a tape rewind, a serial line
+  change, a watchdog being armed. **Fix:** in `read_secret_file`, keep a
+  `symlink_metadata` refusal ahead of `open_regular_nofollow`. That makes
+  the common case open nothing, and the open-time checks stay the race
+  defence, tested directly by 7a-7c.
+- **N7 — §3.7 leaves "or `FlagValue` gains zeroize-on-drop" open.** Adding
+  `Drop` to `FlagValue` forbids moving fields out of it by pattern, which
+  breaks destructuring across the crate. **Fix:** choose the
+  `mem::replace` + zeroize-`old` route outright; it alone closes I3. Test 22
+  must check the zeroed bytes *before* the buffer is freed, by testing the
+  zeroize helper on the value it returns. Reading freed memory would be UB.
+- **N8 — Test 6's "growth" bullet does not test growth.** `read_capped`
+  takes `impl Read` and has no metadata, so "more bytes than its metadata
+  length" is the same as the 4097 case. **Fix:** drop the bullet, or move
+  growth to a `read_secret_file`-level test.
+
+### Not defects (checked)
+
+- **The fingerprint's hash.** `RandomState` gives SipHash-1-3 with a random
+  per-process key. A 64-bit digest of a secret already held in the same
+  process adds no exposure.
+- **Identical empty rows.** Their fingerprints can be equal, but the locks
+  make a row shift impossible, and the outcome would be the same anyway.
+- **`mem::replace` writeback.** Each frame's previous stored value is now
+  zeroized before it is dropped. No new un-scrubbed drop appears in the
+  writeback.
+- **The UTF-8 claim across the strip.** Truncating trailing ASCII CR/LF
+  keeps valid UTF-8, so the validation's claim holds across the strip. N2 is
+  about the seam, not the strip.

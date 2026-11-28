@@ -1,8 +1,9 @@
 # SPEC — "Load from file…" for every secret field
 
-Status: **DRAFT r1, for R0 round 2.** Round 1
+Status: **DRAFT r2.** Round 1
 (`design/agent-reports/secret-from-file-spec-R0.md`: 0C/4I/13M) is folded,
-and §11 maps each finding to its fix. No code before R0 is GREEN (0C/0I).
+and §11 maps each finding to its fix. Round 2 (same report, 0C/2I/6M) is
+folded, and §12 maps it. No code before R0 is GREEN (0C/0I).
 The owner chose this as the next piece of PR #64 (branch
 `claude/project-thread-xmm60t`).
 
@@ -140,6 +141,13 @@ While a load is pending on a field:
 - the button reads "Loading…", with a Cancel ✕ next to it;
 - the field itself stays editable; an edit voids the answer (§3.5).
 
+**Pending, defined once (N1).** A field's load is *pending* when it is not
+`cancelled` and its state is `Waiting`, or `Read` and not yet applied or
+dropped. A cancelled load whose reader thread has not returned is *parked*.
+Parked disables only that field's Load button (below), nothing else. One
+function, `secret_file::pending_on_form(ctx, bin, sub)`, computes this, and
+every lock and the Run/Copy block use it.
+
 While ANY load is pending on a form, these are disabled on that form:
 - every repeating flag's, positional's and the intake's "+ add" and ✕
   (as Browse… does, `path_picker.rs:181`);
@@ -174,8 +182,14 @@ For a secret load:
 
 **Reader.** A ctx-installed `SecretReader`, `Arc<dyn Fn(PathBuf) ->
 Result<Zeroizing<Vec<u8>>, LoadError> + Send + Sync>`, is installed like the
-picker (`install_secret_reader`). The default is `read_secret_file` (§3.4).
-Tests install a synchronous fake, or a fake that blocks on a channel.
+picker (`install_secret_reader`). It returns RAW bytes only. The default is
+`read_secret_file` (§3.4). Tests install a synchronous fake, or a fake that
+blocks on a channel. The §3.5 rules are NOT part of the seam (N2). The GUI
+applies them after the reader returns, in `validate_loaded(Zeroizing<Vec<u8>>)
+-> Result<ValidatedSecret, LoadError>`. `ValidatedSecret(Zeroizing<String>)`
+has a private constructor that only `validate_loaded` calls. A swapped
+reader therefore cannot skip the rules, and the widget tests exercise the
+real ones.
 
 **The reply moves the path into a reader thread (M1).** The picker's reply
 does three things:
@@ -199,8 +213,14 @@ control (§6 R4, R15).
 
 The reader is two functions, each tested on its own (I4):
 
-**`open_regular_nofollow(&Path) -> Result<File, LoadError>`**. There is no
-pre-`lstat`; the open itself is the check.
+**`read_secret_file(path)`** first refuses on `symlink_metadata`: a symlink
+gives `Symlink`, and anything not a regular file gives `NotRegular` (N6). So
+the common non-regular pick opens nothing, and opening a device node has no
+side effect (a tape rewind, a serial line, a watchdog). Then it calls the two
+functions below, which are the race defence and are tested directly.
+
+**`open_regular_nofollow(&Path) -> Result<File, LoadError>`** does no
+`lstat` of its own; the open itself is the check.
 - **Unix:** a read-only open with `custom_flags(O_NOFOLLOW | O_NONBLOCK)`
   (std already sets `O_CLOEXEC`), using a direct `cfg(unix)` `libc = "0.2"`
   dependency. libc resolves to the locked 0.2.186, so no new crate.
@@ -212,13 +232,17 @@ pre-`lstat`; the open itself is the check.
   - Folder symlinks earlier in the path are followed.
 - **Windows:** `custom_flags(FILE_FLAG_OPEN_REPARSE_POINT /* 0x0020_0000 */)`
   opens a reparse point itself, not its target (M7).
-  - The handle's `metadata().file_attributes() &
-    FILE_ATTRIBUTE_REPARSE_POINT (0x400)` must be 0; otherwise `Symlink`.
-    This covers symlinks, junctions and OneDrive Files-On-Demand
-    placeholders. For the last, the message says "make the file available
-    offline first".
+  - Only NAME-SURROGATE reparse points are refused (N5): symlinks and
+    junctions. On Windows, std's `File::metadata()` reads the reparse tag
+    for a handle opened this way, and `file_type().is_symlink()` is true
+    exactly for name-surrogate tags. So `meta.file_type().is_symlink()`
+    gives `Symlink`, with no new crate. Other reparse points (OneDrive
+    cloud files, dedup files) are read normally. Whether a OneDrive
+    placeholder that is not yet downloaded blocks or fails is UNMEASURED
+    (FOLLOWUP); Cancel covers a block.
   - `is_file()` on the handle; otherwise `NotRegular` (named pipes,
-    devices).
+    devices). A failed handle `metadata()` call is also `NotRegular` (it
+    happens on `\\.\NUL`).
 
 **`read_capped(impl Read) -> Result<Zeroizing<Vec<u8>>, LoadError>`**
 - It allocates ONE buffer, `Zeroizing::new(vec![0u8; FILE_MAX + 1])` with
@@ -226,11 +250,12 @@ pre-`lstat`; the open itself is the check.
 - It reads into its slices until EOF or until the buffer is full, then
   truncates to the bytes read (zeroizing the tail first).
 - If it read `FILE_MAX + 1` bytes, the file is over the cap: `TooLarge`.
-  This also catches a file that grows during the read; no pre-read length
-  check is needed.
+  No pre-read length check is needed; a file that grows during the read is
+  bounded the same way.
 - The `Vec` never grows, and every error path drops it zeroized.
-- `read_secret_file(path)` is `open_regular_nofollow`, then `read_capped`,
-  then the §3.5 rules.
+- `read_secret_file(path)` is the `symlink_metadata` refusal, then
+  `open_regular_nofollow`, then `read_capped`. It returns raw bytes; §3.5
+  runs after the seam.
 
 An I/O error is `ReadFailed(io::ErrorKind)`. Its message names the kind,
 never the path or any bytes. A regular file on a stalled mount (NFS, FUSE,
@@ -251,7 +276,7 @@ The rules apply in this order, all in place on the one buffer:
 | NUL | any U+0000 is refused (`HasNul`) | The planner refuses NUL on every path (`channels/mod.rs:460`). |
 | trailing newline | strip exactly ONE trailing `\n` or `\r\n` | This equals the toolkit's stdin and `@env` rule (`--passphrase-stdin`: "strips a single trailing `\r?\n`"; ms-cli `passphrase_input.rs:9-11`), so a loaded passphrase equals what `--passphrase -` reads from the same bytes. |
 | line ends left | any `\r` or `\n` left after that strip is refused: `EndsInNewline` if trailing, otherwise `MultiLine` ("put one card or share per row") | Every site is single-line. The planner refuses a trailing CR/LF (`channels/mod.rs:478`, `channel_policy.json:25`), so a load never accepts what Run must refuse. Multi-line files are refused in v1 (OQ-3; default, owner may override). |
-| value size | at most `VALUE_MAX = 4095` bytes after the strip (`TooLarge`) | `pipe_payload_max` is 4096 and counts the value plus its one-byte terminator (`channel_policy.json:30`, checked at `channels/mod.rs:684`). A repeating group shares that 4096, so a group of loaded rows can still refuse at Run (`payload-too-large`), as typed rows can (OQ-5; default, owner may override). |
+| value size | at most `VALUE_MAX = 4094` bytes after the strip (`TooLarge`) | `pipe_payload_max` is 4096 and counts the value plus its terminator (`channel_policy.json:30`, checked at `channels/mod.rs:684`). The longest terminator in `channel_table.json` is `\r\n` (2 bytes; N3), so 4094 always fits. A repeating group shares that 4096, so a group of loaded rows can still refuse at Run (`payload-too-large`), as typed rows can (OQ-5; default, owner may override). |
 | other whitespace | kept exactly | A passphrase may begin or end with a space, and a typed one keeps it. The lenient-cell rule (`is_clean`, `channels/mod.rs:429`) then applies as for a typed value. |
 | empty | refused after the strip (`Empty`) | `verify-bundle --ms1 ""` is the watch-only sentinel; a load must never create it. |
 | channel lookalike | refused (`LooksLikeChannel`): the value is `-`, starts with `@env:`, or `looks_like_channel` (`lookalike.rs:381`) says so | A typed `@env:VAR` is resolved by the GUI (C1). A file must not turn into an environment read. |
@@ -311,10 +336,11 @@ changed while the file was loading; load it again".
 - **`SecretLineEdit` sites:** a new `SecretLineEdit::replace_with(buf:
   Zeroizing<Vec<u8>>)` zeroizes the old buffer and moves the new one in.
 - **`String` sites** (slot, composite): the old value is zeroized, then the
-  `Vec` is moved into the `String` with `String::from_utf8_unchecked`.
-  SAFETY: §3.5 already validated the bytes as UTF-8, on this buffer, and
-  nothing has touched it since. This avoids `from_utf8`'s `Err`, which would
-  hand back bytes that also need zeroizing.
+  `ValidatedSecret`'s `String` is moved in (`ValidatedSecret::into_string`,
+  which takes the `String` out of its `Zeroizing` wrapper without a copy).
+  `validate_loaded` built that `String` with the safe `String::from_utf8`.
+  On `Err`, which the validation before it makes unreachable, it zeroizes
+  `e.into_bytes()`. There is no `unsafe` anywhere on this path (N2).
 
 **Composite writeback is fixed (I3; also fixes typed values).**
 `render_with_dispatch` clones `state.values[i].1` every frame
@@ -323,11 +349,12 @@ changed while the file was loading; load it again".
 without zeroizing it, so every frame frees one un-scrubbed copy of a
 composite or slot-adjacent secret. The fix:
 `let mut old = std::mem::replace(&mut state.values[i].1, value);`, then
-zeroize `old`'s `Text`, `Path` and `NodeValueComposite` arms. The per-frame
-clone itself goes into a `Zeroizing` wrapper, or `FlagValue` gains a
-zeroize-on-drop path, whichever the implementation finds less invasive; the
-test is the same (test 22). The slot editor edits `SlotRow.value` in place
-and needs no change.
+zeroize `old`'s `Text`, `Dropdown`, `Path` and `NodeValueComposite` arms.
+This is the chosen route (N7). `FlagValue` gets no `Drop` impl: that would
+forbid moving fields out of it by pattern across the crate. The helper is
+`widget::write_back(slot, new) -> FlagValue`, and it returns the zeroized old
+value so test 22 can check its bytes BEFORE they are freed. The slot editor
+edits `SlotRow.value` in place and needs no change.
 
 **After an applied load:**
 - the field's `TextEditState` (cursor and undo ring) is removed for its
@@ -453,21 +480,27 @@ it.
 6. `caps_file_and_value`, on `read_capped` with an in-memory reader:
    - 4096 raw bytes pass the read;
    - 4097 give `TooLarge`;
-   - a 4095-byte value plus `\n` loads;
-   - a 4096-byte value with no newline gives `TooLarge` at the value cap;
-   - a reader that yields more bytes than its `metadata` length (growth)
-     gives `TooLarge`.
+   - a 4094-byte value plus `\n` loads (`validate_loaded`);
+   - a 4095-byte value with no newline gives `TooLarge` at the value cap.
 7. `open_refuses_non_regular` (Unix), on `open_regular_nofollow` directly,
-   with no pre-lstat in the path:
+   which has no pre-lstat of its own (`read_secret_file`'s pre-refusal is
+   tested by 7e):
    - **7a** a FIFO from `mkfifo` with no writer returns `NotRegular`, under
      a 5 s watchdog. Without `O_NONBLOCK` this test hangs and fails.
    - **7b** `/dev/zero`, `/dev/null` and a directory give `NotRegular`.
      Without the handle check, `/dev/zero` reads and the result differs.
    - **7c** a symlink to a good file gives `Symlink`. Without `O_NOFOLLOW`
      it loads.
-   - **7d (Windows, `cfg(windows)`, CI windows job)**: a symlink (or a
-     junction if symlink creation is not allowed) gives `Symlink`;
-     `\\.\NUL` gives `NotRegular`.
+   - **7d (Windows, `cfg(windows)`), MANUAL ONLY (N4):** no CI job runs
+     tests on Windows (build.yml's windows row only builds). A symlink, or a
+     junction if symlink creation is not allowed, gives `Symlink`;
+     `\\.\NUL` gives `NotRegular`. FOLLOWUP
+     `secret-file-windows-ci-test-step` adds a
+     `cargo test --test secret_file_read` step to the windows row; until
+     then this is not CI coverage.
+   - **7e** `read_secret_file` refuses a FIFO and a symlink on
+     `symlink_metadata`, before any open (a counting open hook stays at
+     0).
 8. `read_error_names_no_path`: a nonexistent path (works as root) gives
    `ReadFailed(NotFound)`. A reader that fails with `Other` gives
    `ReadFailed(Other)`. Neither message holds the path, the file name or any
@@ -511,7 +544,8 @@ reader (synchronous unless stated).
     - **15b** `a_blocked_read_leaves_the_ui_live`: with a blocking fake,
       frames keep running and Cancel works; Load stays disabled with the
       "earlier read" hover until the fake is released; the late answer is
-      dropped.
+      dropped. After the Cancel, with the reader still blocked (parked),
+      Run, Copy, "+ add" and ✕ are ENABLED (N1).
 16. `no_paste_warn_on_load` and `run_confirm_still_fires`.
 17. `nothing_persists`:
     - after a load into each site kind, the `redact_for_persistence` JSON
@@ -525,7 +559,9 @@ reader (synchronous unless stated).
     cell).
 23. `run_and_copy_wait_for_a_pending_load`, on the app window: with a
     blocking fake, Run and both Copy buttons are disabled and the reason
-    shows; after the answer is applied, they are enabled.
+    shows; after the answer is applied, they are enabled. An answer that
+    has arrived but not been applied (the form was not drawn) still blocks
+    Run (N1).
 24. `exit_drains_pending_loads`: `on_exit` with a pending answer zeroizes it
     and sets `cancelled`.
 
@@ -576,7 +612,7 @@ reader (synchronous unless stated).
   the sort. *Default.*
 - **OQ-4.** The transient post-load note ("still on disk / recent files")
   is shown. *Default.*
-- **OQ-5.** The raw file is capped at 4096 bytes and the value at 4095
+- **OQ-5.** The raw file is capped at 4096 bytes and the value at 4094
   after the strip. *Default.*
 
 ## 10. Owed elsewhere
@@ -596,7 +632,7 @@ transcript and tutorial shot on the 34 forms.
 | M1 path in the slot | The reply moves the path into the reader thread; the slot never holds it (§3.3). |
 | M2 Cancel before the answer still reads | `cancelled` flag checked in the reply and the reader (§3.3); test 15a. |
 | M3 exit sweep not implementable | `LoadRegistry` on the app, drained in `on_exit` (§3.1, §4.7); test 24. |
-| M4 cap vs `pipe_payload_max` | Value cap 4095 after the strip; groups may still refuse at Run (§3.5, OQ-5). |
+| M4 cap vs `pipe_payload_max` | Value cap 4095 after the strip (4094 since round 2, N3); groups may still refuse at Run (§3.5, OQ-5). |
 | M5 "seven fields" | `SIBLING_FILE_FLAGS`, 13 fields, one table (§2.1). |
 | M6 R9 wording | Per-flag strip rules in §2.1; expected-difference rows in test 20. |
 | M7 Windows no-follow | `FILE_FLAG_OPEN_REPARSE_POINT` and the reparse attribute check; OneDrive message; test 7d. |
@@ -606,3 +642,16 @@ transcript and tutorial shot on the 34 forms.
 | M11 out-of-scope list | §1.2 names every content-masked field; test 18. |
 | M12 R4 not delivered at ship | The post-load note carries it (§3.8); `FOS_DONTADDTORECENT` FOLLOWUP (R4). |
 | M13 log claim | Scoped to the GUI's own logging; R15 and a FOLLOWUP (§3.8). |
+
+## 12. R0 round 2 fold (same report, "Round 2")
+
+| finding | fix |
+|---|---|
+| N1 "pending" undefined | Defined once in §3.2 (not cancelled, and `Waiting` or `Read`-unapplied); "parked" disables only that field's Load. Tests 15b and 23 extended. |
+| N2 `from_utf8_unchecked` on a swappable seam | The seam returns raw bytes; `validate_loaded` applies §3.5 after it and builds `ValidatedSecret` (private constructor) with safe `from_utf8`, zeroizing on `Err`. No `unsafe` (§3.3, §3.7). |
+| N3 two-byte terminator | `VALUE_MAX = 4094`; test 6 boundary updated. |
+| N4 7d has no CI | 7d is manual-only; FOLLOWUP `secret-file-windows-ci-test-step`. |
+| N5 reparse check too wide | Only name-surrogate tags (symlink, junction) via std `is_symlink()` on the handle; OneDrive behaviour unmeasured (FOLLOWUP); failed handle metadata is `NotRegular`. |
+| N6 opening device nodes | `read_secret_file` keeps a `symlink_metadata` pre-refusal; test 7e. |
+| N7 writeback route | `mem::replace` + zeroize via `write_back`, which returns the zeroized old value for test 22; no `Drop` on `FlagValue`. |
+| N8 growth bullet | Dropped. |
