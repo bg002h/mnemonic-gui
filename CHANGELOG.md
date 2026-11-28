@@ -5,6 +5,9 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 
 ## Unreleased
 
+- **No more musl GUI archives.** The `*-linux-musl.tar.gz` assets shipped since 0.51.0 built and packaged, but could not open a window: a static-pie musl binary cannot `dlopen`, and winit loads Xlib, xkbcommon and Wayland that way (measured on the 0.63.1 x86_64 asset under Xvfb: `XNotSupported(LibraryOpenError(... "Dynamic loading not supported"))`). The two musl rows are dropped from `build.yml`, and the 0.51.0 entry's "fully-static, dependency-free Linux GUI" claim no longer holds. On a musl system (Alpine, Void musl), build the GUI from source; the toolkit installer already does this. The gnu archives are unchanged.
+- **Start-up smoke test in CI.** `scripts/gui-start-smoke.sh` runs the x86_64 gnu release build under Xvfb and fails unless a window opens within 30 s, so an archive that cannot start fails the build instead of shipping. It passes on the 0.63.1 gnu asset and fails on the 0.63.1 musl asset.
+
 ## mnemonic-gui [0.64.0] — 2026-11-22
 
 **SemVer-MINOR — re-pin to the current CLIs: `mnemonic` 0.105.1 → 0.107.1, `md` 0.20.3 → 0.21.0, `ms` 0.20.1 → 0.21.0, `mk` 0.13.0 → 0.17.0.** The toolkit dependency tag moves the same way (`mnemonic-toolkit-v0.105.1 → v0.107.1`; 0.107.1 changes no `mnemonic` behaviour from 0.107.0), and CI installs the pinned release binaries with toolkit installer 5da5c780 (the commit of tag `mnemonic-toolkit-v0.107.1`).
