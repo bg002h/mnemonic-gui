@@ -1,0 +1,421 @@
+# SPEC — `mr`, `mt` and `me` tabs in mnemonic-gui
+
+Status: **draft for Brian's review** (2026-11-28), revision 2 (R0 folded).
+Nothing here is built. Brian asked for these tabs on 2026-11-28 ("5) yes",
+to the question "should mnemonic-gui get tabs for mr, mt and me?").
+
+Measured against these trees (local debug builds):
+
+| repo | rev | binary prints |
+| --- | --- | --- |
+| mnemonic-gui | `f901421` (master) | — |
+| mnemonic-refugium | `25051a0` (master) | `mr 0.1.0-alpha.2 (25051a06)` |
+| mnemonic-transaction | `9b094e0` (main) | `mt 0.2.0` |
+| mnemonic-engrave | `80dfaeb` (master) | `me 0.13.0` |
+| mnemonic-toolkit | `d72a18b` (master) | — |
+
+Flag lists come from `<bin> <verb> --help` on those builds. Open PRs that
+move these surfaces are in §10; the mirror is written against the names
+those PRs land. The R0 review is
+`/mnt/project-files/gui-mr-mt-me-tabs/review-r0-opus.md` (project folder);
+§12 maps each finding to where it is folded.
+
+mr-gui (refugium-wallet) is a separate app and is not part of this.
+
+---
+
+## 1. What a tab is today
+
+Four pieces exist for each of `mnemonic`, `md`, `ms`, `mk`.
+
+1. **A `gui-schema` verb in the CLI.** One line of JSON describing the clap
+   tree. `md`'s builder (`descriptor-mnemonic/crates/md-cli/src/cmd/gui_schema.rs`)
+   emits version 1: `{version, cli, subcommands: [{name, flags: [{name,
+   required, kind, choices}], positionals: [{name, required, repeating}]}]}`,
+   and does not recurse into nested verbs. The toolkit emits version 5, which
+   adds per-flag `default_value`, `global` and `secret`, and per-subcommand
+   `conditional_rules`, and flattens nested verbs with a hyphen
+   (`seed-xor-split`). mk adds hand tables (`CLI_ONLY_FLAGS`,
+   `REQUIRED_IN_GUI_FORM`) where the GUI form differs from clap on purpose.
+2. **A hand mirror in the GUI.** `src/schema/<cli>.rs`, a static `Schema`.
+   The tab list is `CliTab` (`src/app.rs`). Code that switches per CLI:
+   `CliTab` matches in `app.rs` (incl. `AppState`'s per-CLI detect fields and
+   `detect_all`), `app_window.rs`, `persistence.rs` (incl.
+   `default_subcommand`, which is `"inspect"` for every codec tab),
+   `form/render_emit.rs`, `form/fixtures.rs`, `form/widget.rs`; and
+   CLI-name **string** matches in `schema_check.rs` (`PinnedRoot::entry`).
+   The assembler un-flattens nested names only for `NESTED_PARENTS`
+   (`form/invocation.rs`).
+3. **A pin.** `pinned-upstream.toml` `[<cli>]`. CI (`schema-mirror.yml`,
+   push to master, tags and dispatch; no `pull_request` trigger) runs
+   `cargo install --git … --tag` per pin, and `tests/schema_mirror.rs`
+   compares flag names with `<cli> gui-schema`. A second step installs the
+   pinned **release binaries** through the toolkit `scripts/install.sh` at a
+   pinned SHA into `$PINNED_BIN_DIR`, for the secret-channel measurement
+   (`regen_check.py` loops over every pinned section, reads
+   `$PINNED_BIN_DIR/<cli>` and `measured_with.json[cli]`, checks sha256, and
+   requires a channel-table row for every secret source in the schema;
+   `table_build.py` hard-codes the four CLIs).
+   `Schema::pinned_version` is **display only**: no code compares it with the
+   spawned binary's `--version` (`schema/mnemonic.rs:4841`). The GUI runs
+   whatever `path_detect` finds on PATH.
+4. **Secret channels.** Each secret source has a measured row in
+   `design/measurements/secret-channels/channel_table.json`; the planner
+   (`src/form/channels/`, executable spec `plan.py`) sends it over `@env:`,
+   stdin or an fd pipe (`pipe_payload_max` 4096 bytes). Only on Linux
+   (`private_channels_on: ["linux"]`). Elsewhere the interim plan puts the
+   value on argv with `--allow-argv-secret`. An OS joins
+   `private_channels_on` only when CI runs the real-binary channel tests
+   there. A `Group` source (one stdin payload, values joined by `\n`) exists
+   only for a repeating secret **positional** (`ms combine`), measured by
+   `measure_groups.py` for `ms combine` alone.
+
+Two more things every new tab inherits and must not reuse blindly:
+- **Exit badge** (`render_exit_badge`, `app_window.rs:1307`): toolkit
+  meanings for every CLI (4 = amber "VERIFY-ME", 5 = green "Repair Applied").
+- **Output pane** (`app_window.rs:430-478`): stdout and stderr as lossy
+  UTF-8 text behind "show" checkboxes; no Copy, no Save. The run is
+  synchronous on the UI thread, and its buffers are zeroized.
+
+## 2. What is missing, per CLI
+
+| | `mr` | `mt` | `me` |
+| --- | --- | --- | --- |
+| `gui-schema` verb | no | no | no |
+| tag CI can `cargo install` | yes (`mr-cli-v0.1.0-alpha.2`, prerelease) | yes (`mt-cli-v0.2.0`) | yes (`v0.13.0`) |
+| release archive | **no** (FOLLOWUP `w1-bi-13`) | yes | yes (with the `me-preview` sidecar) |
+| in toolkit `install.sh` | no | no | no |
+| name collides on PATH | **yes**: myrepos `mr` | **yes**: tape `mt`, Windows SDK `mt.exe` | no known |
+| secret input on argv | refused, **no override** | refused, `--allow-argv-secret` | refused, `--allow-argv-secret` on `seal`, `sysw pack` only |
+| verbless form | no | no | **yes**: the NFC converter is `me` with no verb |
+
+## 3. Scope: which verbs each tab shows
+
+### 3.1 `mt` — `encode`, `decode`, `verify`, `inspect`
+
+- `repair` (mt #36) follows the repair-move ruling (thread "Add mt repair
+  verb"): if per-format repair becomes a hidden pointer to `mnemonic repair`,
+  the tab does not show it.
+- `--bitcoin-cli PATH` is a path widget. `inspect` (and `decode`, `verify`
+  with `--transaction`) ask a local node by themselves with no timeout; the
+  window freezes while they run, and a desktop-launched GUI's short PATH may
+  not find `bitcoin-cli`, so `inspect` goes offline silently. The form says
+  both. `--offline` is mirrored once mt #33 lands.
+
+### 3.2 `me` — `ndef`, `bundle`, `seal`, `sysw-pack`, `sysw-show`, `sysw-wipe`
+
+- **The converter gets a verb.** `me ndef` (CLI-Consistency CLI-17), bare
+  `me` kept as its alias; the form runs `me ndef`. (Rejected alternative: a
+  form with an empty subcommand name, new to the assembler and persistence.)
+- Nested verbs use the toolkit's hyphen flattening (`sysw-pack`), `"sysw"`
+  joins `NESTED_PARENTS`, and `me gui-schema` recurses into `sysw`.
+- **`hash` is not shown in the first tab.** It takes records only on argv
+  and refuses `mt1` there with no `--in` or stdin, so a GUI form for it would
+  either put records on argv or offer half the verb. It comes back when `me
+  hash` gains `--in`/stdin.
+- `bundle --preview`: not gated by the GUI. `me` finds `me-preview` beside
+  its own executable or through `ME_PREVIEW_BIN` (never PATH), and without it
+  prints a note and still writes the manifest; the form shows that note.
+- `sysw-pack --passphrase-ask` reads the terminal (`rpassword`), which a GUI
+  does not have (and from a terminal-launched GUI it would block the UI
+  thread on that terminal). It goes in `me gui-schema`'s `CLI_ONLY_FLAGS`
+  table, as mk does, so the mirror omits it. `--passphrase-words N` (the
+  default) and `--no-passphrase` stay. After CLI-10 the three become
+  `--seal-passphrase-*`; the mirror takes the canonical names only.
+- **Binary output goes to a file.** `sysw-pack`, `sysw-wipe`, `seal` and
+  `ndef` (raw NDEF) produce binary; their forms require `--out` (a save-file
+  widget). `ndef` with `--hex`/`--base64` may print to the pane.
+
+### 3.3 `mr` — public verbs first
+
+`mr` has about 290 flags (`create` alone 78), and its seed inputs need
+planner work (§4.3), so it comes in steps.
+
+- **Step 1 (this spec):** `decode`, `units`, `current`, `procedure`,
+  `verify`, `member`, `address`, `export`, `lost-or-stolen`, and `repair` only
+  if per-format repair stays visible. In step 1 the seed-bearing flags
+  (`--seeds`, `--passphrase`, and `verify --hot-parent-passphrase`, which
+  makes `mr` ask seed L's passphrase on stdin) are in `mr gui-schema`'s
+  `CLI_ONLY_FLAGS`: these forms take cards, ids, keys and records, which are
+  public, and a run that needs a seed is a CLI task for now. This keeps every
+  step-1 `mr` form free of secret sources, so it needs no channel
+  measurement and no release archive (§5, C1).
+- **Step 2:** seeds and passphrases on the read verbs (Decisions A and B).
+  Needs the `mr` release archive (`w1-bi-13`) and the planner work in §4.3.
+- **Step 3:** `create`, `upgrade` with their own form design (most of their
+  flags are `--accept-*` and seat attestations; they want the archetype-form
+  treatment `build-descriptor` got).
+- **Never:** `root`, `child` (offline-computer verbs, moving to `mr-sitting`
+  under `w1-bi-17`; `mr root` reads coin, dice or pill draws), `vectors`
+  (hidden developer verb).
+- `--network` is a clap `global` arg on `mr`; `mr gui-schema` emits it on
+  each verb with `global: true`, as the toolkit does. Dropdown: `main`,
+  `signet`, `testnet`, `regtest`; default `main`.
+- The card (`<mr1>...` positional) is each verb's main input; every step-1
+  verb mirrors its positional.
+- `persistence::default_subcommand` needs a value per new tab (`mr` and
+  `me` have no `inspect`): `decode` for `mr`, `inspect` for `mt`, `ndef` for
+  `me`.
+
+## 4. Secrets
+
+### 4.1 Inputs
+
+| CLI | input | CLI channels | GUI source |
+| --- | --- | --- | --- |
+| `mt` | `encode`'s signed transaction; `decode`/`verify`/`inspect`'s mt1 strings (bearer) | `--in PATH`, stdin (default), argv with override | one multi-line secret field, sent on **stdin** (no 4096-byte fd cap); `--in` stays an ordinary path widget for a file the user already has |
+| `me` | `ndef` input when it is `mt1` (bearer) | `--in FILE`, stdin | one secret field on stdin; the whole field is secret class whatever it holds |
+| `me` | `seal` records to encrypt; `sysw-pack` records of a secret or bearer class: ms1 (incl. kind-0x03 preimage), a raw BIP-39 mnemonic, `phrase:`, `pass:`, `tx:`, `mt1` | `seal`: `--in`, argv (fixtures only); `sysw-pack`: `--in`, stdin, `-` positional, argv with override | one multi-line secret field on stdin; the `seal [PAYLOAD]` and `sysw-pack [RECORDS]` positionals are not mirrored as form rows (they are argv) |
+| `me` | `bundle` strings | public; the CLI refuses secret ones | ordinary field |
+| `mr` | step 1: none | — | — |
+
+`--in` is never marked secret: it is a path, and the GUI never sees the
+file's content. The secret attribute marks a value the GUI holds.
+
+Unchanged rules apply: trailing CR/LF and channel-lookalike refusals, never
+persist, run-confirm, no fallback to argv. The CR/LF refusal would trip on a
+pasted file, so a multi-line secret field strips **one** trailing newline
+before planning and refuses any further trailing CR/LF. Whether that matches
+how each CLI reads a trailing newline on stdin is measured with the channel
+rows, not assumed. This is a planner change and gets a test.
+
+### 4.2 Outputs
+
+| form | output | GUI treatment |
+| --- | --- | --- |
+| `mt decode` | broadcastable hex (bearer) | stdout masked with reveal, never persisted |
+| `mt encode` | mt1 strings (bearer) | masked with reveal |
+| `me ndef --hex`/`--base64` | an encoded mt1 when the input was mt1 | masked with reveal (always, since the GUI does not classify the input) |
+| `me sysw-show` | records, incl. `tx:`/`mt1` in clear | masked with reveal |
+| `me seal`, `me sysw-pack` | the generated passphrase, **on stderr, once** | stderr forced visible for these forms (the "show stderr" box cannot hide it), masked with reveal, the form says "write it down now" |
+| binary outputs | — | `--out` required (§3.2), never rendered |
+
+"Masked with reveal" is new output-pane work: a per-form `secret_output`
+attribute in the mirror, a reveal toggle, no autosave of the pane, and a
+Copy button that warns before writing bearer text to the clipboard (none of
+this exists today; the pane has no Copy).
+
+### 4.3 What `mr` step 2 needs (for Brian's decisions, not built here)
+
+- `mr`'s only secret channel is stdin, and its stdin order is **normative**
+  (errata E92: seeds first; spec §5c "Questions on stdin"; passphrases in
+  flag order, each asked twice; seed L's parentage passphrase too).
+- The planner cannot do this today: a secret **flag** gives one stdin source
+  per row and the planner refuses two stdin sources; `--seeds` takes exactly
+  one `-`; `mr` joins seeds itself from lines ended by an empty line or EOF,
+  and reads a pipe as plain input.
+- So step 2 needs a flag-site group form (one `--seeds -` token, every seed
+  in one payload), a measurement for it, `plan.py` and Rust planner changes in
+  step (T8 parity), and an `mr` Copy hint.
+
+**Decision A: more than one `mr` secret in one run.**
+- **A1 (recommended):** the GUI writes the stdin script in `mr`'s normative
+  order (seeds, blank line, each passphrase twice in flag order). No `mr`
+  change; the order is a published contract, pinned by a GUI test that runs
+  the real binary.
+- **A2:** `mr` accepts `@env:VAR` on `--seeds`, `--passphrase N=@env:VAR`
+  and `--root` (CLI-10's convention). Each secret gets its own variable, but
+  it is an `mr` spec round (errata, TRACE, manual pin) and must define the
+  several-seed format (newline-joined, which `mr` would then split).
+- **A3:** step 2 takes seeds without passphrases; a seed with a passphrase
+  stays a CLI task.
+
+**Decision B: secret forms on macOS and Windows** (all three CLIs).
+Off Linux the existing interim plan puts secrets on argv. For `mr` there is
+no override, so no plan exists; for `me seal` the argv channel is "for
+fixtures and tests only"; for `mt` a whole transaction on argv can exceed
+Windows' 32,767-character command line.
+- **B1 (recommended):** off Linux, every secret field of the three new tabs
+  is disabled with "secret input over a private channel is Linux-only in
+  this release"; their public forms (all of `mr` step 1, `me bundle`,
+  `sysw-show`, `sysw-wipe`, and `ndef`/`mt` with `--in FILE`) work
+  everywhere; `ndef`'s text field is secret class, so off Linux it takes a
+  file only. Lifting it is the existing macOS/Windows channels FOLLOWUP.
+- **B2:** accept the interim argv path for `mt` and `me` as the existing
+  tabs do, and B1 for `mr` only.
+
+## 5. Prerequisites (order matters)
+
+1. **Toolkit installer** learns `mt` and `me` (release archives exist), and
+   `mr` once `w1-bi-13` ships one. The installer pins exact tags, and
+   `INSTALLER_SHA` must agree with `pinned-upstream.toml`, so this is two
+   steps: the installer code (it can pin today's `mt-cli-v0.2.0` and
+   `v0.13.0`), then, after step 4's tags, a pin bump in the installer and a
+   new `INSTALLER_SHA` in the same change as the GUI's `[mt] [me]` pins.
+   Without it the secret-channel gate goes red the moment `[mt] [me]` are
+   pinned (C1).
+2. **GUI measurement scripts:** `table_build.py`'s CLI tuple and
+   `regen_check.py` take an explicit **measured CLIs** list (in
+   `channel_policy.json`) instead of every pinned section. A pinned CLI whose
+   schema has no secret source (`mr` in step 1) is listed as unmeasured and
+   named in the check's output; one with a secret source must be measured.
+   `mr` joins the measured list only with a release archive, because a
+   `cargo install` build's sha256 moves with the floating CI toolchain.
+3. **CLI `gui-schema` verbs**, each through its repo's own gates (§6).
+4. **Tags** of those three (Brian).
+5. **GUI tabs PR** (§7).
+
+## 6. Changes in each CLI repo
+
+Shape, all three: md's builder plus the toolkit v5 per-flag fields
+(`secret`, `default_value`, `global`), `"version": 5`, each subcommand's
+`conditional_rules` empty or omitted (the GUI parses that), recursion into
+nested verbs with hyphen flattening, a `CLI_ONLY_FLAGS` table, and a test that
+every visible verb appears and `gui-schema` does not.
+
+Secret sources are value flags with `secret: true`, plus positionals with a
+new per-positional `secret` (toolkit positionals have none; the GUI's gate
+learns to read it, §7). The GUI-fed stdin input is the hidden positional `-` that
+`mt`'s four verbs already declare (the builders must emit hidden
+positionals; md's does). `me ndef`, `me seal` and `me sysw pack` read stdin
+by default with no such positional (`sysw pack` splices a `-` inside
+`[RECORDS]` in code, not in clap), so for those three the schema adds a
+`stdin_secret: true` field on the subcommand. The GUI's readers ignore
+unknown fields, so older GUIs are unaffected.
+
+**Visible or hidden.** Recommended: **hidden** (`#[command(hide = true)]`),
+like `mr vectors`. Visible would put a verb in mt's operator-ruled verb list
+(`SPEC_mt_v0_1.md` §10 item 10, owned by mnemonic-engrave) and in mr's manual
+lint (`ci/toolkit-manual.rev`, `cli-subcommands.list`), for a verb no person
+runs. md/mk/ms have it visible; that difference is recorded, not copied.
+
+Per repo, in its own process:
+- **mnemonic-engrave (`me`):** `me gui-schema` (hidden) and `me ndef` with
+  bare `me` as its alias, tests that `ndef` and bare `me` agree on every
+  converter flag; a design note for both; the manual's `me` chapter gets
+  `ndef` (a user verb). Also the spec note that `mt gui-schema` exists, since
+  engrave owns mt's spec (next item).
+- **mnemonic-transaction (`mt`):** after engrave's spec records it (re-sync
+  of the spec copy), `mt gui-schema` (hidden).
+- **mnemonic-refugium (`mr`):** a spec PR (spec text, errata E-entry, TRACE
+  rows, build-impact note, `owed-to-build` FOLLOWUPS), then the build PR in a
+  worktree with the phase-close gates and a whole-diff review. Hidden means no
+  manual-pin bump; if Brian picks visible, the toolkit manual PR merges first
+  and `ci/toolkit-manual.rev` moves before the mr PR is offered.
+
+## 7. Changes in mnemonic-gui (one PR, after step 5's prerequisites)
+
+- `CliTab::{Mr, Mt, Me}` at every site in §1.2, tab order `mnemonic, md, ms,
+  mk, mr, mt, me`; `from_bin_name` for persisted `last_cli_tab`.
+- **Identity probe before a tab is enabled:** the found binary first must
+  answer `--version` with the expected name as its first token (`mt 0.`,
+  not `mt-st`; a cheap, side-effect-free probe), and only then `gui-schema`
+  with `"cli": "<expected>"`; otherwise the tab is disabled with
+  a tooltip naming the path it found ("`/usr/bin/mt` is not mnemonic-transaction's
+  `mt`"). This catches the tape tool, `mt.exe` and myrepos, and a binary too
+  old to have `gui-schema`. Applied to all seven tabs.
+- **Version gate (new, all seven tabs):** compare the version token
+  (`split()[1]`) of both the found binary's `--version` and `pinned_version`
+  (which stores the full string, e.g. `"md 0.21.0"`), so `mr`'s `(commit)`
+  suffix is ignored; on a mismatch show a banner naming both, and keep the
+  forms usable (an older `me` without `ndef` then explains its clap error).
+- `src/schema/{mr,mt,me}.rs`, scoped as §3.
+- `pinned-upstream.toml` `[mr] [mt] [me]`, `PinnedRoot` fields, and the
+  counts that assume four CLIs (`schema_mirror.rs`'s
+  `…_all_true_at_c3`, `readme_pin_coherence.rs`, the workflow's pin loop,
+  smoke steps and `*_BIN` envs).
+- `schema-mirror.yml`: three `cargo install --git --tag` steps. Add a
+  `pull_request` trigger for the mirror job (today no PR runs it), so the
+  tabs PR is checked before merge; until the CLI tags exist it uses
+  `--git --rev` of the CLI PR heads and stays a draft.
+- Secret drift gate parameterised over CLIs, reading flags **and**
+  positionals **and** `stdin_secret`, fail closed for each.
+- Planner: the multi-line field's one-trailing-newline rule (§4.1); `mt` and
+  `me` stdin sources measured and in `channel_table.json` (per prerequisite
+  2); T-tests that each secret reaches exactly its input as the exact bytes.
+- Output pane: `secret_output` masking, forced stderr for `seal`/`sysw-pack`,
+  Copy with a bearer warning (§4.2).
+- **Exit badge per CLI**, from each CLI's own table (after the exit-code PRs:
+  mt #33, me #69, mr #249). In particular `me` 4 is invalid input, and
+  `mr repair`'s 5 is amber "checksum corrected, not verified: run `mr verify
+  --digest`", never green.
+- `missing_binary_tooltip` names a real install line per CLI (today it
+  prints a literal `<repo-url>`); for `me`, the release archive (it carries
+  the sidecar); for `mr`, that it has no archive yet.
+- Forms that wait on a node or on `me-preview` say "the window waits while
+  this runs" (a worker thread for runs is a separate follow-up).
+- GUI manual (toolkit `docs/manual-gui`): a chapter per tab, same change;
+  README and repo description list seven CLIs.
+
+## 8. Tests the GUI PR adds
+
+- schema mirror (names, dropdown values, defaults, `global`) for `mr`, `mt`,
+  `me`, incl. hyphenated nested names and `NESTED_PARENTS` un-flattening.
+- secret drift gate over the three, flags + positionals + `stdin_secret`.
+- identity probe: a fake `mt` on PATH that is not ours disables the tab; a
+  binary that fails `gui-schema` disables it.
+- version gate with and without a commit suffix, and on a mismatch.
+- channel plans: `mt` and `me` stdin sources; the trailing-newline rule;
+  off Linux the secret fields disabled (B1) with their text.
+- output: masked stdout for the §4.2 forms; stderr cannot be hidden on
+  `seal`/`sysw-pack`; nothing from the pane persists.
+- exit badges per CLI, incl. `mr repair` 5 not green.
+- persistence: `last_cli_tab` round-trips the three names; each new tab's
+  default subcommand; the never-persist sweep covers every new secret field.
+- snapshot census and `manual_anchor_coverage` grow with the new forms.
+
+## 9. Order of PRs
+
+1. toolkit: installer learns `mt`, `me` (at today's tags). GUI:
+   measured-CLIs list in the measurement scripts (can go in the tabs PR's
+   first commit).
+2. engrave: `me gui-schema`, `me ndef`, mt spec note. Then mt: `mt
+   gui-schema`. mr: spec PR, then build PR. In parallel across repos.
+3. Brian merges and tags; then the toolkit installer's pins move to the new
+   `mt`/`me` tags (new `INSTALLER_SHA`).
+4. GUI tabs PR: `mt` and `me` and `mr` step 1.
+5. Later: `mr` step 2 (needs `w1-bi-13`, Decision A), step 3; macOS/Windows
+   channels; `me hash` with stdin.
+
+## 10. In-flight PRs this touches
+
+| PR | effect here |
+| --- | --- |
+| mnemonic-gui #64 (file picker, card intake, load-from-file), #58, #59 (exit codes), #61, #60, #65 | the tabs PR bases on master after #64 merges, or stacks on #64's branch; per-CLI exit badges build on #59. |
+| mt #33 (exit codes, `--offline`), #36 (`mt repair`), #35 (musl release) | mirror has `--offline`; `repair` per the repair-move ruling; the installer reads the release archives #35 changes. |
+| me #69 (exit codes), #71 (musl), #70, #72 | exit table from #69; CLI-10 passphrase renames if they land first. |
+| mr #250 (`--template-preset` → `--scheme`), #249 (exit codes), #246 (passphrase on read verbs) | step 1 mirrors `--scheme` (it matters in step 3); #246's prompts are step 2's concern. |
+| toolkit repair move (`mnemonic repair`) | decides whether `mr repair` and `mt repair` appear. |
+
+## 11. Open questions for Brian
+
+- **A.** Several `mr` secrets per run (step 2): GUI writes `mr`'s normative
+  stdin order (rec.), `@env:VAR` in `mr`, or seeds without passphrases.
+- **B.** Secret fields of the new tabs off Linux: disabled for now (rec.), or
+  the interim argv path for `mt`/`me` and disabled for `mr`.
+- **C.** `me ndef` as the converter's verb (rec.).
+- **D.** `mr` in steps: public verbs now, seeds next, `create`/`upgrade`
+  last (rec.).
+- **E.** `gui-schema` hidden on the new CLIs (rec.; avoids a ruled-verb change
+  in mt and a manual-pin round in mr) or visible like md/mk/ms.
+
+## 12. R0 findings and where they are folded
+
+| finding | fold |
+| --- | --- |
+| C1 installer / measurement gate | §5 items 1-2, §9 step 1 |
+| I1 no runtime version check | §1.3, §7 version gate |
+| I2 PATH name collisions | §2 row, §7 identity probe |
+| I3 planner group for a flag | §4.3, `mr` seeds moved to step 2 |
+| I4 parentage prompt; stdin order normative | §3.3 CLI-only, §4.3, Decision A rewritten |
+| I5 converter mt1; sysw classes; `hash` | §4.1 rows, §3.2 `hash` deferred |
+| I6 secret/bearer/binary output | §4.2, §3.2 `--out` required |
+| I7 exit badge | §1, §7 per-CLI badge |
+| I8 `secret` on paths and positionals | §4.1, §6 shape, §7 gate |
+| I9 repo process gates | §6 per repo, Decision E |
+| I10 `me-preview` detection | §3.2 not gated |
+| I11 argv off Linux for `me`/`mt` | Decision B covers all three |
+| M1 nested names | §3.2, §6 |
+| M2 global `--network` | §3.3 |
+| M3 match sites | §1.2 |
+| M4 hard-coded counts | §7 |
+| M5 no PR trigger | §7 workflow |
+| M6 `seal` has no `-` | §4.1 row |
+| M7 `--passphrase-ask` mechanism | §3.2 `CLI_ONLY_FLAGS` |
+| M8 synchronous runner | §3.1, §7 |
+| M9 fd cap, CR/LF on pastes | §4.1 stdin, newline rule |
+| M10 `@env:` format | Decision A2 |
+| M11 install tooltip | §7 |
+| M12 unverifiable claims | removed |
+
+Re-review (Sonnet, `review-r1-sonnet.md`): 0 Critical, 2 Important (N1 installer order, N2 `sysw pack` stdin), 4 Minor; all six folded in §4.2, §5, §6, §7, §9 and Decision B.
