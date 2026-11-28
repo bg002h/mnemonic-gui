@@ -713,7 +713,7 @@ fn render_row(
                     transition = Some(FlagValue::Unset);
                 }
             }
-            (FlagKind::Path { stdio_sentinel }, FlagValue::Path(p)) => {
+            (FlagKind::Path { stdio_sentinel, dialog }, FlagValue::Path(p)) => {
                 // Hint-text-defaults (SPEC §3.2): same ghost as the Text arm
                 // (e.g. `--output`'s `-` stdout sentinel). The `stdio` button
                 // still writes a literal `-` — visible as real text,
@@ -726,6 +726,18 @@ fn render_row(
                         ui.text_edit_singleline(p);
                     }
                 }
+                // FOLLOWUP `gui-path-flag-no-file-picker`: the "Browse…"
+                // button opens the flag's declared dialog (open / save /
+                // folder) and writes the chosen path into this same field.
+                // Keyed per (tab, subcommand, flag, row) so a repeating
+                // flag's rows each get their own answer.
+                crate::form::path_picker::browse_button(
+                    ui,
+                    egui::Id::new(("path_browse", tab.bin_name(), subcommand, flag.name, row)),
+                    flag.name,
+                    *dialog,
+                    p,
+                );
                 if *stdio_sentinel && ui.button("stdio").clicked() {
                     *p = "-".to_string();
                 }

@@ -30,7 +30,7 @@ use crate::form::fixtures::render_fixture;
 use crate::form::flag_defaults::default_flag_value_for_flag;
 use crate::form::mode_predicates;
 use crate::schema::{
-    FlagKind, FlagSchema, FlagValue, FormState, PositionalArgSchema, Schema,
+    FlagKind, FlagSchema, FlagValue, FormState, PathDialog, PositionalArgSchema, Schema,
     SubcommandSchema, TaggedOrIndexedValue, TimestampValue, Visibility,
 };
 use crate::secrets::flag_is_secret;
@@ -476,6 +476,27 @@ pub fn flag_has_reveal_eye(flag: &FlagSchema) -> bool {
     matches!(control_class(flag), ControlClass::Secret)
 }
 
+/// Which dialog the "Browse…" button beside `flag`'s field opens, or `None`
+/// when the field renders no such button (FOLLOWUP
+/// `gui-path-flag-no-file-picker`). Every scalar `FlagKind::Path` field
+/// carries one, ALWAYS (not value-conditional), so the faithfulness gate
+/// models it on both sides: the emit predicts it here, the real isolated
+/// render must expose the `Browse…` button, and a click must ask the
+/// installed picker for exactly this dialog. A repeating Path flag
+/// (`import-wallet --bsms-round1`) renders its button per ROW, and an
+/// optional repeating flag has no rows on load, so it is out of this
+/// projection (its rows are covered by a dedicated kittest cell).
+pub fn flag_browse_dialog(flag: &FlagSchema) -> Option<PathDialog> {
+    match flag.kind {
+        FlagKind::Path { dialog, .. }
+            if matches!(control_class(flag), ControlClass::TextInput) =>
+        {
+            Some(dialog)
+        }
+        _ => None,
+    }
+}
+
 /// The emit-side [`FormProjection`] for `(tab, sub)` under the shared canonical
 /// [`render_fixture`] — the projection the P3 faithfulness gate compares the
 /// real egui render against.
@@ -600,6 +621,12 @@ fn flag_body(flag: &FlagSchema, vis: &Visibility) -> String {
         ""
     };
 
+    // The "Browse…" file-picker button beside a scalar Path field, depicted
+    // as the ASCII ` [browse:<open|save|dir>]` marker (the dialog it opens).
+    let browse_marker = flag_browse_dialog(flag)
+        .map(|d| format!(" [browse:{}]", d.tag()))
+        .unwrap_or_default();
+
     let mut state_suffix = String::new();
     if matches!(vis, Visibility::Disabled) || is_secret_bool {
         state_suffix.push_str(" [disabled]");
@@ -610,7 +637,7 @@ fn flag_body(flag: &FlagSchema, vis: &Visibility) -> String {
         state_suffix.push_str(&format!(" [disabled-options: {}]", v.join(", ")));
     }
 
-    format!("{kind}  {markers_str}-> {value}{reveal_marker}{state_suffix}")
+    format!("{kind}  {markers_str}-> {value}{reveal_marker}{browse_marker}{state_suffix}")
 }
 
 /// The rendered value for a flag under the canonical fixture. Secrets are
@@ -731,7 +758,7 @@ fn kind_label(kind: &FlagKind) -> String {
         FlagKind::TaggedOrIndexed(opts) => {
             format!("tagged-or-indexed[{}]", join_opts(opts))
         }
-        FlagKind::Path { stdio_sentinel } => {
+        FlagKind::Path { stdio_sentinel, .. } => {
             if *stdio_sentinel {
                 "path(stdio)".to_string()
             } else {

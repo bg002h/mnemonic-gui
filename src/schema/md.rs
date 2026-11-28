@@ -11,7 +11,9 @@
 //! commands (separate concern); both are bumped in lockstep when the GUI
 //! advances its md pin.
 
-use super::{FlagKind, FlagSchema, NumberMax, PositionalArgSchema, Schema, SubcommandSchema};
+use super::{
+    FlagKind, FlagSchema, NumberMax, PathDialog, PositionalArgSchema, Schema, SubcommandSchema,
+};
 
 /// Networks accepted by md CLI. Same 4 values as mnemonic.rs::NETWORKS,
 /// but defined locally to avoid cross-module coupling (each CLI's schema
@@ -48,6 +50,7 @@ const INSPECT_FLAGS: &[FlagSchema] = &[
         name: "--in",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,
@@ -224,6 +227,7 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         name: "--in",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,
@@ -237,6 +241,7 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         name: "--out",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Save,
         },
         required: false,
         repeating: false,
@@ -287,6 +292,7 @@ const DECODE_FLAGS: &[FlagSchema] = &[
         name: "--in",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,
@@ -357,6 +363,7 @@ const VERIFY_FLAGS: &[FlagSchema] = &[
         name: "--in",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,
@@ -418,6 +425,7 @@ const BYTECODE_FLAGS: &[FlagSchema] = &[
         name: "--in",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,
@@ -443,8 +451,9 @@ const BYTECODE_POSITIONALS: &[PositionalArgSchema] = &[PositionalArgSchema {
 const VECTORS_FLAGS: &[FlagSchema] = &[FlagSchema {
     name: "--out",
     kind: FlagKind::Path {
-        stdio_sentinel: false,
-    },
+            stdio_sentinel: false,
+            dialog: PathDialog::Directory,
+        },
     required: false,
     repeating: false,
     help: "Output directory for regenerated test-vector corpus.",
@@ -638,6 +647,7 @@ const ADDRESS_FLAGS: &[FlagSchema] = &[
         name: "--from-mk1-file",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,
@@ -701,6 +711,7 @@ const REPAIR_FLAGS: &[FlagSchema] = &[
         name: "--in",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,
@@ -728,7 +739,10 @@ const REPAIR_POSITIONALS: &[PositionalArgSchema] = &[PositionalArgSchema {
 // positionals, no global flags.
 const GEN_MAN_FLAGS: &[FlagSchema] = &[FlagSchema {
     name: "--out",
-    kind: FlagKind::Path { stdio_sentinel: false },
+    kind: FlagKind::Path {
+            stdio_sentinel: false,
+            dialog: PathDialog::Directory,
+        },
     required: true,
     repeating: false,
     help: "Directory to write the `*.1` man pages into (created if absent). \
@@ -930,6 +944,7 @@ const DESCRIPTOR_FLAGS: &[FlagSchema] = &[
         name: "--from-mk1-file",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,
@@ -997,6 +1012,7 @@ const DESCRIPTOR_FLAGS: &[FlagSchema] = &[
         name: "--out",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Save,
         },
         required: false,
         repeating: false,
@@ -1085,6 +1101,7 @@ const DECOMPOSE_FLAGS: &[FlagSchema] = &[
         name: "--in",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,

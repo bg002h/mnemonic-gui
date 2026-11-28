@@ -55,7 +55,7 @@ fn exact_render_mode_form_shows_subsurface_placeholder() {
     let expected = "\
 [ mnemonic > build-descriptor ]
   [ build-descriptor mode selector: generic ]
-  --spec                path(stdio)  -> <empty>
+  --spec                path(stdio)  -> <empty> [browse:open]
   --spec-schema         checkbox  -> [ ] off
   --archetype           dropdown[(none),decaying-multisig,hashlock-gated,kofn-recovery,simple-timelocked-inheritance,tiered-recovery]  -> <empty>
   --key                 text  (repeating) -> <empty>
@@ -115,14 +115,14 @@ fn exact_render_seeded_conditional_form_disables_multisig_only_flags() {
   --format                  dropdown[bitcoin-core,bitcoin-core-addresses,bip388,coldcard,coldcard-multisig,jade,sparrow,specter,electrum,green,bsms,descriptor]  -> bitcoin-core
   --allow                   dropdown[malleable,mixed-timelock,repeated-keys,resource-limit,sigless-branch]  (repeating) -> malleable
   --count                   number  -> <unset>
-  --output                  path(stdio)  -> <hint:->
+  --output                  path(stdio)  -> <hint:-> [browse:save]
   --range                   range  -> <unset>
   --timestamp               timestamp  -> <unset>
   --bitcoin-core-version    number  -> <unset>
   --taproot-internal-key    tagged-or-indexed[nums]  -> <unset> [disabled]
   --wallet-name             text  -> <empty>
   --bsms-form               dropdown[2-line,4-line]  -> 4-line
-  --from-import-json        path(stdio)  -> <empty>
+  --from-import-json        path(stdio)  -> <empty> [browse:open]
   --from-import-json-index  number  -> <unset>
   --no-auto-repair          checkbox  -> [ ] off
   [ slot editor: 0 rows ]
@@ -154,11 +154,12 @@ fn exact_render_defaulted_text_flag_ghosts_hint() {
 
 #[test]
 fn exact_render_plain_form() {
-    // `mk inspect`: a plain form — a path picker (`--in`), one checkbox flag
+    // `mk inspect`: a plain form — a path picker (`--in`, with its Browse…
+    // button depicted as ` [browse:open]`), one checkbox flag
     // + one positional.
     let expected = "\
 [ mk > inspect ]
-  --in         path  -> <empty>
+  --in         path  -> <empty> [browse:open]
   --json       checkbox  -> [ ] off
   mk1-strings  positional...  -> <empty>
   [ Run ]

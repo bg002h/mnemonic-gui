@@ -25,6 +25,8 @@ pub mod tree_model;
 #[cfg(feature = "gui")]
 pub mod archetype_form;
 #[cfg(feature = "gui")]
+pub mod path_picker;
+#[cfg(feature = "gui")]
 pub mod secret_widget;
 #[cfg(feature = "gui")]
 pub mod slot_editor;

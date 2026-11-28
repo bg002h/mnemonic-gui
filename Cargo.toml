@@ -19,7 +19,7 @@ readme = "README.md"
 # `gui-render` emit-mode (P2). Independent regeneration of the manual's form
 # renders is what makes the manual-gui `verify-examples-gui` gate real.
 default = ["gui"]
-gui = ["dep:eframe", "dep:egui"]
+gui = ["dep:eframe", "dep:egui", "dep:rfd"]
 
 # The GUI app binary requires the `gui` feature. Without this `required-features`
 # pin, gating `src/main.rs`'s egui deps would make `cargo build
@@ -46,6 +46,12 @@ clap = { version = "4", features = ["derive"] }
 # into the headless build). wgpu/winit arrive transitively through eframe.
 eframe = { version = "0.31", default-features = false, features = ["wgpu", "default_fonts", "wayland", "x11", "accesskit"], optional = true }
 egui = { version = "0.31", optional = true }
+# The "Browse…" file picker beside every Path flag (FOLLOWUP
+# `gui-path-flag-no-file-picker`). OPTIONAL under `gui`, like eframe/egui, so
+# the headless `--no-default-features` build stays dialog-free. Pinned exactly
+# as refugium-wallet's mr-gui pins it: no default features, the xdg-desktop
+# portal backend on Linux (no GTK dev libraries), the native dialogs elsewhere.
+rfd = { version = "=0.17.2", default-features = false, features = ["xdg-portal"], optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 directories = "5"

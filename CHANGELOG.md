@@ -5,6 +5,9 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 
 ## Unreleased
 
+- **A "Browse…" button beside every path field** (all 63 `FlagKind::Path` flags across `mnemonic`, `md`, `ms` and `mk`; FOLLOWUP `gui-path-flag-no-file-picker`). It opens the native dialog and writes the chosen path into the same field, which stays editable; it never opens or reads the file. Which dialog is declared per flag in the schema (`FlagKind::Path { dialog }`): a save dialog for the 18 outputs the CLI writes (`--out`, `--output`, `--json-out`), a folder dialog for the four directories (`gen-man --out` on `mnemonic`, `md` and `mk`; `md vectors --out`), an open dialog for the 41 inputs. The dialog runs on its own thread (`rfd` 0.17.2, the xdg-desktop portal on Linux, no GTK), so the window keeps repainting; the button is disabled while its dialog is open. A path that is not valid UTF-8 is refused with a note (type it instead). `rfd` is under the `gui` feature, so the headless `--no-default-features` build stays dialog-free.
+- **`gui-render`** depicts the button as ` [browse:open]`, ` [browse:save]` or ` [browse:dir]` on each scalar path row, and the faithfulness gate checks it against the real render (the button is there, and a click asks for exactly that dialog). The manual's `.gui` form renders change on every form with a path field.
+
 ## mnemonic-gui [0.64.0] — 2026-11-22
 
 **SemVer-MINOR — re-pin to the current CLIs: `mnemonic` 0.105.1 → 0.107.1, `md` 0.20.3 → 0.21.0, `ms` 0.20.1 → 0.21.0, `mk` 0.13.0 → 0.17.0.** The toolkit dependency tag moves the same way (`mnemonic-toolkit-v0.105.1 → v0.107.1`; 0.107.1 changes no `mnemonic` behaviour from 0.107.0), and CI installs the pinned release binaries with toolkit installer 5da5c780 (the commit of tag `mnemonic-toolkit-v0.107.1`).

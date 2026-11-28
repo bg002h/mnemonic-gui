@@ -17,7 +17,9 @@
 //! `--no-auto-repair` is wired per-subcommand as `global: true`, replacing
 //! the v0.9.0 R7 action-bar fallback (D33 cycle close).
 
-use super::{FlagKind, FlagSchema, NumberMax, PositionalArgSchema, Schema, SubcommandSchema};
+use super::{
+    FlagKind, FlagSchema, NumberMax, PathDialog, PositionalArgSchema, Schema, SubcommandSchema,
+};
 
 /// Empty positional-args slice — all five mnemonic-toolkit subcommands
 /// take their input via flags (`--slot`, `--from`, etc.) with zero
@@ -407,6 +409,7 @@ const BUNDLE_FLAGS: &[FlagSchema] = &[
         name: "--descriptor-file",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,
@@ -419,6 +422,7 @@ const BUNDLE_FLAGS: &[FlagSchema] = &[
         name: "--import-json",
         kind: FlagKind::Path {
             stdio_sentinel: true,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,
@@ -774,6 +778,7 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
         name: "--output",
         kind: FlagKind::Path {
             stdio_sentinel: true,
+            dialog: PathDialog::Save,
         },
         required: false,
         repeating: false,
@@ -986,6 +991,7 @@ const VERIFY_BUNDLE_FLAGS: &[FlagSchema] = &[
         name: "--descriptor-file",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,
@@ -1246,6 +1252,7 @@ const VERIFY_BUNDLE_FLAGS: &[FlagSchema] = &[
         // is an upstream feature first; FOLLOWUPS cross-cite at that time.
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,
@@ -1652,6 +1659,7 @@ const EXPORT_WALLET_FLAGS: &[FlagSchema] = &[
         name: "--output",
         kind: FlagKind::Path {
             stdio_sentinel: true,
+            dialog: PathDialog::Save,
         },
         required: false,
         repeating: false,
@@ -1728,6 +1736,7 @@ const EXPORT_WALLET_FLAGS: &[FlagSchema] = &[
         name: "--from-import-json",
         kind: FlagKind::Path {
             stdio_sentinel: true,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,
@@ -1936,7 +1945,10 @@ const SLIP39_SPLIT_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--json-out",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+            dialog: PathDialog::Save,
+        },
         required: false,
         repeating: false,
         help: "Side-effect: write versioned JSON envelope to PATH. World-readable-path advisory on stderr.",
@@ -2005,7 +2017,10 @@ const SLIP39_COMBINE_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--json-out",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+            dialog: PathDialog::Save,
+        },
         required: false,
         repeating: false,
         help: "Side-effect: write versioned JSON envelope to PATH.",
@@ -2239,7 +2254,10 @@ const SEED_XOR_SPLIT_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--json-out",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+            dialog: PathDialog::Save,
+        },
         required: false,
         repeating: false,
         help: "Side-effect: write versioned JSON envelope to PATH.",
@@ -2286,7 +2304,10 @@ const SEED_XOR_COMBINE_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--json-out",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+            dialog: PathDialog::Save,
+        },
         required: false,
         repeating: false,
         help: "Side-effect: write versioned JSON envelope to PATH.",
@@ -2332,7 +2353,10 @@ const SEEDQR_ENCODE_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--json-out",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+            dialog: PathDialog::Save,
+        },
         required: false,
         repeating: false,
         help: "Side-effect: write versioned JSON envelope to PATH.",
@@ -2400,7 +2424,10 @@ const SEEDQR_DECODE_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--json-out",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+            dialog: PathDialog::Save,
+        },
         required: false,
         repeating: false,
         help: "Side-effect: write versioned JSON envelope to PATH.",
@@ -2509,7 +2536,10 @@ const FINAL_WORD_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--json-out",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+            dialog: PathDialog::Save,
+        },
         required: false,
         repeating: false,
         help: "Side-effect: write versioned JSON envelope to PATH. Candidate list still emitted to stdout.",
@@ -2725,7 +2755,10 @@ const IMPORT_WALLET_FLAGS: &[FlagSchema] = &[
         name: "--blob",
         // Toolkit accepts `-` as a stdin sentinel. The GUI emits the path
         // (or `-`) verbatim; the kittest cells exercise both forms.
-        kind: FlagKind::Path { stdio_sentinel: true },
+        kind: FlagKind::Path {
+            stdio_sentinel: true,
+            dialog: PathDialog::Open,
+        },
         required: true,
         repeating: false,
         help: "Path to the third-party wallet blob (BSMS or Bitcoin Core \
@@ -2799,7 +2832,10 @@ const IMPORT_WALLET_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--bsms-encryption-token",
-        kind: FlagKind::Path { stdio_sentinel: true },
+        kind: FlagKind::Path {
+            stdio_sentinel: true,
+            dialog: PathDialog::Open,
+        },
         required: false,
         repeating: false,
         help: "v0.31.0 — BIP-129 encryption-envelope Round-2 decrypt; \
@@ -2812,7 +2848,10 @@ const IMPORT_WALLET_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--bsms-round1",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+            dialog: PathDialog::Open,
+        },
         required: false,
         repeating: true,
         help: "v0.27.0 — BIP-129 Round-1 key record file for BIP-322 ECDSA \
@@ -2853,7 +2892,10 @@ const IMPORT_WALLET_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--decrypt-password-file",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+            dialog: PathDialog::Open,
+        },
         required: false,
         repeating: false,
         help: "Read the BIE1 decryption password from a file (trailing newline \
@@ -3481,7 +3523,10 @@ const XPUB_SEARCH_PASSPHRASE_OF_XPUB_FLAGS: &[FlagSchema] = &[
     // itself holds secret candidates. Mirrors the --decrypt-password-file shape.
     FlagSchema {
         name: "--passphrase-candidates-file",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+            dialog: PathDialog::Open,
+        },
         required: false,
         repeating: false,
         help: "Scan a file of candidate BIP-39 passphrases (one per line); \
@@ -3624,7 +3669,10 @@ const ELECTRUM_DECRYPT_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--decrypt-password-file",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+            dialog: PathDialog::Open,
+        },
         required: false,
         repeating: false,
         help: "Read the decryption password from a file (one trailing \
@@ -3645,7 +3693,10 @@ const ELECTRUM_DECRYPT_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--json-out",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+            dialog: PathDialog::Save,
+        },
         required: false,
         repeating: false,
         help: "Write a JSON envelope {schema_version, operation, plaintext} \
@@ -3750,7 +3801,10 @@ const NOSTR_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--secret-file",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+            dialog: PathDialog::Open,
+        },
         required: false,
         repeating: false,
         help: "Read secret input from a file.",
@@ -3896,7 +3950,10 @@ const SILENT_PAYMENT_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--secret-file",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+            dialog: PathDialog::Open,
+        },
         required: false,
         repeating: false,
         help: "Read the seed-bearing secret from a file.",
@@ -3990,7 +4047,10 @@ const VERIFY_MESSAGE_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--message-file",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+            dialog: PathDialog::Open,
+        },
         required: false,
         repeating: false,
         help: "Read the message from a file (a single trailing newline is stripped).",
@@ -4152,7 +4212,10 @@ const ADDRESSES_FLAGS: &[FlagSchema] = &[
 const BUILD_DESCRIPTOR_FLAGS: &[FlagSchema] = &[
     FlagSchema {
         name: "--spec",
-        kind: FlagKind::Path { stdio_sentinel: true },
+        kind: FlagKind::Path {
+            stdio_sentinel: true,
+            dialog: PathDialog::Open,
+        },
         required: false,
         repeating: false,
         help: "Path to the JSON policy-tree spec (`-` reads from stdin; omitted \
@@ -4369,7 +4432,10 @@ const BUILD_DESCRIPTOR_FLAGS: &[FlagSchema] = &[
 const GEN_MAN_FLAGS: &[FlagSchema] = &[
     FlagSchema {
         name: "--out",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+            dialog: PathDialog::Directory,
+        },
         required: true,
         repeating: false,
         help: "Directory to write the `*.1` man pages into (created if \

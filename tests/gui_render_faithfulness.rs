@@ -63,9 +63,27 @@ use mnemonic_gui::app::CliTab;
 use mnemonic_gui::form::fixtures::render_fixture;
 use mnemonic_gui::form::render_emit::{self, ControlClass, Presence};
 use mnemonic_gui::form::secret_widget::REVEAL_EYE_GLYPH;
-use mnemonic_gui::schema::{FormState, PositionalArgSchema};
+use mnemonic_gui::form::path_picker::{
+    install_path_picker, PathPicker, PickReply, PickRequest, BROWSE_LABEL,
+};
+use mnemonic_gui::schema::{FormState, PathDialog, PositionalArgSchema};
+use std::sync::{Arc, Mutex};
 
 mod ui_harness;
+
+/// Records the dialog each Browse click asks for and answers "cancelled", so
+/// the gate never opens a native dialog and never changes the fixture value.
+#[derive(Default)]
+struct RecordingPicker {
+    asked: Mutex<Vec<PathDialog>>,
+}
+
+impl PathPicker for RecordingPicker {
+    fn pick(&self, req: PickRequest, reply: PickReply) {
+        self.asked.lock().expect("recorder poisoned").push(req.dialog);
+        reply(None);
+    }
+}
 
 /// Single-positional harness (the ISOLATED production render — exactly one
 /// input control, so its `Role` is unambiguously targetable).
@@ -278,6 +296,64 @@ fn gui_render_emit_is_faithful_to_real_form_for_all_61_forms() {
             }
         }
 
+        // ── the "Browse…" file-picker button (FOLLOWUP
+        //    `gui-path-flag-no-file-picker`) — modelled on BOTH sides for every
+        //    present flag. The emit predicts `flag_browse_dialog` (Some iff a
+        //    scalar Path field); the real isolated render must expose the
+        //    button labelled `BROWSE_LABEL` exactly then, and a click must ask
+        //    the installed (recording, never-native) picker for exactly the
+        //    predicted dialog. Repeating Path rows are covered in
+        //    `path_picker_browse` (an optional repeating flag has no rows on
+        //    load, so no button to model here).
+        for fp in &proj.flags {
+            if !matches!(fp.presence, Presence::Present) {
+                continue;
+            }
+            let flag = sub
+                .flags
+                .iter()
+                .find(|f| f.name == fp.name)
+                .expect("projected flag must exist in schema");
+            let emit = render_emit::flag_browse_dialog(flag);
+            let mut h = ui_harness::render_flag_harness(
+                tab,
+                sub,
+                flag,
+                render_fixture(tab, sub.name),
+            );
+            let real = has_label(&h, BROWSE_LABEL);
+            if real != emit.is_some() {
+                divergences.push(format!(
+                    "{bin}/{}: flag {} — real browse={real}, emit browse={emit:?}",
+                    sub.name, fp.name
+                ));
+                continue;
+            }
+            if let (Some(_), true) = (emit, fp.disabled) {
+                // A disabled row's button is greyed with it: it must not ask.
+                if !h.get_by_label(BROWSE_LABEL).is_disabled() {
+                    divergences.push(format!(
+                        "{bin}/{}: flag {} — disabled row, but its Browse… is enabled",
+                        sub.name, fp.name
+                    ));
+                }
+                continue;
+            }
+            if let Some(predicted) = emit {
+                let rec = Arc::new(RecordingPicker::default());
+                install_path_picker(&h.ctx, rec.clone());
+                h.get_by_label(BROWSE_LABEL).click();
+                h.run();
+                let asked = rec.asked.lock().expect("recorder poisoned").clone();
+                if asked != vec![predicted] {
+                    divergences.push(format!(
+                        "{bin}/{}: flag {} — Browse asked {asked:?}, emit predicted {predicted:?}",
+                        sub.name, fp.name
+                    ));
+                }
+            }
+        }
+
         // ── (1c) positional presence + secret-masking: the REAL isolated
         //         render ──
         for (i, pp) in proj.positionals.iter().enumerate() {
@@ -351,4 +427,31 @@ fn reveal_eye_faithfulness_is_non_vacuous() {
         !render_emit::flag_has_reveal_eye(json),
         "emit must NOT predict the eye for a non-secret flag"
     );
+}
+
+/// The Browse-button faithfulness NON-VACUITY negative: a scalar Path field's
+/// real render carries the button and asks for its declared dialog, and a
+/// non-Path flag carries no button on either side — so the gate's browse axis
+/// above is neither vacuously true nor vacuously false.
+#[test]
+fn browse_button_faithfulness_is_non_vacuous() {
+    let tab = CliTab::Md;
+    let sub = ui_harness::sub_of(tab, "encode");
+
+    let out = ui_harness::flag_of(sub, "--out");
+    assert_eq!(render_emit::flag_browse_dialog(out), Some(PathDialog::Save));
+    let mut h = ui_harness::render_flag_harness(tab, sub, out, render_fixture(tab, sub.name));
+    assert!(has_label(&h, BROWSE_LABEL), "a Path field MUST render Browse…");
+    let rec = Arc::new(RecordingPicker::default());
+    install_path_picker(&h.ctx, rec.clone());
+    h.get_by_label(BROWSE_LABEL).click();
+    h.run();
+    assert_eq!(*rec.asked.lock().unwrap(), vec![PathDialog::Save]);
+    // A projection omitting the button would diverge from the real render.
+    assert_ne!(None::<PathDialog>, render_emit::flag_browse_dialog(out));
+
+    let json = ui_harness::flag_of(sub, "--json");
+    let hj = ui_harness::render_flag_harness(tab, sub, json, render_fixture(tab, sub.name));
+    assert!(!has_label(&hj, BROWSE_LABEL), "a non-Path flag must NOT render Browse…");
+    assert_eq!(render_emit::flag_browse_dialog(json), None);
 }
