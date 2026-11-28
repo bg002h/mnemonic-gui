@@ -805,6 +805,10 @@ impl MnemonicGuiApp {
                         );
                     }
                 }
+                // SPEC_gui_positional_intake: the "Cards (any kind)" intake
+                // on inspect / repair / verify-bundle (the toolkit's
+                // positional, sorted into the flag fields; never on argv).
+                crate::form::card_intake_widget::render(ui, sch.cli_name, sub, state);
                 // Positional args. v0.34.0 (audit I5): SECRET positionals
                 // render as per-row SecretLineEdits stored under the
                 // "positional:<name>" reserved key (type-level
@@ -1017,6 +1021,8 @@ impl MnemonicGuiApp {
             // hashlock's --kind), and carry notices beside its result.
             let run_block = crate::form::conditional::run_blocker(sch.cli_name, sub.name, state);
             let notices = crate::form::conditional::form_notices(sch.cli_name, sub.name, state);
+            let unsorted_cards =
+                crate::form::card_intake::unsorted_count(sch.cli_name, sub.name, state);
             let _ = state; // explicit end-of-life for clarity
             // v0.6.0 P4 — update last_template AFTER state borrow ends.
             // `template_changed` was computed inside the state-borrow scope;
@@ -1099,6 +1105,12 @@ impl MnemonicGuiApp {
                 }
             });
             ui.label(format!("Preview: {preview}"));
+            if unsorted_cards > 0 {
+                ui.weak(format!(
+                    "{unsorted_cards} unsorted card{} not part of this command",
+                    if unsorted_cards == 1 { " is" } else { "s are" }
+                ));
+            }
             for line in &binding_lines {
                 ui.monospace(format!("  {line}"));
             }

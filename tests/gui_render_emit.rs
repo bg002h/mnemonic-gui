@@ -34,6 +34,8 @@ fn exact_render_secret_bearing_form_masks_secret() {
     // secret value is the fixed `<masked>` sentinel — NEVER cleartext.
     // v0.57.0: the masked secret row carries the reveal (👁) eye — depicted as
     // the strictly-ASCII ` [reveal]` marker appended after `<masked>` (OQ-3).
+    // The "Cards (any kind)" intake is one placeholder line before `[ Run ]`
+    // (SPEC_gui_positional_intake §4).
     let expected = "\
 [ mnemonic > inspect ]
   --ms1             text  (required, secret) -> <masked> [reveal]
@@ -42,6 +44,7 @@ fn exact_render_secret_bearing_form_masks_secret() {
   --json            checkbox  -> [ ] off
   --reveal-secret   checkbox  -> [ ] off
   --no-auto-repair  checkbox  -> [ ] off
+  [ card intake: 0 rows ]
   [ Run ]
 ";
     assert_eq!(render(CliTab::Mnemonic, "inspect"), expected);

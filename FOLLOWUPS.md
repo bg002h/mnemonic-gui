@@ -245,8 +245,23 @@ mirrors it.
 
 - **Surfaced:** 2026-06-10, v0.34.0 R0-r1 I1 (the "toolkit has zero positionals" doc claim was FALSE — measured against the pinned v0.53.1 binary).
 - **What:** `mnemonic gui-schema` emits non-empty `positionals` for 7 subcommands: `decode-address` (`address`, required — the only one mirrored, and the only NON-secret one), `inspect`/`repair`/`verify-bundle` (`extra_strings`, repeating, HRP-autodetect — routes ms1 = master secret), and the 3 xpub-search modes (`[MS1]...` positional ms1 cards). **6 of 7 are secret-capable.** The hand schema deliberately mirrors only decode-address (30× `NO_POSITIONALS`) so GUI users simply lack those intake fields today — no leak, a capability gap. If ever mirrored: HRP-autodetect positionals are VALUE-dependent secret → the schema-level `secret: bool` must be conservatively `true`; note gui-schema's positional objects carry only `{name, required, repeating}` (no `secret` field) — a toolkit companion to project one would be the principled source of truth.
-- **Status:** open.
+- **Status:** **resolved for `inspect` / `repair` / `verify-bundle`** (Unreleased, branch `claude/project-thread-xmm60t`; SPEC `design/SPEC_gui_positional_intake.md`, R0 GREEN after 2 rounds). Measured at toolkit v0.107.1: no positional has a private channel (`-` and `@env:` are refused as an unknown HRP), so mirroring `extra_strings` as a positional would put an ms1 on argv. Instead a masked "Cards (any kind)" intake sorts each pasted card into the existing `--ms1`/`--mk1`/`--md1` field (flags first, then the sorted cards: the toolkit's merge order); the schema keeps `NO_POSITIONALS`, so no positional is ever emitted. The three xpub-search modes are proposed WONTFIX in `xpub-search-gui-positional-intake` (owner to confirm). `word-card` (public) was mirrored later; `decode-address` was already. **Companion owed (not filed from here; toolkit repo not edited):** mnemonic-toolkit `docs/manual-gui` owes (a) a form-widgets line on the "Cards (any kind)" rows (paste one card per row, "Sort into fields", where each kind goes, Run waits until sorted) and the `?` anchor for it, and (b) a re-render of the `inspect`/`repair`/`verify-bundle` `.gui` transcripts (they gain `[ card intake: 0 rows ]`) and form figures at its next mnemonic-gui pin bump past this change. File it as `gui-card-intake` in `docs/manual-gui/FOLLOWUPS.md` with a `Companion:` line back to this entry.
 - **Tier:** cross-repo (capability gap + future toolkit `gui-schema` positional-secret projection).
+
+### `card-intake-public-field-ms1-belt` — add the intake's public fields to `PRIVATE_KEY_CONTENT_FIELDS` once PR #61 is in
+
+- **Surfaced:** 2026-11-28, SPEC `design/SPEC_gui_positional_intake.md` §3 (R0 round 1, C1 fix 2).
+- **What:** the card intake's primary defence against an ms1 riding into a public `--mk1`/`--md1` value is its one-card rule (a row with a line break, more than one `1`, or `ms1` anywhere but the start is refused). The belt is to list `("mnemonic inspect"|"mnemonic repair"|"mnemonic verify-bundle", "--mk1"|"--md1")` (six rows) in `PRIVATE_KEY_CONTENT_FIELDS` (`src/secrets.rs`). It needs PR #61's machinery: on #61 `text_holds_private_key` flags any `ms1` word and `refuse_private_key_in_public_field` refuses Run, masks the value and blocks persistence; on master `text_holds_private_key` detects only `?prv`. That covers an ms1 hand-pasted straight into `--mk1` too.
+- **Owner of the step:** whichever of PR #61 (`claude/address-of-seed`) and the card-intake PR (`claude/project-thread-xmm60t`) merges SECOND adds the six rows, with a test that an ms1 typed into `inspect --mk1` refuses Run.
+- **Status:** open (owed by the second of the two merges).
+
+### `toolkit-f352-positional-ms1-scope` — companion to toolkit F-352: a positional ms1 skips the argv-secret gate on more commands than F-352 says
+
+- **Surfaced:** 2026-11-28, measured for SPEC `design/SPEC_gui_positional_intake.md` §1.1 against the pinned `mnemonic-toolkit-v0.107.1` release binary.
+- **What:** toolkit F-352 (`argv_guard.rs`, "A positional `ms1` (`inspect`, `repair`) … deliberately outside") records that a positional ms1 is outside the argv-secret gate on `inspect`/`repair`, where it still gets an advisory. Measured, the scope is wider: `verify-bundle -- <ms1>` and the xpub-search positional ms1 run with NO advisory at all (`emit_secret_in_argv_advisories` in `verify_bundle.rs` covers only `--slot` and the passphrase). This is a CLI-user exposure only: the GUI never emits a positional (the card intake sorts into the flag fields).
+- **Ask upstream:** widen F-352 to name verify-bundle and xpub-search, and at least emit the advisory there. Not filed as a new item.
+- **Status:** open (upstream).
+- **Companion:** `bg002h/mnemonic-toolkit` `design/FOLLOWUPS.md` F-352 (owed: a line there citing this entry; this repo does not edit the toolkit).
 
 ### `gui-build-descriptor-presets-pending-pin-bump` — bump toolkit pin → v0.52.0 + add the 12 build-descriptor flags to the SubcommandSchema
 
@@ -290,9 +305,9 @@ mirrors it.
 - **Where:** `src/form/invocation.rs::assemble_argv`; `src/schema/mnemonic.rs` `positional_args: NO_POSITIONALS` on the 4 xpub-search entries.
 - **What:** Add a "drop any card" textarea/file-drop affordance that auto-routes via HRP detection (`ms1` → positional, `mk1`/`md1` → future modes' surfaces). v0.12.0 polish.
 - **Why deferred:** v0.11.0 keeps GUI argv assembly simple; positional intake is a polish item.
-- **Status:** open
+- **Status:** **WONTFIX — proposed, owner to confirm** (2026-11-28, SPEC `design/SPEC_gui_positional_intake.md` §2.2, OQ-2). Measured at toolkit v0.107.1: the xpub-search positional is exactly one ms1, mutually exclusive with `--phrase`/`--phrase-stdin`/`--ms1`/`--ms1-stdin`, and has no channel of its own (`-` and `@env:` are refused). The mirrored `--ms1` field (channel `--ms1-stdin`) is the same input over a private channel, so an intake there would only move an ms1 into `--ms1`. Proposed follow-on: one help line on `--ms1` saying it is also where a positional ms1 goes.
 - **Tier:** `cross-repo`
-- **Companion:** `bg002h/mnemonic-toolkit` `design/FOLLOWUPS.md` entry `xpub-search-gui-positional-intake`.
+- **Companion:** `bg002h/mnemonic-toolkit` `design/FOLLOWUPS.md` entry `xpub-search-gui-positional-intake` (owed: the same status there).
 
 ### `xpub-search-gui-flag-mutex-visibility` — cross-flag conditional visibility for `xpub-search` mutex groups
 

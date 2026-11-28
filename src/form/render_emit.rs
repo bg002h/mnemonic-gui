@@ -227,7 +227,7 @@ enum FormElement {
 /// harness `render_whole_form`): the `--slot` / mode `continue`s, the
 /// `Hidden → skip`, and the per-flag `Visibility`. The bespoke sub-surfaces
 /// are single placeholder lines.
-fn form_elements(sub: &SubcommandSchema, state: &FormState) -> Vec<FormElement> {
+fn form_elements(tab: CliTab, sub: &SubcommandSchema, state: &FormState) -> Vec<FormElement> {
     let tree_mode =
         sub.name == "build-descriptor" && mode_predicates::tree_enabled(state);
     let archetype_mode = sub.name == "build-descriptor"
@@ -285,6 +285,15 @@ fn form_elements(sub: &SubcommandSchema, state: &FormState) -> Vec<FormElement> 
         )));
     }
 
+    // "Cards (any kind)" intake (SPEC_gui_positional_intake §4), between the
+    // slot editor and the positionals, as in `app_window`.
+    if crate::form::card_intake::targets_for(tab.bin_name(), sub.name).is_some() {
+        els.push(FormElement::Raw(format!(
+            "[ card intake: {} rows ]",
+            crate::form::card_intake::unsorted_count(tab.bin_name(), sub.name, state)
+        )));
+    }
+
     // Positionals (main.rs:832), after the slot editor.
     for pos in sub.positional_args {
         let required = positional_required(pos, &visibility_of);
@@ -312,7 +321,7 @@ pub fn render_form_from_state(
 
     // ASCII rows from the structured elements (the SAME pass the P3
     // faithfulness projection reads via `project_form`).
-    let items: Vec<Item> = form_elements(sub, state)
+    let items: Vec<Item> = form_elements(tab, sub, state)
         .iter()
         .map(|el| match el {
             FormElement::Flag { flag, vis } => Item::Row(Row {
@@ -431,6 +440,9 @@ pub struct FormProjection {
     pub flags: Vec<FlagProjection>,
     pub positionals: Vec<PositionalProjection>,
     pub has_run: bool,
+    /// The "Cards (any kind)" intake renders (inspect / repair /
+    /// verify-bundle; SPEC_gui_positional_intake §4).
+    pub has_card_intake: bool,
 }
 
 /// Predict a flag's [`ControlClass`] under the canonical fixture, mirroring
@@ -503,7 +515,7 @@ pub fn flag_browse_dialog(flag: &FlagSchema) -> Option<PathDialog> {
 /// real egui render against.
 pub fn project_form(tab: CliTab, sub: &SubcommandSchema) -> FormProjection {
     let state = seeded_fixture(tab, sub);
-    let elements = form_elements(sub, &state);
+    let elements = form_elements(tab, sub, &state);
 
     // The flags the single pass actually RENDERS, with their per-frame
     // visibility (present-vs-absent is decided ONLY here, the one core).
@@ -548,11 +560,15 @@ pub fn project_form(tab: CliTab, sub: &SubcommandSchema) -> FormProjection {
         .collect();
 
     let has_run = elements.iter().any(|el| matches!(el, FormElement::Run));
+    let has_card_intake = elements
+        .iter()
+        .any(|el| matches!(el, FormElement::Raw(s) if s.starts_with("[ card intake:")));
 
     FormProjection {
         flags,
         positionals,
         has_run,
+        has_card_intake,
     }
 }
 

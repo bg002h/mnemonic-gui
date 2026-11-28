@@ -62,6 +62,7 @@ use egui_kittest::Harness;
 use mnemonic_gui::app::CliTab;
 use mnemonic_gui::form::fixtures::render_fixture;
 use mnemonic_gui::form::render_emit::{self, ControlClass, Presence};
+use mnemonic_gui::form::card_intake_widget::HEADER as CARD_INTAKE_HEADER;
 use mnemonic_gui::form::secret_widget::REVEAL_EYE_GLYPH;
 use mnemonic_gui::form::path_picker::{
     install_path_picker, PathPicker, PickReply, PickRequest, BROWSE_LABEL,
@@ -202,6 +203,16 @@ fn gui_render_emit_is_faithful_to_real_form_for_all_61_forms() {
             divergences.push(format!(
                 "{bin}/{}: action bar — real Run present={real_run}, emit={}",
                 sub.name, proj.has_run
+            ));
+        }
+
+        // The "Cards (any kind)" intake (SPEC_gui_positional_intake §4): its
+        // header renders exactly where the emit's placeholder line says.
+        let real_intake = has_label(&wf, CARD_INTAKE_HEADER);
+        if real_intake != proj.has_card_intake {
+            divergences.push(format!(
+                "{bin}/{}: card intake — real present={real_intake}, emit={}",
+                sub.name, proj.has_card_intake
             ));
         }
 
@@ -452,4 +463,29 @@ fn browse_button_faithfulness_is_non_vacuous() {
     let hj = ui_harness::render_flag_harness(tab, sub, json, render_fixture(tab, sub.name));
     assert!(!has_label(&hj, BROWSE_LABEL), "a non-Path flag must NOT render Browse…");
     assert_eq!(render_emit::flag_browse_dialog(json), None);
+}
+
+/// Non-vacuity for the card-intake axis: the gate's model names exactly the
+/// three forms with an intake, and the real render of one of them shows the
+/// header while a form without one does not.
+#[test]
+fn card_intake_faithfulness_is_non_vacuous() {
+    let mut with: Vec<String> = render_emit::all_forms()
+        .into_iter()
+        .filter(|(tab, sub)| render_emit::project_form(*tab, sub).has_card_intake)
+        .map(|(tab, sub)| format!("{} {}", tab.bin_name(), sub.name))
+        .collect();
+    with.sort();
+    assert_eq!(
+        with,
+        ["mnemonic inspect", "mnemonic repair", "mnemonic verify-bundle"]
+    );
+    for (tab, name, want) in [
+        (CliTab::Mnemonic, "inspect", true),
+        (CliTab::Mnemonic, "bundle", false),
+    ] {
+        let sub = ui_harness::sub_of(tab, name);
+        let wf = ui_harness::render_extended_form_harness(tab, sub, render_fixture(tab, name));
+        assert_eq!(has_label(&wf, CARD_INTAKE_HEADER), want, "{name}");
+    }
 }

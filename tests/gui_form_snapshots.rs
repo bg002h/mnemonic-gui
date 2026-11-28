@@ -80,6 +80,7 @@ fn snapshot_harness(tab: CliTab, sub: &'static SubcommandSchema) -> Harness<'sta
         .build_ui_state(
             move |ui, state: &mut FormState| {
                 ui_harness::render_whole_form(ui, tab, sub, state);
+                ui_harness::render_card_intake(ui, tab, sub, state);
                 ui_harness::render_positionals(ui, sub, state);
                 ui_harness::render_action_bar(ui);
             },

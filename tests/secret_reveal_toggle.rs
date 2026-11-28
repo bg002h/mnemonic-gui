@@ -498,10 +498,12 @@ fn app_on_sub(sub: &str) -> Harness<'static, MnemonicGuiApp> {
 
 #[test]
 fn cell4a_auto_hide_on_run_dispatch() {
-    // `mnemonic inspect` has one secret scalar field (`--ms1` → one eye).
+    // `mnemonic inspect` has one secret scalar field (`--ms1` → one eye) and,
+    // below the flags, the blank "Cards (any kind)" intake row (a second eye;
+    // SPEC_gui_positional_intake). A blank intake row does not block Run.
     let mut h = app_on_sub("inspect");
     h.run();
-    assert_eq!(eye_count(&h), 1, "inspect renders exactly one reveal eye (--ms1)");
+    assert_eq!(eye_count(&h), 2, "inspect renders the --ms1 eye and the intake row's eye");
 
     click_eye(&mut h, 0);
     assert!(revealed_field(&h.ctx).is_some(), "the --ms1 eye armed the latch");
