@@ -1,341 +1,608 @@
 # SPEC — "Load from file…" for every secret field
 
-Status: **DRAFT, for R0.** No code before R0 is GREEN (0C/0I). The owner
-chose this as the next piece of PR #64 (branch `claude/project-thread-xmm60t`).
+Status: **DRAFT r1, for R0 round 2.** Round 1
+(`design/agent-reports/secret-from-file-spec-R0.md`: 0C/4I/13M) is folded,
+and §11 maps each finding to its fix. No code before R0 is GREEN (0C/0I).
+The owner chose this as the next piece of PR #64 (branch
+`claude/project-thread-xmm60t`).
 
-**Tree.** Every citation is at mnemonic-gui `06d60d7` (the round-2 card-intake
-fold). **Pins** (`pinned-upstream.toml`): `mnemonic-toolkit-v0.107.1`,
-`descriptor-mnemonic-md-cli-v0.21.0`, `ms-cli-v0.21.0`, `mk-cli-v0.17.0`.
-CLI facts were read from, or run against, the pinned release binaries (the
-same set the card-intake work used). The field inventory was taken from
-`gui-render --emit-all` at `06d60d7` (66 forms).
+**Tree.** Every citation is at mnemonic-gui `06d60d7`. The spec commit
+`d5b3f43` changes no code. **Pins** (`pinned-upstream.toml`):
+`mnemonic-toolkit-v0.107.1`, `descriptor-mnemonic-md-cli-v0.21.0`,
+`ms-cli-v0.21.0`, `mk-cli-v0.17.0`. CLI facts were read from, or run
+against, the pinned release binaries. The field inventory was taken from
+`gui-render --emit-all` at `06d60d7` (66 forms). Crate versions: egui and
+eframe 0.31.1 (eframe without the `persistence` feature, `Cargo.toml:47`),
+rfd 0.17.2 (`xdg-portal`), zeroize 1.8.2, libc 0.2.186 (in `Cargo.lock`).
 
 ## 1. Goal and scope
 
 Every secret field gets a "Load from file…" control. The GUI opens a file
 dialog, reads the chosen file into a zeroizing buffer, and the text becomes
-the field's value. From there nothing is new: the field's mask, reveal eye,
-run-confirm, persistence redaction, exit sweep and private channel all apply,
-exactly as if the user had typed the value.
+the field's value. From there the field's mask, reveal eye, run-confirm,
+persistence redaction, exit sweep and private channel apply as they do to a
+typed value. The memory-residue class is also the same as for a typed value
+(§3.7).
 
-### 1.1 Inventory (measured at `06d60d7`)
+### 1.1 Inventory (measured at `06d60d7`; R0-r1 confirmed it)
 
 | site | storage today | where | count |
 |---|---|---|---|
 | secret Text flag, scalar | `secret_widgets[flag][0]`, a `SecretLineEdit` (`Zeroizing<Vec<u8>>`, `secret_model.rs:30`) | `widget.rs:103-122` | 37 rows on 29 forms |
 | secret Text flag, repeating row | `secret_widgets[flag][i]` | `widget.rs:125-169` | 4 flags: `import-wallet --ms1`, `verify-bundle --ms1`, `slip39 combine --share`, `ms-shares combine --share` |
-| secret positional (row) | `secret_widgets["positional:<name>"][i]` | `app_window.rs:814-880` | 6: `ms decode/derive/hashlock/inspect/verify ms1`, `ms combine shares` |
+| secret positional (row) | `secret_widgets["positional:<name>"][i]` | `app_window.rs:814-880` | 6: `ms decode`, `derive`, `hashlock`, `inspect` and `verify` (each `ms1`), plus `ms combine shares` |
 | card intake row | `secret_widgets["intake:cards"][i]` | `card_intake_widget.rs` | 3 forms |
-| slot value with a secret subkey | `SlotRow.value: String` (`slot_model.rs:103`); masked when `subkey.is_secret_bearing()` (`slot_model.rs:87`: phrase, seedqr, entropy, ms1, wif, xprv) | `slot_editor.rs:46-66` | 4 forms (bundle, export-wallet, import-wallet, verify-bundle) |
-| composite value on a secret node | `FlagValue::NodeValueComposite { value: String }`; masked when `node_type_is_argv_secret(node)` (`secrets.rs:175`) | `widget.rs:675-715` | 11 flags: `seed-xor combine --share` (secret flag) and the `--from` of convert, derive-child, final-word, ms-shares split, seed-xor split, seedqr decode, seedqr encode and slip39 split, while a secret node is chosen |
+| slot value with a secret subkey | `SlotRow.value: String` (`slot_model.rs:103`), masked when `subkey.is_secret_bearing()` (`slot_model.rs:87`: phrase, seedqr, entropy, ms1, wif, xprv) | `slot_editor.rs:46-66` | 4 forms: bundle, export-wallet, import-wallet, verify-bundle |
+| composite value on a secret node | `FlagValue::NodeValueComposite { value: String }`, masked when `node_type_is_argv_secret(node)` (`secrets.rs:175`) | `widget.rs:675-715` | 11 flags: `seed-xor combine --share` (a secret flag), and the `--from` of convert, derive-child, final-word, ms-shares split, seed-xor split, seedqr decode, seedqr encode and slip39 split, while a secret node is chosen |
 
 Together these are 34 of the 66 forms.
 
-**Out of scope (OQ-1):** a NON-secret Text flag whose value is masked by
-content (`restore --from ms1=…`, `verify-bundle --from ms1=…`; `widget.rs:513`).
-Its value is `node=value`, so a "load" would have to choose between loading
-the whole `node=value` and loading only the value after a chosen node. v1
-does not offer the control there. The user types the node, or uses the
-composite form where one exists.
+### 1.2 Out of scope for v1 (OQ-1; default, owner may override)
+
+These are masked by their CONTENT, not by schema, and get no control in v1:
+
+- `restore --from` and `verify-bundle --from`: Text whose value is
+  `node=value` (`ms1=…`, `phrase=…`; `widget.rs:513`,
+  `secrets::text_value_is_secret_source`);
+- the md positionals masked by `field_masks_private_key_content` while they
+  hold a private key (`app_window.rs:870`);
+- the build-descriptor tree `key` / `keys[i]` cells, masked by
+  `is_xprv_like` (FOLLOWUPS:866).
+
+Test 18 pins that none of them shows the control.
 
 ## 2. The alternative: pass the path to the CLI's own file flag
 
-### 2.1 Which secret inputs have a CLI file flag (pinned `--help`)
+### 2.1 GUI fields with a same-value CLI file flag (`SIBLING_FILE_FLAGS`)
 
-| GUI secret field | CLI file flag | already in the GUI schema? | the flag's own rule |
+The 13 fields in this table are the ones the hover/inline note (§4.9) and
+test 20 use. The table is one constant in code, `SIBLING_FILE_FLAGS`.
+
+| # | GUI secret field | CLI file flag (a mirrored Path field with Browse…) | how the flag reads the file |
 |---|---|---|---|
-| `nostr --secret` | `--secret-file` | yes, a Path field with Browse… | measured: edge whitespace of every kind is ignored (`\n`, `\r\n`, `\n\n`, a lone `\r` and a trailing space all give the same output); a BOM is refused |
-| `silent-payment --secret` | `--secret-file` | yes | not measured |
-| `electrum-decrypt --decrypt-password`, `import-wallet --decrypt-password` | `--decrypt-password-file` | yes | `--help` says "trailing newline stripped" (how many is not said) |
-| `ms decode/derive/inspect/verify ms1` (positional), `ms repair --ms1`, `ms hashlock ms1` | `--in <FILE>` | yes (Path, Browse…) | "Read the ms1 string from FILE" |
-| `ms encode --phrase`, `ms split --phrase` | `--in <FILE>` | yes | the PHRASE only, never hex |
-| `ms combine shares` | `--in <FILE>` | yes | one share per line, display separators stripped |
-| `xpub-search passphrase-of-xpub --passphrase` | `--passphrase-candidates-file` | yes | a different input (a candidate list), not the same value |
+| 1 | `mnemonic nostr --secret` | `--secret-file` | `.trim()`: all edge whitespace (`nostr.rs:206-211`); a BOM is refused (measured) |
+| 2 | `mnemonic silent-payment --secret` | `--secret-file` | not measured; test 20 measures it |
+| 3 | `mnemonic electrum-decrypt --decrypt-password` | `--decrypt-password-file` | `strip_suffix('\n')` only (`electrum_decrypt.rs:131`): a CRLF file leaves `pw\r` |
+| 4 | `mnemonic import-wallet --decrypt-password` | `--decrypt-password-file` | as #3 |
+| 5-8 | `ms decode`, `derive`, `inspect` and `verify`: `ms1` (positional) | `--in` | "Read the ms1 string from FILE" |
+| 9 | `ms repair --ms1` | `--in` | as #5 |
+| 10 | `ms hashlock ms1` (positional) | `--in` | as #5 |
+| 11 | `ms encode --phrase` | `--in` | the PHRASE only, never hex |
+| 12 | `ms split --phrase` | `--in` | as #11 |
+| 13 | `ms combine shares` | `--in` | one share per line, display separators stripped |
 
-No CLI file flag exists for:
-- the 13 `--passphrase` flags (only `-` stdin and `@env:VAR`);
-- `--ms1` on `mnemonic inspect/repair/verify-bundle/import-wallet/xpub-search`;
-- `--phrase` on xpub-search, `ms derive --phrase/--hex/--passphrase`, and `ms encode/split --hex` (`--in` refuses hex);
-- `--share` on slip39 and ms-shares combine;
+`xpub-search passphrase-of-xpub --passphrase-candidates-file` is a different
+input (a candidate list), so it is not a sibling. No CLI file flag exists for
+the rest:
+- the 13 `--passphrase` flags (only `-` and `@env:VAR`);
+- `--ms1` on `mnemonic inspect`, `repair`, `verify-bundle`, `import-wallet`
+  and xpub-search;
+- `--phrase` on xpub-search;
+- `ms derive --phrase`, `--hex` and `--passphrase`;
+- `ms encode --hex` and `ms split --hex`;
+- the slip39 and ms-shares `--share`;
 - `--hashlock-phrase`, `--digits` and `--bip38-passphrase`;
 - every slot value, every composite value and the intake.
 
-So the CLI file flags cover about 14 of the roughly 60 secret sites.
-
 ### 2.2 Recommendation
 
-**Read the file in the GUI (this spec), for every site.** Keep the existing
-CLI file flags as they are. They are already mirrored Path fields with a
-Browse… button, and stay the better choice on macOS and Windows (§4.9).
+**Read the file in the GUI (this spec), at every site.** Keep the CLI file
+flags as they are.
 
-Reasons:
-1. **Coverage.** The CLI flags cover about a quarter of the sites. Two designs
-   would give the user two behaviours for one button.
-2. **One set of rules.** Each CLI flag strips differently: measured, `nostr`
-   ignores all edge whitespace; `ms combine --in` strips per line. A GUI read
-   applies one rule (§3.4) everywhere, and the existing planner refusals
-   (`value-ends-in-newline`, NUL, channel lookalike) then hold for loaded
-   values exactly as for typed ones.
-3. **Same delivery as typed.** The value takes the field's existing
-   measured channel. No new argv shape, no new measurement and no new
-   channel-table row.
+1. **Coverage.** The flags cover 13 of roughly 60 sites.
+2. **One rule.** Each flag strips differently (rows 1, 3 and 13 above). A
+   GUI read applies one rule (§3.4), and the planner's existing refusals hold
+   for it as for a typed value.
+3. **Same delivery.** The value takes the field's existing measured channel.
+   No new argv shape, measurement or channel-table row is needed.
 
-What the CLI flags give that this does not: on macOS and Windows a path on
-argv keeps the secret off argv, where a loaded value does not (§4.9). The
-control's hover text names the sibling flag on the seven fields that have one
-(OQ-2).
+A sibling flag is still the better choice on macOS and Windows: there only
+its path goes on argv (§4.9). The GUI does NOT fill the sibling flag for the
+user (OQ-2; default, owner may override). Its strip rules differ (§2.1), and
+filling it would flip the form's conditionals.
 
 ## 3. Design
 
-### 3.1 The control
+### 3.1 Ids and the pending-load registry
+
+Every site gets a stable id, **`LoadKey = (bin, sub, field, row)`**, where:
+- `field` is the flag name, `positional:<name>`, `intake:cards`, `slot` or
+  the composite flag name;
+- `row` is the row's position (0 for a scalar).
+
+The same key gives:
+- the field's egui `Id`: `egui::Id::new(("secret_load_field", key))`. Every
+  site renders its `TextEdit` with this explicit Id. Scalar, repeating and
+  positional sites move from `SecretLineEdit::show` (internal
+  `ui.unique_id()`, `secret_widget.rs:174, 214`) to `show_with_id`, as the
+  intake did (R0-r1 M9). Slot and composite sites pass `.id(..)`.
+- the pending slot: `egui::Id::new(("secret_load", key))`.
+
+The pending slot is its own type, `SecretLoad`. It is never `PickSlot` and
+never under Browse…'s `field_id("path_browse", …)` namespace, so
+`flag_has_waiting_dialog` (`path_picker.rs:181`) and the load control never
+see each other's slots (R0-r1 M10).
+
+The pending slots are also registered in a per-app registry,
+`LoadRegistry(Arc<Mutex<Vec<Weak<SecretLoadInner>>>>)`. The registry is
+owned by `MnemonicGuiApp` and shared through the ctx, so:
+- Run can ask "is a load pending on this form" (§3.6);
+- `on_exit`, which has no ctx (`app_window.rs:1265`), can drain it (§4.7).
+
+### 3.2 The control and what it locks
 
 A small "Load from file…" button sits on the same row as the field, after
-the reveal eye (with the ✕ on a repeating row). It is drawn only where §1.1
-lists a site. For a slot row or a composite it is drawn only while the
-current subkey or node is secret-bearing; when it switches to a public one,
-the button goes and any pending load is dropped (§3.5). The button is
-disabled while its field is disabled (`ui.is_enabled()`) and while its own
-load is pending, when it reads "Loading…" with a Cancel ✕ next to it. While
-any row of a repeating flag, positional or intake has a load pending, that
-flag's "+ add" and ✕ are disabled, as Browse… does today
-(`path_picker.rs:181`).
+the reveal eye (and before a repeating row's ✕). It is drawn only on the
+§1.1 sites. On a slot row or a composite it is drawn only while the subkey or
+node is secret-bearing.
 
-### 3.2 The seam
+While a load is pending on a field:
+- the button reads "Loading…", with a Cancel ✕ next to it;
+- the field itself stays editable; an edit voids the answer (§3.5).
 
-The dialog is the existing `PathPicker` (`path_picker.rs:59`, Context-installed
-by `install_path_picker`, `SystemPicker` = `rfd` on its own thread), with
-`PathDialog::Open`. Two differences from Browse…:
+While ANY load is pending on a form, these are disabled on that form:
+- every repeating flag's, positional's and the intake's "+ add" and ✕
+  (as Browse… does, `path_picker.rs:181`);
+- the slot editor's ✕, "+ Add slot" and the `@N` DragValue
+  (`slot_editor.rs:37, 84-88`);
+- the intake's "Sort into fields" (`card_intake_widget.rs:117`);
+- Run and both Copy buttons (§3.6).
 
-- **No start folder and no file name from the field.** Browse… derives them
-  from the field's text (`start_from`, `path_picker.rs:202`). For a secret
-  field that text is the secret, so `PickRequest { start_dir: None,
-  file_name: None }`. The title is `Choose the file holding <flag>`.
-- **Never a copy of the value.** Browse… keeps `asked_with: Arc<String>`, a
-  clone of the field's text (`path_picker.rs:155`, `:305`), to drop a stale
-  answer. That clone is forbidden here. Instead, each field keeps an **edit
-  generation**: a `u64` in egui temp data, keyed by the field, incremented on
-  every `response.changed()` and on every load applied. The pending load
-  records the generation at the click, and the answer applies only if the
-  generation is unchanged and the field is enabled (§3.5).
+A row's pending slot is `forget`-ed if the row is removed by any other path,
+as `path_picker::forget` does (`path_picker.rs:191`).
 
-The new module is `src/form/secret_file.rs`, behind the `gui` feature, plus
-an egui-free reader `src/form/secret_file_read.rs` that tests drive directly.
+The button is disabled while its field is disabled (`ui.is_enabled()`). It
+also stays disabled while a reader thread for that field is still parked
+after a Cancel (M8): the hover says "an earlier read of this field has not
+returned yet". So at most one reader per field is ever outstanding.
 
-### 3.3 Reading (off the UI thread, never hanging the GUI)
+### 3.3 The seam: picker, reader, and no path in egui data
 
-The picker's reply only records the path. A stub may call the reply inside
-`pick`, on the UI thread. A **dedicated reader thread**
-(`mnemonic-gui-secret-read`) then runs `read_secret_file(path)`. Its
-`Result<Zeroizing<Vec<u8>>, LoadError>` goes into the field's pending slot,
-and the reply requests a repaint. The `PathBuf` is dropped on that thread as
-soon as the file is open. It is never stored in form state, egui data or any
-`String` the GUI keeps.
+**Picker.** The existing `PathPicker` (`path_picker.rs:59`) with
+`PathDialog::Open`. `PickRequest` gains one field,
+`purpose: PickPurpose { Browse, SecretLoad }`. `dialog_title`
+(`path_picker.rs:92`) gives "Choose the file holding <flag>" for
+`SecretLoad`. Browse…'s tests are updated in the same change. No
+`PathDialog` variant is added: that is a schema type (M10).
 
-`read_secret_file`:
+For a secret load:
+- `start_dir: None` and `file_name: None`. Browse… derives both from the
+  field's text (`start_from`, `path_picker.rs:202`), which here is the
+  secret.
+- No copy of the value: §3.5 uses a fingerprint instead of Browse…'s
+  `asked_with` clone (`path_picker.rs:155, 305`).
 
-1. `symlink_metadata(path)`: refuse a symbolic link (on Windows, any reparse
-   point) and anything that is not a regular file (`NotRegular`). Folder
-   symlinks earlier in the path are allowed.
-2. Open it.
-   - **Unix:** read-only with `O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC`, via
-     `OpenOptionsExt::custom_flags`. This needs `libc` as a direct
-     `cfg(unix)` dependency; `libc 0.2.186` is already in `Cargo.lock`, so
-     no new crate. `O_NOFOLLOW` closes the swap-to-symlink race between
-     steps 1 and 2. `O_NONBLOCK` means a FIFO swapped in cannot block the
-     open.
-   - **Windows:** a plain read-only open.
-   - On the opened handle, `file.metadata()` must say `is_file()`. A FIFO,
-     socket, character or block device (`/dev/stdin`, `/dev/zero`,
-     `/dev/tty`) or a Windows named pipe is refused as `NotRegular`, after
-     the open and before any read.
-3. Refuse when the handle's length is over `SECRET_FILE_MAX_BYTES` (§3.4)
-   (`TooLarge`).
-4. Allocate ONE buffer, `Zeroizing::new(vec![0u8; SECRET_FILE_MAX_BYTES +
-   1])`. Read into its slices with `read` until EOF or until the buffer is
-   full, then `truncate` to the bytes read. The `Vec` never grows, so no
-   reallocation leaves a copy behind. Reading `MAX + 1` bytes means the file
-   grew after step 3, and it is refused `TooLarge`. The buffer is zeroized
-   on drop in every error path.
-5. Apply §3.4 in place (truncation zeroizes the tail first, as
-   `trim_in_place` does in `card_intake.rs`).
+**Reader.** A ctx-installed `SecretReader`, `Arc<dyn Fn(PathBuf) ->
+Result<Zeroizing<Vec<u8>>, LoadError> + Send + Sync>`, is installed like the
+picker (`install_secret_reader`). The default is `read_secret_file` (§3.4).
+Tests install a synchronous fake, or a fake that blocks on a channel.
 
-A read error (`EACCES`, `EIO`, a vanished file) is `ReadFailed`. The message
-says what kind of error it is (from `io::ErrorKind`), never the path and
-never any bytes.
+**The reply moves the path into a reader thread (M1).** The picker's reply
+does three things:
+1. checks `cancelled` (an `AtomicBool` shared with the slot), and if it is
+   set, drops the path and stops;
+2. otherwise spawns a `mnemonic-gui-secret-read` thread with the `PathBuf`
+   MOVED into it;
+3. if the spawn fails, sets the slot to `ReadFailed`, as `on_thread`
+   answers `None` (`path_picker.rs:116`).
 
-A regular file on a stalled network or FUSE mount (including the Flatpak
-document portal) can block the reader thread. The UI does not wait for it:
-"Loading…" stays until the thread answers or the user presses Cancel. Cancel
-drops the slot, and a late answer is dropped (zeroized) when it arrives.
+The reader thread checks `cancelled` again before opening the file, then
+calls the reader and stores the result. The `PathBuf` drops on that thread.
 
-### 3.4 What the bytes must be
+The slot only ever holds `Waiting | Read(Result<Zeroizing<Vec<u8>>,
+LoadError>)`, plus the fingerprint and the `cancelled` flag. It never holds
+the path. The GUI keeps the path in no `FormState`, no egui data and no
+`String`. The OS dialog and the portal hold their own copies, outside our
+control (§6 R4, R15).
 
-The cap and the decoding rules, in this order:
+### 3.4 Reading the file
+
+The reader is two functions, each tested on its own (I4):
+
+**`open_regular_nofollow(&Path) -> Result<File, LoadError>`**. There is no
+pre-`lstat`; the open itself is the check.
+- **Unix:** a read-only open with `custom_flags(O_NOFOLLOW | O_NONBLOCK)`
+  (std already sets `O_CLOEXEC`), using a direct `cfg(unix)` `libc = "0.2"`
+  dependency. libc resolves to the locked 0.2.186, so no new crate.
+  - A final-component symlink fails with `ELOOP`, which is `Symlink`.
+  - A FIFO with no writer opens at once, because of `O_NONBLOCK`.
+  - Then `file.metadata()` on the handle must be `is_file()`; otherwise
+    `NotRegular`. This covers a FIFO, socket, char or block device
+    (`/dev/stdin`, `/dev/zero`, `/dev/tty`) and a directory.
+  - Folder symlinks earlier in the path are followed.
+- **Windows:** `custom_flags(FILE_FLAG_OPEN_REPARSE_POINT /* 0x0020_0000 */)`
+  opens a reparse point itself, not its target (M7).
+  - The handle's `metadata().file_attributes() &
+    FILE_ATTRIBUTE_REPARSE_POINT (0x400)` must be 0; otherwise `Symlink`.
+    This covers symlinks, junctions and OneDrive Files-On-Demand
+    placeholders. For the last, the message says "make the file available
+    offline first".
+  - `is_file()` on the handle; otherwise `NotRegular` (named pipes,
+    devices).
+
+**`read_capped(impl Read) -> Result<Zeroizing<Vec<u8>>, LoadError>`**
+- It allocates ONE buffer, `Zeroizing::new(vec![0u8; FILE_MAX + 1])` with
+  `FILE_MAX = 4096`.
+- It reads into its slices until EOF or until the buffer is full, then
+  truncates to the bytes read (zeroizing the tail first).
+- If it read `FILE_MAX + 1` bytes, the file is over the cap: `TooLarge`.
+  This also catches a file that grows during the read; no pre-read length
+  check is needed.
+- The `Vec` never grows, and every error path drops it zeroized.
+- `read_secret_file(path)` is `open_regular_nofollow`, then `read_capped`,
+  then the §3.5 rules.
+
+An I/O error is `ReadFailed(io::ErrorKind)`. Its message names the kind,
+never the path or any bytes. A regular file on a stalled mount (NFS, FUSE,
+the Flatpak document portal, an iCloud "dataless" file) can block the
+reader thread. The UI never waits for it: Cancel drops the slot, and a late
+answer is zeroized when it is dropped (§3.2 keeps it to one parked reader per
+field).
+
+### 3.5 What the bytes must be
+
+The rules apply in this order, all in place on the one buffer:
 
 | rule | decision | why |
 |---|---|---|
-| size | `SECRET_FILE_MAX_BYTES = 4096`, the trailing newline included | The longest real secret here is a 24-word BIP-39 phrase in a 3-byte-per-character language (Japanese, with ideographic spaces): about 600 bytes. A share or `xprv` is under 200. 4 KiB leaves room for long passphrases, and keeps a wrong pick (a photo, a log) from becoming a 1 MB masked `TextEdit`. |
-| encoding | strict UTF-8 (`std::str::from_utf8`); else `NotUtf8` | Every field is UTF-8 text. argv, env and the channel table are measured for UTF-8 values only. |
-| BOM | a leading U+FEFF is refused, never stripped (`HasBom`; the message says to save without a byte-order mark) | Silent stripping would make the GUI and the CLI's own file flags read one file two ways; measured, `nostr --secret-file` refuses a BOM. |
-| NUL | any U+0000 is refused (`HasNul`) | The planner refuses NUL on every path (`channels/mod.rs:460`); refuse at load with a clearer message. |
-| trailing newline | strip exactly ONE trailing `\n` or `\r\n`, nothing else | This matches the toolkit's stdin rule ("strips a single trailing `\r?\n`", `--passphrase-stdin` help), which is the most common way a value written by `echo` or an editor arrives. |
-| left-over line ends | after that strip, ANY `\r` or `\n` left anywhere is refused (`MultiLine`, or `EndsInNewline` for a trailing one) | Every site is a single-line field. The planner refuses a trailing CR/LF on every path (`channels/mod.rs:478`, policy `refuse_trailing_cr_lf`, `channel_policy.json:25`), so a value ending `\n\n` or a lone `\r` would load and then refuse at Run. Refusing at load tells the user what is wrong with the file. Multi-line files for repeating fields are OQ-3. |
-| other whitespace | kept exactly: leading and trailing spaces and tabs are part of the value | A passphrase may begin or end with a space; a typed one keeps it too. The planner's lenient-cell rule (`is_clean`, `channels/mod.rs:429`) then applies as for a typed value. |
-| empty | refused (`Empty`) after the newline strip | An empty value is not "nothing": `verify-bundle --ms1 ""` is the watch-only sentinel. A load must never create it. |
-| channel lookalike | refused (`LooksLikeChannel`): the value is `-`, starts with `@env:`, or `looks_like_channel` (`channels/lookalike.rs:381`) says so | A typed `@env:VAR` is RESOLVED by the GUI (C1). A file holding `@env:HOME` must not quietly turn into an environment read. |
+| file size | at most `FILE_MAX = 4096` bytes, the trailing newline included (`TooLarge`) | A 24-word phrase in a 3-byte-per-character language is about 600 bytes; shares and xprvs are under 200. A wrong pick (a photo, a log) never becomes a 1 MB masked field. |
+| encoding | strict UTF-8 (`std::str::from_utf8` on a borrow); else `NotUtf8` | argv, env and the channel table are measured for UTF-8 only. |
+| BOM | a leading U+FEFF is refused, never stripped (`HasBom`: "save it without a byte-order mark") | Stripping would read one file two ways in the GUI and the CLI flags (measured: `nostr --secret-file` refuses a BOM). |
+| NUL | any U+0000 is refused (`HasNul`) | The planner refuses NUL on every path (`channels/mod.rs:460`). |
+| trailing newline | strip exactly ONE trailing `\n` or `\r\n` | This equals the toolkit's stdin and `@env` rule (`--passphrase-stdin`: "strips a single trailing `\r?\n`"; ms-cli `passphrase_input.rs:9-11`), so a loaded passphrase equals what `--passphrase -` reads from the same bytes. |
+| line ends left | any `\r` or `\n` left after that strip is refused: `EndsInNewline` if trailing, otherwise `MultiLine` ("put one card or share per row") | Every site is single-line. The planner refuses a trailing CR/LF (`channels/mod.rs:478`, `channel_policy.json:25`), so a load never accepts what Run must refuse. Multi-line files are refused in v1 (OQ-3; default, owner may override). |
+| value size | at most `VALUE_MAX = 4095` bytes after the strip (`TooLarge`) | `pipe_payload_max` is 4096 and counts the value plus its one-byte terminator (`channel_policy.json:30`, checked at `channels/mod.rs:684`). A repeating group shares that 4096, so a group of loaded rows can still refuse at Run (`payload-too-large`), as typed rows can (OQ-5; default, owner may override). |
+| other whitespace | kept exactly | A passphrase may begin or end with a space, and a typed one keeps it. The lenient-cell rule (`is_clean`, `channels/mod.rs:429`) then applies as for a typed value. |
+| empty | refused after the strip (`Empty`) | `verify-bundle --ms1 ""` is the watch-only sentinel; a load must never create it. |
+| channel lookalike | refused (`LooksLikeChannel`): the value is `-`, starts with `@env:`, or `looks_like_channel` (`lookalike.rs:381`) says so | A typed `@env:VAR` is resolved by the GUI (C1). A file must not turn into an environment read. |
 
-Per-field content rules (word count, HRP, hex length) are NOT checked at
-load. The CLI checks them, as it does for typed values.
+Per-field content (word count, HRP, hex length) is not checked; the CLI
+checks it, as for a typed value.
 
-### 3.5 Applying a load
+**Lookalike intermediates are zeroized (I3).** `normalize_for_lookalike`
+(`lookalike.rs:373-376`) builds an NFKC copy and a casefold copy in plain
+`String`s. Both become `Zeroizing<String>` (the function returns
+`Zeroizing<String>`). This change applies to every caller, including the
+planner's check on typed values.
 
-The answer is applied inside the field's own render, in the frame it is
-polled, so the field's egui `Id` is in hand. It is applied only if:
-- the field's edit generation is the one recorded at the click;
+### 3.6 Run and Copy wait for a pending load (I2)
+
+A pending load on the active form blocks Run and Copy, with the reason "a
+secret is still loading from a file; wait, or cancel it". This mirrors the
+intake's unsorted-rows gate. Without the block, a run started before the
+answer would use the field's OLD value: a wrong BIP-39 passphrase is a valid,
+different wallet, and the masked run-confirm (`secrets.rs:263`) cannot show
+it.
+
+`run_blocker` (`conditional.rs:1262`) is a pure function of the form state,
+and pending loads live in the registry. So `app_window` computes
+`run_block = pending_load_block(ctx, bin, sub).or(run_blocker(..))`, and
+disables the Copy buttons on the same condition.
+
+### 3.7 Applying a load, and the honest residue story (I1, I3)
+
+**Fingerprint at click time (I1).** The click records a `LoadFingerprint`,
+which holds no copy of the value:
+- the `LoadKey` (bin, sub, field, row);
+- for a slot row: its `@N` index and subkey;
+- for a composite: its node;
+- the value's length in bytes;
+- a 64-bit keyed hash of the value bytes, `RandomState::new()` (a SipHash
+  with a random per-process key), built once per app and kept in the
+  registry.
+
+The fingerprint stays in process memory, where the secret itself already
+is. Its key is never written anywhere.
+
+**Apply.** The answer is applied in the field's own render, in the frame it
+is polled, and only if all of these hold:
+- the row at that key still exists;
+- the fingerprint recomputed now equals the recorded one;
 - the field is enabled;
-- for a slot row or composite, the subkey or node is still secret-bearing.
+- for a slot or composite, the subkey or node is secret-bearing.
 
-Otherwise it is dropped (zeroized), and a short note says "the field changed
-while the file was loading; load it again".
+This catches every way a field can change: its own edit, a slot ✕ that
+shifted rows, an `@N` change, a phrase→ms1 subkey or node switch, an intake
+sort, a programmatic change. §3.2's locks make most of these impossible
+anyway. Otherwise the answer is dropped (zeroized), with a note: "the field
+changed while the file was loading; load it again".
 
-Where the bytes go:
+**Where the bytes go.**
 - **`SecretLineEdit` sites:** a new `SecretLineEdit::replace_with(buf:
-  Zeroizing<Vec<u8>>)` zeroizes the old buffer and MOVES the new one in. No
-  copy.
-- **`String` sites** (slot value, composite value): the old `String` is
-  zeroized, then `String::from_utf8(std::mem::take(&mut *buf))` moves the
-  `Vec` into it without a copy. From then on it lives as a typed slot or
-  composite value does: plain `String` storage, swept by
-  `secrets::zeroize_form_state` (`secrets.rs:349`), redacted from
-  persistence, and copied by egui when the user edits it. This storage class
-  is not new. Moving the value into the field is a strict improvement on
-  typing, which reallocates on every keystroke.
+  Zeroizing<Vec<u8>>)` zeroizes the old buffer and moves the new one in.
+- **`String` sites** (slot, composite): the old value is zeroized, then the
+  `Vec` is moved into the `String` with `String::from_utf8_unchecked`.
+  SAFETY: §3.5 already validated the bytes as UTF-8, on this buffer, and
+  nothing has touched it since. This avoids `from_utf8`'s `Err`, which would
+  hand back bytes that also need zeroizing.
 
-Then, on every applied load:
-- the field's egui `TextEditState` is removed (its undo ring holds the
-  previous text; R0-r2 N2 precedent in `card_intake_widget.rs`);
+**Composite writeback is fixed (I3; also fixes typed values).**
+`render_with_dispatch` clones `state.values[i].1` every frame
+(`widget.rs:220-223`), renders the clone, then assigns it back
+(`widget.rs:225-228`). That assignment drops the previous `FlagValue`
+without zeroizing it, so every frame frees one un-scrubbed copy of a
+composite or slot-adjacent secret. The fix:
+`let mut old = std::mem::replace(&mut state.values[i].1, value);`, then
+zeroize `old`'s `Text`, `Path` and `NodeValueComposite` arms. The per-frame
+clone itself goes into a `Zeroizing` wrapper, or `FlagValue` gains a
+zeroize-on-drop path, whichever the implementation finds less invasive; the
+test is the same (test 22). The slot editor edits `SlotRow.value` in place
+and needs no change.
+
+**After an applied load:**
+- the field's `TextEditState` (cursor and undo ring) is removed for its
+  explicit Id;
 - the reveal latch is cleared if this field held it;
-- the edit generation is bumped;
-- on an intake row, the shown sort refusal is cleared.
+- an intake sort refusal is cleared;
+- the transient post-load note shows (§3.8).
 
-A loaded value shows masked, like any secret.
+The value shows masked.
 
-### 3.6 What is never remembered
+**Residue, stated plainly.** The move saves one copy at apply time, and
+that is all. After that the value is like any typed value in that field:
+- egui copies a `TextEdit`'s text every frame it is drawn, masked or not:
+  `prev_text` (egui `text_edit/builder.rs:507`) and two
+  `undoer.feed_state` snapshots (`:905-908`, `:1116-1119`);
+- `SecretLineEdit` copies its buffer into a transient `String` each frame
+  (`secret_widget.rs:222`, zeroized after);
+- the reader's kernel page cache and stack.
 
-- The path: not in `FormState`, not in `state.json`, not in egui persisted
-  memory (only `insert_temp` is used, which eframe never writes), and not in
-  any log line.
-- The last folder: the GUI passes no `start_dir`. The OS dialog may keep its
-  own history; §6 R4 says what that means.
-- After a load, the field shows no path or file name, only a transient note
-  ("loaded from a file") until the field is next edited.
+This is the accepted `gui-secret-buffer-allocator-residue` class
+(FOLLOWUPS:866-868). A loaded value is no better and no worse than a typed
+one. The one-buffer claim is about the reader alone.
+
+### 3.8 What is shown and what is never remembered
+
+- **After a load**, one transient line under the field (OQ-4; default, owner
+  may override): "Loaded. The file is still on disk, and your system may
+  list it under recent files." It stays until the field is next edited or
+  the form is left. It shows no path and no file name. This line, not the
+  hover, carries R4 and R5, so keyboard and assistive-technology users get it
+  too.
+- **The path** is never in `FormState`, `state.json`, egui data or any
+  `String` the GUI keeps (§3.3). eframe is built without `persistence`
+  (`Cargo.toml:47`), so egui memory is never written to disk at all. The
+  code also never calls `insert_persisted` for a load slot; test 17 pins
+  both.
+- **The last folder:** the GUI passes no `start_dir`. The OS dialog may keep
+  its own history (§6 R4).
+- **Logs.** The GUI logs nothing about a load: no path, no length, no
+  error text with bytes. With `RUST_LOG` raised (`main.rs:76`), a
+  dependency (zbus, for the portal) may log D-Bus traffic that carries the
+  chosen file's URI. That is unverified, applies equally to Browse…, and is
+  outside this claim (R15).
 
 ## 4. Interactions
 
-1. **Preview, Copy, the run log, the result pane, `tracing`.** Loaded
-   values travel the same way as typed values: masked in Preview
-   (`assemble_argv_with_secret_mask`), and Copy is subject to the same
-   reveal/disabled rules. The GUI has no `tracing`/`log` calls on these
-   paths. `LoadError`'s `Display` is fixed text plus an `io::ErrorKind`
-   name, never a path or bytes.
-2. **state.json.** `SecretLineEdit` storage is `serde(skip)`. Slot and
-   composite secrets are dropped by `redact_for_persistence`. Nothing new
-   persists.
-3. **Reveal eye.** The eye works on a loaded value as on a typed one. A
-   load clears a latch held by that field, so a value never appears
-   revealed without a click after it arrives.
-4. **Paste-warn.** NOT raised. That warning is about clipboard residue
-   (`PASTE_WARN_THRESHOLD`, `secrets.rs:252`), and a file load does not touch
-   the clipboard. OQ-4 asks whether the owner wants a "the file is still on
-   disk" note instead.
+1. **Preview, Copy, the run log, the result pane.** A loaded value is
+   masked in Preview, as a typed one is. Copy waits for a pending load
+   (§3.6), then follows the same reveal and disabled rules. `LoadError`'s
+   `Display` is fixed text plus an `io::ErrorKind` name.
+2. **state.json.** `SecretLineEdit` storage is `serde(skip)`, and secret
+   slot and composite values are dropped by `redact_for_persistence`.
+   Nothing new persists.
+3. **Reveal eye.** It works on a loaded value as on a typed one. A load
+   clears this field's latch, so a value never appears revealed without a
+   click after it arrives.
+4. **Paste-warn.** Not raised: it is about the clipboard
+   (`PASTE_WARN_THRESHOLD`, `secrets.rs:252`). The post-load note (§3.8)
+   covers the file.
 5. **Run-confirm.** No change: `should_confirm_run` (`secrets.rs:263`)
-   already triggers on any non-empty secret, loaded or typed.
-6. **Conditionals.** A load fills the field. It does not toggle a `-stdin`
-   checkbox or a sibling `--X-file` flag. The form's conditional then greys
-   whatever conflicts, as it would for a typed value.
-7. **Tab and subcommand switches.** The pending slot is keyed by
-   (bin, subcommand, field, row). A switch leaves the slot in place, and
-   an answer that arrives while the form is not drawn is applied (or dropped
-   by §3.5) when the form is drawn again. The app's exit sweep also clears
-   every pending slot (the late answer is zeroized when it is dropped).
-8. **Card intake.** A loaded row is an ordinary intake row. It is sorted by
-   the same rules, and a loaded multi-card file is refused at load
-   (`MultiLine`) before the intake rules ever see it.
+   triggers on any non-empty secret.
+6. **Conditionals.** A load fills the field only. It never toggles a
+   `-stdin` checkbox or a sibling file flag. The conditional then greys
+   whatever conflicts, as for a typed value.
+7. **Tab or subcommand switch, and exit.** A pending slot stays keyed by
+   its `LoadKey`, and the Run block applies to that form only. An answer
+   that arrives while the form is not drawn is applied, or dropped by §3.7,
+   when it is drawn again. `on_exit` drains the registry (§3.1): each
+   pending slot's buffer is zeroized and its `cancelled` flag is set (M3).
+8. **Card intake.** A loaded intake row is an ordinary row, sorted by the
+   same rules. A multi-card file is refused at load (`MultiLine`). Sort is
+   disabled while a load is pending.
 9. **macOS and Windows.** `private_channels_on` is `["linux"]`
-   (`channel_policy.json:3`), so on macOS and Windows Run takes the interim
-   path: the loaded value goes ON ARGV with `--allow-argv-secret`, exactly as
-   a typed value does. "Load from file" does not make those platforms
-   private. The button's hover says so on those OSes, and on the seven
-   fields with a CLI file flag it names that flag ("to keep it off the
-   command line here, use --secret-file").
+   (`channel_policy.json:3`), so on macOS and Windows a loaded value goes ON
+   ARGV with `--allow-argv-secret`, as a typed value does. On those OSes the
+   control shows a VISIBLE inline line, not only a hover (OQ-2; default,
+   owner may override): "On this system the value still goes on the command
+   line." On the 13 `SIBLING_FILE_FLAGS` fields the line adds "…; to keep it
+   off, use <flag> instead (it reads the file differently: see the manual)".
 
 ## 5. gui-render and faithfulness
 
-Each site gains ` [load]` after its ` [reveal]` marker. The ASCII renderer
-depicts it, and `project_form` reports it per row. `gui_render_faithfulness`
-checks it against the real render, in both directions: present exactly on
-the §1.1 sites, absent on public slot and composite choices.
+Each §1.1 site gains ` [load]` after ` [reveal]`. `project_form` reports it
+per row, and `gui_render_faithfulness` checks it against the real render in
+both directions: present exactly on the §1.1 sites, absent on public slot and
+composite choices and on the §1.2 fields.
 
 ## 6. Risks
 
 | # | risk | mitigation / residual |
 |---|---|---|
-| R1 | A FIFO, device or `/dev/stdin` hangs the GUI | Refused after an `O_NONBLOCK` open, before any read. The read always runs off the UI thread. |
-| R2 | A stalled mount blocks the reader thread forever | The UI never waits; Cancel drops the answer. The residual is one parked thread. |
-| R3 | A symlink is swapped in between check and open | `O_NOFOLLOW` (Unix). On Windows the window is closed by the post-open handle check only for type, not for target; the residual is accepted (the user chose the path). |
-| R4 | The OS remembers the file in "recent files" (GTK `recently-used.xbel` through the portal, the Windows dialog MRU, macOS Recents) | The GUI cannot stop it: rfd 0.17.2 exposes no "don't add to recent" option. Documented in the hover text and the manual; FOLLOWUP to ask rfd for `FOS_DONTADDTORECENT` / portal options. |
-| R5 | The secret file itself stays on disk | Out of scope: it is the user's file. The hover says the GUI only reads it. |
-| R6 | A copy of the secret is left in memory | One `Vec`, never grown, zeroized on drop. `String` sites live as typed ones do. Kernel page cache and the reader's stack are the residual, which FOLLOWUP `gui-secret-buffer-allocator-residue` already accepts. |
-| R7 | A stale answer lands in a field that changed, moved or was disabled | Edit generation plus enabled and secret-node checks (§3.5); "+ add"/✕ are disabled while waiting. |
-| R8 | The secret goes to a dialog via `start_dir`/`file_name` | Forbidden (§3.2); a test pins `PickRequest` fields to `None`. |
-| R9 | Newline handling differs from a CLI file flag | Accepted and stated (§2.2): the GUI rule is stricter, and it refuses rather than guess. |
-| R10 | An empty file creates the watch-only `""` sentinel | `Empty` is refused. |
-| R11 | Loaded `@env:X` or `-` becomes a channel | `LooksLikeChannel` is refused. |
-| R12 | A user thinks a loaded value is private on macOS/Windows | Hover note (§4.9). |
-| R13 | Many snapshots change | All 34 forms gain a button: their form PNGs, the `.gui` transcripts and the tutorial shots that show those forms change. They are re-rendered on a wgpu runner (as `card-intake-form-snapshots-rerender`), and the manual-gui companion is owed. |
-| R14 | A path that is not UTF-8 | Not a problem: the path is never shown or sent; the reader opens the `PathBuf` as is. |
+| R1 | A FIFO, device or `/dev/stdin` hangs the GUI | `O_NONBLOCK` open, then a handle type check before any read; the read is off the UI thread (tests 7a, 7b). |
+| R2 | A stalled mount blocks a reader | The UI never waits; Cancel; at most one parked reader per field (§3.2, test 15b). |
+| R3 | A symlink or reparse point is swapped in | `O_NOFOLLOW` on Unix; `FILE_FLAG_OPEN_REPARSE_POINT` plus the attribute check on Windows. No residual beyond the user's own directory being writable by an attacker, which already lets them change the file. |
+| R4 | The OS lists the file under recent files (GTK `recently-used.xbel` via the portal, the Windows dialog MRU and Quick Access; macOS unmeasured) | It discloses the path and name, not the contents. The post-load note says so (§3.8). FOLLOWUPS: ask rfd for a no-recent option, and as a bounded alternative on Windows, a direct `IFileOpenDialog` with `FOS_DONTADDTORECENT` (the GUI already links `windows-rs`). |
+| R5 | The secret file stays on disk | The user's file; the post-load note says so. |
+| R6 | Copies of the secret stay in memory | The reader uses one never-grown `Zeroizing` buffer. The field afterwards has the typed-value residue (§3.7). The composite writeback and the lookalike intermediates are fixed, for typed values too. |
+| R7 | A stale answer lands in the wrong field or row | Fingerprint (§3.7) plus the locks (§3.2); tests 12a-12f. |
+| R8 | The secret reaches the dialog through `start_dir`/`file_name` | Forbidden (§3.3); test 11. |
+| R9 | The CLI file flags read files differently | Stated per flag (§2.1). Test 20 pins the differences as expected-difference rows. The GUI does not fill those flags (OQ-2). |
+| R10 | An empty file creates the watch-only `""` | `Empty` is refused. |
+| R11 | A loaded `@env:X` or `-` becomes a channel | `LooksLikeChannel` is refused. |
+| R12 | A user thinks a loaded value is private on macOS or Windows | A visible inline line (§4.9). |
+| R13 | Many snapshots change | 34 forms gain a button: their form PNGs, `.gui` transcripts and the tutorial shots of those forms are re-rendered on a wgpu runner. That is a merge blocker, as with `card-intake-form-snapshots-rerender`. The manual-gui companion is owed. |
+| R14 | Run uses the old value while a load is pending | Run and Copy blocked (§3.6); test 23. |
+| R15 | Dependencies log the chosen file's URI under `RUST_LOG` | Unverified; outside the GUI's claim (§3.8); a FOLLOWUP to measure it. |
+| R16 | Cancel while the dialog is open still reads the file (atime, cloud hydration) | The `cancelled` flag is checked in the reply and in the reader (§3.3); test 15a. |
 
 ## 7. Tests (named; RED first)
 
-egui-free (`tests/secret_file_read.rs`), on files written to a temp dir:
-1. `reads_a_regular_file_exactly` — no newline; one `\n`; one `\r\n` (each stripped once).
-2. `refuses_left_over_line_ends` — `\n\n`, `\r\n\r\n`, a lone trailing `\r`, an inner `\n`: `EndsInNewline` / `MultiLine`.
-3. `keeps_edge_spaces` — `" pw "` and `"pw\t"` load unchanged.
-4. `refuses_empty_bom_nul_non_utf8` — `""`, `"\n"`, BOM + text, an inner NUL, `0xff`.
-5. `refuses_channel_lookalikes` — `-`, `-\n`, `@env:HOME`, a lookalike from the lookalike corpus.
-6. `cap_boundary` — 4096 bytes load; 4097 refuse; 4095 + `\n` loads; 4096 + `\n` refuses.
-7. `refuses_non_regular_files` (Unix) — a directory, a symlink to a good file, `/dev/null`, `/dev/zero`, a FIFO made by `mkfifo`, with no writer (it must return at once: run it under a 5 s watchdog thread).
-8. `read_error_names_no_path` — an unreadable file (mode 000; skipped as root); the message holds neither the path nor the file name.
-9. `buffer_never_reallocates` — the returned `Vec`'s pointer equals the one allocated at the start (a test hook returns it), and its capacity is `MAX + 1`.
+**Reader, egui-free (`tests/secret_file_read.rs`)**, on files in a temp
+dir. Each case targets the defence it names, so removing that defence fails
+it.
+1. `reads_one_trailing_newline_exactly`: no newline, one `\n` and one
+   `\r\n` are each stripped once.
+2. `refuses_left_over_line_ends`: `\n\n`, `\r\n\r\n`, a lone trailing `\r`
+   and an inner `\n` give `EndsInNewline` or `MultiLine`.
+3. `keeps_edge_spaces`: `" pw "` and `"pw\t"` load unchanged.
+4. `refuses_empty_bom_nul_non_utf8`: `""`, `"\n"`, BOM + text, an inner NUL
+   and a `0xff` byte.
+5. `refuses_channel_lookalikes`: `-`, `-\n`, `@env:HOME`, and one case from
+   the lookalike corpus.
+6. `caps_file_and_value`, on `read_capped` with an in-memory reader:
+   - 4096 raw bytes pass the read;
+   - 4097 give `TooLarge`;
+   - a 4095-byte value plus `\n` loads;
+   - a 4096-byte value with no newline gives `TooLarge` at the value cap;
+   - a reader that yields more bytes than its `metadata` length (growth)
+     gives `TooLarge`.
+7. `open_refuses_non_regular` (Unix), on `open_regular_nofollow` directly,
+   with no pre-lstat in the path:
+   - **7a** a FIFO from `mkfifo` with no writer returns `NotRegular`, under
+     a 5 s watchdog. Without `O_NONBLOCK` this test hangs and fails.
+   - **7b** `/dev/zero`, `/dev/null` and a directory give `NotRegular`.
+     Without the handle check, `/dev/zero` reads and the result differs.
+   - **7c** a symlink to a good file gives `Symlink`. Without `O_NOFOLLOW`
+     it loads.
+   - **7d (Windows, `cfg(windows)`, CI windows job)**: a symlink (or a
+     junction if symlink creation is not allowed) gives `Symlink`;
+     `\\.\NUL` gives `NotRegular`.
+8. `read_error_names_no_path`: a nonexistent path (works as root) gives
+   `ReadFailed(NotFound)`. A reader that fails with `Other` gives
+   `ReadFailed(Other)`. Neither message holds the path, the file name or any
+   byte.
+9. `buffer_never_reallocates`: on `read_capped`, the returned `Vec`'s
+   pointer is the one allocated at entry (a test hook exposes it), and the
+   capacity is `FILE_MAX + 1`.
+22. `lookalike_normalization_is_zeroizing` and
+    `composite_writeback_zeroizes_old_value`. The second is a unit test of
+    the writeback helper: the replaced `NodeValueComposite` value's buffer
+    is zeroed. It fails against the plain assignment at
+    `widget.rs:225-228`.
 
-Widget (kittest, a stub `PathPicker` that answers a temp file path):
-10. `load_fills_every_site_kind` — scalar secret Text, a repeating row, a positional row, an intake row, a secret slot row and a secret composite: each holds the file's text, is masked, and the planned argv for it equals the plan for the same value typed (`RunPlan` equality, as card-intake test M5).
-11. `request_carries_no_secret` — the stub records `PickRequest`: `start_dir` and `file_name` are `None` while the field already holds a secret.
-12. `stale_answer_is_dropped` — the field is edited, disabled, or switched to a public node while waiting: nothing is applied, and the note shows.
-13. `load_clears_reveal_latch_and_undo_state` — with the latch on the field and an undo point planted, after the load: no latch, and no `TextEditState` for its `Id`.
-14. `add_and_remove_wait_for_a_pending_load` — "+ add" and ✕ are disabled while a row's load is pending.
-15. `cancel_drops_a_late_answer` — a stub that answers after Cancel: the field is unchanged.
+**Widget (kittest)**, with a stub `PathPicker` and a ctx-installed fake
+reader (synchronous unless stated).
+10. `load_fills_every_site_kind`: scalar secret Text, a repeating row, a
+    positional row, an intake row, a secret slot row and a secret composite
+    each hold the text masked. Each `RunPlan` equals the plan for the same
+    value typed (as card-intake M5 does).
+11. `request_carries_no_secret`: the stub records the `PickRequest`;
+    `start_dir` and `file_name` are `None` while the field holds a secret,
+    and `purpose` is `SecretLoad`.
+12. `stale_answer_is_dropped`, with a fake reader that waits on a channel.
+    Each case below drops the answer and shows the note:
+    - **12a** the field is edited;
+    - **12b** the field becomes disabled;
+    - **12c** a slot ✕ on an earlier row (the fingerprint catches it even
+      when the lock is bypassed in the test);
+    - **12d** `@N` is changed;
+    - **12e** a secret→secret switch, phrase→ms1 on a slot and
+      phrase→xprv on a composite;
+    - **12f** an intake sort.
+13. `load_clears_reveal_latch_and_undo_state`: with the latch on the field
+    and an undo point planted, after the load there is no latch and no
+    `TextEditState` for the field's Id.
+14. `locks_while_pending`: every "+ add"/✕, slot ✕, "+ Add slot", `@N` and
+    Sort is disabled while any row on the form waits.
+15. Cancel:
+    - **15a** `cancel_before_the_dialog_answers_never_reads`: the fake
+      reader counts its calls and stays at 0.
+    - **15b** `a_blocked_read_leaves_the_ui_live`: with a blocking fake,
+      frames keep running and Cancel works; Load stays disabled with the
+      "earlier read" hover until the fake is released; the late answer is
+      dropped.
 16. `no_paste_warn_on_load` and `run_confirm_still_fires`.
-17. `nothing_persists` — after a load into every site kind, `redact_for_persistence` JSON holds neither the value nor the path or file name; egui's persisted memory has no entry for any field `Id`.
-18. `public_choices_have_no_load_button` — a slot on `xpub`, a composite on `xpub`, every non-secret Text flag.
+17. `nothing_persists`:
+    - after a load into each site kind, the `redact_for_persistence` JSON
+      holds neither the value, nor the path, nor the file name;
+    - a source-grep test: no `insert_persisted` in `secret_file*.rs`;
+    - a `Cargo.toml` assertion that eframe's features exclude
+      `persistence`.
+18. `no_load_button_off_scope`: none on a slot on `xpub`, a composite on
+    `xpub`, any non-secret Text flag, or the §1.2 fields
+    (`restore --from ms1=…`, an md positional holding an xprv, a tree key
+    cell).
+23. `run_and_copy_wait_for_a_pending_load`, on the app window: with a
+    blocking fake, Run and both Copy buttons are disabled and the reason
+    shows; after the answer is applied, they are enabled.
+24. `exit_drains_pending_loads`: `on_exit` with a pending answer zeroizes it
+    and sets `cancelled`.
 
-Real binary (`MNEMONIC_BIN` and siblings; skip when unset):
-19. `loaded_equals_typed_against_the_binary` — for `ms decode` (positional), `ms encode --phrase`, `mnemonic convert --from phrase=` and a `--passphrase` on `restore`: a file with `\n`, with `\r\n` and with none gives the same exit and stdout as the same value typed, on the Linux plan. Public test vectors only.
-20. `loaded_matches_the_cli_file_flag_where_one_exists` — `nostr --secret` loaded vs `nostr --secret-file`, and `ms decode` loaded vs `ms decode --in`, on the same file with one `\n`.
+**Real binary** (`MNEMONIC_BIN` and its siblings; CI sets them,
+`schema-mirror.yml:192-199`; skip when unset).
+19. `loaded_equals_typed_against_the_binary`: `ms decode` (positional),
+    `ms encode --phrase`, `mnemonic convert --from phrase=` and
+    `restore --passphrase`. Files with `\n`, with `\r\n` and with none give
+    the same exit and stdout as the value typed, on the Linux plan. Public
+    vectors only.
+20. `sibling_file_flags_against_the_binary`, over `SIBLING_FILE_FLAGS`:
+    - `nostr --secret`, `ms decode` and `electrum-decrypt
+      --decrypt-password` (on a public test ciphertext) loaded, against the
+      sibling flag on the same file;
+    - one `\n` must be EQUAL;
+    - `\r\n` on #3 and a trailing space on #1 are EXPECTED-DIFFERENCE rows:
+      the test asserts they differ, so a CLI change shows up.
 
-Render:
-21. `gui_render_emit` pins one secret row with ` [load]`; `gui_render_faithfulness` gains the `[load]` axis plus a non-vacuity test.
+**Render.**
+21. `gui_render_emit` pins one secret row with ` [load]`.
+    `gui_render_faithfulness` gains the `[load]` axis and a non-vacuity
+    test.
 
-## 8. Changes outside `src/form`
+## 8. Changes outside the new modules
 
-- `Cargo.toml`: `[target.'cfg(unix)'.dependencies] libc = "0.2"`. It resolves to the locked 0.2.186.
-- `CHANGELOG.md`, and a FOLLOWUP for the manual-gui companion: a form-widgets line on the control, and re-renders of the `.gui` transcripts and the figures.
-- FOLLOWUP for R4: ask rfd for a "don't add to recent" option.
+- `Cargo.toml`: `[target.'cfg(unix)'.dependencies] libc = "0.2"`, which
+  resolves to the locked 0.2.186. Windows needs no new crate (std
+  `OpenOptionsExt` and `MetadataExt`).
+- `src/form/widget.rs`: the zeroizing composite writeback (§3.7). The
+  scalar, repeating and positional secret sites move to `show_with_id`.
+- `src/form/channels/lookalike.rs`: `normalize_for_lookalike` returns
+  `Zeroizing<String>`.
+- `src/form/path_picker.rs`: `PickRequest.purpose` and the title.
+- `src/app_window.rs`: the registry, the Run/Copy block, the positional
+  sites, `on_exit`.
+- `CHANGELOG.md`. FOLLOWUPS: the manual-gui companion (the control, the
+  post-load note, the `.gui` and figure re-renders); the snapshot re-render
+  merge blocker; rfd no-recent / `FOS_DONTADDTORECENT` (R4); measuring zbus
+  logging (R15).
 
-## 9. Open questions for the owner
+## 9. Open questions (defaults adopted; owner may override)
 
-- **OQ-1.** Content-masked Text values (`restore --from ms1=…`): leave without the control (recommended for v1), load the whole `node=value`, or load only the value after the typed node?
-- **OQ-2.** On the seven fields with a CLI file flag, should the control instead offer to fill that flag's path (private on every OS), or only point to it in the hover (recommended)?
-- **OQ-3.** Multi-line files on repeating fields and the intake: one row per line (handy for a cards file, or SLIP-39 shares), or refuse (recommended for v1, matching the "one card per row" rule)?
-- **OQ-4.** A note after load ("the file is still on disk")?
-- **OQ-5.** The size cap: is 4 KiB right?
+- **OQ-1.** The content-masked fields in §1.2 are out of v1. *Default.*
+- **OQ-2.** No auto-fill of a sibling file flag. On macOS and Windows a
+  visible inline line names the sibling, not just a hover. *Default.*
+- **OQ-3.** Multi-line files are refused ("one card or share per row"). A
+  later split must feed each line through §3.5 and, on the intake, through
+  the sort. *Default.*
+- **OQ-4.** The transient post-load note ("still on disk / recent files")
+  is shown. *Default.*
+- **OQ-5.** The raw file is capped at 4096 bytes and the value at 4095
+  after the strip. *Default.*
+
+## 10. Owed elsewhere
+
+The manual-gui companion is owed (`docs/manual-gui` in mnemonic-toolkit;
+not edited from here). So is the re-render of every form PNG, `.gui`
+transcript and tutorial shot on the 34 forms.
+
+## 11. R0 round 1 fold (`agent-reports/secret-from-file-spec-R0.md`)
+
+| finding | fix |
+|---|---|
+| I1 edit generation misses non-TextEdit mutations; unstable key | Click-time fingerprint (key, `@N`, subkey/node, length, keyed hash; §3.7). Slot ✕/+Add/`@N` and Sort locked while pending (§3.2). `forget` on removal. Everything keyed by `LoadKey` (§3.1). Tests 12c-12f, 14. |
+| I2 Run during a pending load uses the old value | Run and Copy blocked (§3.6); test 23. |
+| I3 residue over-claims; composite writeback | Zeroizing writeback at `widget.rs:225-228`, which also fixes typed values. `normalize_for_lookalike` is zeroizing. §3.7 states the residue plainly. `from_utf8_unchecked` with SAFETY. Test 22. |
+| I4 tests that cannot fail; test 17 | `open_regular_nofollow` + `read_capped`, a ctx-injectable reader. Tests 6-9 rewritten, 7d added for Windows. Test 17 now a source grep + a Cargo.toml check. Test 8 works as root. 15a/15b added. |
+| M1 path in the slot | The reply moves the path into the reader thread; the slot never holds it (§3.3). |
+| M2 Cancel before the answer still reads | `cancelled` flag checked in the reply and the reader (§3.3); test 15a. |
+| M3 exit sweep not implementable | `LoadRegistry` on the app, drained in `on_exit` (§3.1, §4.7); test 24. |
+| M4 cap vs `pipe_payload_max` | Value cap 4095 after the strip; groups may still refuse at Run (§3.5, OQ-5). |
+| M5 "seven fields" | `SIBLING_FILE_FLAGS`, 13 fields, one table (§2.1). |
+| M6 R9 wording | Per-flag strip rules in §2.1; expected-difference rows in test 20. |
+| M7 Windows no-follow | `FILE_FLAG_OPEN_REPARSE_POINT` and the reparse attribute check; OneDrive message; test 7d. |
+| M8 parked readers | One outstanding reader per field (§3.2); test 15b. |
+| M9 `show()` sites | Moved to `show_with_id` with the `LoadKey` Id (§3.1). |
+| M10 title / namespace | `PickRequest.purpose`; own `SecretLoad` type and `"secret_load"` namespace (§3.1, §3.3). |
+| M11 out-of-scope list | §1.2 names every content-masked field; test 18. |
+| M12 R4 not delivered at ship | The post-load note carries it (§3.8); `FOS_DONTADDTORECENT` FOLLOWUP (R4). |
+| M13 log claim | Scoped to the GUI's own logging; R15 and a FOLLOWUP (§3.8). |
