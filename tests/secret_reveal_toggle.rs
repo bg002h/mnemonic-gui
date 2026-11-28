@@ -550,3 +550,32 @@ fn clear_revealed_field_is_idempotent_on_empty() {
     clear_revealed_field(&ctx); // no panic on an already-clear state
     assert!(revealed_field(&ctx).is_none());
 }
+
+/// Card-intake review M8: on the real app window, a card left in the
+/// "Cards (any kind)" rows disables Run and both Copy buttons and shows the
+/// Preview note; a blank row (cell4a) does neither.
+#[test]
+fn unsorted_intake_card_disables_run_and_copy_and_notes_preview() {
+    use mnemonic_gui::form::card_intake::INTAKE_KEY;
+    let mk = "mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x";
+    let mut h = app_on_sub("inspect");
+    h.run();
+    let disabled = |h: &Harness<'static, MnemonicGuiApp>, label: &str| {
+        h.get_by_label(label).is_disabled()
+    };
+    assert!(!disabled(&h, "Copy command (POSIX)"), "Copy is live with a blank row");
+    h.state_mut()
+        .form_state
+        .entry("mnemonic:inspect".to_string())
+        .or_default()
+        .secret_widgets
+        .insert(INTAKE_KEY.into(), vec![SecretLineEdit::from_text(mk)]);
+    h.run();
+    assert!(disabled(&h, "Run"), "Run waits for the sort");
+    assert!(disabled(&h, "Copy command (POSIX)"), "POSIX copy waits");
+    assert!(disabled(&h, "Copy command (Windows)"), "Windows copy waits");
+    assert!(
+        h.query_by_label("1 unsorted card is not part of this command").is_some(),
+        "the Preview note shows"
+    );
+}

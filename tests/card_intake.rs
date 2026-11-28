@@ -166,8 +166,10 @@ fn empty_rows_are_ignored() {
         !st.secret_widgets.contains_key(INTAKE_KEY),
         "left-behind blank rows are removed"
     );
-    // A batch of only blank rows sorts nothing and refuses nothing.
-    let mut st = with_intake(FormState::default(), &["", ""]);
+    // A batch of only blank rows sorts nothing and refuses nothing; a
+    // whitespace-only row is blank too (it neither blocks Run nor sorts).
+    let mut st = with_intake(FormState::default(), &["", "  \t "]);
+    assert_eq!(unsorted_count("mnemonic", "inspect", &st), 0);
     assert_eq!(sort("inspect", &mut st), Ok(0));
 }
 
@@ -206,6 +208,118 @@ fn sort_refuses_multi_card_row_without_echo() {
     let t = targets_for("mnemonic", "inspect").unwrap();
     let r = plan_sort(&["md0ms1qqqq"], 0, ALL, t).unwrap_err();
     assert_eq!(r.reason, RefusalReason::Ms1NotAtStart);
+}
+
+/// Review I2 / M2: a public-first row whose second card lost its ASCII `1`
+/// (OCR `l`/`I`, fullwidth U+FF11, superscript U+00B9, or glued with no
+/// space) is refused, naming the row only; a row with no `1` says so.
+#[test]
+fn sort_refuses_public_row_hiding_a_damaged_ms1() {
+    let tail = &MS_A[4..];
+    let t = targets_for("mnemonic", "repair").unwrap();
+    let cases: Vec<(String, RefusalReason)> = vec![
+        (
+            format!("{MK_A} msl0{tail}"),
+            RefusalReason::LaterGroupStartsMs,
+        ),
+        (
+            format!("{} MSI0{}", MK_A.to_uppercase(), tail.to_uppercase()),
+            RefusalReason::LaterGroupStartsMs,
+        ),
+        (
+            format!("{MD},msl0{tail}"),
+            RefusalReason::LaterGroupStartsMs,
+        ),
+        (format!("{MK_B}ms\u{FF11}0{tail}"), RefusalReason::NotAscii),
+        (format!("{MD}ms\u{B9}0{tail}"), RefusalReason::NotAscii),
+        (format!("{MK_A}\u{A0}{MD}"), RefusalReason::MoreThanOneCard),
+        (
+            format!("{MK_B}msl0{tail}"),
+            RefusalReason::TooLong { max: 111 },
+        ),
+        (
+            format!("{MD}{}", &MK_B[3..]),
+            RefusalReason::TooLong { max: 96 },
+        ),
+        (format!("msl0{tail}"), RefusalReason::NoSeparator),
+        (
+            format!("MSI0{}", tail.to_uppercase()),
+            RefusalReason::NoSeparator,
+        ),
+    ];
+    for (row, want) in &cases {
+        let r = plan_sort(&[MD, row], 0, ALL, t).unwrap_err();
+        assert_eq!((r.row, &r.reason), (1, want));
+        assert_no_echo(&r, row);
+        let mut st = with_intake(FormState::default(), &[MD, row]);
+        assert!(sort("repair", &mut st).is_err());
+        assert!(text_rows(&st, "--mk1").is_empty() && text_rows(&st, "--md1").is_empty());
+    }
+    // A non-ASCII space inside one public card is refused too (fail closed).
+    let nbsp = format!("{}\u{A0}{}", &MK_A[..20], &MK_A[20..]);
+    assert_eq!(
+        plan_sort(&[&nbsp], 0, ALL, t).unwrap_err().reason,
+        RefusalReason::NotAscii
+    );
+    // The longest valid cards of each kind still sort, grouped or not.
+    let (mk, md) = bundle_cards();
+    let mut all: Vec<String> = mk.iter().chain(&md).map(|c| c.to_string()).collect();
+    let grouped: String = mk[0]
+        .as_bytes()
+        .chunks(4)
+        .map(|c| std::str::from_utf8(c).unwrap())
+        .collect::<Vec<_>>()
+        .join(" ");
+    if !grouped.split(' ').skip(1).any(|g| g.starts_with("ms")) {
+        all.push(grouped);
+    }
+    let rows: Vec<&str> = all.iter().map(String::as_str).collect();
+    assert!(plan_sort(&rows, 0, ALL, t).is_ok());
+    assert_eq!(
+        mk.iter().map(|c| c.len()).max(),
+        Some(111),
+        "fixture holds a max-length mk1"
+    );
+}
+
+fn bundle_cards() -> (Vec<&'static str>, Vec<&'static str>) {
+    let text = include_str!("fixtures/card_intake/bundle-2of2.txt");
+    (
+        text.lines().filter(|l| l.starts_with("mk1")).collect(),
+        text.lines().filter(|l| l.starts_with("md1")).collect(),
+    )
+}
+
+/// Review M5: a sorted form plans exactly as the same form typed by hand, so
+/// the T2 / T3' real-binary corpus (which drives typed fields) covers the
+/// sorted path; no separate sorted-field cases are added there.
+#[test]
+fn sorted_state_plans_exactly_like_the_typed_state() {
+    use mnemonic_gui::form::channels;
+    for name in ["inspect", "repair", "verify-bundle"] {
+        let mut sorted = with_intake(FormState::default(), &[MS_A, MK_A, MK_B, MD]);
+        sort(name, &mut sorted).unwrap();
+        let mut typed = FormState::from_pairs(vec![
+            ("--mk1", FlagValue::Text(MK_A.into())),
+            ("--mk1", FlagValue::Text(MK_B.into())),
+            ("--md1", FlagValue::Text(MD.into())),
+        ]);
+        typed
+            .secret_widgets
+            .insert("--ms1".into(), vec![SecretLineEdit::from_text(MS_A)]);
+        for os in ["linux", "macos", "windows"] {
+            let plan = |st: &FormState| {
+                channels::plan(
+                    &schema::mnemonic::SCHEMA,
+                    sub(name),
+                    st,
+                    &|_: &str| None,
+                    os,
+                )
+            };
+            assert!(plan(&sorted) == plan(&typed), "{name}/{os}: plans differ");
+        }
+    }
 }
 
 #[test]
@@ -296,21 +410,48 @@ fn exit_sweep_zeroizes_intake_rows() {
     );
 }
 
+/// The public-first rows of SPEC C1 (a public card first, then an ms1), plus
+/// the corrupted-separator shapes of review I2. With an mk1 or md1 FIRST, a
+/// rule miss would route the whole row to the PUBLIC `--mk1`/`--md1` value,
+/// which persists; an ms1-first row would only reach the `serde(skip)`
+/// `--ms1` and could not fail this test.
+fn public_first_rows() -> Vec<String> {
+    let tail = &MS_A[4..]; // the ms1 data after `ms10`
+    vec![
+        format!("{MK_A}\n{MS_A}\n{MD}"),
+        format!("{MK_A} {MS_A}"),
+        format!("{MK_B}{MS_A}").to_uppercase(),
+        format!("{MK_A} msl0{tail}"),
+        format!("{MK_A} msl0{tail}")
+            .to_uppercase()
+            .replace("MSL0", "MSI0"),
+        format!("{MK_B}ms\u{FF11}0{tail}"),
+        format!("{MD}ms\u{B9}0{tail}"),
+        format!("{MK_B}msl0{tail}"),
+    ]
+}
+
+/// The persisted form state holds no ms1 content (case-insensitive: the
+/// `ms1` HRP or the data part after it).
+fn assert_persisted_clean(what: &str, st: &FormState) {
+    let persisted = serde_json::to_string(&redact_for_persistence(st))
+        .unwrap()
+        .to_ascii_lowercase();
+    assert!(
+        !persisted.contains("ms1") && !persisted.contains(&MS_A[4..]),
+        "{what}: persisted state holds ms1 content"
+    );
+}
+
 #[test]
 fn sorted_public_fields_never_hold_ms1_content() {
-    let block = format!("{MS_A}\n{MK_A}\n{MD}\n");
-    for batch in [
-        vec![block.as_str()],
-        vec![MS_A.to_uppercase().leak() as &str, MK_A, MD],
-    ] {
+    let rows = public_first_rows();
+    for (k, row) in rows.iter().enumerate() {
         for name in ["inspect", "repair", "verify-bundle"] {
-            let mut st = with_intake(FormState::default(), &batch);
-            let _ = sort(name, &mut st);
-            let persisted = serde_json::to_string(&redact_for_persistence(&st)).unwrap();
-            assert!(
-                !persisted.to_ascii_lowercase().contains("ms1"),
-                "{name}: persisted state holds ms1 content"
-            );
+            let mut st = with_intake(FormState::default(), &[row]);
+            let r = sort(name, &mut st);
+            assert!(r.is_err(), "{name}: public-first row {k} was sorted");
+            assert_persisted_clean(&format!("{name} row {k}"), &st);
         }
     }
 }

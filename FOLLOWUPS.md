@@ -251,9 +251,28 @@ mirrors it.
 ### `card-intake-public-field-ms1-belt` — add the intake's public fields to `PRIVATE_KEY_CONTENT_FIELDS` once PR #61 is in
 
 - **Surfaced:** 2026-11-28, SPEC `design/SPEC_gui_positional_intake.md` §3 (R0 round 1, C1 fix 2).
-- **What:** the card intake's primary defence against an ms1 riding into a public `--mk1`/`--md1` value is its one-card rule (a row with a line break, more than one `1`, or `ms1` anywhere but the start is refused). The belt is to list `("mnemonic inspect"|"mnemonic repair"|"mnemonic verify-bundle", "--mk1"|"--md1")` (six rows) in `PRIVATE_KEY_CONTENT_FIELDS` (`src/secrets.rs`). It needs PR #61's machinery: on #61 `text_holds_private_key` flags any `ms1` word and `refuse_private_key_in_public_field` refuses Run, masks the value and blocks persistence; on master `text_holds_private_key` detects only `?prv`. That covers an ms1 hand-pasted straight into `--mk1` too.
+- **What:** the card intake's primary defence against an ms1 riding into a public `--mk1`/`--md1` value is its one-card rule. A row is refused for a line break, for no `1` or more than one, or for `ms1` anywhere but the start. A public (mk1/md1) row is also refused if it is not pure ASCII, if a later whitespace/comma/hyphen group starts with `ms`, or if it is longer than the longest card of its kind (mk1 111 characters, md1 96). The belt is to list `("mnemonic inspect"|"mnemonic repair"|"mnemonic verify-bundle", "--mk1"|"--md1")` (six rows) in `PRIVATE_KEY_CONTENT_FIELDS` (`src/secrets.rs`). It needs PR #61's machinery: on #61, `text_holds_private_key` flags a word (split on non-alphanumerics) whose first three characters are `ms1`, and `refuse_private_key_in_public_field` refuses Run, masks the value and blocks persistence. On master, `text_holds_private_key` detects only `?prv`. The belt catches a space- or line-separated ms1 hand-pasted straight into `--mk1`. **It does not catch** a glued `mk1…ms1…` (one word starting `mk1`) or an ms1 whose `1` is damaged (`msl…`, `MSI…`, fullwidth `１`, superscript `¹`; whole-diff review I2 and M6). The intake's own rules refuse those shapes before they reach a field; a value typed straight into `--mk1` gets no such check. When the belt is added, consider giving it the intake's rule-5 probe (`card_intake::public_row_checks`) as well.
 - **Owner of the step:** whichever of PR #61 (`claude/address-of-seed`) and the card-intake PR (`claude/project-thread-xmm60t`) merges SECOND adds the six rows, with a test that an ms1 typed into `inspect --mk1` refuses Run.
 - **Status:** open (owed by the second of the two merges).
+
+### `card-intake-glued-short-public-ms1-residual` — a glued md1 + damaged-separator ms1 under 96 characters is not caught by the intake
+
+- **Surfaced:** 2026-11-28, card-intake whole-diff review I2 (`design/agent-reports/card-intake-whole-diff-review.md`).
+- **What:** rule 5 refuses a public row that is not ASCII, that has a later group starting `ms`, or that is longer than the longest card of its kind. A row of a short md1 glued, with no space, to an ms1 whose `1` became `l` or `I` (for example a 24-character md1 plus a 50-character ms1 = 74 ≤ 96) passes all three. It is sorted into the cleartext `--md1`. A substring test for `ms` cannot help: `m` and `s` are both in the bech32 data charset, so about 10% of valid cards would be refused. That shape needs two independent mistakes (cards glued together AND a damaged `1`). The toolkit then rejects the md1.
+- **Possible fix:** check the md1/mk1 BCH checksum before the sort (the md-codec/mk-codec string layer is already linked), and refuse a row that is neither a valid card nor a correctable one.
+- **Status:** open (low).
+
+### `card-intake-form-snapshots-rerender` — re-render the three card-intake form PNGs before merge (MERGE BLOCKER)
+
+- **Surfaced:** 2026-11-28, card-intake whole-diff review M7.
+- **What:** the snapshot harness now renders the "Cards (any kind)" rows, but `tests/snapshots/forms/mnemonic-inspect.png`, `mnemonic-repair.png` and `mnemonic-verify-bundle.png` were not regenerated (this machine has no wgpu adapter). CI's `snapshots` job (`GUI_SNAPSHOTS=1`) will diff on them. Regenerate on a wgpu-capable runner: `UPDATE_SNAPSHOTS=1 GUI_SNAPSHOTS=1 cargo test --locked --test gui_form_snapshots`. Commit only those three files.
+- **Status:** open. **Must close before branch `claude/project-thread-xmm60t` merges.**
+
+### `card-intake-t2-t3prime-sorted-cases` — why T2/T3' gain no sorted-field cases (spec §5 deviation)
+
+- **Surfaced:** 2026-11-28, card-intake whole-diff review M5.
+- **What:** spec §5 said T2/T3' gain cases where `--ms1` is filled BY a sort and `--mk1` rows are appended by it. They were not added. `tests/card_intake.rs::sorted_state_plans_exactly_like_the_typed_state` shows a sorted form's `RunPlan` equals the same form typed by hand on linux, macos and windows. A sort leaves the same keys, values and order as typing, so the T2/T3' corpus over typed fields covers the sorted path. `tests/card_intake_realcli.rs` (spec test 18) checks the sorted plans against the pinned binary, including both verify-bundle orders and a pre-filled `--ms1`. Spec §6 test 16 is now driven through kittest too (`card_intake_widget::pasted_public_first_block_never_reaches_a_public_field`).
+- **Status:** resolved by record (no T2/T3' change). Reopen if a sort ever writes state that typing cannot.
 
 ### `toolkit-f352-positional-ms1-scope` — companion to toolkit F-352: a positional ms1 skips the argv-secret gate on more commands than F-352 says
 

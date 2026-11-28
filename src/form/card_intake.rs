@@ -145,7 +145,12 @@ pub enum RefusalReason {
     NotText,
     LineBreak,
     MoreThanOneCard,
+    NoSeparator,
     Ms1NotAtStart,
+    NotAscii,
+    LaterGroupStartsMs,
+    TooLong { max: usize },
+    Changed,
     UnknownPrefix,
     SecondMs1,
     Ms1FieldFilled,
@@ -171,6 +176,29 @@ impl fmt::Display for IntakeRefusal {
             }
             RefusalReason::MoreThanOneCard => {
                 write!(f, "holds more than one card; put one card per row")
+            }
+            RefusalReason::NoSeparator => write!(
+                f,
+                "has no `1` separator: not a card, or a `1` mistyped (as `l` or `I`?)"
+            ),
+            RefusalReason::NotAscii => write!(
+                f,
+                "holds a character that is not plain ASCII; cards are ASCII \
+                 (a fullwidth or superscript `1`?)"
+            ),
+            RefusalReason::LaterGroupStartsMs => write!(
+                f,
+                "a later group starts with `ms`, which may be a second (secret) \
+                 card; put one card per row, and if this is one grouped card, \
+                 remove the spaces"
+            ),
+            RefusalReason::TooLong { max } => write!(
+                f,
+                "is longer than any card of its kind ({max} characters); \
+                 put one card per row"
+            ),
+            RefusalReason::Changed => {
+                write!(f, "changed while sorting; press Sort again")
             }
             RefusalReason::Ms1NotAtStart => {
                 write!(f, "an ms1 card must start its row; put one card per row")
@@ -206,8 +234,10 @@ fn classify_row(row: &str) -> Result<(CardKind, Range<usize>), RefusalReason> {
         return Err(RefusalReason::LineBreak);
     }
     // 2. Exactly one separator: the bech32/codex32 data charset has no `1`.
-    if t.matches('1').count() != 1 {
-        return Err(RefusalReason::MoreThanOneCard);
+    match t.matches('1').count() {
+        0 => return Err(RefusalReason::NoSeparator),
+        1 => {}
+        _ => return Err(RefusalReason::MoreThanOneCard),
     }
     // The toolkit's probe: a lowercased COPY (zeroized on drop); the stored
     // text keeps its original case.
@@ -226,7 +256,55 @@ fn classify_row(row: &str) -> Result<(CardKind, Range<usize>), RefusalReason> {
     } else {
         return Err(RefusalReason::UnknownPrefix);
     };
+    // 5. A PUBLIC row (it lands in a cleartext, persisted field) must not
+    // carry a second card whose `1` was damaged (`msl…`, `MSI…`, `ms１…`,
+    // `ms¹…`): rules 2-3 see only an ASCII `1`. Fail closed.
+    if kind != CardKind::Ms1 {
+        public_row_checks(kind, &probe)?;
+    }
     Ok((kind, trim))
+}
+
+/// Longest string of each public kind, HRP and separator included: mk1's
+/// long code `BCH(108,93,8)` caps the data part at 108 symbols (mk-codec
+/// `bch_code_for_length`), md1's regular code `BCH(93,80,8)` at 93 (md-codec
+/// `REGULAR_CODE_SYMBOLS_MAX`; md1 has no long code). Chunks are strings of
+/// the same code, so the cap holds for each chunk.
+pub const MK1_MAX_CHARS: usize = 3 + 108;
+pub const MD1_MAX_CHARS: usize = 3 + 93;
+
+fn is_group_separator(c: char) -> bool {
+    c.is_whitespace() || c == ',' || c == '-'
+}
+
+/// Rule 5 on a lowercased mk1/md1 row (see [`classify_row`]).
+fn public_row_checks(kind: CardKind, probe: &str) -> Result<(), RefusalReason> {
+    // (a) Cards are ASCII. Any other character (a fullwidth or superscript
+    // `1`, a lookalike letter) is refused, whitespace included.
+    if !probe.is_ascii() {
+        return Err(RefusalReason::NotAscii);
+    }
+    // (b) No display group after the first starts with `ms` (a second card,
+    // possibly an ms1 with a mistyped `1`). A grouped single card hits this
+    // about once in 1024 groups; the refusal says how to fix that.
+    if probe
+        .split(is_group_separator)
+        .filter(|g| !g.is_empty())
+        .skip(1)
+        .any(|g| g.starts_with("ms"))
+    {
+        return Err(RefusalReason::LaterGroupStartsMs);
+    }
+    // (c) No longer than the longest card of its kind (catches a glued
+    // `mk1…msl0…` with no space between).
+    let max = match kind {
+        CardKind::Mk1 => MK1_MAX_CHARS,
+        _ => MD1_MAX_CHARS,
+    };
+    if probe.chars().filter(|c| !is_group_separator(*c)).count() > max {
+        return Err(RefusalReason::TooLong { max });
+    }
+    Ok(())
 }
 
 /// Plan a sort of `rows` (the intake, in order). `ms1_filled` is the number of
@@ -245,7 +323,8 @@ pub fn plan_sort(
     };
     let mut plan = SortPlan::default();
     for (i, row) in rows.iter().enumerate() {
-        if row.is_empty() {
+        // A blank or whitespace-only row is no card (and holds no secret).
+        if row.trim().is_empty() {
             continue;
         }
         let (kind, trim) = classify_row(row).map_err(|r| refuse(i, r))?;
@@ -301,7 +380,12 @@ pub fn unsorted_count(cli: &str, sub: &str, state: &FormState) -> usize {
     state
         .secret_widgets
         .get(INTAKE_KEY)
-        .map_or(0, |rows| rows.iter().filter(|w| !w.is_empty()).count())
+        .map_or(0, |rows| rows.iter().filter(|w| !is_blank(w)).count())
+}
+
+/// Empty or whitespace-only (a row that is not UTF-8 is not blank).
+fn is_blank(w: &SecretLineEdit) -> bool {
+    std::str::from_utf8(&w.buf).is_ok_and(|s| s.trim().is_empty())
 }
 
 /// Sort the intake into its fields. On success returns the number of cards
@@ -339,6 +423,24 @@ pub fn sort_into_fields(
         }
         plan_sort(&texts, ms1_filled, live, t)?
     };
+    // Every planned range must still lie inside its row before anything
+    // moves (all or nothing; never store an untrimmed row).
+    if let Some(rows) = state.secret_widgets.get(INTAKE_KEY) {
+        for m in &plan.moves {
+            let ok = rows.get(m.row).is_some_and(|w| {
+                m.trim.start <= m.trim.end
+                    && m.trim.end <= w.buf.len()
+                    && std::str::from_utf8(&w.buf[m.trim.clone()]).is_ok()
+            });
+            if !ok {
+                return Err(IntakeRefusal {
+                    row: m.row,
+                    reason: RefusalReason::Changed,
+                    hint: None,
+                });
+            }
+        }
+    }
     let rows = state.secret_widgets.remove(INTAKE_KEY).unwrap_or_default();
     let mut moves = plan.moves.into_iter().peekable();
     let mut moved = 0;
@@ -347,7 +449,8 @@ pub fn sort_into_fields(
             w.zeroize(); // a blank row left behind
             continue;
         };
-        w.trim_in_place(m.trim.clone());
+        let trimmed = w.trim_in_place(m.trim.clone());
+        debug_assert!(trimmed, "a range checked above");
         moved += 1;
         match m.kind {
             CardKind::Ms1 => {
@@ -379,18 +482,50 @@ pub fn sort_into_fields(
 impl SecretLineEdit {
     /// Keep only `range` of the buffer, in place: the kept bytes move to the
     /// front of the same allocation and the vacated tail is zeroized before
-    /// the length shrinks. No second buffer holds the text. A range that is
-    /// not inside the buffer leaves it unchanged.
-    pub fn trim_in_place(&mut self, range: Range<usize>) {
+    /// the length shrinks. No second buffer holds the text. Returns `false`,
+    /// leaving the buffer unchanged, for a range that is not inside it.
+    #[must_use]
+    pub fn trim_in_place(&mut self, range: Range<usize>) -> bool {
         if range.start > range.end || range.end > self.buf.len() {
-            return;
+            return false;
         }
         if range.start == 0 && range.end == self.buf.len() {
-            return;
+            return true;
         }
         let len = range.end - range.start;
         self.buf.copy_within(range, 0);
         zeroize::Zeroize::zeroize(&mut self.buf[len..]);
         self.buf.truncate(len);
+        true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The bytes a trim vacates are zero in the same allocation.
+    #[test]
+    fn trim_in_place_zeroizes_the_vacated_tail() {
+        let mut w = SecretLineEdit::from_text("  abcd  ");
+        let old_len = w.buf.len();
+        let ptr = w.buf.as_ptr();
+        assert!(w.trim_in_place(2..6));
+        assert_eq!(w.buf.as_slice(), b"abcd");
+        assert_eq!(w.buf.as_ptr(), ptr, "no reallocation");
+        // SAFETY: bytes `len..old_len` were initialised before the truncate,
+        // which neither frees nor rewrites them.
+        let tail = unsafe { std::slice::from_raw_parts(ptr.add(4), old_len - 4) };
+        assert!(tail.iter().all(|b| *b == 0), "vacated tail not zeroed");
+    }
+
+    #[test]
+    fn trim_in_place_refuses_a_range_outside_the_buffer() {
+        let mut w = SecretLineEdit::from_text("abcd");
+        assert!(!w.trim_in_place(2..9));
+        #[allow(clippy::reversed_empty_ranges)]
+        let backwards = 3..1;
+        assert!(!w.trim_in_place(backwards));
+        assert_eq!(w.buf.as_slice(), b"abcd", "unchanged on refusal");
     }
 }

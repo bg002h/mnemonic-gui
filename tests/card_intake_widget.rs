@@ -14,6 +14,7 @@ use mnemonic_gui::form::card_intake_widget::{render, row_id, shown_refusal, HEAD
 use mnemonic_gui::form::channels::{self, copy::CopyState};
 use mnemonic_gui::form::invocation::assemble_argv_with_secret_mask;
 use mnemonic_gui::form::secret_widget::{revealed_field, SecretLineEdit, REVEAL_EYE_GLYPH};
+use mnemonic_gui::persistence::redact_for_persistence;
 use mnemonic_gui::schema::{self, FormState, SubcommandSchema};
 
 const MS_A: &str = "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f";
@@ -223,4 +224,86 @@ fn preview_and_copy_never_read_the_intake() {
             CopyState::Ready(_) => panic!("Copy must wait for the sort"),
         }
     }
+}
+
+/// SPEC §6 test 16 through the real widget: a public-first multi-card block
+/// pasted (`Event::Paste`) into a singleline intake row, then Sort. Nothing
+/// moves, the refusal shows, and the persisted state holds no ms1 content.
+#[test]
+fn pasted_public_first_block_never_reaches_a_public_field() {
+    for name in ["inspect", "repair", "verify-bundle"] {
+        let mut st = FormState::default();
+        st.secret_widgets
+            .insert(INTAKE_KEY.into(), vec![SecretLineEdit::new()]);
+        let mut h = harness(name, st);
+        h.run();
+        h.get_by_role(Role::PasswordInput).focus();
+        h.run();
+        h.input_mut()
+            .events
+            .push(egui::Event::Paste(format!("{MK_B}\n{MS_A}\n")));
+        h.run();
+        assert!(
+            !rows_of(h.state(), INTAKE_KEY)[0].is_empty(),
+            "{name}: the paste reached the row"
+        );
+        click_sort(&mut h);
+        let persisted = serde_json::to_string(&redact_for_persistence(h.state()))
+            .unwrap()
+            .to_ascii_lowercase();
+        assert!(
+            !persisted.contains("ms1") && !persisted.contains(&MS_A[4..]),
+            "{name}: persisted state holds ms1 content"
+        );
+        assert!(
+            shown_refusal(&h.ctx, "mnemonic", name).is_some(),
+            "{name}: refused"
+        );
+    }
+}
+
+/// Review M3: a refusal names a row number, so it goes once the rows change
+/// (an edit, ✕ or "+ add").
+#[test]
+fn a_stale_refusal_clears_when_the_rows_change() {
+    let refused = |h: &mut Harness<'static, FormState>| {
+        click_sort(h);
+        assert!(
+            shown_refusal(&h.ctx, "mnemonic", "inspect").is_some(),
+            "refused"
+        );
+    };
+    let bad = "xq1zebrafishdistinctive";
+    // ✕
+    let mut h = harness("inspect", with_intake(FormState::default(), &[MK_B, bad]));
+    h.run();
+    refused(&mut h);
+    h.query_all_by_label("✕").nth(1).unwrap().click();
+    h.run();
+    assert!(
+        shown_refusal(&h.ctx, "mnemonic", "inspect").is_none(),
+        "cleared on ✕"
+    );
+    // "+ add"
+    let mut h = harness("inspect", with_intake(FormState::default(), &[bad]));
+    h.run();
+    refused(&mut h);
+    h.get_by_label("+ add").click();
+    h.run();
+    assert!(
+        shown_refusal(&h.ctx, "mnemonic", "inspect").is_none(),
+        "cleared on add"
+    );
+    // An edit.
+    let mut h = harness("inspect", with_intake(FormState::default(), &[bad]));
+    h.run();
+    refused(&mut h);
+    h.get_by_role(Role::PasswordInput).focus();
+    h.run();
+    h.input_mut().events.push(egui::Event::Text("x".into()));
+    h.run();
+    assert!(
+        shown_refusal(&h.ctx, "mnemonic", "inspect").is_none(),
+        "cleared on edit"
+    );
 }

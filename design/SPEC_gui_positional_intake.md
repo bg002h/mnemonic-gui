@@ -8,6 +8,12 @@ inspect/repair/verify-bundle, and proposes `xpub-search-gui-positional-intake`
 as WONTFIX (owner to confirm). The owner asked for the intake before PR #61
 lands, so it is built on master; only the §3 belt waits for #61 (OQ-5).
 
+**Amended after the whole-diff review** (`design/agent-reports/card-intake-whole-diff-review.md`, 0C/2I/8M, folded in the implementation):
+- Rule 5 now refuses an mk1/md1 row in three cases: it is not ASCII, a later group starts with `ms`, or it is longer than the longest card of its kind (mk1 111, md1 96). This is I2.
+- A row with no `1` gets its own reason, and a whitespace-only row counts as blank (M2).
+- `trim_in_place` reports an out-of-range trim, and the sort checks every range before anything moves (M1).
+- The §5 T2/T3' cases are replaced by a plan-equality test (FOLLOWUP `card-intake-t2-t3prime-sorted-cases`).
+
 **Tree.** Citations are at mnemonic-gui `ab23bf7` (branch
 `claude/project-thread-xmm60t`, which carries the Browse… commits on top of
 master `f901421`). Toolkit citations are at tag `mnemonic-toolkit-v0.107.1`

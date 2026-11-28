@@ -115,7 +115,10 @@ fn sorted_intake_equals_toolkit_positional_output() {
         assert_eq!(want.0, Some(0), "{name}: the fixture is valid");
         same(name, gui_run(bin, name, &st), want);
 
-        // A pre-filled --mk1 plus a sorted one: the merge order.
+        // A pre-filled --mk1 plus a sorted one: the merge order. On `inspect`
+        // this is an equality check only (measured: `inspect` gives the same
+        // stdout for either mk1 order); `repair`'s output depends on the
+        // order, and the verify-bundle legs below pin it where it matters.
         let pre = FormState::from_pairs(vec![("--mk1", FlagValue::Text(MK_A.into()))]);
         let st = sorted(name, pre, &[MK_B, MD]);
         same(
@@ -200,6 +203,44 @@ fn sorted_intake_equals_toolkit_positional_output() {
         );
         same(
             "verify-bundle ms1 order",
+            gui_run(bin, "verify-bundle", &st),
+            want,
+        );
+    }
+    // A pre-filled --ms1 (verify-bundle's is repeating) keeps its place in
+    // front of the sorted cards: the toolkit's "flags first, then
+    // positionals". The first card is cosigner @0, so the right pre-fill
+    // verifies and the swapped one does not (review M4).
+    for (pre, rest, want_exit) in [(MS_A, MS_C, Some(0)), (MS_C, MS_A, Some(4))] {
+        let mut st = base();
+        st.secret_widgets
+            .insert("--ms1".into(), vec![SecretLineEdit::from_text(pre)]);
+        let mut rows: Vec<&str> = vec![rest];
+        rows.extend(&mk);
+        rows.extend(&md);
+        let st = sorted("verify-bundle", st, &rows);
+        let mut args = vec![
+            "verify-bundle",
+            "--allow-argv-secret",
+            "--network",
+            "mainnet",
+            "--template",
+            "wsh-multi",
+            "--threshold",
+            "2",
+            "--slot",
+            &slot_a,
+            "--slot",
+            &slot_c,
+            "--ms1",
+            pre,
+            "--",
+        ];
+        args.extend(&rows);
+        let want = oracle(bin, &args);
+        assert_eq!(want.0, want_exit, "verify-bundle pre-filled oracle");
+        same(
+            "verify-bundle pre-filled --ms1",
             gui_run(bin, "verify-bundle", &st),
             want,
         );

@@ -180,16 +180,30 @@ impl SecretLineEdit {
     /// `TextEditState` (its undo ring holds typed text) for this field uses
     /// this, so it knows the Id: the "Cards (any kind)" intake
     /// (`SPEC_gui_positional_intake` §2, R0-r2 N2).
-    pub fn show_with_id(&mut self, ui: &mut egui::Ui, label: &str, help: &str, id: egui::Id) {
-        self.show_inner(ui, label, help, Some(id));
+    /// Returns whether the field's text changed this frame.
+    pub fn show_with_id(
+        &mut self,
+        ui: &mut egui::Ui,
+        label: &str,
+        help: &str,
+        id: egui::Id,
+    ) -> bool {
+        self.show_inner(ui, label, help, Some(id))
     }
 
-    fn show_inner(&mut self, ui: &mut egui::Ui, label: &str, help: &str, id: Option<egui::Id>) {
+    fn show_inner(
+        &mut self,
+        ui: &mut egui::Ui,
+        label: &str,
+        help: &str,
+        id: Option<egui::Id>,
+    ) -> bool {
         // v0.57.0: wrap in a single row so the label + the reveal (👁) eye +
         // the masked field share one horizontal band (reveal-R0 M-6). Existing
         // call sites already wrap `show` in their own `ui.horizontal`; the inner
         // horizontal keeps the eye adjacent regardless of caller layout.
         let ctx = ui.ctx().clone();
+        let mut changed = false;
         ui.horizontal(|ui| {
             ui.label(label).on_hover_text(help);
             // Per-field id: `ui.unique_id()` is globally unique per Ui instance
@@ -223,6 +237,7 @@ impl SecretLineEdit {
                 })
             });
             if response.changed() {
+                changed = true;
                 // Overwrite the primary buffer with the new bytes; the old
                 // buffer contents are zeroed via Zeroize when we reassign.
                 self.buf.zeroize();
@@ -241,6 +256,7 @@ impl SecretLineEdit {
             // remains (one-frame scope; not a guarantee, just best-effort).
             transient.zeroize();
         });
+        changed
     }
 }
 

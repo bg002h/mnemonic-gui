@@ -85,9 +85,10 @@ pub fn render(ui: &mut egui::Ui, cli: &str, sub: &SubcommandSchema, state: &mut 
     }
     let n = rows.len();
     let mut remove: Option<usize> = None;
+    let mut edited = false;
     for (i, row) in rows.iter_mut().enumerate() {
         ui.horizontal(|ui| {
-            row.show_with_id(ui, ROW_LABEL, HELP, row_id(cli, sub_name, i));
+            edited |= row.show_with_id(ui, ROW_LABEL, HELP, row_id(cli, sub_name, i));
             if n > 1 && ui.button("✕").clicked() {
                 remove = Some(i);
             }
@@ -100,6 +101,11 @@ pub fn render(ui: &mut egui::Ui, cli: &str, sub: &SubcommandSchema, state: &mut 
         // and any reveal latch, so nothing is inherited.
         forget_rows(&ctx, cli, sub_name, i, n);
         clear_revealed_field(&ctx);
+    }
+    // A refusal names a row number: once the rows change it may name the
+    // wrong one, so it goes (review M3).
+    if add || edited || remove.is_some() {
+        ctx.data_mut(|d| d.remove::<String>(refusal_id(cli, sub_name)));
     }
     if ui.button(SORT_LABEL).clicked() {
         let n = state.secret_widgets.get(INTAKE_KEY).map_or(0, Vec::len);
