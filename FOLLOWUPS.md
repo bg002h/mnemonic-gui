@@ -305,8 +305,8 @@ mirrors it.
 ### `secret-file-windows-ci-test-step` — run `secret_file_read` on Windows in CI
 
 - **Surfaced:** 2026-11-28, `SPEC_gui_secret_from_file` test 7d (R0 round 2 N4).
-- **What:** build.yml's windows row only builds. The Windows `open_regular_nofollow` (`FILE_FLAG_OPEN_REPARSE_POINT`, name-surrogate refusal, `\\.\NUL`) has no automated test and was not compiled on this branch (no Windows target here). Add `cargo test --locked --test secret_file_read` to that row, and a `cfg(windows)` case: a symlink (or junction) gives `Symlink`, `\\.\NUL` gives `NotRegular`.
-- **Status:** open. Until then 7d is manual only.
+- **What:** build.yml's windows row only builds. The Windows `open_regular_nofollow` (`FILE_FLAG_OPEN_REPARSE_POINT`, name-surrogate refusal, `\\.\NUL`) is tested by the `cfg(windows)` case 7d, `windows_refuses_reparse_points_and_devices` in `tests/secret_file_read.rs` (a file symlink, skipped without the privilege; a junction gives `Symlink`; `\\.\NUL` gives `NotRegular` or `ReadFailed`, and the run prints which). It is cross-compiled and clippy-clean for `x86_64-pc-windows-gnu`, but has never been run. Add `cargo test --locked --test secret_file_read` to that row, and record which refusal `NUL` gives.
+- **Status:** open. Until then 7d is run by hand.
 
 ### `secret-file-onedrive-placeholder` — measure a OneDrive placeholder that is not downloaded yet
 

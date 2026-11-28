@@ -503,3 +503,18 @@ rules, instead of a fake that skips them.
 - **The UTF-8 claim across the strip.** Truncating trailing ASCII CR/LF
   keeps valid UTF-8, so the validation's claim holds across the strip. N2 is
   about the seam, not the strip.
+
+## Round 3 (fold check of round 2) — supplied by the whole-diff review
+
+**Gate order broken.** No separate round 3 was dispatched. The round-2
+verdict above was NOT GREEN and asked for a re-check of its fold, but the
+implementation commit `f357a86` landed first, against the rule "no code
+before R0 is GREEN". The round-3 question, whether N1-N8 were folded, was
+answered afterwards by the independent whole-diff review of `482dff0` and
+`f357a86`, in its section "R0 round 2 fold check (N1–N8)"
+(`design/agent-reports/secret-from-file-whole-diff-review.md`).
+
+**Verdict (taken from that review): GREEN — all of N1-N8 folded.** One
+stale sentence remained in the round-1 table (the `from_utf8_unchecked`
+mention, the review's M7), corrected with the review's fold. The spec's
+status line says GREEN r2 and records the same order.

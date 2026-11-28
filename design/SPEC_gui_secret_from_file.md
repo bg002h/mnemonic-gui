@@ -1,9 +1,13 @@
 # SPEC — "Load from file…" for every secret field
 
-Status: **DRAFT r2.** Round 1
+Status: **GREEN r2.** Round 1
 (`design/agent-reports/secret-from-file-spec-R0.md`: 0C/4I/13M) is folded,
 and §11 maps each finding to its fix. Round 2 (same report, 0C/2I/6M) is
-folded, and §12 maps it. No code before R0 is GREEN (0C/0I).
+folded, and §12 maps it. Round 3, the check of that fold, came from the
+whole-diff review (`agent-reports/secret-from-file-whole-diff-review.md`):
+all of N1-N8 folded. That check ran AFTER the implementation (`f357a86`),
+so code landed before R0 was GREEN, against the gate order; the R0 report
+records it. §13 maps the whole-diff review's findings to their fixes.
 The owner chose this as the next piece of PR #64 (branch
 `claude/project-thread-xmm60t`).
 
@@ -61,8 +65,8 @@ test 20 use. The table is one constant in code, `SIBLING_FILE_FLAGS`.
 
 | # | GUI secret field | CLI file flag (a mirrored Path field with Browse…) | how the flag reads the file |
 |---|---|---|---|
-| 1 | `mnemonic nostr --secret` | `--secret-file` | `.trim()`: all edge whitespace (`nostr.rs:206-211`); a BOM is refused (measured) |
-| 2 | `mnemonic silent-payment --secret` | `--secret-file` | not measured; test 20 measures it |
+| 1 | `mnemonic nostr --secret` | `--secret-file` | `.trim()`: all edge whitespace (`nostr.rs:206-211`); a BOM is refused (measured). The CLI trims the `--secret` value on every channel too, so a loaded value and the file flag AGREE, a trailing space included (measured by test 20) |
+| 2 | `mnemonic silent-payment --secret` | `--secret-file` | trims all edge whitespace, CRLF included, and the CLI trims `--secret` too, so `\n`, `\r\n` and a trailing space all AGREE (measured by test 20) |
 | 3 | `mnemonic electrum-decrypt --decrypt-password` | `--decrypt-password-file` | `strip_suffix('\n')` only (`electrum_decrypt.rs:131`): a CRLF file leaves `pw\r` |
 | 4 | `mnemonic import-wallet --decrypt-password` | `--decrypt-password-file` | as #3 |
 | 5-8 | `ms decode`, `derive`, `inspect` and `verify`: `ms1` (positional) | `--in` | "Read the ms1 string from FILE" |
@@ -157,7 +161,10 @@ While ANY load is pending on a form, these are disabled on that form:
 - Run and both Copy buttons (§3.6).
 
 A row's pending slot is `forget`-ed if the row is removed by any other path,
-as `path_picker::forget` does (`path_picker.rs:191`).
+as `path_picker::forget` does (`path_picker.rs:191`). `forget` cancels the
+load and frees the row's key at once, parked or not: the reader thread keeps
+its own handle and its late answer is dropped, so the row that moves into
+that index (or a new row there) gets an enabled Load button.
 
 The button is disabled while its field is disabled (`ui.is_enabled()`). It
 also stays disabled while a reader thread for that field is still parked
@@ -302,7 +309,18 @@ it.
 `run_blocker` (`conditional.rs:1262`) is a pure function of the form state,
 and pending loads live in the registry. So `app_window` computes
 `run_block = pending_load_block(ctx, bin, sub).or(run_blocker(..))`, and
-disables the Copy buttons on the same condition.
+disables the Copy buttons on the same condition. Beside the
+"Run disabled — …" line a load block shows a "Cancel loading" button that
+cancels every load on the form (`cancel_on_form`), so the way out is visible
+even when the pending field is not.
+
+**The run-confirm window.** A confirm opened before a load would run the
+old plan. So the confirm records its form and that form's load activity (a
+count of loads started or applied there). It is dropped when a load starts
+or applies on that form, when a load is pending there, or when the form's
+plan is no longer the one it shows (an edit typed while it is open). While a
+load is pending on its form, its Run is disabled, the reason shows, and it
+offers "Cancel loading".
 
 ### 3.7 Applying a load, and the honest residue story (I1, I3)
 
@@ -437,10 +455,17 @@ one. The one-buffer claim is about the reader alone.
 
 ## 5. gui-render and faithfulness
 
-Each §1.1 site gains ` [load]` after ` [reveal]`. `project_form` reports it
-per row, and `gui_render_faithfulness` checks it against the real render in
-both directions: present exactly on the §1.1 sites, absent on public slot and
-composite choices and on the §1.2 fields.
+The emit writes ` [load]` after ` [reveal]`, each from its own rule:
+` [reveal]` on every value-bearing secret row, ` [load]` on every secret
+`Text` flag (scalar or repeating) and every secret positional
+(`flag_rows_have_load_control`, `positional_has_load_control`).
+`gui_render_emit` checks both markers on every row of every form against
+the schema. `project_form` reports the load control for scalar secret `Text`
+flags and positionals, and `gui_render_faithfulness` checks those against
+the real render in both directions. It does not cover repeating rows, slot
+rows or composites: their control is per row or per chosen node, and the
+kittest cells (test 18, `secret_file_widget`) cover them, including its
+absence on public slot subkeys and composite nodes and on the §1.2 fields.
 
 ## 6. Risks
 
@@ -577,8 +602,11 @@ reader (synchronous unless stated).
       --decrypt-password` (on a public test ciphertext) loaded, against the
       sibling flag on the same file;
     - one `\n` must be EQUAL;
-    - `\r\n` on #3 and a trailing space on #1 are EXPECTED-DIFFERENCE rows:
-      the test asserts they differ, so a CLI change shows up.
+    - `\r\n` on #3 is an EXPECTED-DIFFERENCE row: the test asserts they
+      differ, so a CLI change shows up;
+    - a trailing space on #1 is EQUAL (measured: the CLI trims `--secret` on
+      every channel), and #2 is measured with `\n`, `\r\n` and a trailing
+      space, all EQUAL.
 
 **Render.**
 21. `gui_render_emit` pins one secret row with ` [load]`.
@@ -627,7 +655,7 @@ transcript and tutorial shot on the 34 forms.
 |---|---|
 | I1 edit generation misses non-TextEdit mutations; unstable key | Click-time fingerprint (key, `@N`, subkey/node, length, keyed hash; §3.7). Slot ✕/+Add/`@N` and Sort locked while pending (§3.2). `forget` on removal. Everything keyed by `LoadKey` (§3.1). Tests 12c-12f, 14. |
 | I2 Run during a pending load uses the old value | Run and Copy blocked (§3.6); test 23. |
-| I3 residue over-claims; composite writeback | Zeroizing writeback at `widget.rs:225-228`, which also fixes typed values. `normalize_for_lookalike` is zeroizing. §3.7 states the residue plainly. `from_utf8_unchecked` with SAFETY. Test 22. |
+| I3 residue over-claims; composite writeback | Zeroizing writeback at `widget.rs:225-228`, which also fixes typed values. `normalize_for_lookalike` is zeroizing. §3.7 states the residue plainly. Safe `from_utf8` in `validate_loaded`, no `unsafe` (round 2 N2 superseded the round-1 `from_utf8_unchecked`). Test 22. |
 | I4 tests that cannot fail; test 17 | `open_regular_nofollow` + `read_capped`, a ctx-injectable reader. Tests 6-9 rewritten, 7d added for Windows. Test 17 now a source grep + a Cargo.toml check. Test 8 works as root. 15a/15b added. |
 | M1 path in the slot | The reply moves the path into the reader thread; the slot never holds it (§3.3). |
 | M2 Cancel before the answer still reads | `cancelled` flag checked in the reply and the reader (§3.3); test 15a. |
@@ -655,3 +683,21 @@ transcript and tutorial shot on the 34 forms.
 | N6 opening device nodes | `read_secret_file` keeps a `symlink_metadata` pre-refusal; test 7e. |
 | N7 writeback route | `mem::replace` + zeroize via `write_back`, which returns the zeroized old value for test 22; no `Drop` on `FlagValue`. |
 | N8 growth bullet | Dropped. |
+
+## 13. Whole-diff review fold (`agent-reports/secret-from-file-whole-diff-review.md`)
+
+| finding | fix |
+|---|---|
+| I1 confirm runs a stale plan | The confirm is dropped when a load starts or applies on its form, a load is pending there, or its plan changed; its Run waits for a pending load, with "Cancel loading" (§3.6). Tests `confirm_is_dropped_when_a_load_starts_or_the_plan_changes`, `confirm_run_waits_for_a_load_pending_on_its_form`. |
+| I2 lookalike regrow residue | Pre-sized `Zeroizing` buffers; a regrow moves into a bigger `Zeroizing` buffer, so the old one is scrubbed. `tests/lookalike_residue.rs` (counting allocator: no realloc, no freed block holding the value). |
+| I3 no 7d, Windows imports | `windows_refuses_reparse_points_and_devices` (file symlink, junction, `\\.\NUL`); imports gated; cross-compiled and clippy-clean for `x86_64-pc-windows-gnu`, never run (FOLLOWUP `secret-file-windows-ci-test-step`). |
+| M1 22b misses the call sites | `per_frame_writebacks_use_write_back` (source tripwire). |
+| M2 hash untested | `stale_answer_is_dropped_on_a_same_length_edit`. |
+| M3 reader-thread cancel untested | A test hook at the reader thread's start; `cancel_after_the_dialog_answers_never_reads`. |
+| M4 assertions that cannot fail | Separate reveal and load rules in the emit, checked against the schema on every form (§5); refusal messages checked as ASCII without a path separator; 22a reworded. |
+| M5 parked slot inherited | `forget` frees the key (§3.2); `removing_a_parked_row_frees_its_index`. |
+| M6 no visible Cancel | "Cancel loading" beside the block (§3.6); `run_block_offers_cancel_loading`. |
+| M7 spec drift | §2.1, §5, §7 test 20 and §11 corrected. |
+| M8 stale message | Reworded. |
+| M9 argv line unexercised | A test OS override for `note`; `argv_line_names_the_sibling_file_flag`. |
+| M10 gate order | Status line above, and the R0 report's round 3. |

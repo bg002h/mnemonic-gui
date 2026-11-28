@@ -124,8 +124,9 @@ fn t_b4_three_direct_secretlineedit_show_sites() {
         non_closure_show_ui(widget) + non_closure_show_ui(app_window) + non_closure_show_ui(main);
     assert_eq!(
         total, 3,
-        "expected exactly 3 direct SecretLineEdit::show sites (widget.rs scalar+repeating, \
-         app_window.rs positional); found {total} — a 4th direct site was added (still \
-         bus-covered, but review the surface + update this tripwire)"
+        "expected exactly 3 direct SecretLineEdit::show/show_with_id sites, all in widget.rs \
+         (scalar, repeating, and render_secret_positional); found {total} — a site was added \
+         or removed (show and show_with_id both raise the paste bus, but review the surface \
+         + update this tripwire)"
     );
 }

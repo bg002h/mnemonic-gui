@@ -223,20 +223,49 @@ fn secret_row_carries_load_marker() {
     for line in out.lines().filter(|l| !l.contains("<masked>")) {
         assert!(!line.contains("[load]"), "a public row carries [load]: {line}");
     }
-    // Every masked value-bearing row, flag or positional, carries it, on
-    // every form.
+    // On every form, each row's two markers follow their own rules, read
+    // from the schema here rather than from the emit (whole-diff review M4):
+    // ` [reveal]` on a value-bearing secret, ` [load]` on a secret Text flag
+    // or a secret positional.
+    use mnemonic_gui::schema::FlagKind;
+    use mnemonic_gui::secrets::flag_is_secret;
+    let mut checked = 0;
     for (tab, sub) in render_emit::all_forms() {
-        for line in render_emit::render_form(tab, sub).lines() {
-            if line.contains("-> <masked>") {
-                assert!(
-                    line.contains("[reveal] [load]"),
-                    "{} {}: {line}",
-                    tab.bin_name(),
-                    sub.name
-                );
-            }
+        let out = render_emit::render_form(tab, sub);
+        let row = |name: &str| {
+            out.lines()
+                .find(|l| l.trim_start().starts_with(&format!("{name} ")))
+                .map(str::to_string)
+        };
+        let mut rows: Vec<(String, bool, bool)> = sub
+            .flags
+            .iter()
+            .map(|f| {
+                let secret = flag_is_secret(f);
+                (
+                    f.name.to_string(),
+                    secret && !matches!(f.kind, FlagKind::Boolean),
+                    secret && matches!(f.kind, FlagKind::Text),
+                )
+            })
+            .collect();
+        rows.extend(
+            sub.positional_args
+                .iter()
+                .map(|p| (p.name.to_string(), p.secret, p.secret)),
+        );
+        for (name, reveal, load) in rows {
+            let Some(line) = row(&name) else { continue };
+            let what = format!("{} {} {name}", tab.bin_name(), sub.name);
+            assert_eq!(line.contains(" [reveal]"), reveal, "{what}: {line}");
+            assert_eq!(line.contains(" [load]"), load, "{what}: {line}");
+            checked += usize::from(load);
         }
     }
+    assert!(
+        checked > 20,
+        "only {checked} rows carry [load]: the census is vacuous"
+    );
 }
 
 #[test]

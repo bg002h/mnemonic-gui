@@ -224,8 +224,9 @@ pub fn open_regular_nofollow(path: &Path) -> Result<File, LoadError> {
 
 /// Open `path` read-only as the reparse point itself (not its target), then
 /// refuse a name-surrogate reparse point (symlink, junction) and anything
-/// that is not a regular file. Manual test only (7d): no CI job runs tests on
-/// Windows (FOLLOWUP `secret-file-windows-ci-test-step`).
+/// that is not a regular file. Its test is 7d
+/// (`windows_refuses_reparse_points_and_devices`), run by hand: no CI job
+/// runs tests on Windows (FOLLOWUP `secret-file-windows-ci-test-step`).
 #[cfg(windows)]
 pub fn open_regular_nofollow(path: &Path) -> Result<File, LoadError> {
     use std::os::windows::fs::OpenOptionsExt;

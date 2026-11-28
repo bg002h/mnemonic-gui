@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use egui::accesskit::Role;
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{by, Node, Queryable};
 use egui_kittest::Harness;
 
 use mnemonic_gui::app::{AppState, CliTab};
@@ -23,7 +23,8 @@ use mnemonic_gui::form::path_picker::{
     dialog_title, install_path_picker, PathPicker, PickPurpose, PickReply, PickRequest,
 };
 use mnemonic_gui::form::secret_file::{
-    install_secret_reader, is_pending, shown_note, LoadKey, CANCEL_LABEL, LOADED_NOTE, LOAD_LABEL,
+    argv_line, install_os_override, install_reader_start_hook, install_secret_reader, is_pending,
+    shown_note, LoadKey, ARGV_LINE, CANCEL_ALL_LABEL, CANCEL_LABEL, LOADED_NOTE, LOAD_LABEL,
     PENDING_BLOCK, STALE_NOTE,
 };
 use mnemonic_gui::form::secret_file_read::LoadError;
@@ -492,6 +493,31 @@ fn stale_answer_is_dropped_on_edit() {
     assert!(texts(&h).contains(STALE_NOTE), "the note is not shown");
 }
 
+/// 12a, same length (whole-diff review M2): an edit that keeps the length is
+/// caught by the keyed hash alone.
+#[test]
+fn stale_answer_is_dropped_on_a_same_length_edit() {
+    let mut st = FormState::default();
+    st.secret_widgets
+        .insert("--phrase".into(), vec![SecretLineEdit::from_text("abc")]);
+    let mut h = flag_harness(CliTab::Ms, "encode", "--phrase", st);
+    let (fake, gate) = Fake::blocking(PHRASE.as_bytes());
+    install(&h, Stub::answering(), fake);
+    click_load(&mut h);
+    let key = LoadKey::new("ms", "encode", "--phrase", 0);
+    assert!(is_pending(&h.ctx, &key));
+    h.state_mut().secret_widgets.get_mut("--phrase").unwrap()[0] = SecretLineEdit::from_text("abd");
+    h.run();
+    gate.send(()).unwrap();
+    settle(&mut h, "12a same length", |h| !is_pending(&h.ctx, &key));
+    assert_eq!(
+        rows_of(h.state(), "--phrase"),
+        ["abd"],
+        "the answer was applied"
+    );
+    assert_eq!(shown_note(&h.ctx, &key).as_deref(), Some(STALE_NOTE));
+}
+
 /// 12b: the field becomes disabled while the file loads.
 #[test]
 fn stale_answer_is_dropped_when_disabled() {
@@ -853,6 +879,31 @@ fn cancel_before_the_dialog_answers_never_reads() {
     assert_eq!(fake.calls(), 0, "the file was read after Cancel");
     assert_eq!(rows_of(h.state(), "--phrase"), [""]);
     assert!(!h.get_by_label(LOAD_LABEL).is_disabled());
+}
+
+/// 15a, reader side (whole-diff review M3): a cancel that lands after the
+/// dialog answered, before the reader thread opens the file, never reads.
+#[test]
+fn cancel_after_the_dialog_answers_never_reads() {
+    let mut h = flag_harness(CliTab::Ms, "encode", "--phrase", FormState::default());
+    let fake = Fake::returning(PHRASE.as_bytes());
+    install(&h, Stub::answering(), fake.clone());
+    let reg = mnemonic_gui::form::secret_file::registry(&h.ctx);
+    let hooked = Arc::new(AtomicUsize::new(0));
+    let seen = hooked.clone();
+    install_reader_start_hook(
+        &h.ctx,
+        Arc::new(move || {
+            reg.cancel_on_form("ms", "encode");
+            seen.fetch_add(1, Ordering::SeqCst);
+        }),
+    );
+    click_load(&mut h);
+    settle(&mut h, "15a reader", |h| {
+        hooked.load(Ordering::SeqCst) == 1 && !h.get_by_label(LOAD_LABEL).is_disabled()
+    });
+    assert_eq!(fake.calls(), 0, "the reader ran after the cancel");
+    assert_eq!(rows_of(h.state(), "--phrase"), [""]);
 }
 
 #[test]
@@ -1299,4 +1350,216 @@ fn loaded_note_ends_on_edit_or_when_the_form_is_left() {
         !texts(&h).contains(LOADED_NOTE),
         "the note survived an edit"
     );
+}
+
+// ─── whole-diff review I1 / M6: the Run confirm and a load ───────────────────
+
+const CONFIRM: &str = "Confirm secret-bearing run";
+
+fn confirm_open(h: &Harness<'_, MnemonicGuiApp>) -> bool {
+    h.query_all_by_label(CONFIRM).next().is_some()
+}
+
+/// The confirm window's own button labelled `label`.
+fn in_confirm<'t>(h: &'t Harness<'_, MnemonicGuiApp>, label: &'t str) -> Node<'t> {
+    h.query_all(by().role(Role::Window).label(CONFIRM))
+        .next()
+        .expect("the confirm window is open")
+        .query_all(by().role(Role::Button).label(label))
+        .next()
+        .unwrap_or_else(|| panic!("no {label} in the confirm window"))
+}
+
+fn typed_decode(value: &str) -> FormState {
+    let mut st = FormState::default();
+    st.secret_widgets.insert(
+        "positional:ms1".into(),
+        vec![SecretLineEdit::from_text(value)],
+    );
+    st
+}
+
+fn open_confirm(h: &mut Harness<'_, MnemonicGuiApp>, what: &str) {
+    h.get_by_label("Run").click();
+    h.run();
+    assert!(confirm_open(h), "{what}: Run did not open the confirm");
+    assert!(h.state().last_run.is_none(), "{what}: Run spawned");
+}
+
+#[test]
+fn confirm_is_dropped_when_a_load_starts_or_the_plan_changes() {
+    let mut h = app(CliTab::Ms, "decode", typed_decode(MS_A));
+    h.run();
+    open_confirm(&mut h, "first");
+    h.run_steps(5);
+    assert!(confirm_open(&h), "an unchanged form dropped its confirm");
+
+    // An edit typed while the window is open: the plan it shows is stale.
+    h.state_mut()
+        .form_state
+        .get_mut("ms:decode")
+        .unwrap()
+        .secret_widgets
+        .insert(
+            "positional:ms1".into(),
+            vec![SecretLineEdit::from_text(MS_C)],
+        );
+    h.run();
+    assert!(!confirm_open(&h), "an edit left the stale confirm open");
+
+    // A load started while the window is open.
+    open_confirm(&mut h, "second");
+    let picker = Stub::holding();
+    install(&h, picker.clone(), Fake::returning(MS_A.as_bytes()));
+    click_load(&mut h);
+    let key = LoadKey::new("ms", "decode", "positional:ms1", 0);
+    assert!(is_pending(&h.ctx, &key));
+    assert!(!confirm_open(&h), "a load start left the confirm open");
+    picker.release();
+    settle(&mut h, "I1 apply", |h| {
+        rows_of(app_form(h, "ms:decode"), "positional:ms1") == [MS_A]
+    });
+    assert!(!confirm_open(&h), "the confirm came back after the load");
+    assert!(h.state().last_run.is_none(), "nothing may have run");
+}
+
+#[test]
+fn confirm_run_waits_for_a_load_pending_on_its_form() {
+    let mut h = app(CliTab::Ms, "decode", typed_decode(MS_A));
+    h.run();
+    open_confirm(&mut h, "open");
+    // Leave the confirm's form: a load pending on it is then not drawn.
+    h.state_mut()
+        .active_subcommand
+        .insert(CliTab::Ms, "encode".to_string());
+    h.run();
+    assert!(confirm_open(&h));
+    assert!(!in_confirm(&h, "Run").is_disabled());
+    let hold = h.state().load_registry().hold_pending("ms", "decode");
+    h.run();
+    assert!(
+        in_confirm(&h, "Run").is_disabled(),
+        "the confirm's Run is enabled while a load is pending on its form"
+    );
+    assert!(texts(&h).contains(&format!("Run disabled — {PENDING_BLOCK}")));
+    in_confirm(&h, CANCEL_ALL_LABEL).click();
+    h.run();
+    assert!(!h.state().load_registry().pending_on_form("ms", "decode"));
+    assert!(
+        !in_confirm(&h, "Run").is_disabled(),
+        "Cancel loading left Run disabled"
+    );
+    assert!(!texts(&h).contains(PENDING_BLOCK));
+    drop(hold);
+
+    // Back on its form, a pending load there drops the confirm.
+    let hold = h.state().load_registry().hold_pending("ms", "decode");
+    h.state_mut()
+        .active_subcommand
+        .insert(CliTab::Ms, "decode".to_string());
+    h.run();
+    assert!(!confirm_open(&h), "a pending load left the confirm open");
+    drop(hold);
+    assert!(h.state().last_run.is_none(), "nothing may have run");
+}
+
+#[test]
+fn run_block_offers_cancel_loading() {
+    let mut h = app(CliTab::Ms, "decode", typed_decode(MS_A));
+    install(&h, Stub::holding(), Fake::returning(MS_C.as_bytes()));
+    h.run();
+    click_load(&mut h);
+    let key = LoadKey::new("ms", "decode", "positional:ms1", 0);
+    assert!(is_pending(&h.ctx, &key));
+    assert!(texts(&h).contains(&format!("Run disabled — {PENDING_BLOCK}")));
+    h.get_by_label(CANCEL_ALL_LABEL).click();
+    h.run();
+    assert!(
+        !is_pending(&h.ctx, &key),
+        "Cancel loading left the load pending"
+    );
+    assert!(!texts(&h).contains(PENDING_BLOCK));
+    assert!(!h.get_by_label("Run").is_disabled());
+    assert!(h.query_all_by_label(CANCEL_ALL_LABEL).next().is_none());
+}
+
+/// Whole-diff review M5: removing a row whose cancelled read is still stalled
+/// frees the index for the row that moves into it.
+#[test]
+fn removing_a_parked_row_frees_its_index() {
+    let mut st = FormState::default();
+    st.secret_widgets.insert(
+        "positional:shares".into(),
+        vec![SecretLineEdit::new(), SecretLineEdit::new()],
+    );
+    let mut h = app(CliTab::Ms, "combine", st);
+    h.run();
+    let (fake, gate) = Fake::blocking(MS_A.as_bytes());
+    install(&h, Stub::answering(), fake.clone());
+    h.get_all_by_label(LOAD_LABEL).next().unwrap().click();
+    h.run();
+    let t = Instant::now();
+    while fake.calls() == 0 {
+        assert!(
+            t.elapsed() < Duration::from_secs(10),
+            "the reader never ran"
+        );
+        h.step();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    h.get_by_label(CANCEL_LABEL).click();
+    h.run();
+    let loads = |h: &Harness<'static, MnemonicGuiApp>| -> Vec<bool> {
+        h.get_all_by_label(LOAD_LABEL)
+            .map(|n| n.is_disabled())
+            .collect()
+    };
+    assert_eq!(loads(&h), [true, false], "row 0 is not parked");
+    // Remove row 0: row 1 moves up into index 0.
+    h.get_all_by_label("✕").next().unwrap().click();
+    h.run();
+    assert_eq!(
+        loads(&h),
+        [false],
+        "the row that moved into a parked index inherited its disabled Load"
+    );
+    // The stalled reader returns late: nothing is applied.
+    gate.send(()).unwrap();
+    for _ in 0..20 {
+        h.step();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    h.run();
+    assert_eq!(
+        rows_of(app_form(&h, "ms:combine"), "positional:shares"),
+        [""],
+        "the late answer was applied"
+    );
+}
+
+/// §4.9 (whole-diff review M9): on an OS without private channels the field
+/// says the value goes on the command line, naming the sibling file flag
+/// where there is one.
+#[test]
+fn argv_line_names_the_sibling_file_flag() {
+    let with = argv_line(&LoadKey::new("mnemonic", "nostr", "--secret", 0));
+    assert!(with.starts_with(ARGV_LINE), "{with}");
+    assert!(with.contains("use --secret-file instead"), "{with}");
+    let without = argv_line(&LoadKey::new("mnemonic", "inspect", "--ms1", 0));
+    assert_eq!(without, format!("{ARGV_LINE}."));
+
+    let shown = |os: &'static str, tab, sub_name, flag| {
+        let mut h = flag_harness(tab, sub_name, flag, FormState::default());
+        install_os_override(&h.ctx, os);
+        h.run();
+        texts(&h)
+    };
+    for os in ["macos", "windows"] {
+        let t = shown(os, CliTab::Mnemonic, "inspect", "--ms1");
+        assert!(t.contains(&without), "{os}: the argv line is not shown");
+        let t = shown(os, CliTab::Mnemonic, "nostr", "--secret");
+        assert!(t.contains(&with), "{os}: the sibling flag is not named");
+    }
+    let t = shown("linux", CliTab::Mnemonic, "inspect", "--ms1");
+    assert!(!t.contains(ARGV_LINE), "linux shows the argv line");
 }

@@ -502,6 +502,20 @@ pub fn flag_has_load_control(flag: &FlagSchema) -> bool {
     matches!(control_class(flag), ControlClass::Secret)
 }
 
+/// Do `flag`'s rows render "Load from file…" (`SPEC_gui_secret_from_file`
+/// §1.1, §5)? Every secret `Text` flag, scalar or repeating (each row has
+/// one); not a secret `*-stdin` checkbox. The emit's ` [load]` marker comes
+/// from this rule, apart from the ` [reveal]` marker's.
+pub fn flag_rows_have_load_control(flag: &FlagSchema) -> bool {
+    flag_is_secret(flag) && matches!(flag.kind, FlagKind::Text)
+}
+
+/// Does positional `pos` render "Load from file…" (§1.1)? Every secret
+/// positional (each row, when repeating).
+pub fn positional_has_load_control(pos: &PositionalArgSchema) -> bool {
+    pos.secret
+}
+
 /// Which dialog the "Browse…" button beside `flag`'s field opens, or `None`
 /// when the field renders no such button (FOLLOWUP
 /// `gui-path-flag-no-file-picker`). Every scalar `FlagKind::Path` field
@@ -649,10 +663,15 @@ fn flag_body(flag: &FlagSchema, vis: &Visibility) -> String {
     // determinism contract §6). Exactly the `<masked>` rows (site #1), so the
     // marker set == the `<masked>` census (the 28 masked-on-load forms). A
     // secret `*-stdin` Boolean has no value payload → no eye → no marker.
-    // SPEC_gui_secret_from_file §5: the same rows carry the "Load from file…"
-    // control, depicted as ` [load]` after ` [reveal]`.
     let reveal_marker = if is_secret && !is_secret_bool {
-        " [reveal] [load]"
+        " [reveal]"
+    } else {
+        ""
+    };
+    // SPEC_gui_secret_from_file §5: the "Load from file…" control, depicted
+    // as ` [load]` after ` [reveal]`, from its own rule.
+    let load_marker = if flag_rows_have_load_control(flag) {
+        " [load]"
     } else {
         ""
     };
@@ -673,7 +692,9 @@ fn flag_body(flag: &FlagSchema, vis: &Visibility) -> String {
         state_suffix.push_str(&format!(" [disabled-options: {}]", v.join(", ")));
     }
 
-    format!("{kind}  {markers_str}-> {value}{reveal_marker}{browse_marker}{state_suffix}")
+    format!(
+        "{kind}  {markers_str}-> {value}{reveal_marker}{load_marker}{browse_marker}{state_suffix}"
+    )
 }
 
 /// The rendered value for a flag under the canonical fixture. Secrets are
@@ -773,9 +794,14 @@ fn positional_body(pos: &PositionalArgSchema, required: bool) -> String {
     let value = if pos.secret { MASKED } else { "<empty>" };
     // v0.57.0: a secret positional renders via `SecretLineEdit::show` → carries
     // the reveal (👁) eye; depicted as ` [reveal]` (same ASCII marker as flags).
+    let reveal_marker = if pos.secret { " [reveal]" } else { "" };
     // SPEC_gui_secret_from_file §5: and the "Load from file…" control.
-    let reveal_marker = if pos.secret { " [reveal] [load]" } else { "" };
-    format!("{kind}  {markers_str}-> {value}{reveal_marker}")
+    let load_marker = if positional_has_load_control(pos) {
+        " [load]"
+    } else {
+        ""
+    };
+    format!("{kind}  {markers_str}-> {value}{reveal_marker}{load_marker}")
 }
 
 /// ASCII kind label per `FlagKind`. Booleans render as `checkbox` (the

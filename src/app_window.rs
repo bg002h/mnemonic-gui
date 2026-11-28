@@ -65,6 +65,10 @@ pub struct MnemonicGuiApp {
     /// is the `Zeroize + Drop` `runner::PendingConfirm` struct so the held
     /// secrets scrub on drop.
     pending_confirm_argv: Option<PendingConfirm>,
+    /// The form the pending confirm was taken on, and that form's load
+    /// activity then. The confirm is dropped when a load starts or applies
+    /// there, or when the form's plan changes (whole-diff review I1).
+    pending_confirm_origin: Option<ConfirmOrigin>,
     /// v0.40.0 (Item 3) — set when a secret widget reported an over-threshold
     /// paste this frame (via the `secret_widget::paste_warn_id()` ctx-data
     /// bus); drives the informational paste-warn modal. Cleared on Dismiss.
@@ -297,6 +301,7 @@ impl MnemonicGuiApp {
             show_stdout,
             show_stderr,
             pending_confirm_argv: None,
+            pending_confirm_origin: None,
             pending_paste_warn: false,
             last_template: BTreeMap::new(),
             state_path,
@@ -1117,7 +1122,20 @@ impl MnemonicGuiApp {
                 ui.colored_label(egui::Color32::from_rgb(200, 60, 60), format!("Run refused — {r}"));
             }
             if let Some(b) = run_block {
-                ui.colored_label(egui::Color32::from_rgb(220, 165, 0), format!("Run disabled — {b}"));
+                ui.horizontal(|ui| {
+                    ui.colored_label(
+                        egui::Color32::from_rgb(220, 165, 0),
+                        format!("Run disabled — {b}"),
+                    );
+                    // Whole-diff review M6: a load block offers its way out.
+                    if load_block.is_some()
+                        && ui
+                            .button(crate::form::secret_file::CANCEL_ALL_LABEL)
+                            .clicked()
+                    {
+                        crate::form::secret_file::cancel_on_form(ctx, sch.cli_name, sub.name);
+                    }
+                });
             }
             for n in &notices {
                 ui.colored_label(egui::Color32::from_rgb(220, 165, 0), format!("Note: {n}"));
@@ -1138,6 +1156,26 @@ impl MnemonicGuiApp {
                     ctx.copy_text(spec.clone());
                 }
             }
+            // Whole-diff review I1: a confirm taken on this form is stale once
+            // a load starts or applies here, or the plan it shows changed
+            // (an edit typed while the window is open).
+            if self
+                .pending_confirm_origin
+                .as_ref()
+                .is_some_and(|o| o.bin == sch.cli_name && o.sub == sub.name)
+            {
+                let activity =
+                    crate::form::secret_file::registry(ctx).activity(sch.cli_name, sub.name);
+                let same = match (&self.pending_confirm_argv, &run_plan) {
+                    (Some(p), Ok(now)) => p.plan == *now,
+                    _ => false,
+                };
+                let origin_activity = self.pending_confirm_origin.as_ref().map(|o| o.activity);
+                if load_block.is_some() || origin_activity != Some(activity) || !same {
+                    self.pending_confirm_argv = None; // old struct drops → scrub
+                    self.pending_confirm_origin = None;
+                }
+            }
             if run_clicked {
                 // v0.57.0 reveal auto-hide §4.5-1: a secret is about to be passed
                 // to the child (the confirm modal opens masked) — force-mask any
@@ -1147,6 +1185,12 @@ impl MnemonicGuiApp {
                 if let Ok(plan) = run_plan {
                     if needs_confirm {
                         self.pending_confirm_argv = Some(PendingConfirm { plan });
+                        self.pending_confirm_origin = Some(ConfirmOrigin {
+                            bin: sch.cli_name,
+                            sub: sub.name,
+                            activity: crate::form::secret_file::registry(ctx)
+                                .activity(sch.cli_name, sub.name),
+                        });
                     } else {
                         spawn_and_capture(self, plan);
                     }
@@ -1222,13 +1266,35 @@ impl MnemonicGuiApp {
                         }
                     }
                     ui.separator();
+                    // Whole-diff review I1: a load pending on the confirm's
+                    // form would change the value after this plan was taken.
+                    let origin = self.pending_confirm_origin.clone();
+                    let loading = origin.as_ref().is_some_and(|o| {
+                        crate::form::secret_file::pending_on_form(ctx, o.bin, o.sub)
+                    });
+                    if loading {
+                        ui.colored_label(
+                            egui::Color32::from_rgb(220, 165, 0),
+                            format!("Run disabled — {}", crate::form::secret_file::PENDING_BLOCK),
+                        );
+                    }
                     ui.horizontal(|ui| {
-                        if ui.button("Run").clicked() {
+                        let run = ui.add_enabled(!loading, egui::Button::new("Run"));
+                        let run = run
+                            .on_disabled_hover_text(crate::form::secret_file::PENDING_BLOCK);
+                        if run.clicked() {
                             self.pending_confirm_argv = None; // old struct drops → scrub
+                            self.pending_confirm_origin = None;
                             spawn_and_capture(self, pending.plan.clone());
                         }
                         if ui.button("Cancel").clicked() {
                             self.pending_confirm_argv = None; // old struct drops → scrub
+                            self.pending_confirm_origin = None;
+                        }
+                        if let Some(o) = origin.as_ref().filter(|_| loading) {
+                            if ui.button(crate::form::secret_file::CANCEL_ALL_LABEL).clicked() {
+                                crate::form::secret_file::cancel_on_form(ctx, o.bin, o.sub);
+                            }
                         }
                     });
                 });
@@ -1363,6 +1429,15 @@ fn render_exit_badge(ui: &mut egui::Ui, exit_code: Option<i32>) {
             ui.label("exit: (killed)");
         }
     }
+}
+
+/// Where a pending Run confirm was taken (whole-diff review I1).
+#[derive(Clone, Debug)]
+struct ConfirmOrigin {
+    bin: &'static str,
+    sub: &'static str,
+    /// [`crate::form::secret_file::LoadRegistry::activity`] at the click.
+    activity: u64,
 }
 
 /// Run a planned invocation (DESIGN secret channels §A4.2): the plan's argv,

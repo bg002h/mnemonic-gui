@@ -18,6 +18,7 @@
 //! Run and both Copy buttons are disabled (§3.2, §3.6).
 
 use std::collections::hash_map::RandomState;
+use std::collections::HashMap;
 use std::hash::{BuildHasher, Hasher};
 use std::io;
 use std::path::PathBuf;
@@ -42,6 +43,8 @@ pub const LOADING_LABEL: &str = "Loading…";
 pub const CANCEL_LABEL: &str = "Cancel load";
 /// Why Run and Copy are disabled while a load is pending (§3.6).
 pub const PENDING_BLOCK: &str = "a secret is still loading from a file; wait, or cancel it";
+/// The button beside a pending-load block that cancels every load on the form.
+pub const CANCEL_ALL_LABEL: &str = "Cancel loading";
 /// The hover on a Load button whose cancelled read has not returned (§3.2).
 pub const PARKED_HOVER: &str = "an earlier read of this field has not returned yet";
 /// The transient line after a load (§3.8).
@@ -146,6 +149,8 @@ struct SecretLoad {
 #[derive(Clone)]
 pub struct LoadRegistry {
     loads: Arc<Mutex<Vec<Weak<Inner>>>>,
+    /// Per form: how many loads started or applied there ([`Self::activity`]).
+    activity: Arc<Mutex<HashMap<(String, String), u64>>>,
     key: RandomState,
 }
 
@@ -153,6 +158,7 @@ impl Default for LoadRegistry {
     fn default() -> Self {
         Self {
             loads: Arc::new(Mutex::new(Vec::new())),
+            activity: Arc::new(Mutex::new(HashMap::new())),
             key: RandomState::new(),
         }
     }
@@ -174,6 +180,52 @@ impl LoadRegistry {
             v.retain(|w| w.strong_count() > 0);
             v.push(Arc::downgrade(inner));
         }
+        self.bump(&inner.bin, &inner.sub);
+    }
+
+    fn bump(&self, bin: &str, sub: &str) {
+        if let Ok(mut m) = self.activity.lock() {
+            *m.entry((bin.to_string(), sub.to_string())).or_insert(0) += 1;
+        }
+    }
+
+    /// How many loads started or applied on `bin sub` so far. A Run confirm
+    /// taken before a change in it is stale (whole-diff review I1).
+    pub fn activity(&self, bin: &str, sub: &str) -> u64 {
+        self.activity
+            .lock()
+            .ok()
+            .and_then(|m| m.get(&(bin.to_string(), sub.to_string())).copied())
+            .unwrap_or(0)
+    }
+
+    /// Cancel every load on `bin sub` (the Cancel beside a pending-load
+    /// block, §3.6).
+    pub fn cancel_on_form(&self, bin: &str, sub: &str) {
+        if let Ok(v) = self.loads.lock() {
+            for i in v.iter().filter_map(Weak::upgrade) {
+                if i.bin == bin && i.sub == sub {
+                    i.cancel();
+                }
+            }
+        }
+    }
+
+    /// A pending load on `bin sub` that no field owns, until the hold is
+    /// dropped (test hook: a load pending on a form that is not drawn).
+    #[doc(hidden)]
+    pub fn hold_pending(&self, bin: &str, sub: &str) -> PendingHold {
+        let inner = Arc::new(Inner {
+            bin: bin.to_string(),
+            sub: sub.to_string(),
+            state: Mutex::new(State::Waiting),
+            cancelled: AtomicBool::new(false),
+            live: AtomicBool::new(true),
+        });
+        if let Ok(mut v) = self.loads.lock() {
+            v.push(Arc::downgrade(&inner));
+        }
+        PendingHold(inner)
     }
 
     fn fingerprint(&self, extra: &str, value: &[u8]) -> Fingerprint {
@@ -222,6 +274,16 @@ impl LoadRegistry {
     }
 }
 
+/// See [`LoadRegistry::hold_pending`].
+#[doc(hidden)]
+pub struct PendingHold(Arc<Inner>);
+
+impl Drop for PendingHold {
+    fn drop(&mut self) {
+        self.0.cancel();
+    }
+}
+
 fn registry_id() -> egui::Id {
     egui::Id::new("mnemonic_gui_secret_load_registry")
 }
@@ -252,6 +314,11 @@ pub fn pending_load_block(ctx: &egui::Context, bin: &str, sub: &str) -> Option<&
     pending_on_form(ctx, bin, sub).then_some(PENDING_BLOCK)
 }
 
+/// Cancel every load pending on `bin sub`.
+pub fn cancel_on_form(ctx: &egui::Context, bin: &str, sub: &str) {
+    registry(ctx).cancel_on_form(bin, sub);
+}
+
 #[derive(Clone)]
 struct InstalledReader(SecretReader);
 
@@ -264,6 +331,24 @@ fn reader_id() -> egui::Id {
 /// run after it.
 pub fn install_secret_reader(ctx: &egui::Context, reader: SecretReader) {
     ctx.data_mut(|d| d.insert_temp(reader_id(), InstalledReader(reader)));
+}
+
+/// Run at the start of each reader thread, before its `cancelled` check
+/// (test hook: a cancel that lands after the dialog answered).
+#[doc(hidden)]
+pub type ReaderStartHook = Arc<dyn Fn() + Send + Sync>;
+
+#[derive(Clone)]
+struct InstalledHook(ReaderStartHook);
+
+fn hook_id() -> egui::Id {
+    egui::Id::new("mnemonic_gui_secret_reader_start_hook")
+}
+
+/// See [`ReaderStartHook`].
+#[doc(hidden)]
+pub fn install_reader_start_hook(ctx: &egui::Context, hook: ReaderStartHook) {
+    ctx.data_mut(|d| d.insert_temp(hook_id(), InstalledHook(hook)));
 }
 
 fn reader_for(ctx: &egui::Context) -> SecretReader {
@@ -342,14 +427,15 @@ fn note_text(n: Note) -> String {
     }
 }
 
-/// Cancel `key`'s load and drop its note: the row it was for was removed, or
-/// moved (§3.2).
+/// Cancel `key`'s load and drop its slot and note: the row it was for was
+/// removed, or moved (§3.2). A parked read (cancelled, still live) leaves the
+/// key too, so the row that inherits the index is free at once; the reader
+/// thread keeps its own handle and its late answer is dropped (whole-diff
+/// review M5).
 pub fn forget(ctx: &egui::Context, key: &LoadKey) {
     if let Some(s) = slot_of(ctx, key) {
         s.inner.cancel();
-        if !s.inner.live.load(Ordering::SeqCst) {
-            remove_slot(ctx, key);
-        }
+        remove_slot(ctx, key);
     }
     ctx.data_mut(|d| d.remove::<ShownNote>(key.note_id()));
 }
@@ -398,6 +484,7 @@ pub fn poll(
         Ok(v) if now == slot.asked && ui.is_enabled() && secret_bearing => {
             let loaded = reg.fingerprint(extra, v.as_str().as_bytes());
             set_note(&ctx, key, Note::Loaded, loaded);
+            reg.bump(&key.bin, &key.sub);
             let field = key.field_id();
             ctx.data_mut(|d| d.remove::<egui::text_edit::TextEditState>(field));
             if revealed_field(&ctx) == Some(field) {
@@ -507,10 +594,26 @@ pub fn note(ui: &mut egui::Ui, key: &LoadKey, extra: &str, value: &[u8]) {
         }
     }
     let policy = crate::form::channels::policy();
-    let os = crate::form::channels::current_os();
+    let os = ctx
+        .data(|d| d.get_temp::<OsOverride>(os_override_id()))
+        .map_or_else(crate::form::channels::current_os, |o| o.0);
     if !policy.private_channels_on.iter().any(|o| o == os) {
         ui.weak(argv_line(key));
     }
+}
+
+#[derive(Clone, Copy)]
+struct OsOverride(&'static str);
+
+fn os_override_id() -> egui::Id {
+    egui::Id::new("mnemonic_gui_secret_load_os_override")
+}
+
+/// Make [`note`] in `ctx` act as on `os` (test hook: the §4.9 line is
+/// compiled out of reach on Linux, where `current_os()` is a constant).
+#[doc(hidden)]
+pub fn install_os_override(ctx: &egui::Context, os: &'static str) {
+    ctx.data_mut(|d| d.insert_temp(os_override_id(), OsOverride(os)));
 }
 
 /// The §4.9 line for `key`, naming its sibling file flag when it has one.
@@ -551,10 +654,13 @@ fn start(ctx: &egui::Context, key: &LoadKey, flag: &'static str, asked: Fingerpr
         purpose: PickPurpose::SecretLoad,
     };
     let reader = reader_for(ctx);
+    let hook = ctx
+        .data(|d| d.get_temp::<InstalledHook>(hook_id()))
+        .map(|h| h.0);
     let repaint = ctx.clone();
     path_picker::picker_for(ctx).pick(
         req,
-        Box::new(move |answer| on_answer(inner, reader, answer, repaint)),
+        Box::new(move |answer| on_answer(inner, reader, hook, answer, repaint)),
     );
 }
 
@@ -563,6 +669,7 @@ fn start(ctx: &egui::Context, key: &LoadKey, flag: &'static str, asked: Fingerpr
 fn on_answer(
     inner: Arc<Inner>,
     reader: SecretReader,
+    hook: Option<ReaderStartHook>,
     answer: Option<PathBuf>,
     repaint: egui::Context,
 ) {
@@ -587,6 +694,9 @@ fn on_answer(
     let spawned = std::thread::Builder::new()
         .name("mnemonic-gui-secret-read".into())
         .spawn(move || {
+            if let Some(h) = &hook {
+                h();
+            }
             if !theirs.cancelled.load(Ordering::SeqCst) {
                 let read = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| reader(path)))
                     .unwrap_or(Err(LoadError::ReadFailed(io::ErrorKind::Other)));

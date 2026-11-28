@@ -5,12 +5,16 @@
 
 use std::io::{self, Cursor, Read};
 use std::path::Path;
+#[cfg(unix)]
 use std::sync::mpsc::channel;
+#[cfg(unix)]
 use std::time::Duration;
 
+#[cfg(any(unix, windows))]
+use mnemonic_gui::form::secret_file_read::{open_regular_nofollow, read_secret_file_with};
 use mnemonic_gui::form::secret_file_read::{
-    open_regular_nofollow, read_capped, read_capped_observed, read_secret_file,
-    read_secret_file_with, validate_loaded, LoadError, FILE_MAX, VALUE_MAX,
+    read_capped, read_capped_observed, read_secret_file, validate_loaded, LoadError, FILE_MAX,
+    VALUE_MAX,
 };
 use zeroize::Zeroizing;
 
@@ -169,6 +173,83 @@ fn open_refuses_non_regular() {
     assert_eq!(s, "word\n");
 }
 
+/// 7d (Windows; manual until FOLLOWUP `secret-file-windows-ci-test-step`
+/// adds the CI step): a file symlink, a directory junction and the `NUL`
+/// device are refused, by `read_secret_file` and by the handle check.
+#[cfg(windows)]
+#[test]
+fn windows_refuses_reparse_points_and_devices() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let good = write(dir.path(), "good.txt", b"word\n");
+    let opens = std::cell::Cell::new(0);
+    let mut open = |p: &Path| {
+        opens.set(opens.get() + 1);
+        open_regular_nofollow(p)
+    };
+
+    // A file symlink needs the create-symlink privilege (or Developer Mode).
+    let link = dir.path().join("link.txt");
+    match std::os::windows::fs::symlink_file(&good, &link) {
+        Ok(()) => {
+            assert_eq!(
+                read_secret_file_with(&link, &mut open).map(|_| ()),
+                Err(LoadError::Symlink),
+                "7d file symlink"
+            );
+            assert_eq!(opens.get(), 0, "7d: the file symlink was opened");
+            assert_eq!(
+                open_regular_nofollow(&link).map(|_| ()),
+                Err(LoadError::Symlink),
+                "7d file symlink, on the handle"
+            );
+        }
+        Err(e) => eprintln!("7d: file symlink skipped, no privilege ({:?})", e.kind()),
+    }
+
+    // A junction (a mount-point reparse point; no privilege needed).
+    let target = dir.path().join("target-dir");
+    std::fs::create_dir(&target).expect("target dir");
+    let junction = dir.path().join("junction");
+    let st = std::process::Command::new("cmd")
+        .arg("/C")
+        .arg("mklink")
+        .arg("/J")
+        .arg(&junction)
+        .arg(&target)
+        .status()
+        .expect("cmd runs");
+    assert!(st.success(), "mklink /J failed");
+    assert_eq!(
+        read_secret_file_with(&junction, &mut open).map(|_| ()),
+        Err(LoadError::Symlink),
+        "7d junction"
+    );
+    assert_eq!(opens.get(), 0, "7d: the junction was opened");
+    assert!(
+        open_regular_nofollow(&junction).is_err(),
+        "7d junction, on the handle"
+    );
+
+    // The NUL device: std may report either refusal; both are refusals, and
+    // the run prints which one this Windows gives.
+    let nul = Path::new(r"\\.\NUL");
+    let r = read_secret_file_with(nul, &mut open).map(|_| ());
+    eprintln!("7d: read_secret_file(NUL) = {r:?}");
+    assert!(
+        matches!(r, Err(LoadError::NotRegular | LoadError::ReadFailed(_))),
+        "7d NUL: {r:?}"
+    );
+    let h = open_regular_nofollow(nul).map(|_| ());
+    eprintln!("7d: open_regular_nofollow(NUL) = {h:?}");
+    assert!(
+        matches!(h, Err(LoadError::NotRegular | LoadError::ReadFailed(_))),
+        "7d NUL, on the handle: {h:?}"
+    );
+
+    // The regular file still loads.
+    assert!(read_secret_file_with(&good, &mut open).is_ok());
+}
+
 /// 7e: `read_secret_file` refuses a FIFO and a symlink on `symlink_metadata`,
 /// before any open.
 #[cfg(unix)]
@@ -246,7 +327,12 @@ fn read_error_names_no_path() {
         LoadError::Empty,
         LoadError::LooksLikeChannel,
     ] {
-        assert!(!e.to_string().is_empty());
+        let m = e.to_string();
+        assert!(!m.is_empty(), "{e:?}: no message");
+        assert!(
+            m.is_ascii() && !m.contains('/') && !m.contains('\\'),
+            "{e:?}: the message is not fixed ASCII text without a path separator"
+        );
     }
 }
 
@@ -261,13 +347,35 @@ fn buffer_never_reallocates() {
     }
 }
 
-/// 22a: the lookalike normalization's result is zeroizing (its type), and it
-/// still normalizes.
+/// 22a: the lookalike normalization still normalizes. Its residue (no
+/// buffer regrows, no copy freed unscrubbed) is checked by a counting
+/// allocator in `tests/lookalike_residue.rs` (whole-diff review I2, M4).
 #[test]
 fn lookalike_normalization_is_zeroizing() {
-    let n: Zeroizing<String> =
-        mnemonic_gui::form::channels::normalize_for_lookalike(" \u{FF20}ENV:x\u{200B} ");
+    let n = mnemonic_gui::form::channels::normalize_for_lookalike(" \u{FF20}ENV:x\u{200B} ");
     assert_eq!(n.as_str(), "@env:x");
+}
+
+/// 22b, call sites (whole-diff review M1): both per-frame writebacks in
+/// `widget.rs` go through `write_back`; a plain assignment there frees the
+/// old value unscrubbed every frame.
+#[test]
+fn per_frame_writebacks_use_write_back() {
+    let src = include_str!("../src/form/widget.rs");
+    for (n, line) in src.lines().enumerate() {
+        let t = line.trim_start();
+        assert!(
+            !(t.starts_with("state.values[") && t.contains("].1 =")),
+            "widget.rs:{}: a plain assignment into a form value",
+            n + 1
+        );
+    }
+    assert_eq!(
+        src.matches("write_back(&mut state.values[i].1, value);")
+            .count(),
+        2,
+        "widget.rs: the scalar and repeating writebacks must both call write_back"
+    );
 }
 
 /// 22b: the writeback helper zeroizes the replaced composite value's buffer
