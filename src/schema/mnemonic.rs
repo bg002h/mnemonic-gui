@@ -552,7 +552,10 @@ const BUNDLE_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--threshold",
-        kind: FlagKind::Number { min: 1, max: NumberMax::FromSlotCount },
+        kind: FlagKind::Number {
+            min: 1,
+            max: NumberMax::FromSlotCount,
+        },
         required: false,
         repeating: false,
         help: "Multisig threshold K (1 <= K <= N <= 16).",
@@ -1498,6 +1501,36 @@ const CONVERT_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Script-type selector for (Xpub, Address) derivation.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--name-with-passphrase-fp",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Add the passphrase-applied master fingerprint to the \
+               --phrase-out-dir file name, after the raw one. Needs a \
+               non-empty --passphrase (never written to the file or name). \
+               WARNING: anyone holding the file can then test passphrase \
+               guesses offline.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--phrase-out-dir",
+        // Directory path, as for `gen-man --out`; never stdout.
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+        },
+        required: false,
+        repeating: false,
+        help: "Save the phrase to a NEW owner-only file in this existing \
+               directory instead of printing it: \
+               seed-<date>-<fingerprint>[-<language>].txt, bare words and \
+               one newline. Never replaces a file. Needs --to phrase.",
         secret: false,
         default_value: None,
         global: false,
@@ -2725,7 +2758,9 @@ const IMPORT_WALLET_FLAGS: &[FlagSchema] = &[
         name: "--blob",
         // Toolkit accepts `-` as a stdin sentinel. The GUI emits the path
         // (or `-`) verbatim; the kittest cells exercise both forms.
-        kind: FlagKind::Path { stdio_sentinel: true },
+        kind: FlagKind::Path {
+            stdio_sentinel: true,
+        },
         required: true,
         repeating: false,
         help: "Path to the third-party wallet blob (BSMS or Bitcoin Core \
@@ -2799,7 +2834,9 @@ const IMPORT_WALLET_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--bsms-encryption-token",
-        kind: FlagKind::Path { stdio_sentinel: true },
+        kind: FlagKind::Path {
+            stdio_sentinel: true,
+        },
         required: false,
         repeating: false,
         help: "v0.31.0 — BIP-129 encryption-envelope Round-2 decrypt; \
@@ -2812,7 +2849,9 @@ const IMPORT_WALLET_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--bsms-round1",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+        },
         required: false,
         repeating: true,
         help: "v0.27.0 — BIP-129 Round-1 key record file for BIP-322 ECDSA \
@@ -2853,7 +2892,9 @@ const IMPORT_WALLET_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--decrypt-password-file",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+        },
         required: false,
         repeating: false,
         help: "Read the BIE1 decryption password from a file (trailing newline \
@@ -2909,7 +2950,6 @@ const IMPORT_WALLET_FORMATS: &[&str] = &[
     "sparrow",
     "specter",
 ];
-
 
 // ─── xpub-search umbrella (v0.11.0; toolkit v0.26.0) ─────────────────────
 //
@@ -2968,8 +3008,7 @@ const XPUB_SEARCH_ADDRESS_TYPES: &[&str] = &["p2pkh", "p2sh-p2wpkh", "p2wpkh", "
 /// infers the script-type from the xpub's SLIP-0132 prefix. Without this, a
 /// virgin form emits `--address-type p2pkh`, overriding a correct inferred
 /// `p2wpkh` and turning an ownership MATCH into a false-negative "no match".
-const XPUB_SEARCH_ADDRESS_TYPES_INFER: &[&str] =
-    &["", "p2pkh", "p2sh-p2wpkh", "p2wpkh", "p2tr"];
+const XPUB_SEARCH_ADDRESS_TYPES_INFER: &[&str] = &["", "p2pkh", "p2sh-p2wpkh", "p2wpkh", "p2tr"];
 
 const XPUB_SEARCH_PATH_OF_XPUB_FLAGS: &[FlagSchema] = &[
     FlagSchema {
@@ -3481,7 +3520,9 @@ const XPUB_SEARCH_PASSPHRASE_OF_XPUB_FLAGS: &[FlagSchema] = &[
     // itself holds secret candidates. Mirrors the --decrypt-password-file shape.
     FlagSchema {
         name: "--passphrase-candidates-file",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+        },
         required: false,
         repeating: false,
         help: "Scan a file of candidate BIP-39 passphrases (one per line); \
@@ -3624,7 +3665,9 @@ const ELECTRUM_DECRYPT_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--decrypt-password-file",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+        },
         required: false,
         repeating: false,
         help: "Read the decryption password from a file (one trailing \
@@ -3645,7 +3688,9 @@ const ELECTRUM_DECRYPT_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--json-out",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+        },
         required: false,
         repeating: false,
         help: "Write a JSON envelope {schema_version, operation, plaintext} \
@@ -3750,7 +3795,9 @@ const NOSTR_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--secret-file",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+        },
         required: false,
         repeating: false,
         help: "Read secret input from a file.",
@@ -3896,7 +3943,9 @@ const SILENT_PAYMENT_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--secret-file",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+        },
         required: false,
         repeating: false,
         help: "Read the seed-bearing secret from a file.",
@@ -4152,7 +4201,9 @@ const ADDRESSES_FLAGS: &[FlagSchema] = &[
 const BUILD_DESCRIPTOR_FLAGS: &[FlagSchema] = &[
     FlagSchema {
         name: "--spec",
-        kind: FlagKind::Path { stdio_sentinel: true },
+        kind: FlagKind::Path {
+            stdio_sentinel: true,
+        },
         required: false,
         repeating: false,
         help: "Path to the JSON policy-tree spec (`-` reads from stdin; omitted \
@@ -4369,7 +4420,9 @@ const BUILD_DESCRIPTOR_FLAGS: &[FlagSchema] = &[
 const GEN_MAN_FLAGS: &[FlagSchema] = &[
     FlagSchema {
         name: "--out",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+        },
         required: true,
         repeating: false,
         help: "Directory to write the `*.1` man pages into (created if \

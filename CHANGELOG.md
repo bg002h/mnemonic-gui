@@ -5,6 +5,8 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 
 ## Unreleased
 
+- **`convert` gains `--phrase-out-dir DIR` (a directory picker) and `--name-with-passphrase-fp`** (toolkit PR 232, `SPEC_convert_phrase_out_dir`). The phrase is saved to a new owner-only file instead of printed. `--phrase-out-dir` is greyed out unless `--to` includes `phrase`; `--name-with-passphrase-fp` is greyed out until `--phrase-out-dir` is set. Needs the toolkit release that ships the flags and a pin bump before merge (the `schema_mirror` gate runs against the pinned binary).
+
 ## mnemonic-gui [0.64.0] — 2026-11-22
 
 **SemVer-MINOR — re-pin to the current CLIs: `mnemonic` 0.105.1 → 0.107.1, `md` 0.20.3 → 0.21.0, `ms` 0.20.1 → 0.21.0, `mk` 0.13.0 → 0.17.0.** The toolkit dependency tag moves the same way (`mnemonic-toolkit-v0.105.1 → v0.107.1`; 0.107.1 changes no `mnemonic` behaviour from 0.107.0), and CI installs the pinned release binaries with toolkit installer 5da5c780 (the commit of tag `mnemonic-toolkit-v0.107.1`).
