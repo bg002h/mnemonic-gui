@@ -1,9 +1,11 @@
 # mnemonic-gui
 
 Cross-platform GUI overlay for the m-format constellation CLIs (`mnemonic`,
-`md`, `ms`, `mk`). Built with [`egui`](https://github.com/emilk/egui); single
-statically-linked binary per platform (Linux x86_64/aarch64, macOS x86_64/ARM,
-Windows x86_64).
+`md`, `ms`, `mk`). Built with [`egui`](https://github.com/emilk/egui); a
+single binary per platform (Linux x86_64/aarch64, macOS x86_64/ARM,
+Windows x86_64). The Linux musl builds are statically linked; the Linux gnu
+builds link the system glibc dynamically (2.34 or newer: RHEL 9, Ubuntu
+22.04, Debian 12).
 
 `mnemonic-gui` is a strict overlay — it assembles command-line invocations
 from form input, runs the underlying CLI as a subprocess, and renders stdout
@@ -12,16 +14,20 @@ beyond display. The CLI remains the byte-exact source of truth.
 
 ## Status
 
-Latest release: `mnemonic-gui-v0.64.0` (2026-11-22), tracking
-`mnemonic-toolkit-v0.107.1`. The GUI is a mature cross-platform overlay for
+Latest release: `mnemonic-gui-v0.63.1` (2026-11-04), tracking
+`mnemonic-toolkit-v0.105.1`. `master` is at 0.64.0, re-pinned to
+`mnemonic-toolkit-v0.107.1`, and is **not yet released** (no
+`mnemonic-gui-v0.64.0` tag). The GUI is a mature cross-platform overlay for
 all four constellation CLIs (`mnemonic` / `md` / `ms` / `mk`): every
 subcommand is form-driven from a hand-maintained `gui-schema` mirror, guarded
-on every push by a schema flag-name/defaults/choices drift gate plus
-`egui_kittest` render-snapshot tests across the form surface.
+by a schema flag-name/defaults/choices drift gate plus `egui_kittest`
+render-snapshot tests across the form surface. CI runs on every push to
+`master` and on release tags, not on pull requests, so the gates run after a
+merge.
 
 Recent releases:
 
-- **v0.64.0** — re-pinned to toolkit `v0.107.1`, md `v0.21.0`, ms `v0.21.0`,
+- **0.64.0 (unreleased, on `master`)** — re-pinned to toolkit `v0.107.1`, md `v0.21.0`, ms `v0.21.0`,
   mk `v0.17.0`; each md1, ms1 and mk1 string printed once; `mk inspect --in`
   surfaced; `mk encode --separator` is `space` only.
 - **v0.63.1** — the first release whose `SHA256SUMS` is minisign-signed (key
@@ -88,22 +94,26 @@ since v0.40.0); the four sibling CLIs build on **rustc ≥ 1.85**. The
 constellation installer skips the GUI with a warning on an older toolchain
 rather than failing the whole install.
 
-To install just the GUI from source at the pinned tag:
+To install just the GUI from source at the latest release:
 
 ```sh
-cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.64.0 mnemonic-gui
+cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.63.1 mnemonic-gui
 ```
 
 The GUI subprocess-runs the four sibling CLIs. If you skip the
-constellation installer, install each one separately (pinned tags
-match [`pinned-upstream.toml`](pinned-upstream.toml)):
+constellation installer, install each one separately, at the tags that
+release pins (its `pinned-upstream.toml`):
 
 ```sh
-cargo install --locked --git https://github.com/bg002h/mnemonic-toolkit     --tag mnemonic-toolkit-v0.107.1           mnemonic-toolkit
-cargo install --locked --git https://github.com/bg002h/descriptor-mnemonic  --tag descriptor-mnemonic-md-cli-v0.21.0  md-cli
-cargo install --locked --git https://github.com/bg002h/mnemonic-secret      --tag ms-cli-v0.21.0                      ms-cli
-cargo install --locked --git https://github.com/bg002h/mnemonic-key         --tag mk-cli-v0.17.0                      mk-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-toolkit     --tag mnemonic-toolkit-v0.105.1           mnemonic-toolkit
+cargo install --locked --git https://github.com/bg002h/descriptor-mnemonic  --tag descriptor-mnemonic-md-cli-v0.20.3  md-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-secret      --tag ms-cli-v0.20.1                      ms-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-key         --tag mk-cli-v0.13.0                      mk-cli
 ```
+
+A build of `master` (0.64.0, unreleased) pins instead `mnemonic-toolkit-v0.107.1`,
+`descriptor-mnemonic-md-cli-v0.21.0`, `ms-cli-v0.21.0` and `mk-cli-v0.17.0`
+([`pinned-upstream.toml`](pinned-upstream.toml)).
 
 Each of those CLIs also ships **man pages** — the [constellation installer](https://github.com/bg002h/mnemonic-toolkit) installs them automatically (`man mnemonic`, `man md`, `man ms`, `man mk`); the GUI itself has none.
 
@@ -125,13 +135,15 @@ Tabs for CLIs not present on `$PATH` are greyed at launch.
 
 ## First launch (unsigned binaries)
 
-v0.1.0 binaries are not code-signed; first-launch instructions:
+The macOS and Windows binaries are not code-signed (no Apple Developer ID,
+no Authenticode certificate). Code-signing is an open follow-up with no
+target release (`FOLLOWUPS.md` `gui-code-signing-mac-developer-id` and
+`gui-code-signing-windows`). Integrity comes from the minisign-signed
+`SHA256SUMS` (see "Verifying a downloaded release by hand" above).
+First-launch instructions:
 
 - **macOS:** see [`docs/onboarding/macos-gatekeeper-walkthrough.md`](docs/onboarding/macos-gatekeeper-walkthrough.md)
 - **Windows:** see [`docs/onboarding/windows-smartscreen-walkthrough.md`](docs/onboarding/windows-smartscreen-walkthrough.md)
-
-Code-signing is deferred to v0.2 (see `FOLLOWUPS.md`
-`gui-code-signing-mac-developer-id` and `gui-code-signing-windows`).
 
 ## Session restore (v0.35.0)
 
