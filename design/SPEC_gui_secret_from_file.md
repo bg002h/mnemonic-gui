@@ -169,7 +169,13 @@ that index (or a new row there) gets an enabled Load button.
 The button is disabled while its field is disabled (`ui.is_enabled()`). It
 also stays disabled while a reader thread for that field is still parked
 after a Cancel (M8): the hover says "an earlier read of this field has not
-returned yet". So at most one reader per field is ever outstanding.
+returned yet". So at most one reader per field is outstanding while the
+row exists. A removed row's parked reader leaves the key (above) but still
+counts against its form: once `PARKED_CAP` (3) cancelled reads on a form
+have not returned, every Load on that form is disabled, with the hover
+"earlier reads on this form have not returned yet; wait for them before
+loading again", until they return. So repeating load, Cancel, ✕ on a stalled
+mount leaves at most 3 reader threads (and open fds) per form.
 
 ### 3.3 The seam: picker, reader, and no path in egui data
 
@@ -269,7 +275,7 @@ never the path or any bytes. A regular file on a stalled mount (NFS, FUSE,
 the Flatpak document portal, an iCloud "dataless" file) can block the
 reader thread. The UI never waits for it: Cancel drops the slot, and a late
 answer is zeroized when it is dropped (§3.2 keeps it to one parked reader per
-field).
+field while its row exists, and at most `PARKED_CAP` per form).
 
 ### 3.5 What the bytes must be
 
@@ -320,7 +326,9 @@ count of loads started or applied there). It is dropped when a load starts
 or applies on that form, when a load is pending there, or when the form's
 plan is no longer the one it shows (an edit typed while it is open). While a
 load is pending on its form, its Run is disabled, the reason shows, and it
-offers "Cancel loading".
+offers "Cancel loading". When a load closes the confirm, the form says so in
+one line ("The run confirmation closed: a secret was loading from a file.
+Press Run again.") until Run is pressed again or the form is left.
 
 ### 3.7 Applying a load, and the honest residue story (I1, I3)
 
@@ -390,7 +398,17 @@ that is all. After that the value is like any typed value in that field:
   `undoer.feed_state` snapshots (`:905-908`, `:1116-1119`);
 - `SecretLineEdit` copies its buffer into a transient `String` each frame
   (`secret_widget.rs:222`, zeroized after);
-- the reader's kernel page cache and stack.
+- the reader's kernel page cache and stack;
+- the channel-lookalike check's NFKC step (`normalize_for_lookalike`, run on
+  every secret value every frame): our own buffers are pre-sized
+  `Zeroizing` and never regrow unscrubbed, but unicode-normalization 0.1.25
+  keeps its reorder buffers in `TinyVec`s of 4 `char`s that spill to the
+  heap, and free unscrubbed, when more than 4 chars are pending. Only
+  unusual input reaches it: a long NFKC expansion (U+FDFA gives 18 chars) or
+  more than 4 combining marks in a row. ASCII, every BIP-39 wordlist's
+  words, hex and bech32 stay inline. `tests/lookalike_residue.rs` pins this
+  as an expected residue (its U+FDFA row must see a freed `char` copy), so a
+  library change shows up.
 
 This is the accepted `gui-secret-buffer-allocator-residue` class
 (FOLLOWUPS:866-868). A loaded value is no better and no worse than a typed
@@ -472,7 +490,7 @@ absence on public slot subkeys and composite nodes and on the §1.2 fields.
 | # | risk | mitigation / residual |
 |---|---|---|
 | R1 | A FIFO, device or `/dev/stdin` hangs the GUI | `O_NONBLOCK` open, then a handle type check before any read; the read is off the UI thread (tests 7a, 7b). |
-| R2 | A stalled mount blocks a reader | The UI never waits; Cancel; at most one parked reader per field (§3.2, test 15b). |
+| R2 | A stalled mount blocks a reader | The UI never waits; Cancel; one parked reader per field while its row exists, and at most `PARKED_CAP` (3) per form (§3.2; tests 15b, `parked_readers_are_capped_per_form`). |
 | R3 | A symlink or reparse point is swapped in | `O_NOFOLLOW` on Unix; `FILE_FLAG_OPEN_REPARSE_POINT` plus the attribute check on Windows. No residual beyond the user's own directory being writable by an attacker, which already lets them change the file. |
 | R4 | The OS lists the file under recent files (GTK `recently-used.xbel` via the portal, the Windows dialog MRU and Quick Access; macOS unmeasured) | It discloses the path and name, not the contents. The post-load note says so (§3.8). FOLLOWUPS: ask rfd for a no-recent option, and as a bounded alternative on Windows, a direct `IFileOpenDialog` with `FOS_DONTADDTORECENT` (the GUI already links `windows-rs`). |
 | R5 | The secret file stays on disk | The user's file; the post-load note says so. |
@@ -664,7 +682,7 @@ transcript and tutorial shot on the 34 forms.
 | M5 "seven fields" | `SIBLING_FILE_FLAGS`, 13 fields, one table (§2.1). |
 | M6 R9 wording | Per-flag strip rules in §2.1; expected-difference rows in test 20. |
 | M7 Windows no-follow | `FILE_FLAG_OPEN_REPARSE_POINT` and the reparse attribute check; OneDrive message; test 7d. |
-| M8 parked readers | One outstanding reader per field (§3.2); test 15b. |
+| M8 parked readers | One outstanding reader per field while its row exists, and at most `PARKED_CAP` per form across removed rows (§3.2, whole-diff review R2-m2); tests 15b and `parked_readers_are_capped_per_form`. |
 | M9 `show()` sites | Moved to `show_with_id` with the `LoadKey` Id (§3.1). |
 | M10 title / namespace | `PickRequest.purpose`; own `SecretLoad` type and `"secret_load"` namespace (§3.1, §3.3). |
 | M11 out-of-scope list | §1.2 names every content-masked field; test 18. |
@@ -701,3 +719,6 @@ transcript and tutorial shot on the 34 forms.
 | M8 stale message | Reworded. |
 | M9 argv line unexercised | A test OS override for `note`; `argv_line_names_the_sibling_file_flag`. |
 | M10 gate order | Status line above, and the R0 report's round 3. |
+| R2-m1 (round 2) residue test blind to `char` buffers | The test also scans freed blocks for the value as 4-byte `char` units (`[char]` and `[(u8, char)]` layouts). The library's spilled NFKC buffer is admitted in §3.7, pinned as an expected-residue row. |
+| R2-m2 (round 2) unbounded parked readers | `PARKED_CAP` per form (§3.2, R2, §11 M8); `parked_readers_are_capped_per_form`. |
+| round 2 observations | A one-line note when a load closes the confirm (§3.6). The three test hooks (`hold_pending`, `install_reader_start_hook`, `install_os_override`) compile only under the `test-hooks` feature, which the integration tests enable through a self dev-dependency; shipped builds do not have them. |

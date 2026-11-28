@@ -25,11 +25,23 @@ fn armed() -> bool {
 }
 static REALLOCS: AtomicUsize = AtomicUsize::new(0);
 static DIRTY_FREES: AtomicUsize = AtomicUsize::new(0);
+/// Freed blocks holding the value as 4-byte `char` units (UTF-32).
+static DIRTY_CHAR_FREES: AtomicUsize = AtomicUsize::new(0);
 /// One test at a time may arm the watch.
 static SERIAL: Mutex<()> = Mutex::new(());
 
 const MARKER_UPPER: &[u8] = b"ZQXJ";
 const MARKER_LOWER: &[u8] = b"zqxj";
+
+/// The marker, and the start of U+FDFA's NFKC expansion (U+0635 U+0644), as
+/// `char` units: a `char` buffer of the value can never match the byte
+/// marker (whole-diff review round 2, R2-m1). `const`, so `dealloc`
+/// allocates nothing.
+const CHAR_MARKERS: [[u32; 2]; 3] = [
+    ['Z' as u32, 'Q' as u32],
+    ['z' as u32, 'q' as u32],
+    [0x0635, 0x0644],
+];
 
 fn holds_marker(p: *const u8, len: usize) -> bool {
     // SAFETY: `p` is a live block of `len` bytes handed to dealloc/realloc.
@@ -37,6 +49,26 @@ fn holds_marker(p: *const u8, len: usize) -> bool {
     bytes
         .windows(MARKER_UPPER.len())
         .any(|w| w == MARKER_UPPER || w == MARKER_LOWER)
+}
+
+fn holds_char_marker(p: *const u8, len: usize) -> bool {
+    // SAFETY: as in `holds_marker`.
+    let bytes = unsafe { std::slice::from_raw_parts(p, len) };
+    // A `char` buffer is 4-aligned; read each aligned unit.
+    let unit = |i: usize| u32::from_ne_bytes([bytes[i], bytes[i + 1], bytes[i + 2], bytes[i + 3]]);
+    // Stride 4: a `[char]`; stride 8: a `[(u8, char)]` (the library's
+    // decomposition buffer), where each `char` sits in an 8-byte entry.
+    let start = p.align_offset(4).min(len);
+    for stride in [4, 8] {
+        let mut i = start;
+        while i + stride + 4 <= len {
+            if CHAR_MARKERS.contains(&[unit(i), unit(i + stride)]) {
+                return true;
+            }
+            i += 4;
+        }
+    }
+    false
 }
 
 unsafe impl GlobalAlloc for Watch {
@@ -47,6 +79,9 @@ unsafe impl GlobalAlloc for Watch {
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
         if armed() && holds_marker(ptr, layout.size()) {
             DIRTY_FREES.fetch_add(1, Ordering::SeqCst);
+        }
+        if armed() && holds_char_marker(ptr, layout.size()) {
+            DIRTY_CHAR_FREES.fetch_add(1, Ordering::SeqCst);
         }
         System.dealloc(ptr, layout)
     }
@@ -69,17 +104,27 @@ unsafe impl GlobalAlloc for Watch {
 #[global_allocator]
 static GLOBAL: Watch = Watch;
 
-fn watch(f: impl FnOnce()) -> (usize, usize) {
+/// What `f` did on this thread: reallocs, freed blocks holding the value as
+/// bytes, and as `char` units.
+struct Seen {
+    reallocs: usize,
+    dirty: usize,
+    dirty_chars: usize,
+}
+
+fn watch(f: impl FnOnce()) -> Seen {
     let _g = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     REALLOCS.store(0, Ordering::SeqCst);
     DIRTY_FREES.store(0, Ordering::SeqCst);
+    DIRTY_CHAR_FREES.store(0, Ordering::SeqCst);
     ARMED.with(|a| a.set(true));
     f();
     ARMED.with(|a| a.set(false));
-    (
-        REALLOCS.load(Ordering::SeqCst),
-        DIRTY_FREES.load(Ordering::SeqCst),
-    )
+    Seen {
+        reallocs: REALLOCS.load(Ordering::SeqCst),
+        dirty: DIRTY_FREES.load(Ordering::SeqCst),
+        dirty_chars: DIRTY_CHAR_FREES.load(Ordering::SeqCst),
+    }
 }
 
 #[test]
@@ -90,26 +135,44 @@ fn lookalike_normalization_never_regrows_or_frees_a_copy() {
         "ZQXJ secret passphrase \u{200B}with \u{FF21} fullwidth and more words {}",
         "x".repeat(300)
     );
-    let (reallocs, dirty) = watch(|| {
+    let seen = watch(|| {
         let n = mnemonic_gui::form::channels::normalize_for_lookalike(&value);
         assert!(n.starts_with("zqxj secret passphrase with a fullwidth"));
     });
-    assert_eq!(reallocs, 0, "a normalization buffer regrew");
-    assert_eq!(dirty, 0, "a copy of the value was freed unscrubbed");
+    assert_eq!(seen.reallocs, 0, "a normalization buffer regrew");
+    assert_eq!(seen.dirty, 0, "a copy of the value was freed unscrubbed");
+    assert_eq!(
+        seen.dirty_chars, 0,
+        "a char copy of the value was freed unscrubbed"
+    );
 }
 
 #[test]
 fn lookalike_check_frees_no_copy() {
     let policy = mnemonic_gui::form::channels::policy();
-    for value in [
-        format!("ZQXJ {}", "word ".repeat(60)),
-        "ZQXJ\u{FDFA}\u{FDFA}\u{FDFA} expands".to_string(),
-    ] {
-        let (_, dirty) = watch(|| {
+    let check = |value: &str| {
+        watch(|| {
             assert!(!mnemonic_gui::form::channels::looks_like_channel(
-                policy, &value
+                policy, value
             ));
-        });
-        assert_eq!(dirty, 0, "a copy of the value was freed unscrubbed");
-    }
+        })
+    };
+    // The usual secrets (ASCII words) stay in the library's inline buffer.
+    let seen = check(&format!("ZQXJ {}", "word ".repeat(60)));
+    assert_eq!(seen.dirty, 0, "a copy of the value was freed unscrubbed");
+    assert_eq!(
+        seen.dirty_chars, 0,
+        "a char copy of the value was freed unscrubbed"
+    );
+
+    // Spec §3.7 accepted residue: a long NFKC expansion (U+FDFA gives 18
+    // chars) spills unicode-normalization's reorder buffer to the heap, and
+    // the library frees that `char` copy unscrubbed. Pinned as an expected
+    // residue, so a library change shows up; our own buffers stay clean.
+    let seen = check("ZQXJ\u{FDFA}\u{FDFA}\u{FDFA} expands");
+    assert_eq!(seen.dirty, 0, "a copy of the value was freed unscrubbed");
+    assert!(
+        seen.dirty_chars > 0,
+        "the library's spilled buffer no longer frees a char copy: update spec §3.7"
+    );
 }

@@ -20,6 +20,10 @@ readme = "README.md"
 # renders is what makes the manual-gui `verify-examples-gui` gate real.
 default = ["gui"]
 gui = ["dep:eframe", "dep:egui", "dep:rfd"]
+# Test-only seams in `form::secret_file` (a held pending load, a reader-start
+# hook, an OS override for the argv line). Off in every shipped build; the
+# integration tests turn it on through the self dev-dependency below.
+test-hooks = []
 
 # The GUI app binary requires the `gui` feature. Without this `required-features`
 # pin, gating `src/main.rs`'s egui deps would make `cargo build
@@ -114,6 +118,9 @@ objc2-app-kit = "0.2"
 version = "0.6"
 
 [dev-dependencies]
+# Enables `test-hooks` for the integration tests only (cargo unifies a
+# package's own dev-dependency features into its test builds).
+mnemonic-gui = { path = ".", default-features = false, features = ["test-hooks"] }
 tempfile = "3"
 # v0.4.0: syn / quote / proc-macro2 retained because tests/schema_mirror.rs
 # still re-parses upstream clap-derive flag surfaces. The persistence-class

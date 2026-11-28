@@ -179,3 +179,109 @@ I found no path that puts loaded bytes into Preview, Copy, `state.json`, a log, 
 
 - I deleted the test executables I built in `target/debug/deps` and the `target/x86_64-pc-windows-gnu` and `target/x86_64-apple-darwin` directories.
 - These stay on the machine: the rustup targets `x86_64-pc-windows-gnu` and `x86_64-apple-darwin`, the `rust-src` component, and the apt package `gcc-mingw-w64-x86-64`.
+
+## Round 2 — fold check of `ce4769f` (scoped)
+
+This round asked only two questions: did each fix land, and did the fold add a defect? It is not a fresh audit.
+
+**Verdict: 0 Critical / 0 Important / 2 Minor (new).** Every round-1 item (I1–I3, M1–M10) landed and bites, and the round-1 loop is closed. The two new Minors (R2-m1, R2-m2) are small and do not block.
+
+### What was run (at `ce4769f`)
+
+- **Tests, all green:**
+
+  | binary | passed |
+  |---|---|
+  | `secret_file_read` | 13 |
+  | `secret_file_widget` | 26 |
+  | `secret_file_realcli` | 2 (ran against the pinned binaries, no SKIP) |
+  | `lookalike_residue` | 2 |
+  | `gui_render_faithfulness` | 5 |
+  | `gui_render_emit` | 16 |
+  | `paste_warn_wiring_v0_40_0` | 4 |
+  | `run_holder_zeroize` | 4 |
+  | `secret_channels_t1` | 18 (the exhaustive code-point parity of the rewritten lookalike normalization) |
+
+- **Clippy `-D warnings`** on the lib, the bins and `secret_file_{read,widget,realcli}` plus `lookalike_residue`: clean on Linux and on `x86_64-pc-windows-gnu`. 7d now compiles on Windows. It has still never been run there.
+- **Spot mutations on the fold.** Each was restored and touched afterwards, and the tree is clean. Every one is caught:
+
+  | mutation | caught by |
+  |---|---|
+  | the confirm is no longer dropped on `!same` | `confirm_is_dropped_when_a_load_starts_or_the_plan_changes` |
+  | the confirm's Run is always enabled | `confirm_run_waits_for_a_load_pending_on_its_form` |
+  | `forget` keeps a live slot again | `removing_a_parked_row_frees_its_index` |
+  | the `kept` buffer goes back to `collect()` | both `lookalike_residue` tests |
+  | the reader thread skips its `cancelled` check | `cancel_after_the_dialog_answers_never_reads` |
+  | `widget.rs:257` `write_back` → `let s = &mut state.values[i].1; *s = value;` (a reworded store that the line-start pattern misses) | `per_frame_writebacks_use_write_back`, through the call-count pin |
+
+### Fold check
+
+| item | landed? | note |
+|---|---|---|
+| I1 | yes | See "Confirm window" below. |
+| I2 | yes, with a gap | Pre-sized `Zeroizing` buffers. A regrow moves into a new `Zeroizing` buffer, so the old one drops scrubbed. `casefold` now returns `Zeroizing`. The gap is in a library buffer (R2-m1). |
+| I3 | yes | 7d `windows_refuses_reparse_points_and_devices` covers a file symlink (skipped without the privilege), a junction and `\\.\NUL`. The imports are gated. Clean on Windows. |
+| M1 | yes | See "M1 source tripwire" below. |
+| M2 | yes | `stale_answer_is_dropped_on_a_same_length_edit` (`abc` → `abd`). |
+| M3 | yes | A reader-start hook, then `cancel_after_the_dialog_answers_never_reads`. Mutation-checked. |
+| M4 | yes | The reveal and load markers come from separate rules (`flag_rows_have_load_control`, `positional_has_load_control`). They are checked against the schema on every form, with a non-vacuity floor (`checked > 20`). Refusal messages are checked as ASCII with no path separator. |
+| M5 | yes, but it adds R2-m2 | `forget` removes the slot even while the reader is parked. |
+| M6 | yes | "Cancel loading" beside the `Run disabled — …` line, and in the confirm; `cancel_on_form`. |
+| M7 | yes | §2.1 rows 1-2, §5, §7 test 20, the §11 I3 row and the new §13 are all corrected. |
+| M8 | yes | The tripwire message is reworded. |
+| M9 | yes | An OS override for `note` makes the macOS/Windows line testable; `argv_line_names_the_sibling_file_flag`. |
+| M10 | yes | The spec status line and the R0 report's round 3 record the gate order. |
+
+### The four questions
+
+**Confirm window (`src/app_window.rs:1159-1177`, `:1269-1299`).**
+- **It does not close a legitimate confirm.** The comparison is `PendingConfirm.plan == run_plan` (derived `PartialEq`).
+  - Everything in a `RunPlan` is deterministic:
+    - The env names are `MNEMONIC_GUI_S<i>`.
+    - The fds are fixed numbers.
+    - A Timestamp `now` is emitted as the literal `"now"`.
+    - No time, random or pid input appears in `channels/*` or `runner.rs`.
+  - The stored plan and the per-frame plan are taken at the same point in the frame, after the tree-mode `spec_stdin` change at `:949`.
+  - `run_steps(5)` with the window open keeps it open (test).
+  - Only the confirm's own form compares, so switching to another form leaves the confirm alone, as before.
+- **It does not add a secret copy.** The comparison borrows both plans. `run_plan` was already built every frame (`:918`), and `ConfirmOrigin` holds only `&'static str`s and a counter.
+- **Two observations, not defects:**
+  - A confirm that disappears when a load starts on its form shows no reason. A one-line note on the form would help.
+  - The in-window "Run disabled / Cancel loading" path can only be reached while the confirm's form is not drawn: on the form itself, a pending load drops the confirm first. That redundancy is harmless.
+
+**Hidden test hooks.** `hold_pending`, `install_reader_start_hook` and `install_os_override` are `#[doc(hidden)] pub`. Nothing under `src/` calls them (grep), so in a release build they are inert:
+- the reader-start hook is `None` unless someone installs it;
+- `note` does one `get_temp` per call that always misses;
+- no `PendingHold` is ever made.
+
+They are linkable, not compiled out. If they should be truly unreachable, put them behind `cfg(any(test, feature = "test-hooks"))` and enable the feature for the integration tests. Not a defect.
+
+**Counting-allocator test (`tests/lookalike_residue.rs`).**
+- **Sound for the I2 regression.** It counts `realloc` only on the armed thread (the tests are serialized), forces each regrow to free the old block, and scans every freed block for the value's leading marker. Reverting `kept` to `collect()` fails both tests.
+- **It can false-PASS (R2-m1):**
+  - The scan looks only for the ASCII marker `ZQXJ`/`zqxj`. A freed buffer of `char`s (UTF-32) can never match it.
+  - unicode-normalization 0.1.25 buffers `Decompositions` in a `TinyVec<[(u8, char); 4]>` and `Recompositions` in a `TinyVec<[char; 4]>`. These spill to the heap when more than 4 chars are pending.
+  - I probed it with a temporary copy of the test that also scans freed blocks for the UTF-32 code units of U+FDFA and U+0635. The `\u{FDFA}` row of `lookalike_check_frees_no_copy` then FAILS: an unscrubbed UTF-32 copy of the value's NFKC expansion is freed, and the committed test passes over it. The probe file was deleted afterwards.
+
+**M1 source tripwire (`tests/secret_file_read.rs`, `per_frame_writebacks_use_write_back`).**
+- It does not miss the real mutation. The exact-count pin (two calls of `write_back(&mut state.values[i].1, value);`) catches any replacement of either call, even a reworded store that dodges the `state.values[…].1 =` line pattern (mutation above).
+- Its brittleness fails loud: renaming `i` or reformatting the call breaks the count.
+- It does not see a NEW plain writeback added in another shape or another file. Today there is none in `src/` (grep). That is the expected limit of a source tripwire, not a defect.
+
+### Minor (new)
+
+- **R2-m1 — The residue test cannot see `char` buffers, and the library frees one unscrubbed.**
+  - **Where:** `tests/lookalike_residue.rs:28-40` and the `\u{FDFA}` row at `:106`. The cause is unicode-normalization's internal `TinyVec` spill, which `src/form/channels/lookalike.rs` reaches through `v.nfkc()`.
+  - **Scenario:** a secret that holds a long NFKC expansion (U+FDFA expands to 18 chars) or more than 4 combining marks in a row. During each per-frame planner check, the library's spilled buffer frees part of the value unscrubbed, while the test's FDFA row passes. The usual secrets (ASCII, BIP-39 words in every wordlist, hex, bech32) stay inline and never spill.
+  - **Fix:**
+    1. Make `holds_marker` also scan 4-byte-aligned UTF-32 code units of the marker. That needs no allocation inside `dealloc`; use `const` arrays.
+    2. Either add this library residue to §3.7's admitted list ("unicode-normalization's spilled reorder buffer, on pathological inputs only"), or bypass the library's buffer for such inputs, for example by refusing or flagging values whose expansion is over a bound before normalizing.
+  - With the residue admitted, keep the FDFA row as an expected-residue row, so a library change shows up.
+- **R2-m2 — The M5 fold drops the "at most one reader per field" bound.**
+  - **Where:** `src/form/secret_file.rs:435` (`forget` now removes a live slot). The spec still says "So at most one reader per field is ever outstanding" (§3.2 l.172), "at most one parked reader per field" (R2, l.475), and the §11 M8 row (l.667).
+  - **Scenario:** on a stalled mount (NFS, FUSE, iCloud), the user repeats load → Cancel → ✕ (or "+ add") → load on the same row index. Each cycle leaves one more `mnemonic-gui-secret-read` thread blocked forever, each holding an open fd. The UI stays live, so this is only a resource leak, but R0 round 1's M8 asked for exactly this bound.
+  - **Fix:** either keep a per-form count of parked readers in the registry (the `Inner`s with `cancelled && live`) and disable Load on that form above a small cap, with the parked hover; or restate §3.2/R2/M8 as "at most one parked reader per row while the row exists; a removed row's parked reader is not bounded", and record the residual.
+
+### Housekeeping (round 2)
+
+I deleted this round's test executables in `target/debug/deps`. No cross-target directories remain under `target/`.

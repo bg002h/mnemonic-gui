@@ -69,6 +69,10 @@ pub struct MnemonicGuiApp {
     /// activity then. The confirm is dropped when a load starts or applies
     /// there, or when the form's plan changes (whole-diff review I1).
     pending_confirm_origin: Option<ConfirmOrigin>,
+    /// The form whose confirm a load closed: it shows
+    /// `secret_file::CONFIRM_CLOSED_NOTE` until Run is pressed again or the
+    /// form is left.
+    confirm_closed_by_load: Option<(&'static str, &'static str)>,
     /// v0.40.0 (Item 3) — set when a secret widget reported an over-threshold
     /// paste this frame (via the `secret_widget::paste_warn_id()` ctx-data
     /// bus); drives the informational paste-warn modal. Cleared on Dismiss.
@@ -302,6 +306,7 @@ impl MnemonicGuiApp {
             show_stderr,
             pending_confirm_argv: None,
             pending_confirm_origin: None,
+            confirm_closed_by_load: None,
             pending_paste_warn: false,
             last_template: BTreeMap::new(),
             state_path,
@@ -1171,10 +1176,25 @@ impl MnemonicGuiApp {
                     _ => false,
                 };
                 let origin_activity = self.pending_confirm_origin.as_ref().map(|o| o.activity);
-                if load_block.is_some() || origin_activity != Some(activity) || !same {
+                let by_load = load_block.is_some() || origin_activity != Some(activity);
+                if by_load || !same {
                     self.pending_confirm_argv = None; // old struct drops → scrub
                     self.pending_confirm_origin = None;
                 }
+                if by_load {
+                    self.confirm_closed_by_load = Some((sch.cli_name, sub.name));
+                }
+            }
+            match self.confirm_closed_by_load {
+                Some((b, s)) if b == sch.cli_name && s == sub.name && !run_clicked => {
+                    ui.colored_label(
+                        egui::Color32::from_rgb(220, 165, 0),
+                        crate::form::secret_file::CONFIRM_CLOSED_NOTE,
+                    );
+                }
+                // Run pressed again, or another form is shown.
+                Some(_) => self.confirm_closed_by_load = None,
+                None => {}
             }
             if run_clicked {
                 // v0.57.0 reveal auto-hide §4.5-1: a secret is about to be passed

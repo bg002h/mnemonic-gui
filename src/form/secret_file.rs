@@ -45,6 +45,18 @@ pub const CANCEL_LABEL: &str = "Cancel load";
 pub const PENDING_BLOCK: &str = "a secret is still loading from a file; wait, or cancel it";
 /// The button beside a pending-load block that cancels every load on the form.
 pub const CANCEL_ALL_LABEL: &str = "Cancel loading";
+/// At most this many parked readers (cancelled, not yet returned) per form;
+/// past it every Load on the form waits (§3.2, R2). A removed row's parked
+/// reader still counts, so repeating load, Cancel, ✕ on a stalled mount
+/// cannot pile up threads.
+pub const PARKED_CAP: usize = 3;
+/// The hover on a Load button while [`PARKED_CAP`] reads on its form have
+/// not returned.
+pub const PARKED_CAP_HOVER: &str =
+    "earlier reads on this form have not returned yet; wait for them before loading again";
+/// The line on a form whose run confirmation a load closed (§3.6).
+pub const CONFIRM_CLOSED_NOTE: &str =
+    "The run confirmation closed: a secret was loading from a file. Press Run again.";
 /// The hover on a Load button whose cancelled read has not returned (§3.2).
 pub const PARKED_HOVER: &str = "an earlier read of this field has not returned yet";
 /// The transient line after a load (§3.8).
@@ -199,6 +211,21 @@ impl LoadRegistry {
             .unwrap_or(0)
     }
 
+    /// How many cancelled reads on `bin sub` have not returned yet (parked).
+    pub fn parked_on_form(&self, bin: &str, sub: &str) -> usize {
+        self.loads.lock().map_or(0, |v| {
+            v.iter()
+                .filter_map(Weak::upgrade)
+                .filter(|i| {
+                    i.bin == bin
+                        && i.sub == sub
+                        && i.cancelled.load(Ordering::SeqCst)
+                        && i.live.load(Ordering::SeqCst)
+                })
+                .count()
+        })
+    }
+
     /// Cancel every load on `bin sub` (the Cancel beside a pending-load
     /// block, §3.6).
     pub fn cancel_on_form(&self, bin: &str, sub: &str) {
@@ -213,6 +240,7 @@ impl LoadRegistry {
 
     /// A pending load on `bin sub` that no field owns, until the hold is
     /// dropped (test hook: a load pending on a form that is not drawn).
+    #[cfg(feature = "test-hooks")]
     #[doc(hidden)]
     pub fn hold_pending(&self, bin: &str, sub: &str) -> PendingHold {
         let inner = Arc::new(Inner {
@@ -275,9 +303,11 @@ impl LoadRegistry {
 }
 
 /// See [`LoadRegistry::hold_pending`].
+#[cfg(feature = "test-hooks")]
 #[doc(hidden)]
 pub struct PendingHold(Arc<Inner>);
 
+#[cfg(feature = "test-hooks")]
 impl Drop for PendingHold {
     fn drop(&mut self) {
         self.0.cancel();
@@ -338,17 +368,32 @@ pub fn install_secret_reader(ctx: &egui::Context, reader: SecretReader) {
 #[doc(hidden)]
 pub type ReaderStartHook = Arc<dyn Fn() + Send + Sync>;
 
+#[cfg(feature = "test-hooks")]
 #[derive(Clone)]
 struct InstalledHook(ReaderStartHook);
 
+#[cfg(feature = "test-hooks")]
 fn hook_id() -> egui::Id {
     egui::Id::new("mnemonic_gui_secret_reader_start_hook")
 }
 
 /// See [`ReaderStartHook`].
+#[cfg(feature = "test-hooks")]
 #[doc(hidden)]
 pub fn install_reader_start_hook(ctx: &egui::Context, hook: ReaderStartHook) {
     ctx.data_mut(|d| d.insert_temp(hook_id(), InstalledHook(hook)));
+}
+
+#[cfg(feature = "test-hooks")]
+fn installed_hook(ctx: &egui::Context) -> Option<ReaderStartHook> {
+    ctx.data(|d| d.get_temp::<InstalledHook>(hook_id()))
+        .map(|h| h.0)
+}
+
+/// No hook outside the `test-hooks` feature.
+#[cfg(not(feature = "test-hooks"))]
+fn installed_hook(_ctx: &egui::Context) -> Option<ReaderStartHook> {
+    None
 }
 
 fn reader_for(ctx: &egui::Context) -> SecretReader {
@@ -560,6 +605,10 @@ pub fn button(ui: &mut egui::Ui, key: &LoadKey, flag: &'static str, extra: &str,
             ui.add_enabled(false, egui::Button::new(LOAD_LABEL).small())
                 .on_disabled_hover_text(PARKED_HOVER);
         }
+        None if registry(&ctx).parked_on_form(&key.bin, &key.sub) >= PARKED_CAP => {
+            ui.add_enabled(false, egui::Button::new(LOAD_LABEL).small())
+                .on_disabled_hover_text(PARKED_CAP_HOVER);
+        }
         None => {
             let resp = ui.add(egui::Button::new(LOAD_LABEL).small()).on_hover_text(
                 "Read this field's value from a file. The file holds the value on one \
@@ -594,26 +643,38 @@ pub fn note(ui: &mut egui::Ui, key: &LoadKey, extra: &str, value: &[u8]) {
         }
     }
     let policy = crate::form::channels::policy();
-    let os = ctx
-        .data(|d| d.get_temp::<OsOverride>(os_override_id()))
-        .map_or_else(crate::form::channels::current_os, |o| o.0);
+    let os = note_os(&ctx);
     if !policy.private_channels_on.iter().any(|o| o == os) {
         ui.weak(argv_line(key));
     }
 }
 
+#[cfg(feature = "test-hooks")]
 #[derive(Clone, Copy)]
 struct OsOverride(&'static str);
 
+#[cfg(feature = "test-hooks")]
 fn os_override_id() -> egui::Id {
     egui::Id::new("mnemonic_gui_secret_load_os_override")
 }
 
 /// Make [`note`] in `ctx` act as on `os` (test hook: the §4.9 line is
 /// compiled out of reach on Linux, where `current_os()` is a constant).
+#[cfg(feature = "test-hooks")]
 #[doc(hidden)]
 pub fn install_os_override(ctx: &egui::Context, os: &'static str) {
     ctx.data_mut(|d| d.insert_temp(os_override_id(), OsOverride(os)));
+}
+
+#[cfg(feature = "test-hooks")]
+fn note_os(ctx: &egui::Context) -> &'static str {
+    ctx.data(|d| d.get_temp::<OsOverride>(os_override_id()))
+        .map_or_else(crate::form::channels::current_os, |o| o.0)
+}
+
+#[cfg(not(feature = "test-hooks"))]
+fn note_os(_ctx: &egui::Context) -> &'static str {
+    crate::form::channels::current_os()
 }
 
 /// The §4.9 line for `key`, naming its sibling file flag when it has one.
@@ -654,9 +715,7 @@ fn start(ctx: &egui::Context, key: &LoadKey, flag: &'static str, asked: Fingerpr
         purpose: PickPurpose::SecretLoad,
     };
     let reader = reader_for(ctx);
-    let hook = ctx
-        .data(|d| d.get_temp::<InstalledHook>(hook_id()))
-        .map(|h| h.0);
+    let hook = installed_hook(ctx);
     let repaint = ctx.clone();
     path_picker::picker_for(ctx).pick(
         req,

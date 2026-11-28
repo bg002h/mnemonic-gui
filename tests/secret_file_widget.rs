@@ -24,8 +24,8 @@ use mnemonic_gui::form::path_picker::{
 };
 use mnemonic_gui::form::secret_file::{
     argv_line, install_os_override, install_reader_start_hook, install_secret_reader, is_pending,
-    shown_note, LoadKey, ARGV_LINE, CANCEL_ALL_LABEL, CANCEL_LABEL, LOADED_NOTE, LOAD_LABEL,
-    PENDING_BLOCK, STALE_NOTE,
+    shown_note, LoadKey, ARGV_LINE, CANCEL_ALL_LABEL, CANCEL_LABEL, CONFIRM_CLOSED_NOTE,
+    LOADED_NOTE, LOAD_LABEL, PARKED_CAP, PENDING_BLOCK, STALE_NOTE,
 };
 use mnemonic_gui::form::secret_file_read::LoadError;
 use mnemonic_gui::form::secret_widget::{reveal_field_key, revealed_field, SecretLineEdit};
@@ -1406,6 +1406,10 @@ fn confirm_is_dropped_when_a_load_starts_or_the_plan_changes() {
         );
     h.run();
     assert!(!confirm_open(&h), "an edit left the stale confirm open");
+    assert!(
+        !texts(&h).contains(CONFIRM_CLOSED_NOTE),
+        "an edit is not a load: no load note"
+    );
 
     // A load started while the window is open.
     open_confirm(&mut h, "second");
@@ -1415,12 +1419,23 @@ fn confirm_is_dropped_when_a_load_starts_or_the_plan_changes() {
     let key = LoadKey::new("ms", "decode", "positional:ms1", 0);
     assert!(is_pending(&h.ctx, &key));
     assert!(!confirm_open(&h), "a load start left the confirm open");
+    assert!(
+        texts(&h).contains(CONFIRM_CLOSED_NOTE),
+        "no note says why the confirm closed"
+    );
     picker.release();
     settle(&mut h, "I1 apply", |h| {
         rows_of(app_form(h, "ms:decode"), "positional:ms1") == [MS_A]
     });
     assert!(!confirm_open(&h), "the confirm came back after the load");
+    assert!(texts(&h).contains(CONFIRM_CLOSED_NOTE));
     assert!(h.state().last_run.is_none(), "nothing may have run");
+    // Run again: the note ends and the confirm opens on the new plan.
+    open_confirm(&mut h, "third");
+    assert!(
+        !texts(&h).contains(CONFIRM_CLOSED_NOTE),
+        "the note outlived the next Run"
+    );
 }
 
 #[test]
@@ -1562,4 +1577,66 @@ fn argv_line_names_the_sibling_file_flag() {
     }
     let t = shown("linux", CliTab::Mnemonic, "inspect", "--ms1");
     assert!(!t.contains(ARGV_LINE), "linux shows the argv line");
+}
+
+/// Whole-diff review round 2, R2-m2: load, Cancel, ✕ on a stalled mount
+/// leaves parked readers behind; past `PARKED_CAP` per form every Load waits
+/// until they return.
+#[test]
+fn parked_readers_are_capped_per_form() {
+    let mut st = FormState::default();
+    st.secret_widgets.insert(
+        "positional:shares".into(),
+        vec![SecretLineEdit::new(), SecretLineEdit::new()],
+    );
+    let mut h = app(CliTab::Ms, "combine", st);
+    h.run();
+    let (fake, gate) = Fake::blocking(MS_A.as_bytes());
+    install(&h, Stub::answering(), fake.clone());
+    let reg = h.state().load_registry().clone();
+    for round in 1..=PARKED_CAP {
+        assert!(
+            h.get_all_by_label(LOAD_LABEL).all(|n| !n.is_disabled()),
+            "round {round}: a Load is disabled before the cap"
+        );
+        h.get_all_by_label(LOAD_LABEL).next().unwrap().click();
+        h.run();
+        let t = Instant::now();
+        while fake.calls() < round {
+            assert!(
+                t.elapsed() < Duration::from_secs(10),
+                "the reader never ran"
+            );
+            h.step();
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        h.get_by_label(CANCEL_LABEL).click();
+        h.run();
+        // Remove the row and add a fresh one: the parked reader outlives it.
+        h.get_all_by_label("✕").next().unwrap().click();
+        h.run();
+        h.get_by_label("+ add shares").click();
+        h.run();
+        assert_eq!(reg.parked_on_form("ms", "combine"), round);
+    }
+    let loads: Vec<bool> = h
+        .get_all_by_label(LOAD_LABEL)
+        .map(|n| n.is_disabled())
+        .collect();
+    assert_eq!(loads, [true, true], "Load is offered past the parked cap");
+    // Another form is not affected.
+    assert_eq!(reg.parked_on_form("ms", "decode"), 0);
+    // The stalled reads return: Load comes back, and nothing is applied.
+    for _ in 0..PARKED_CAP {
+        gate.send(()).unwrap();
+    }
+    settle(&mut h, "R2-m2", |h| {
+        h.get_all_by_label(LOAD_LABEL).all(|n| !n.is_disabled())
+    });
+    assert_eq!(reg.parked_on_form("ms", "combine"), 0);
+    assert_eq!(
+        rows_of(app_form(&h, "ms:combine"), "positional:shares"),
+        ["", ""],
+        "a late answer was applied"
+    );
 }
