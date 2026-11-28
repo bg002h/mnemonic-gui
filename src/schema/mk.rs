@@ -416,11 +416,12 @@ const VECTORS_FLAGS: &[FlagSchema] = &[
         name: "--out",
         kind: FlagKind::Path {
             stdio_sentinel: false,
-            dialog: PathDialog::Save,
+            dialog: PathDialog::Directory,
         },
         required: false,
         repeating: false,
-        help: "Write vectors to PATH instead of stdout.",
+        help: "Optional output directory. When set, writes one `<name>.json` file per fixture \
+               in the corpus's `vectors` array instead of emitting to stdout.",
         secret: false,
         default_value: None,
         global: false,

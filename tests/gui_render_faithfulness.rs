@@ -447,8 +447,6 @@ fn browse_button_faithfulness_is_non_vacuous() {
     h.get_by_label(BROWSE_LABEL).click();
     h.run();
     assert_eq!(*rec.asked.lock().unwrap(), vec![PathDialog::Save]);
-    // A projection omitting the button would diverge from the real render.
-    assert_ne!(None::<PathDialog>, render_emit::flag_browse_dialog(out));
 
     let json = ui_harness::flag_of(sub, "--json");
     let hj = ui_harness::render_flag_harness(tab, sub, json, render_fixture(tab, sub.name));

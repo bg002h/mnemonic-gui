@@ -483,7 +483,8 @@ pub fn flag_has_reveal_eye(flag: &FlagSchema) -> bool {
 /// models it on both sides: the emit predicts it here, the real isolated
 /// render must expose the `Browse…` button, and a click must ask the
 /// installed picker for exactly this dialog. A repeating Path flag
-/// (`import-wallet --bsms-round1`) renders its button per ROW, and an
+/// (`import-wallet --bsms-round1`, `mk encode --from-md1-set`) renders its
+/// button per ROW, and an
 /// optional repeating flag has no rows on load, so it is out of this
 /// projection (its rows are covered by a dedicated kittest cell).
 pub fn flag_browse_dialog(flag: &FlagSchema) -> Option<PathDialog> {

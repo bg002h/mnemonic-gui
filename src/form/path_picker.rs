@@ -15,10 +15,18 @@
 //! **Never on the UI thread.** [`PathPicker::pick`] returns at once; the answer
 //! arrives through its reply, from any thread, and lands in a per-field slot
 //! the button polls on later frames (the reply requests a repaint). While a
-//! dialog is open the button is disabled, so one field never opens two. The
-//! sync `rfd::FileDialog` runs on its own thread, as mr-gui runs it: on macOS
-//! rfd hops to the main thread itself while the app's run loop is live, and on
-//! Linux the portal call blocks only that thread. egui keeps repainting.
+//! dialog is open the button is disabled, so one field never opens two, and a
+//! repeating flag's "+ add" and ✕ are disabled too, so no row moves under a
+//! pending answer (see [`flag_has_waiting_dialog`]). The sync
+//! `rfd::FileDialog` runs on its own thread, as mr-gui runs it. On Linux (the
+//! portal, or rfd's `zenity` fallback) and Windows it blocks only that thread
+//! and egui keeps repainting. On macOS rfd dispatches the panel onto the main
+//! thread, where it runs app-modal: the window does not repaint until it
+//! closes.
+//!
+//! **An answer applies only to the field as it was asked.** The slot records
+//! the field's text at the click; if the text changed meanwhile, or the field
+//! is disabled when the answer arrives, the answer is dropped.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -139,9 +147,55 @@ enum Pick {
     Answered(Option<PathBuf>),
 }
 
-/// The per-field slot the reply writes and the button polls.
+/// The per-field slot the reply writes and the button polls, with the
+/// field's text at the click.
 #[derive(Clone)]
-struct PickSlot(Arc<Mutex<Pick>>);
+struct PickSlot {
+    pick: Arc<Mutex<Pick>>,
+    asked_with: Arc<String>,
+}
+
+/// The id of one Path field's Browse state: tab, subcommand, flag, and the
+/// row's position for a repeating flag (`None` for a scalar flag).
+pub fn field_id(bin: &str, subcommand: &str, flag: &str, row: Option<usize>) -> egui::Id {
+    egui::Id::new(("path_browse", bin, subcommand, flag, row))
+}
+
+fn slot_id(field: egui::Id) -> egui::Id {
+    field.with("path_browse_slot")
+}
+
+fn note_id(field: egui::Id) -> egui::Id {
+    field.with("path_browse_note")
+}
+
+/// True while the field's dialog is open (asked, not yet answered).
+pub fn is_waiting(ctx: &egui::Context, field: egui::Id) -> bool {
+    ctx.data(|d| d.get_temp::<PickSlot>(slot_id(field)))
+        .is_some_and(|slot| matches!(slot.pick.lock().as_deref(), Ok(Pick::Waiting)))
+}
+
+/// True while any of a repeating flag's first `rows` rows has an open dialog.
+/// The repeating widget disables "+ add" and ✕ then, so a pending answer can
+/// never land in a row that moved.
+pub fn flag_has_waiting_dialog(
+    ctx: &egui::Context,
+    bin: &str,
+    subcommand: &str,
+    flag: &str,
+    rows: usize,
+) -> bool {
+    (0..rows).any(|r| is_waiting(ctx, field_id(bin, subcommand, flag, Some(r))))
+}
+
+/// Drop a field's pending answer and note (a repeating row was removed or
+/// added, so the position no longer names the row that asked).
+pub fn forget(ctx: &egui::Context, field: egui::Id) {
+    ctx.data_mut(|d| {
+        d.remove::<PickSlot>(slot_id(field));
+        d.remove::<String>(note_id(field));
+    });
+}
 
 /// Where the dialog opens and, for a save dialog, the name it proposes, from
 /// the field's current value. Pure string work: nothing on disk is consulted.
@@ -166,11 +220,12 @@ fn start_from(dialog: PathDialog, value: &str) -> (Option<PathBuf>, Option<Strin
     }
 }
 
-/// Draw the "Browse…" button for the Path field holding `value`. `field` keys
-/// the field (tab, subcommand, flag, row), so an answer lands in the field
-/// that asked. A chosen path REPLACES the field's text; a cancelled dialog
-/// leaves it as it was. A path that is not valid UTF-8 cannot travel in argv
-/// as typed text, so it is refused with a note and the field is unchanged.
+/// Draw the "Browse…" button for the Path field holding `value`. `field`
+/// ([`field_id`]) keys the field, so an answer lands in the field that asked.
+/// A chosen path REPLACES the field's text; a cancelled dialog leaves it as it
+/// was. A path that is not valid UTF-8 cannot travel in argv as typed text, so
+/// it is refused with a note and the field is unchanged; the note shows only
+/// while the field still holds the text it was refused against.
 pub fn browse_button(
     ui: &mut egui::Ui,
     field: egui::Id,
@@ -179,12 +234,12 @@ pub fn browse_button(
     value: &mut String,
 ) {
     let ctx = ui.ctx().clone();
-    let slot_id = field.with("path_browse_slot");
-    let note_id = field.with("path_browse_note");
+    let slot_id = slot_id(field);
+    let note_id = note_id(field);
 
     let mut waiting = false;
-    if let Some(PickSlot(slot)) = ctx.data(|d| d.get_temp::<PickSlot>(slot_id)) {
-        let answered = match slot.lock() {
+    if let Some(slot) = ctx.data(|d| d.get_temp::<PickSlot>(slot_id)) {
+        let answered = match slot.pick.lock() {
             Ok(mut g) => match &mut *g {
                 Pick::Waiting => None,
                 Pick::Answered(a) => Some(a.take()),
@@ -196,13 +251,17 @@ pub fn browse_button(
             None => waiting = true,
             Some(answer) => {
                 ctx.data_mut(|d| d.remove::<PickSlot>(slot_id));
-                if let Some(path) = answer {
+                // Drop an answer for a field that changed since the click, or
+                // that is disabled now (its value would not reach argv).
+                let still_asked = *value == *slot.asked_with && ui.is_enabled();
+                if let (Some(path), true) = (answer, still_asked) {
                     match path.into_os_string().into_string() {
                         Ok(s) => {
                             *value = s;
-                            ctx.data_mut(|d| d.remove::<bool>(note_id));
+                            // The field drew this frame with the old text.
+                            ctx.request_repaint();
                         }
-                        Err(_) => ctx.data_mut(|d| d.insert_temp(note_id, true)),
+                        Err(_) => ctx.data_mut(|d| d.insert_temp(note_id, value.clone())),
                     }
                 }
             }
@@ -216,14 +275,20 @@ pub fn browse_button(
     };
     let resp = ui
         .add_enabled(!waiting, egui::Button::new(BROWSE_LABEL))
-        .on_hover_text(hover);
-    if ctx.data(|d| d.get_temp::<bool>(note_id)).unwrap_or(false) {
-        ui.colored_label(
-            egui::Color32::from_rgb(220, 60, 60),
-            "that path is not valid UTF-8; type it instead",
-        );
+        .on_hover_text(format!("{hover} If no dialog opens, type the path."));
+    match ctx.data(|d| d.get_temp::<String>(note_id)) {
+        Some(refused_at) if refused_at == *value => {
+            ui.colored_label(
+                egui::Color32::from_rgb(220, 60, 60),
+                NOT_UTF8_NOTE,
+            );
+        }
+        // The field was edited since: the note no longer applies.
+        Some(_) => ctx.data_mut(|d| d.remove::<String>(note_id)),
+        None => {}
     }
     if resp.clicked() && !waiting {
+        ctx.data_mut(|d| d.remove::<String>(note_id));
         let (start_dir, file_name) = start_from(dialog, value);
         let req = PickRequest {
             dialog,
@@ -231,13 +296,21 @@ pub fn browse_button(
             start_dir,
             file_name,
         };
-        let slot = Arc::new(Mutex::new(Pick::Waiting));
-        ctx.data_mut(|d| d.insert_temp(slot_id, PickSlot(slot.clone())));
+        let pick = Arc::new(Mutex::new(Pick::Waiting));
+        ctx.data_mut(|d| {
+            d.insert_temp(
+                slot_id,
+                PickSlot {
+                    pick: pick.clone(),
+                    asked_with: Arc::new(value.clone()),
+                },
+            )
+        });
         let repaint = ctx.clone();
         picker_for(&ctx).pick(
             req,
             Box::new(move |answer| {
-                if let Ok(mut g) = slot.lock() {
+                if let Ok(mut g) = pick.lock() {
                     *g = Pick::Answered(answer);
                 }
                 repaint.request_repaint();
@@ -245,6 +318,9 @@ pub fn browse_button(
         );
     }
 }
+
+/// The note shown when a dialog answers a path that is not valid UTF-8.
+pub const NOT_UTF8_NOTE: &str = "that path is not valid UTF-8; type it instead";
 
 #[cfg(test)]
 mod tests {

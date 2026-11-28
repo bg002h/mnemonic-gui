@@ -287,6 +287,22 @@ pub(crate) fn render_repeating(
     disabled_options: &[String],
     annotation: Option<RepeatAnnotation>,
 ) {
+    // A Path flag's rows carry Browse… buttons keyed by row POSITION. While
+    // any row's dialog is open, "+ add" and ✕ are disabled, so no row moves
+    // under a pending answer (an answer for row 1 must never land in the row
+    // that slid into position 1). Removal/addition also forgets the moved
+    // positions' Browse state, so nothing stale is inherited.
+    let is_path = matches!(flag.kind, FlagKind::Path { .. });
+    let n_rows = state.values.iter().filter(|(k, _)| k == flag.name).count();
+    let browse_busy = is_path
+        && crate::form::path_picker::flag_has_waiting_dialog(
+            ui.ctx(),
+            tab.bin_name(),
+            subcommand,
+            flag.name,
+            n_rows,
+        );
+
     // Header row: label + `?` + required marker + optional annotation +
     // "+ add" (suppressible via the annotation — R0-r1 C1).
     ui.horizontal(|ui| {
@@ -299,7 +315,19 @@ pub(crate) fn render_repeating(
             ui.weak(&ann.label);
         }
         let suppress_add = annotation.as_ref().is_some_and(|a| a.suppress_add);
-        if !suppress_add && ui.button("+ add").clicked() {
+        if !suppress_add && ui.add_enabled(!browse_busy, egui::Button::new("+ add")).clicked() {
+            if is_path {
+                // The new row takes position `n_rows`: start it clean.
+                crate::form::path_picker::forget(
+                    ui.ctx(),
+                    crate::form::path_picker::field_id(
+                        tab.bin_name(),
+                        subcommand,
+                        flag.name,
+                        Some(n_rows),
+                    ),
+                );
+            }
             state
                 .values
                 .push((flag.name.to_string(), add_row_value_for(&flag.kind)));
@@ -326,7 +354,7 @@ pub(crate) fn render_repeating(
         .filter(|(_, (k, _))| k == flag.name)
         .map(|(i, _)| i)
         .collect();
-    let mut remove_at: Option<usize> = None;
+    let mut remove_at: Option<(usize, usize)> = None;
     for (row_idx, &i) in indices.iter().enumerate() {
         let mut value = state.values[i].1.clone();
         ui.horizontal(|ui| {
@@ -340,14 +368,32 @@ pub(crate) fn render_repeating(
                 disabled_options,
                 Some(row_idx),
             );
-            if ui.small_button("✕").on_hover_text("remove row").clicked() {
-                remove_at = Some(i);
+            if ui
+                .add_enabled(!browse_busy, egui::Button::new("✕").small())
+                .on_hover_text("remove row")
+                .clicked()
+            {
+                remove_at = Some((i, row_idx));
             }
         });
         state.values[i].1 = value;
     }
-    if let Some(i) = remove_at {
+    if let Some((i, row_idx)) = remove_at {
         state.values.remove(i);
+        if is_path {
+            // Every row from `row_idx` on moved up one position.
+            for r in row_idx..indices.len() {
+                crate::form::path_picker::forget(
+                    ui.ctx(),
+                    crate::form::path_picker::field_id(
+                        tab.bin_name(),
+                        subcommand,
+                        flag.name,
+                        Some(r),
+                    ),
+                );
+            }
+        }
     }
 }
 
@@ -733,7 +779,7 @@ fn render_row(
                 // flag's rows each get their own answer.
                 crate::form::path_picker::browse_button(
                     ui,
-                    egui::Id::new(("path_browse", tab.bin_name(), subcommand, flag.name, row)),
+                    crate::form::path_picker::field_id(tab.bin_name(), subcommand, flag.name, row),
                     flag.name,
                     *dialog,
                     p,
