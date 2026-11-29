@@ -1,6 +1,7 @@
-//! Pinned schema for the `mnemonic` CLI from mnemonic-toolkit-v0.70.0.
+//! Pinned schema for the `mnemonic` CLI (the tag is `pinned-upstream.toml`'s
+//! `[mnemonic].tag`; the version is `SCHEMA.pinned_version` below).
 //!
-//! Five subcommands covered in v0.1 (Section A coverage table):
+//! Five subcommands were covered in v0.1 (Section A coverage table):
 //!   - bundle
 //!   - verify-bundle
 //!   - convert
