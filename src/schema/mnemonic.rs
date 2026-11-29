@@ -3,6 +3,7 @@
 //! Five subcommands covered in v0.1 (Section A coverage table):
 //!   - bundle
 //!   - verify-bundle
+//!   - verify-nonce
 //!   - convert
 //!   - export-wallet
 //!   - derive-child
@@ -949,6 +950,160 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+];
+
+// ─── verify-nonce ────────────────────────────────────────────────────────
+// toolkit (verify-nonce build, design/SPEC_verify_nonce.md): re-sign a
+// device-signed PSBT with a DUMMY seed and compare each signature's nonce
+// against RFC 6979 / low-R / BIP 340 zero-aux. Watch-only output except
+// `--show-nonce` (secret class). The toolkit projects no conditional rules.
+const NONCE_VARIANTS: &[&str] = &["auto", "rfc6979", "rfc6979-low-r", "bip340-zero-aux"];
+
+const VERIFY_NONCE_FLAGS: &[FlagSchema] = &[
+    FlagSchema {
+        name: "--from",
+        kind: FlagKind::Text,
+        required: true,
+        repeating: false,
+        help: "Dummy seed source: <node>=<value> (e.g. phrase=...). Use a \
+               test seed only. Type the value, or `@env:VAR` (read by the GUI; a value \
+               that is `-` or starts with `@env` is refused).",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--passphrase",
+        kind: FlagKind::Text,
+        required: false,
+        repeating: false,
+        help: "BIP-39 passphrase for the dummy seed. Type the value, or \
+               `@env:VAR` (read by the GUI; a value that is `-` or starts with `@env` \
+               is refused).",
+        secret: true,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--passphrase-stdin",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Read the BIP-39 passphrase from stdin.",
+        secret: true,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--language",
+        kind: FlagKind::Dropdown(LANGUAGES),
+        required: false,
+        repeating: false,
+        help: "BIP-39 wordlist language of the dummy phrase (default english).",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--psbt",
+        kind: FlagKind::Text,
+        required: false,
+        repeating: false,
+        help: "PSBT the signing device returned (file path, base64 or hex).",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--unsigned-psbt",
+        kind: FlagKind::Text,
+        required: false,
+        repeating: false,
+        help: "The PSBT you gave the device, before signing: the source of \
+               what is expected. Without it the best result is exit 4 \
+               (expectations-from-device).",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--signed-tx",
+        kind: FlagKind::Text,
+        required: false,
+        repeating: false,
+        help: "Signed raw transaction from the device (with --unsigned-psbt), \
+               instead of --psbt.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--origin-path",
+        kind: FlagKind::Text,
+        required: false,
+        repeating: true,
+        help: "[@i=]PATH: derivation path of the seed key for input i (or all \
+               inputs) when the PSBT carries no derivation record.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--input",
+        kind: FlagKind::Number {
+            min: 0,
+            max: NumberMax::Static(2_147_483_647),
+        },
+        required: false,
+        repeating: true,
+        help: "Check only this input index (repeatable; default all).",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--variant",
+        kind: FlagKind::Dropdown(NONCE_VARIANTS),
+        required: false,
+        repeating: false,
+        help: "Expected nonce scheme (default auto: RFC 6979 or low-R for \
+               ECDSA, BIP 340 zero-aux for taproot).",
+        secret: false,
+        default_value: Some("auto"),
+        global: false,
+    },
+    FlagSchema {
+        name: "--show-nonce",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Print the expected and observed nonce scalars. These are secret \
+               for a real key; use only with a dummy seed.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--json",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Emit the report as JSON.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--no-explain",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Omit the explanation of the nonce types from the output.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },    NO_AUTO_REPAIR_FLAG,
+    ALLOW_ARGV_SECRET_FLAG,
 ];
 
 // ─── verify-bundle ───────────────────────────────────────────────────────
@@ -4561,6 +4716,14 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: NO_POSITIONALS,
         allows_slots: true,
         conditional: Some(crate::form::conditional::verify_bundle),
+    },
+    SubcommandSchema {
+        name: "verify-nonce",
+        human_name: "Verify Nonce (signing-device deterministic nonce check)",
+        flags: VERIFY_NONCE_FLAGS,
+        positional_args: NO_POSITIONALS,
+        allows_slots: false,
+        conditional: None,
     },
     SubcommandSchema {
         name: "convert",
