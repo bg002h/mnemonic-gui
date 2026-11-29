@@ -60,7 +60,10 @@ See `scripts/install.sh --help` (after `git clone bg002h/mnemonic-toolkit`)
 for per-component flags.
 
 **Verifying a downloaded release by hand.** Every GUI release publishes one
-`SHA256SUMS` covering all seven archives (Linux gnu and musl, macOS, Windows).
+`SHA256SUMS` covering all five archives (Linux x86_64 and aarch64, macOS
+x86_64 and aarch64, Windows). Releases up to 0.63.1 also carried
+`*-linux-musl` archives; they cannot open a window (a static musl binary cannot
+load the X11 or Wayland libraries) and are no longer built.
 From the first release built by the signing workflow on, it is signed with
 [minisign](https://jedisct1.github.io/minisign/) as `SHA256SUMS.minisig`, by the
 m-format constellation's release key (key id `EF2B8D34D8409754`):
