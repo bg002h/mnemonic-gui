@@ -38695,5 +38695,2409 @@
     "refused": "two-stdin"
    }
   ]
+ },
+ {
+  "name": "verify-nonce phrase+passphrase",
+  "symmetric": [],
+  "expect": "run",
+  "plans": {
+   "linux": {
+    "bindings": [
+     {
+      "source": 0,
+      "key": "mnemonic verify-nonce --from phrase=",
+      "kind": "EnvRef",
+      "terminator": "",
+      "env": "MNEMONIC_GUI_S0"
+     },
+     {
+      "source": 1,
+      "key": "mnemonic verify-nonce --passphrase",
+      "kind": "StdinToggle",
+      "terminator": "\r\n",
+      "flag": "--passphrase-stdin"
+     }
+    ]
+   },
+   "macos": {
+    "bindings": [
+     {
+      "source": 0,
+      "key": "mnemonic verify-nonce --from phrase=",
+      "kind": "Argv",
+      "terminator": "",
+      "argv_form": "sep"
+     },
+     {
+      "source": 1,
+      "key": "mnemonic verify-nonce --passphrase",
+      "kind": "Argv",
+      "terminator": "",
+      "argv_form": "sep"
+     }
+    ]
+   },
+   "windows": {
+    "bindings": [
+     {
+      "source": 0,
+      "key": "mnemonic verify-nonce --from phrase=",
+      "kind": "Argv",
+      "terminator": "",
+      "argv_form": "sep"
+     },
+     {
+      "source": 1,
+      "key": "mnemonic verify-nonce --passphrase",
+      "kind": "Argv",
+      "terminator": "",
+      "argv_form": "sep"
+     }
+    ]
+   },
+   "other_once_enabled": {
+    "bindings": [
+     {
+      "source": 0,
+      "key": "mnemonic verify-nonce --from phrase=",
+      "kind": "EnvRef",
+      "terminator": "",
+      "env": "MNEMONIC_GUI_S0"
+     },
+     {
+      "source": 1,
+      "key": "mnemonic verify-nonce --passphrase",
+      "kind": "StdinToggle",
+      "terminator": "\r\n",
+      "flag": "--passphrase-stdin"
+     }
+    ]
+   }
+  },
+  "t1_problems": [],
+  "base_exit": 4,
+  "plan_exit": 4,
+  "base_effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+  "equal": true,
+  "plan_err": "",
+  "interim": [
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     ""
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\r"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\n\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\r\n\r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\n\r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\r\r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\n\r"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\r\r"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\n\n\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "  "
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     " \n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "  \r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\t\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\t"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\nX"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": ""
+   },
+   {
+    "source": 0,
+    "ending": [
+     "prefix",
+     "\n"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "prefix",
+     "\r\n"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "prefix",
+     " "
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "prefix",
+     "\t"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     ""
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\n"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\r\n"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\r"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\n\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\r\n\r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\n\r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\r\r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\n\r"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\r\r"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\n\n\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "  "
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "no signature from this seed (master fingerprint 220717b3)"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     " \n"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "no signature from this seed (master fingerprint ce254881)"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "  \r\n"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "no signature from this seed (master fingerprint 220717b3)"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\t\n"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "no signature from this seed (master fingerprint 0e8cea48)"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\t"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "no signature from this seed (master fingerprint 0e8cea48)"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\nX"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "no signature from this seed (master fingerprint eecfa1a7)"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "prefix",
+     "\n"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "no signature from this seed (master fingerprint 3be1dd8a)"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "prefix",
+     "\r\n"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "no signature from this seed (master fingerprint 15323d10)"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "prefix",
+     " "
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "no signature from this seed (master fingerprint 27257a8a)"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "prefix",
+     "\t"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "no signature from this seed (master fingerprint c0f67c66)"
+   }
+  ],
+  "nc1": [
+   {
+    "source": 0,
+    "content": "-",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " -",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "- ",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "-\n",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\t-",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "-\r\n",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\u00a0-",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@env:OTHER ",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\t@env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\n@env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@env:OTHER\n",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@env:OTHER\r\n",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@ENV:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@Env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@env: OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\u00a0@env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\u200b@env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@envOTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "-",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " -",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "- ",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "-\n",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\t-",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "-\r\n",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\u00a0-",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@env:OTHER ",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\t@env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\n@env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@env:OTHER\n",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@env:OTHER\r\n",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@ENV:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@Env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@env: OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\u00a0@env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\u200b@env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@envOTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   }
+  ],
+  "dash": [
+   {
+    "source": 1,
+    "value": "-leading",
+    "oracle": true,
+    "linux": 2,
+    "linux_eq_oracle": true,
+    "macos": 2,
+    "macos_eq_oracle": true
+   },
+   {
+    "source": 1,
+    "value": "--help",
+    "oracle": true,
+    "linux": 2,
+    "linux_eq_oracle": true,
+    "macos": 2,
+    "macos_eq_oracle": true
+   },
+   {
+    "source": 1,
+    "value": "-lead  ",
+    "oracle": true,
+    "linux": 2,
+    "linux_eq_oracle": true,
+    "macos": 2,
+    "macos_eq_oracle": true
+   }
+  ],
+  "swaps": [
+   {
+    "pair": [
+     0,
+     1
+    ],
+    "same_as_baseline": false,
+    "expected_same": false,
+    "exit": 2
+   }
+  ],
+  "env_endings": [
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     ""
+    ],
+    "channel": "EnvRef",
+    "provenance": "$USER_SECRET",
+    "exit": 4,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\r"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\n\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\r\n\r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\n\r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\r\r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\n\r"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\r\r"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\n\n\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "  "
+    ],
+    "channel": "EnvRef",
+    "provenance": "$USER_SECRET",
+    "exit": 4,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     " \n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "  \r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\t\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\t"
+    ],
+    "channel": "EnvRef",
+    "provenance": "$USER_SECRET",
+    "exit": 4,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\nX"
+    ],
+    "channel": "EnvRef",
+    "provenance": "$USER_SECRET",
+    "exit": 2,
+    "effect": "",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 0,
+    "ending": [
+     "prefix",
+     "\n"
+    ],
+    "channel": "EnvRef",
+    "provenance": "$USER_SECRET",
+    "exit": 4,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 0,
+    "ending": [
+     "prefix",
+     "\r\n"
+    ],
+    "channel": "EnvRef",
+    "provenance": "$USER_SECRET",
+    "exit": 4,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 0,
+    "ending": [
+     "prefix",
+     " "
+    ],
+    "channel": "EnvRef",
+    "provenance": "$USER_SECRET",
+    "exit": 4,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 0,
+    "ending": [
+     "prefix",
+     "\t"
+    ],
+    "channel": "EnvRef",
+    "provenance": "$USER_SECRET",
+    "exit": 4,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     ""
+    ],
+    "channel": "StdinToggle",
+    "provenance": "$USER_SECRET",
+    "exit": 4,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\n"
+    ],
+    "channel": "StdinToggle",
+    "provenance": "$USER_SECRET",
+    "exit": 4,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\r\n"
+    ],
+    "channel": "StdinToggle",
+    "provenance": "$USER_SECRET",
+    "exit": 4,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\r"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\n\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\r\n\r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\n\r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\r\r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\n\r"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\r\r"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\n\n\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "  "
+    ],
+    "channel": "StdinToggle",
+    "provenance": "$USER_SECRET",
+    "exit": 2,
+    "effect": "no signature from this seed (master fingerprint 220717b3)",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     " \n"
+    ],
+    "channel": "StdinToggle",
+    "provenance": "$USER_SECRET",
+    "exit": 2,
+    "effect": "no signature from this seed (master fingerprint ce254881)",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "  \r\n"
+    ],
+    "channel": "StdinToggle",
+    "provenance": "$USER_SECRET",
+    "exit": 2,
+    "effect": "no signature from this seed (master fingerprint 220717b3)",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\t\n"
+    ],
+    "channel": "StdinToggle",
+    "provenance": "$USER_SECRET",
+    "exit": 2,
+    "effect": "no signature from this seed (master fingerprint 0e8cea48)",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\t"
+    ],
+    "channel": "StdinToggle",
+    "provenance": "$USER_SECRET",
+    "exit": 2,
+    "effect": "no signature from this seed (master fingerprint 0e8cea48)",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\nX"
+    ],
+    "channel": "StdinToggle",
+    "provenance": "$USER_SECRET",
+    "exit": 2,
+    "effect": "no signature from this seed (master fingerprint eecfa1a7)",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 1,
+    "ending": [
+     "prefix",
+     "\n"
+    ],
+    "channel": "StdinToggle",
+    "provenance": "$USER_SECRET",
+    "exit": 2,
+    "effect": "no signature from this seed (master fingerprint 3be1dd8a)",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 1,
+    "ending": [
+     "prefix",
+     "\r\n"
+    ],
+    "channel": "StdinToggle",
+    "provenance": "$USER_SECRET",
+    "exit": 2,
+    "effect": "no signature from this seed (master fingerprint 15323d10)",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 1,
+    "ending": [
+     "prefix",
+     " "
+    ],
+    "channel": "StdinToggle",
+    "provenance": "$USER_SECRET",
+    "exit": 2,
+    "effect": "no signature from this seed (master fingerprint 27257a8a)",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 1,
+    "ending": [
+     "prefix",
+     "\t"
+    ],
+    "channel": "StdinToggle",
+    "provenance": "$USER_SECRET",
+    "exit": 2,
+    "effect": "no signature from this seed (master fingerprint c0f67c66)",
+    "eq_oracle": true,
+    "no_oracle": false
+   }
+  ]
+ },
+ {
+  "name": "verify-nonce ms1+passphrase",
+  "symmetric": [],
+  "expect": "run",
+  "plans": {
+   "linux": {
+    "bindings": [
+     {
+      "source": 0,
+      "key": "mnemonic verify-nonce --from ms1=",
+      "kind": "EnvRef",
+      "terminator": "",
+      "env": "MNEMONIC_GUI_S0"
+     },
+     {
+      "source": 1,
+      "key": "mnemonic verify-nonce --passphrase",
+      "kind": "StdinToggle",
+      "terminator": "\r\n",
+      "flag": "--passphrase-stdin"
+     }
+    ]
+   },
+   "macos": {
+    "bindings": [
+     {
+      "source": 0,
+      "key": "mnemonic verify-nonce --from ms1=",
+      "kind": "Argv",
+      "terminator": "",
+      "argv_form": "sep"
+     },
+     {
+      "source": 1,
+      "key": "mnemonic verify-nonce --passphrase",
+      "kind": "Argv",
+      "terminator": "",
+      "argv_form": "sep"
+     }
+    ]
+   },
+   "windows": {
+    "bindings": [
+     {
+      "source": 0,
+      "key": "mnemonic verify-nonce --from ms1=",
+      "kind": "Argv",
+      "terminator": "",
+      "argv_form": "sep"
+     },
+     {
+      "source": 1,
+      "key": "mnemonic verify-nonce --passphrase",
+      "kind": "Argv",
+      "terminator": "",
+      "argv_form": "sep"
+     }
+    ]
+   },
+   "other_once_enabled": {
+    "bindings": [
+     {
+      "source": 0,
+      "key": "mnemonic verify-nonce --from ms1=",
+      "kind": "EnvRef",
+      "terminator": "",
+      "env": "MNEMONIC_GUI_S0"
+     },
+     {
+      "source": 1,
+      "key": "mnemonic verify-nonce --passphrase",
+      "kind": "StdinToggle",
+      "terminator": "\r\n",
+      "flag": "--passphrase-stdin"
+     }
+    ]
+   }
+  },
+  "t1_problems": [],
+  "base_exit": 4,
+  "plan_exit": 4,
+  "base_effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+  "equal": true,
+  "plan_err": "",
+  "interim": [
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     ""
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\r"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\n\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\r\n\r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\n\r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\r\r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\n\r"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\r\r"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\n\n\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "  "
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     " \n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "  \r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\t\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\t"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\nX"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": ""
+   },
+   {
+    "source": 0,
+    "ending": [
+     "prefix",
+     "\n"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "prefix",
+     "\r\n"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "prefix",
+     " "
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "prefix",
+     "\t"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     ""
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\n"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\r\n"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\r"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\n\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\r\n\r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\n\r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\r\r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\n\r"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\r\r"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\n\n\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "  "
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "no signature from this seed (master fingerprint 220717b3)"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     " \n"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "no signature from this seed (master fingerprint ce254881)"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "  \r\n"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "no signature from this seed (master fingerprint 220717b3)"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\t\n"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "no signature from this seed (master fingerprint 0e8cea48)"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\t"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "no signature from this seed (master fingerprint 0e8cea48)"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\nX"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "no signature from this seed (master fingerprint eecfa1a7)"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "prefix",
+     "\n"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "no signature from this seed (master fingerprint 3be1dd8a)"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "prefix",
+     "\r\n"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "no signature from this seed (master fingerprint 15323d10)"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "prefix",
+     " "
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "no signature from this seed (master fingerprint 27257a8a)"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "prefix",
+     "\t"
+    ],
+    "equal": true,
+    "no_oracle": false,
+    "effect": "no signature from this seed (master fingerprint c0f67c66)"
+   }
+  ],
+  "nc1": [
+   {
+    "source": 0,
+    "content": "-",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " -",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "- ",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "-\n",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\t-",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "-\r\n",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\u00a0-",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@env:OTHER ",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\t@env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\n@env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@env:OTHER\n",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@env:OTHER\r\n",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@ENV:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@Env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@env: OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\u00a0@env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\u200b@env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@envOTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "-",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " -",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "- ",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "-\n",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\t-",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "-\r\n",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\u00a0-",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@env:OTHER ",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\t@env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\n@env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@env:OTHER\n",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@env:OTHER\r\n",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@ENV:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@Env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@env: OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\u00a0@env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\u200b@env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20env:OTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@envOTHER",
+    "linux": "value-looks-like-a-channel",
+    "macos": "value-looks-like-a-channel"
+   }
+  ],
+  "dash": [
+   {
+    "source": 1,
+    "value": "-leading",
+    "oracle": true,
+    "linux": 2,
+    "linux_eq_oracle": true,
+    "macos": 2,
+    "macos_eq_oracle": true
+   },
+   {
+    "source": 1,
+    "value": "--help",
+    "oracle": true,
+    "linux": 2,
+    "linux_eq_oracle": true,
+    "macos": 2,
+    "macos_eq_oracle": true
+   },
+   {
+    "source": 1,
+    "value": "-lead  ",
+    "oracle": true,
+    "linux": 2,
+    "linux_eq_oracle": true,
+    "macos": 2,
+    "macos_eq_oracle": true
+   }
+  ],
+  "swaps": [
+   {
+    "pair": [
+     0,
+     1
+    ],
+    "same_as_baseline": false,
+    "expected_same": false,
+    "exit": 2
+   }
+  ],
+  "env_endings": [
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     ""
+    ],
+    "channel": "EnvRef",
+    "provenance": "$USER_SECRET",
+    "exit": 4,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\r"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\n\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\r\n\r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\n\r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\r\r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\n\r"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\r\r"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\n\n\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "  "
+    ],
+    "channel": "EnvRef",
+    "provenance": "$USER_SECRET",
+    "exit": 4,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     " \n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "  \r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\t\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\t"
+    ],
+    "channel": "EnvRef",
+    "provenance": "$USER_SECRET",
+    "exit": 4,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 0,
+    "ending": [
+     "suffix",
+     "\nX"
+    ],
+    "channel": "EnvRef",
+    "provenance": "$USER_SECRET",
+    "exit": 2,
+    "effect": "",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 0,
+    "ending": [
+     "prefix",
+     "\n"
+    ],
+    "channel": "EnvRef",
+    "provenance": "$USER_SECRET",
+    "exit": 4,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 0,
+    "ending": [
+     "prefix",
+     "\r\n"
+    ],
+    "channel": "EnvRef",
+    "provenance": "$USER_SECRET",
+    "exit": 4,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 0,
+    "ending": [
+     "prefix",
+     " "
+    ],
+    "channel": "EnvRef",
+    "provenance": "$USER_SECRET",
+    "exit": 4,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 0,
+    "ending": [
+     "prefix",
+     "\t"
+    ],
+    "channel": "EnvRef",
+    "provenance": "$USER_SECRET",
+    "exit": 4,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     ""
+    ],
+    "channel": "StdinToggle",
+    "provenance": "$USER_SECRET",
+    "exit": 4,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\n"
+    ],
+    "channel": "StdinToggle",
+    "provenance": "$USER_SECRET",
+    "exit": 4,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\r\n"
+    ],
+    "channel": "StdinToggle",
+    "provenance": "$USER_SECRET",
+    "exit": 4,
+    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\r"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\n\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\r\n\r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\n\r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\r\r\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\n\r"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\r\r"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\n\n\n"
+    ],
+    "refused": "value-ends-in-newline"
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "  "
+    ],
+    "channel": "StdinToggle",
+    "provenance": "$USER_SECRET",
+    "exit": 2,
+    "effect": "no signature from this seed (master fingerprint 220717b3)",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     " \n"
+    ],
+    "channel": "StdinToggle",
+    "provenance": "$USER_SECRET",
+    "exit": 2,
+    "effect": "no signature from this seed (master fingerprint ce254881)",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "  \r\n"
+    ],
+    "channel": "StdinToggle",
+    "provenance": "$USER_SECRET",
+    "exit": 2,
+    "effect": "no signature from this seed (master fingerprint 220717b3)",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\t\n"
+    ],
+    "channel": "StdinToggle",
+    "provenance": "$USER_SECRET",
+    "exit": 2,
+    "effect": "no signature from this seed (master fingerprint 0e8cea48)",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\t"
+    ],
+    "channel": "StdinToggle",
+    "provenance": "$USER_SECRET",
+    "exit": 2,
+    "effect": "no signature from this seed (master fingerprint 0e8cea48)",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 1,
+    "ending": [
+     "suffix",
+     "\nX"
+    ],
+    "channel": "StdinToggle",
+    "provenance": "$USER_SECRET",
+    "exit": 2,
+    "effect": "no signature from this seed (master fingerprint eecfa1a7)",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 1,
+    "ending": [
+     "prefix",
+     "\n"
+    ],
+    "channel": "StdinToggle",
+    "provenance": "$USER_SECRET",
+    "exit": 2,
+    "effect": "no signature from this seed (master fingerprint 3be1dd8a)",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 1,
+    "ending": [
+     "prefix",
+     "\r\n"
+    ],
+    "channel": "StdinToggle",
+    "provenance": "$USER_SECRET",
+    "exit": 2,
+    "effect": "no signature from this seed (master fingerprint 15323d10)",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 1,
+    "ending": [
+     "prefix",
+     " "
+    ],
+    "channel": "StdinToggle",
+    "provenance": "$USER_SECRET",
+    "exit": 2,
+    "effect": "no signature from this seed (master fingerprint 27257a8a)",
+    "eq_oracle": true,
+    "no_oracle": false
+   },
+   {
+    "source": 1,
+    "ending": [
+     "prefix",
+     "\t"
+    ],
+    "channel": "StdinToggle",
+    "provenance": "$USER_SECRET",
+    "exit": 2,
+    "effect": "no signature from this seed (master fingerprint c0f67c66)",
+    "eq_oracle": true,
+    "no_oracle": false
+   }
+  ]
  }
 ]

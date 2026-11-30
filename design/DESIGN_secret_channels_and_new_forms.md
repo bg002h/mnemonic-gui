@@ -404,7 +404,7 @@ R2 NC1: MY_PW='@env:OTHER', OTHER=hunter2 ($OTHER's wallet is ca2c62d2):
   GUI, fold 5: refused value-looks-like-a-channel on EVERY path (plan.py; test_plan.py NI8 legs)
 ```
 
-`run_plans.py` also types **every source of every runnable shape** as `@env:USER_SECRET`, with the five endings `""`, `\n`, `\r\n`, `\nX` and two trailing spaces. Each run is compared against argv-exact **and** against the CLI's own `@env:USER_SECRET` wherever that cell's `EnvRef` is measured OK. See the last column of the §A9 table. `test_plan.py` checks the seven refusal spellings on every source of every shape, on **all three OSes**: 1386 legs.
+`run_plans.py` also types **every source of every runnable shape** as `@env:USER_SECRET`, with the five endings `""`, `\n`, `\r\n`, `\nX` and two trailing spaces. Each run is compared against argv-exact **and** against the CLI's own `@env:USER_SECRET` wherever that cell's `EnvRef` is measured OK. See the last column of the §A9 table. `test_plan.py` checks the seven refusal spellings on every source of every shape, on **all three OSes**: 1470 legs.
 
 **Provenance is shown** in Preview and the confirm dialog, e.g. `--passphrase ← stdin (value of $MY_PW)` or `--from ms1= ← env MNEMONIC_GUI_S0 (typed)`.
 
@@ -589,6 +589,8 @@ Policy (decided): private channels on ['linux'], fd channel on ['linux']. Derive
 | ms derive ms1+passphrase | --passphrase ← stdin via --passphrase-stdin + '\r\n'; <ms1> ← pipe fd via --in + '\r\n' | --passphrase ← argv + --allow-argv-secret (interim); <ms1> ← argv + --allow-argv-secret (interim) | same as macOS | --passphrase ← env MNEMONIC_GUI_S0; <ms1> ← stdin via positional `-` + '\r\n' |
 | ms derive phrase+passphrase | --phrase ← stdin via `-` + '\r\n'; --passphrase ← env MNEMONIC_GUI_S1 | --phrase ← argv + --allow-argv-secret (interim); --passphrase ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
 | ms derive hex+passphrase | --hex ← stdin via `-` + '\r\n'; --passphrase ← env MNEMONIC_GUI_S1 | --hex ← argv + --allow-argv-secret (interim); --passphrase ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
+| verify-nonce phrase+passphrase | --from phrase= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' | --from phrase= ← argv + --allow-argv-secret (interim); --passphrase ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
+| verify-nonce ms1+passphrase | --from ms1= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' | --from ms1= ← argv + --allow-argv-secret (interim); --passphrase ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
 
 The two Linux refusals are `ms derive` with `--phrase`/`--hex` plus `--passphrase`. ms has no second channel for a phrase or hex, so the refusal gives the CLI's own recipe: encode to an ms1 first, then derive from the card.
 
@@ -715,11 +717,11 @@ Multi-line typed values (R3 Nm11): `'mid\nline'`: argv-exact 74db797b, `read` re
     - each binding sits at its own source's flag or slot;
     - each channel carries its own source's target plus terminator;
     - env names are unique, with at most one stdin.
-  - **C1 legs:** all seven refusal spellings on every source on **all three OSes** (1386 legs). A crash under a mutation is an assertion failure here (`refusal()` catches it), never an uncaught exception.
+  - **C1 legs:** all seven refusal spellings on every source on **all three OSes** (1470 legs). A crash under a mutation is an assertion failure here (`refusal()` catches it), never an uncaught exception.
   - **Resolution:** under both rules, and **per input** with the derived `cli_env_rule` (R3 NI7). No input may be `UNKNOWN`.
   - **Pass-through guard.**
   - **Interim:** macOS and Windows plans are all `Argv`, carry the resolved target and never the typed text. A leading-dash value uses `--flag=` exactly where `argv_eq_exact` (R3 Nm13).
-  - **NI8 (R4):** every one of the 21 lookalike spellings, held by the user's variable, is refused on every path and every OS (4095 legs). Every re-read spelling in the measured `reinterpret.json` must be inside the predicate (consistency). Ordinary secrets (`--`, `-leading`, `pass@env:X`, …) are not refused.
+  - **NI8 (R4):** every one of the 21 lookalike spellings, held by the user's variable, is refused on every path and every OS (4347 legs). Every re-read spelling in the measured `reinterpret.json` must be inside the predicate (consistency). Ordinary secrets (`--`, `-leading`, `pass@env:X`, …) are not refused.
   - **NI9 (R4):** a target ending in CR or LF is refused on every path under both rules. `pw\n` under strip-one plans.
   - **Refusals:** empty-after-rule, and `nul-in-value` on every OS.
   - **Identity:** `measured_with.json`'s pinned tags equal `pinned-upstream.toml`, with a sha256 recorded (checked against the binaries in T4).
@@ -822,6 +824,8 @@ exit 1
 | ms derive ms1+passphrase | 0 | 0 | **yes** | `master_fingerprint:  45fbfbe6` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 3/3, 3/3 |
 | ms derive phrase+passphrase | 0 | 0 | **yes** | `master_fingerprint:  45fbfbe6` | 0↔1: differs (exit 2) | ok | 11/11 (+31 refused) | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 2/2 (+1 refused), 3/3 |
 | ms derive hex+passphrase | 0 | 0 | **yes** | `master_fingerprint:  45fbfbe6` | 0↔1: differs (exit 2) | ok | 11/11 (+31 refused) | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 2/2 (+1 refused), 3/3 |
+| verify-nonce phrase+passphrase | 4 | 4 | **yes** | `sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 3/3, 3/3 |
+| verify-nonce ms1+passphrase | 4 | 4 | **yes** | `sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 3/3, 3/3 |
 
 ### A10. Follow-ups (not this design)
 
