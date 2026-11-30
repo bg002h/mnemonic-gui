@@ -57,12 +57,16 @@ pub const END_OF_OPTIONS: &str = "--";
 /// this flag is present.
 pub const ALLOW_ARGV_SECRET: &str = "--allow-argv-secret";
 
+/// Network rule (toolkit Spec B unit 8a) — the CLI's override for the SOFT
+/// coin-type refusal. GUI-managed: the form has no control for it yet.
+pub const ACCEPT_COIN_TYPE_MISMATCH: &str = "--accept-coin-type-mismatch";
+
 /// F-679 — flags the GUI manages itself. They are mirrored in the schema (so
 /// the schema-mirror gate stays set-equal with the CLI) but are never rendered
 /// as a widget and never emitted from form state: the form cannot set them,
 /// and a stale persisted value cannot smuggle one into argv.
 pub fn is_gui_managed_flag(name: &str) -> bool {
-    name == ALLOW_ARGV_SECRET
+    name == ALLOW_ARGV_SECRET || name == ACCEPT_COIN_TYPE_MISMATCH
 }
 
 /// v0.10.0 B.3 (D33) — compare the user-typed `value` against the flag's

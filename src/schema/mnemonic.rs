@@ -346,6 +346,25 @@ pub(crate) const ALLOW_ARGV_SECRET_FLAG: FlagSchema = FlagSchema {
     global: true,
 };
 
+// Network rule (toolkit Spec B unit 8a): `--accept-coin-type-mismatch` takes
+// the SOFT coin-type refusal (TX-S) and runs with its warning instead. It is
+// mirrored here for schema parity on the eight verbs that carry it, but is
+// GUI-MANAGED like `--allow-argv-secret`: never rendered as a widget and never
+// emitted from form state, until the GUI grows its own override control
+// (toolkit FOLLOWUPS `netrule-tk-gui-mirror-pair`).
+pub(crate) const ACCEPT_COIN_TYPE_MISMATCH_FLAG: FlagSchema = FlagSchema {
+    name: "--accept-coin-type-mismatch",
+    kind: FlagKind::Boolean,
+    required: false,
+    repeating: false,
+    help: "GUI-managed: accepts a key whose path coin type disagrees with its \
+           network, printing a warning. Never shown as a widget; never added \
+           to a copied command.",
+    secret: false,
+    default_value: None,
+    global: false,
+};
+
 // ─── bundle ──────────────────────────────────────────────────────────────
 
 const BUNDLE_FLAGS: &[FlagSchema] = &[
@@ -580,6 +599,7 @@ const BUNDLE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
+    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -705,8 +725,10 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "Explicit origin derivation path for keyless single-sig \
-               template restore (supplies the path the template elided).",
+        help: "Explicit origin derivation path of the account key: \
+               single-sig restore derives one wallet at it (its purpose \
+               names the type when no template is chosen); a keyless \
+               template restore takes it as the path the template elided.",
         secret: false,
         default_value: None,
         global: false,
@@ -940,6 +962,7 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
+    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
     // F-679 (toolkit v0.104.0): re-measure the search thread count.
     FlagSchema {
@@ -1314,6 +1337,7 @@ const VERIFY_BUNDLE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
+    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -1551,6 +1575,7 @@ const CONVERT_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
+    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -1790,6 +1815,7 @@ const EXPORT_WALLET_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
+    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -2940,6 +2966,7 @@ const IMPORT_WALLET_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
+    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -3354,6 +3381,7 @@ const XPUB_SEARCH_ACCOUNT_OF_DESCRIPTOR_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
+    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -4418,6 +4446,7 @@ const BUILD_DESCRIPTOR_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
+    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
