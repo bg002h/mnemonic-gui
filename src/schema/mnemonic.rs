@@ -200,6 +200,8 @@ const EXPORT_FORMATS: &[&str] = &[
     "green",
     "bsms",
     "descriptor",
+    // toolkit coldcard-edge: taproot multisig file for Coldcard Edge firmware.
+    "coldcard-edge",
 ];
 
 const BSMS_FORMS: &[&str] = &["2-line", "4-line"];
@@ -607,7 +609,7 @@ const BUNDLE_FLAGS: &[FlagSchema] = &[
 //
 // `restore` re-derives a wallet export (its inverse-ish sibling of
 // `export-wallet`) from a third-party source given via `--from` (required).
-// It shares export-wallet's `--format` (EXPORT_FORMATS, 12 values since F-679),
+// It shares export-wallet's `--format` (EXPORT_FORMATS, 13 values since coldcard-edge),
 // `--scheme` (TEMPLATES), `--language` (LANGUAGES), `--network`
 // (NETWORKS) dropdowns plus `--account` / `--output` defaults. The two
 // passphrase flags are the only secret-bearing flags (mirrored from the
