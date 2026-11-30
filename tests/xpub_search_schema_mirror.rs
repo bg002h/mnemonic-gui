@@ -228,15 +228,13 @@ fn every_umbrella_subcommand_carries_no_auto_repair_global() {
 }
 
 /// Schema-mirror flag-name parity against the toolkit's `gui-schema`
-/// JSON output. SKIP discipline mirrors `schema_mirror.rs`: locate
-/// `MNEMONIC_BIN` via env-var or `$PATH`; if the binary doesn't yet
-/// expose the four xpub-search subcommands (pre-v0.26.0 install) the
-/// `json_flag_names` helper returns `None` and we skip rather than
-/// failing.
+/// JSON output. Locates `MNEMONIC_BIN` via env-var or `$PATH`. Every
+/// xpub-search subcommand must be exposed by that binary: one that lacks
+/// any of them (an install older than the pinned toolkit) fails the test
+/// instead of passing with nothing checked.
 #[test]
 fn umbrella_flag_names_match_toolkit_gui_schema_json() {
     let mut checked = 0_usize;
-    let mut skipped = 0_usize;
     for name in XPUB_SEARCH_SUBCOMMANDS {
         let sub = find_subcommand(name).expect("subcommand present");
         let from_schema: BTreeSet<String> =
@@ -247,10 +245,10 @@ fn umbrella_flag_names_match_toolkit_gui_schema_json() {
                 Some(names) => names,
                 None => {
                     eprintln!(
-                        "skipping {name}: toolkit gui-schema JSON did not \
-                         expose this subcommand (pre-v0.26.0 install?)"
+                        "toolkit gui-schema JSON did not expose `{name}` \
+                         (is the pinned `mnemonic` first on PATH, or \
+                         MNEMONIC_BIN set?)"
                     );
-                    skipped += 1;
                     continue;
                 }
             };
@@ -266,10 +264,11 @@ fn umbrella_flag_names_match_toolkit_gui_schema_json() {
         );
         checked += 1;
     }
-    eprintln!(
-        "xpub_search_schema_mirror: {checked}/{} subcommands checked, \
-         {skipped} skipped (toolkit binary lacks the subcommand)",
-        XPUB_SEARCH_SUBCOMMANDS.len()
+    assert_eq!(
+        checked,
+        XPUB_SEARCH_SUBCOMMANDS.len(),
+        "every xpub-search subcommand must be checked against the toolkit \
+         gui-schema JSON, none skipped"
     );
 }
 
