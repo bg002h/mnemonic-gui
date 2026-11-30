@@ -672,6 +672,20 @@ const ADDRESS_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    FlagSchema {
+        name: "--allow-invalid-miniscript",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Render a card whose policy is not valid miniscript, which md refuses \
+               without this. md then warns: funds sent to such a wallet may be \
+               unspendable, or spendable without a signature. No effect on a valid \
+               policy or on --template. Ticking it asks you to confirm; it clears \
+               after each Run and is never saved.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
 ];
 
 const ADDRESS_POSITIONALS: &[PositionalArgSchema] = &[PositionalArgSchema {
@@ -1062,6 +1076,20 @@ const DESCRIPTOR_FLAGS: &[FlagSchema] = &[
         repeating: false,
         help: "Accept a template with a spend path that requires no signature, \
                mirroring `md encode --experimental`.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--allow-invalid-miniscript",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Render a card whose policy is not valid miniscript, which md refuses \
+               without this. md then warns: funds sent to such a wallet may be \
+               unspendable, or spendable without a signature. No effect on a valid \
+               policy or on --template. Ticking it asks you to confirm; it clears \
+               after each Run and is never saved.",
         secret: false,
         default_value: None,
         global: false,

@@ -327,6 +327,14 @@ pub fn drive(harness: &mut Harness<'static, FormState>, kind: IdentityKind, inje
             if *target {
                 harness.get_by_role(Role::CheckBox).click();
                 harness.run();
+                // A confirm-gated override (`md --allow-invalid-miniscript`)
+                // opens its dialog; driving it ON means confirming.
+                if let Some(allow) = harness
+                    .query_by_label(mnemonic_gui::form::widget::ALLOW_INVALID_MINISCRIPT_ALLOW)
+                {
+                    allow.click();
+                    harness.run();
+                }
             }
         }
         _ => unreachable!("drive: kind/injected guard above is exhaustive"),

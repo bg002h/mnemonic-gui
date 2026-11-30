@@ -61,6 +61,17 @@ pub const ALLOW_ARGV_SECRET: &str = "--allow-argv-secret";
 /// coin-type refusal. GUI-managed: the form has no control for it yet.
 pub const ACCEPT_COIN_TYPE_MISMATCH: &str = "--accept-coin-type-mismatch";
 
+/// md 0.22.1's override for its invalid-miniscript refusal on `md address` and
+/// `md descriptor` (Brian 2026-11-30: a checkbox behind a confirm dialog).
+pub const ALLOW_INVALID_MINISCRIPT: &str = "--allow-invalid-miniscript";
+
+/// Flags whose checkbox turns on only through a confirm dialog
+/// (`widget::render_confirm_gated`), which are never saved to state.json
+/// (`persistence`) and which a Run clears (`app_window`).
+pub fn is_confirm_gated_flag(name: &str) -> bool {
+    name == ALLOW_INVALID_MINISCRIPT
+}
+
 /// F-679 — flags the GUI manages itself. They are mirrored in the schema (so
 /// the schema-mirror gate stays set-equal with the CLI) but are never rendered
 /// as a widget and never emitted from form state: the form cannot set them,

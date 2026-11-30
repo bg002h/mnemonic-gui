@@ -468,7 +468,12 @@ impl MnemonicGuiApp {
                             ui.monospace(String::from_utf8_lossy(&result.stdout));
                         });
                 }
-                if self.show_stderr && !result.stderr.is_empty() {
+                // md's invalid-miniscript warning shows even with the toggle off.
+                let override_run = result
+                    .argv
+                    .iter()
+                    .any(|t| crate::form::invocation::is_confirm_gated_flag(t));
+                if (self.show_stderr || override_run) && !result.stderr.is_empty() {
                     ui.label("stderr:");
                     egui::ScrollArea::vertical()
                         .id_salt("stderr")
@@ -1157,6 +1162,20 @@ impl MnemonicGuiApp {
                 // latched reveal on Run dispatch so nothing stays revealed
                 // behind/around the modal.
                 crate::form::secret_widget::clear_revealed_field(ctx);
+                // Brian 2026-11-30: a confirm-gated override lasts one Run.
+                if run_plan.as_ref().is_ok_and(|p| {
+                    p.argv
+                        .iter()
+                        .any(|t| crate::form::invocation::is_confirm_gated_flag(t))
+                }) {
+                    if let Some(st) = self.form_state.get_mut(&key) {
+                        for (k, v) in st.values.iter_mut() {
+                            if crate::form::invocation::is_confirm_gated_flag(k) {
+                                *v = crate::schema::FlagValue::Boolean(false);
+                            }
+                        }
+                    }
+                }
                 if let Ok(plan) = run_plan {
                     if needs_confirm {
                         self.pending_confirm_argv = Some(PendingConfirm { plan });

@@ -80,6 +80,10 @@ pub fn redact_for_persistence(state: &FormState) -> FormState {
         .values
         .iter()
         .filter(|(k, v)| {
+            // Brian 2026-11-30: a confirm-gated override is never saved.
+            if crate::form::invocation::is_confirm_gated_flag(k) {
+                return false;
+            }
             // Drop secret-class flags.
             if SECRET_FLAG_NAMES.contains(&k.as_str()) {
                 return false;
@@ -375,6 +379,12 @@ pub fn load(path: &Path) -> Option<PersistedState> {
     }
     let mut parsed = parsed;
     normalize_loaded_form_values(&mut parsed);
+    // Brian 2026-11-30: a confirm-gated override in a hand-edited file never
+    // comes back ticked (save never writes one).
+    for st in parsed.form_state_per_subcommand.values_mut() {
+        st.values
+            .retain(|(k, _)| !crate::form::invocation::is_confirm_gated_flag(k));
+    }
     Some(parsed)
 }
 
