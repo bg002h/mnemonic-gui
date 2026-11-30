@@ -322,7 +322,7 @@ fn sweep_census() {
 
     eprintln!("\n──────── P5 I1 WIRING SWEEP CENSUS ────────");
     eprintln!(
-        "subcommands: {n_subs}/67 | with ≥1 round-tripped identity flag: {subs_with_cover}"
+        "subcommands: {n_subs}/68 | with ≥1 round-tripped identity flag: {subs_with_cover}"
     );
     eprintln!(
         "identity round-trips: checked={} skipped(suppressed)={} narrowed={} self-gated={} findings={}",
