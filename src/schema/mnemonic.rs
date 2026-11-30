@@ -5402,6 +5402,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 // installed binary refuses every secret-bearing run.
 pub const SCHEMA: Schema = Schema {
     cli_name: "mnemonic",
-    pinned_version: "mnemonic 0.107.1",
+    pinned_version: "mnemonic 0.108.0",
     subcommands: SUBCOMMANDS,
 };
