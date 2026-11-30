@@ -207,12 +207,18 @@ fn cell_07_verify_bundle_mk1_conflicts_bundle_json() {
         FlagValue::Path("/tmp/bundle.json".into()),
     )]);
     assert_eq!(
-        vis_of(&run_conditional("verify-bundle", &with_bundle_json), "--mk1"),
+        vis_of(
+            &run_conditional("verify-bundle", &with_bundle_json),
+            "--mk1"
+        ),
         Visibility::Disabled
     );
     let with_mk1 = FormState::from_pairs(vec![("--mk1", FlagValue::Text("mk1xyz...".into()))]);
     assert_eq!(
-        vis_of(&run_conditional("verify-bundle", &with_mk1), "--bundle-json"),
+        vis_of(
+            &run_conditional("verify-bundle", &with_mk1),
+            "--bundle-json"
+        ),
         Visibility::Disabled
     );
 }
@@ -229,7 +235,10 @@ fn cell_08_verify_bundle_md1_required_unless_bundle_json() {
         FlagValue::Path("/tmp/bundle.json".into()),
     )]);
     assert_ne!(
-        vis_of(&run_conditional("verify-bundle", &with_bundle_json), "--md1"),
+        vis_of(
+            &run_conditional("verify-bundle", &with_bundle_json),
+            "--md1"
+        ),
         Visibility::Required
     );
 }
@@ -241,12 +250,18 @@ fn cell_09_verify_bundle_md1_conflicts_bundle_json() {
         FlagValue::Path("/tmp/bundle.json".into()),
     )]);
     assert_eq!(
-        vis_of(&run_conditional("verify-bundle", &with_bundle_json), "--md1"),
+        vis_of(
+            &run_conditional("verify-bundle", &with_bundle_json),
+            "--md1"
+        ),
         Visibility::Disabled
     );
     let with_md1 = FormState::from_pairs(vec![("--md1", FlagValue::Text("md1xyz...".into()))]);
     assert_eq!(
-        vis_of(&run_conditional("verify-bundle", &with_md1), "--bundle-json"),
+        vis_of(
+            &run_conditional("verify-bundle", &with_md1),
+            "--bundle-json"
+        ),
         Visibility::Disabled
     );
 }
@@ -257,12 +272,53 @@ fn cell_09_verify_bundle_md1_conflicts_bundle_json() {
 fn cell_10_convert_passphrase_stdin_conflicts_passphrase() {
     let with_pass = FormState::from_pairs(vec![("--passphrase", FlagValue::Text("p".into()))]);
     assert_eq!(
-        vis_of(&run_conditional("convert", &with_pass), "--passphrase-stdin"),
+        vis_of(
+            &run_conditional("convert", &with_pass),
+            "--passphrase-stdin"
+        ),
         Visibility::Disabled
     );
     let with_stdin = FormState::from_pairs(vec![("--passphrase-stdin", FlagValue::Boolean(true))]);
     assert_eq!(
         vis_of(&run_conditional("convert", &with_stdin), "--passphrase"),
+        Visibility::Disabled
+    );
+}
+
+#[test]
+fn convert_phrase_out_dir_needs_to_phrase_and_flag_needs_dir() {
+    let none = FormState::from_pairs(Vec::<(&str, FlagValue)>::new());
+    let v = run_conditional("convert", &none);
+    assert_eq!(vis_of(&v, "--phrase-out-dir"), Visibility::Disabled);
+    assert_eq!(
+        vis_of(&v, "--name-with-passphrase-fp"),
+        Visibility::Disabled
+    );
+
+    let to_phrase = FormState::from_pairs(vec![("--to", FlagValue::Dropdown("phrase".into()))]);
+    let v = run_conditional("convert", &to_phrase);
+    assert_eq!(vis_of(&v, "--phrase-out-dir"), Visibility::Visible);
+    assert_eq!(
+        vis_of(&v, "--name-with-passphrase-fp"),
+        Visibility::Disabled
+    );
+
+    let with_dir = FormState::from_pairs(vec![
+        ("--to", FlagValue::Dropdown("phrase".into())),
+        ("--phrase-out-dir", FlagValue::Path("/home/u/seeds".into())),
+    ]);
+    let v = run_conditional("convert", &with_dir);
+    assert_eq!(vis_of(&v, "--phrase-out-dir"), Visibility::Visible);
+    assert_eq!(vis_of(&v, "--name-with-passphrase-fp"), Visibility::Visible);
+
+    let dir_not_phrase = FormState::from_pairs(vec![
+        ("--to", FlagValue::Dropdown("entropy".into())),
+        ("--phrase-out-dir", FlagValue::Path("/home/u/seeds".into())),
+    ]);
+    let v = run_conditional("convert", &dir_not_phrase);
+    assert_eq!(vis_of(&v, "--phrase-out-dir"), Visibility::Disabled);
+    assert_eq!(
+        vis_of(&v, "--name-with-passphrase-fp"),
         Visibility::Disabled
     );
 }
@@ -276,7 +332,10 @@ fn cell_11_export_wallet_template_conflicts_descriptor() {
         FlagValue::Dropdown("bip84".into()),
     )]);
     assert_eq!(
-        vis_of(&run_conditional("export-wallet", &with_template), "--descriptor"),
+        vis_of(
+            &run_conditional("export-wallet", &with_template),
+            "--descriptor"
+        ),
         Visibility::Disabled
     );
     let with_desc = FormState::from_pairs(vec![(
@@ -444,10 +503,7 @@ fn cell_d2_mk_encode_origin_fingerprint_conflicts_privacy_preserving() {
         ),
         Visibility::Disabled
     );
-    let state = FormState::from_pairs(vec![(
-        "--privacy-preserving",
-        FlagValue::Boolean(true),
-    )]);
+    let state = FormState::from_pairs(vec![("--privacy-preserving", FlagValue::Boolean(true))]);
     assert_eq!(
         vis_of(
             &run_conditional_for_cli("encode", &state, "mk"),
@@ -504,9 +560,7 @@ fn cell_d3_md_encode_positional_template_disables_from_policy() {
 
 #[test]
 fn cell_d3_md_encode_from_policy_requires_context() {
-    let state = FormState::from_pairs(vec![
-        ("--from-policy", FlagValue::Text("pk(@0)".into())),
-    ]);
+    let state = FormState::from_pairs(vec![("--from-policy", FlagValue::Text("pk(@0)".into()))]);
     let vis = run_conditional_for_cli("encode", &state, "md");
     assert_eq!(vis_of(&vis, "--context"), Visibility::Required);
 }
@@ -543,9 +597,7 @@ fn cell_f679_md_address_from_mk1_and_template_exclude_each_other() {
 
 #[test]
 fn cell_d3_md_compile_unspendable_key_disabled_by_segwitv0() {
-    let state = FormState::from_pairs(vec![
-        ("--context", FlagValue::Dropdown("segwitv0".into())),
-    ]);
+    let state = FormState::from_pairs(vec![("--context", FlagValue::Dropdown("segwitv0".into()))]);
     let vis = run_conditional_for_cli("compile", &state, "md");
     assert_eq!(vis_of(&vis, "--unspendable-key"), Visibility::Disabled);
 }
@@ -606,36 +658,34 @@ fn cell_v0_3_verify_bundle_passphrase_stdin_disables_passphrase() {
 
 #[test]
 fn cell_v0_3_convert_bip38_passphrase_disables_bip38_passphrase_stdin() {
-    let state = FormState::from_pairs(vec![
-        ("--bip38-passphrase", FlagValue::Text("hunter2".into())),
-    ]);
+    let state = FormState::from_pairs(vec![(
+        "--bip38-passphrase",
+        FlagValue::Text("hunter2".into()),
+    )]);
     let vis = run_conditional("convert", &state);
-    assert_eq!(vis_of(&vis, "--bip38-passphrase-stdin"), Visibility::Disabled);
+    assert_eq!(
+        vis_of(&vis, "--bip38-passphrase-stdin"),
+        Visibility::Disabled
+    );
 }
 
 #[test]
 fn cell_v0_3_convert_bip38_passphrase_stdin_disables_bip38_passphrase() {
-    let state = FormState::from_pairs(vec![
-        ("--bip38-passphrase-stdin", FlagValue::Boolean(true)),
-    ]);
+    let state = FormState::from_pairs(vec![("--bip38-passphrase-stdin", FlagValue::Boolean(true))]);
     let vis = run_conditional("convert", &state);
     assert_eq!(vis_of(&vis, "--bip38-passphrase"), Visibility::Disabled);
 }
 
 #[test]
 fn cell_v0_3_derive_child_passphrase_disables_passphrase_stdin() {
-    let state = FormState::from_pairs(vec![
-        ("--passphrase", FlagValue::Text("secret".into())),
-    ]);
+    let state = FormState::from_pairs(vec![("--passphrase", FlagValue::Text("secret".into()))]);
     let vis = run_conditional("derive-child", &state);
     assert_eq!(vis_of(&vis, "--passphrase-stdin"), Visibility::Disabled);
 }
 
 #[test]
 fn cell_v0_3_derive_child_passphrase_stdin_disables_passphrase() {
-    let state = FormState::from_pairs(vec![
-        ("--passphrase-stdin", FlagValue::Boolean(true)),
-    ]);
+    let state = FormState::from_pairs(vec![("--passphrase-stdin", FlagValue::Boolean(true))]);
     let vis = run_conditional("derive-child", &state);
     assert_eq!(vis_of(&vis, "--passphrase"), Visibility::Disabled);
 }
@@ -644,30 +694,27 @@ fn cell_v0_3_derive_child_passphrase_stdin_disables_passphrase() {
 
 #[test]
 fn cell_v0_3_slip39_split_passphrase_disables_passphrase_stdin() {
-    let state = FormState::from_pairs(vec![
-        ("--passphrase", FlagValue::Text("slip39pp".into())),
-    ]);
+    let state = FormState::from_pairs(vec![("--passphrase", FlagValue::Text("slip39pp".into()))]);
     let vis = run_conditional("slip39-split", &state);
     assert_eq!(vis_of(&vis, "--passphrase-stdin"), Visibility::Disabled);
 }
 
 #[test]
 fn cell_v0_3_slip39_split_passphrase_stdin_disables_passphrase() {
-    let state = FormState::from_pairs(vec![
-        ("--passphrase-stdin", FlagValue::Boolean(true)),
-    ]);
+    let state = FormState::from_pairs(vec![("--passphrase-stdin", FlagValue::Boolean(true))]);
     let vis = run_conditional("slip39-split", &state);
     assert_eq!(vis_of(&vis, "--passphrase"), Visibility::Disabled);
 }
 
 #[test]
 fn cell_v0_3_slip39_split_language_hidden_when_from_entropy() {
-    let state = FormState::from_pairs(vec![
-        ("--from", FlagValue::NodeValueComposite {
+    let state = FormState::from_pairs(vec![(
+        "--from",
+        FlagValue::NodeValueComposite {
             node: "entropy".into(),
             value: "deadbeef".into(),
-        }),
-    ]);
+        },
+    )]);
     let vis = run_conditional("slip39-split", &state);
     assert_eq!(vis_of(&vis, "--language"), Visibility::Hidden);
 }
@@ -697,9 +744,7 @@ fn cell_v0_3_slip39_combine_passphrase_stdin_disables_passphrase() {
 #[test]
 fn cell_v0_3_slip39_combine_language_hidden_when_to_entropy() {
     // --to == "entropy" (the toolkit default) → --language Hidden.
-    let state = FormState::from_pairs(vec![
-        ("--to", FlagValue::Dropdown("entropy".into())),
-    ]);
+    let state = FormState::from_pairs(vec![("--to", FlagValue::Dropdown("entropy".into()))]);
     let vis = run_conditional("slip39-combine", &state);
     assert_eq!(vis_of(&vis, "--language"), Visibility::Hidden);
 }
@@ -735,9 +780,10 @@ fn cell_v0_16_bundle_threshold_visible_when_multisig_template() {
 
 #[test]
 fn cell_v0_16_bundle_descriptor_disables_template_and_threshold_family() {
-    let state = FormState::from_pairs(vec![
-        ("--descriptor", FlagValue::Text("wpkh(@0/**)".into())),
-    ]);
+    let state = FormState::from_pairs(vec![(
+        "--descriptor",
+        FlagValue::Text("wpkh(@0/**)".into()),
+    )]);
     let vis = run_conditional("bundle", &state);
     assert_eq!(vis_of(&vis, "--scheme"), Visibility::Disabled);
     assert_eq!(vis_of(&vis, "--threshold"), Visibility::Disabled);
@@ -780,9 +826,10 @@ fn cell_v0_16_verify_bundle_threshold_disabled_when_single_sig() {
 
 #[test]
 fn cell_v0_16_verify_bundle_template_disabled_when_descriptor() {
-    let state = FormState::from_pairs(vec![
-        ("--descriptor", FlagValue::Text("wpkh(@0/**)".into())),
-    ]);
+    let state = FormState::from_pairs(vec![(
+        "--descriptor",
+        FlagValue::Text("wpkh(@0/**)".into()),
+    )]);
     let vis = run_conditional("verify-bundle", &state);
     assert_eq!(vis_of(&vis, "--scheme"), Visibility::Disabled);
 }
@@ -793,10 +840,7 @@ fn cell_v0_16_export_wallet_taproot_internal_key_required_for_taproot_multi() {
         ("--scheme", FlagValue::Dropdown("tr-sortedmulti-a".into())),
     ]);
     let vis = run_conditional("export-wallet", &state);
-    assert_eq!(
-        vis_of(&vis, "--taproot-internal-key"),
-        Visibility::Required
-    );
+    assert_eq!(vis_of(&vis, "--taproot-internal-key"), Visibility::Required);
 }
 
 #[test]
@@ -805,10 +849,7 @@ fn cell_v0_16_export_wallet_taproot_internal_key_disabled_for_non_taproot() {
         ("--scheme", FlagValue::Dropdown("bip84".into())),
     ]);
     let vis = run_conditional("export-wallet", &state);
-    assert_eq!(
-        vis_of(&vis, "--taproot-internal-key"),
-        Visibility::Disabled
-    );
+    assert_eq!(vis_of(&vis, "--taproot-internal-key"), Visibility::Disabled);
 }
 
 #[test]
@@ -823,18 +864,14 @@ fn cell_v0_16_export_wallet_threshold_disabled_for_single_sig() {
 
 #[test]
 fn cell_v0_16_derive_child_dice_sides_required_when_application_dice() {
-    let state = FormState::from_pairs(vec![
-        ("--application", FlagValue::Dropdown("dice".into())),
-    ]);
+    let state = FormState::from_pairs(vec![("--application", FlagValue::Dropdown("dice".into()))]);
     let vis = run_conditional("derive-child", &state);
     assert_eq!(vis_of(&vis, "--dice-sides"), Visibility::Required);
 }
 
 #[test]
 fn cell_v0_16_derive_child_dice_sides_visible_when_application_other() {
-    let state = FormState::from_pairs(vec![
-        ("--application", FlagValue::Dropdown("nostr".into())),
-    ]);
+    let state = FormState::from_pairs(vec![("--application", FlagValue::Dropdown("nostr".into()))]);
     let vis = run_conditional("derive-child", &state);
     assert_eq!(vis_of(&vis, "--dice-sides"), Visibility::Visible);
 }
@@ -844,7 +881,10 @@ fn cell_v0_16_derive_child_dice_sides_visible_when_application_other() {
 fn state_with_slot_count(count: usize) -> FormState {
     let mut state = FormState::default();
     while state.slots.rows.len() < count {
-        state.slots.rows.push(mnemonic_gui::form::slot_editor::SlotRow::default());
+        state
+            .slots
+            .rows
+            .push(mnemonic_gui::form::slot_editor::SlotRow::default());
     }
     state.slots.rows.truncate(count);
     state
@@ -893,11 +933,16 @@ fn template_warning_none_for_single_sig_with_zero_slots() {
 fn template_warning_fires_for_single_sig_with_two_slots() {
     // SPEC §6.6 row 10: single-sig + 2+ slots is invalid. Warning text
     // suggests both directions of fix.
-    let warning =
-        mnemonic_gui::form::conditional::template_slot_count_warning(Some("bip84"), 2);
+    let warning = mnemonic_gui::form::conditional::template_slot_count_warning(Some("bip84"), 2);
     let text = warning.expect("single-sig + 2 slots must fire row 10 warning");
-    assert!(text.contains("bip84"), "warning must name the template; got: {text}");
-    assert!(text.contains("single-sig"), "warning must explain template kind");
+    assert!(
+        text.contains("bip84"),
+        "warning must name the template; got: {text}"
+    );
+    assert!(
+        text.contains("single-sig"),
+        "warning must explain template kind"
+    );
     assert!(text.contains("2"), "warning must cite the slot count");
     assert!(
         text.contains("multisig") || text.contains("remove"),
@@ -984,7 +1029,9 @@ fn cell_v0_17_bundle_account_pin_value_zero_when_descriptor() {
     )]);
     assert_eq!(
         vis_of(&run_conditional("bundle", &with_desc), "--account"),
-        Visibility::PinValue { value: serde_json::json!(0) },
+        Visibility::PinValue {
+            value: serde_json::json!(0)
+        },
     );
     // Sanity: --account is NOT pinned when --descriptor is absent (no
     // override, falls through to Visible default).
@@ -1452,10 +1499,7 @@ fn cell_14_build_descriptor_archetype_round_trip_reselect_none() {
 
 #[test]
 fn cell_15_build_descriptor_spec_disables_archetype() {
-    let state = FormState::from_pairs(vec![(
-        "--spec",
-        FlagValue::Path("/tmp/policy.json".into()),
-    )]);
+    let state = FormState::from_pairs(vec![("--spec", FlagValue::Path("/tmp/policy.json".into()))]);
     let vis = run_conditional("build-descriptor", &state);
     assert_eq!(
         vis_of(&vis, "--scheme"),

@@ -194,7 +194,10 @@ pub fn template_defaults_for(template: &str) -> Vec<(&'static str, crate::schema
         // mode, which doesn't use --scheme). Seed canonical defaults.
         vec![
             ("--threshold", FlagValue::Number(2)),
-            ("--multisig-path-family", FlagValue::Dropdown("bip48".into())),
+            (
+                "--multisig-path-family",
+                FlagValue::Dropdown("bip48".into()),
+            ),
         ]
     }
 }
@@ -365,10 +368,7 @@ pub fn descriptor_non_canonical_default_path_notice(
     ))
 }
 
-pub fn template_slot_count_warning(
-    template: Option<&str>,
-    slot_count: usize,
-) -> Option<String> {
+pub fn template_slot_count_warning(template: Option<&str>, slot_count: usize) -> Option<String> {
     let template = template?;
     if SINGLE_SIG_TEMPLATES.contains(&template) {
         // Row 10: single-sig requires exactly 1 slot.
@@ -474,9 +474,10 @@ pub fn verify_bundle(state: &FormState) -> FlagVisibility {
 /// helper mirrors the same iteration shape so conditional predicates see
 /// every populated `--to` value.
 fn to_contains(state: &FormState, target: &str) -> bool {
-    state.values.iter().any(|(k, v)| {
-        k == "--to" && matches!(v, FlagValue::Dropdown(s) if s == target)
-    })
+    state
+        .values
+        .iter()
+        .any(|(k, v)| k == "--to" && matches!(v, FlagValue::Dropdown(s) if s == target))
 }
 
 /// `convert` subcommand conditionals.
@@ -592,6 +593,16 @@ pub fn convert(state: &FormState) -> FlagVisibility {
     // "xpub".
     if !to_has_xpub {
         vis.push(("--xpub-prefix", Visibility::Disabled));
+    }
+
+    // Gap 7 (toolkit SPEC_convert_phrase_out_dir §7): --phrase-out-dir needs
+    // `phrase` among the --to targets (runtime BadInput otherwise), and
+    // --name-with-passphrase-fp is clap `requires = "phrase_out_dir"`.
+    if !to_contains(state, "phrase") {
+        vis.push(("--phrase-out-dir", Visibility::Disabled));
+    }
+    if !state.has_value("--phrase-out-dir") || !to_contains(state, "phrase") {
+        vis.push(("--name-with-passphrase-fp", Visibility::Disabled));
     }
 
     vis
@@ -1264,11 +1275,16 @@ pub fn md_decompose(state: &FormState) -> FlagVisibility {
 pub fn ms_hashlock(state: &FormState) -> FlagVisibility {
     let mut vis = ms_one_input_source(
         state,
-        &["positional:ms1", "--hashlock-phrase", "--hex", "--in", "--random"],
+        &[
+            "positional:ms1",
+            "--hashlock-phrase",
+            "--hex",
+            "--in",
+            "--random",
+        ],
         true,
     );
-    let phrase_wins =
-        !state.has_value("positional:ms1") && state.has_value("--hashlock-phrase");
+    let phrase_wins = !state.has_value("positional:ms1") && state.has_value("--hashlock-phrase");
     if !phrase_wins {
         vis.push(("--method", Visibility::Disabled));
         vis.push(("--emit-record", Visibility::Disabled));
