@@ -21,7 +21,16 @@ Bug hunt 2026-11-25 fixes (G1–G5).
 - **G4 — paste warning matches the OS's channel path.** On an OS in `private_channels_on` (Linux) the warning no longer says the pasted value goes on the command line.
 - **G5 — pin comments.** `pinned-upstream.toml`'s header no longer describes a runtime soft-check or banner that did not exist; the `[md]`/`[mk]` comments describe the current pins. No pin moved (md-cli v0.21.1 waits for the toolkit installer; mk has no newer tag).
 
-## mnemonic-gui [0.64.0] — 2026-11-22
+- **No more musl GUI archives.** The `*-linux-musl.tar.gz` assets shipped since 0.51.0 built and packaged, but could not open a window: a static-pie musl binary cannot `dlopen`, and winit loads Xlib, xkbcommon and Wayland that way (measured on the 0.63.1 x86_64 asset under Xvfb: `XNotSupported(LibraryOpenError(... "Dynamic loading not supported"))`). The two musl rows are dropped from `build.yml`, and the 0.51.0 entry's "fully-static, dependency-free Linux GUI" claim no longer holds. On a musl system (Alpine, Void musl), build the GUI from source; the toolkit installer already does this. The gnu archives are unchanged.
+- **Start-up smoke test in CI.** `scripts/gui-start-smoke.sh` runs the x86_64 gnu release build under Xvfb and fails unless a window opens within 30 s, so an archive that cannot start fails the build instead of shipping. It passes on the 0.63.1 gnu asset and fails on the 0.63.1 musl asset.
+
+**Next release: 0.64.0** — `Cargo.toml` has been 0.64.0 since 2026-11-22, but no `mnemonic-gui-v0.64.0` tag or release exists yet; the latest release is 0.63.1. Everything in this section ships in 0.64.0.
+
+- **Tree key fields: the persist allowlist and the xprv mask see past `]` (#47).** A tree `key`/`keys[i]` value is judged as a whole, not only after its last `]`: a private key anywhere in it (`tprv…]tpub…`, `tpub… tprv…`, `[origin]tprv…]tpub…`) is masked on screen, gets the amber hint and is no longer written to `state.json`. A key being typed (any prefix of an honest key, a half-typed origin) still persists.
+- **Tree key fields: a persisted key must have the shape of a public key (#54).** Before it is saved, a `key`/`keys[i]` value must be one base58 run of at most 111 characters plus path characters (`0-9 / h H ' < > ; *`, digit runs of at most 10), and must hold no WIF and no 64-character hex run; otherwise the saved copy is blank. Leading and trailing whitespace is ignored for the judgement. The on-screen field is never changed. A line under each key field now says why: `⚠ not an extended public key: this value will not be saved`, `incomplete: …` (origin, fingerprint, `{n} of 111 key characters`) or `⚠ checksum fails: a character is wrong or swapped`.
+- **The secret-drift gate fails instead of skipping (#49).** `tests/schema_mirror_secret_drift.rs` skips only when `MNEMONIC_BIN` is unset and no `mnemonic` is on `PATH`; a binary that cannot run or gives bad `gui-schema` output fails the gate. Test-only.
+
+### Re-pin (prepared 2026-11-22)
 
 **SemVer-MINOR — re-pin to the current CLIs: `mnemonic` 0.105.1 → 0.107.1, `md` 0.20.3 → 0.21.0, `ms` 0.20.1 → 0.21.0, `mk` 0.13.0 → 0.17.0.** The toolkit dependency tag moves the same way (`mnemonic-toolkit-v0.105.1 → v0.107.1`; 0.107.1 changes no `mnemonic` behaviour from 0.107.0), and CI installs the pinned release binaries with toolkit installer 5da5c780 (the commit of tag `mnemonic-toolkit-v0.107.1`).
 

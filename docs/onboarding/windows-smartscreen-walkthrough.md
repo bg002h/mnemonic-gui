@@ -1,8 +1,8 @@
 # Windows SmartScreen walkthrough — first-launch instructions
 
-`mnemonic-gui` v0.1.0 binaries are NOT signed with Authenticode
-(code-signing is deferred to v0.2 per FOLLOWUPS `gui-code-signing-windows`
-and §B.14). On first launch, Windows SmartScreen will refuse to open the
+`mnemonic-gui`'s Windows binary is NOT signed with Authenticode (an open
+follow-up with no target release: FOLLOWUPS `gui-code-signing-windows`,
+§B.14). On first launch, Windows SmartScreen will refuse to open the
 binary with a message like:
 
 > Windows protected your PC
@@ -18,22 +18,32 @@ This is expected. To proceed:
 ## Why this is necessary
 
 Microsoft Authenticode code-signing requires a paid certificate (~$200/yr
-for the basic EV variant). v0.1.0 ships unsigned to keep the release
-process simple while the project is in pre-release. The mitigation is a
-v0.2 work item:
+for the basic EV variant). The binary ships unsigned to keep the release
+process simple; signing is tracked as:
 
 - FOLLOWUPS slug: `gui-code-signing-windows`
 
-## Verifying the binary
+## Verifying the download
 
-The release page on GitHub
-(`https://github.com/bg002h/mnemonic-gui/releases/tag/mnemonic-gui-v0.1.0`)
-publishes SHA-256 checksums for each artifact. After download, verify in
-PowerShell:
+Each release publishes one `SHA256SUMS` covering every archive, signed with
+[minisign](https://jedisct1.github.io/minisign/) as `SHA256SUMS.minisig` by the
+constellation release key (key id `EF2B8D34D8409754`; releases from 0.63.1 on).
+Download the archive, `SHA256SUMS` and `SHA256SUMS.minisig` from the release
+page (`https://github.com/bg002h/mnemonic-gui/releases`). With
+[minisign](https://jedisct1.github.io/minisign/) for Windows, verify the
+checksum file's signature:
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\mnemonic-gui-v0.1.0-x86_64-windows.zip
-# Compare the output against the release page's published hash.
+minisign -Vm SHA256SUMS -P RWRUl0DYNI0r72HYC0ou+T/7pHEf0km3a8RWHwqGwZmIEMWtiSd4k0B5
 ```
 
-This is the v0.1 integrity check until code-signing lands.
+Then compare the archive's hash with its line in `SHA256SUMS`:
+
+```powershell
+Get-FileHash -Algorithm SHA256 .\mnemonic-gui-v0.63.1-x86_64-windows.zip
+Select-String x86_64-windows.zip SHA256SUMS
+```
+
+The signature proves who published the checksums; the matching hash proves
+the archive is the one they cover. Verify before the first launch: the
+SmartScreen steps above only tell Windows to run the binary.
