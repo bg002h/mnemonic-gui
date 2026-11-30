@@ -1009,7 +1009,8 @@ const VERIFY_NONCE_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "PSBT the signing device returned (file path, base64 or hex).",
+        help: "PATH of a file holding the PSBT the signing device returned (binary or base64 text; a pasted PSBT is not read). Give exactly one of \
+               --psbt / --signed-tx.",
         secret: false,
         default_value: None,
         global: false,
@@ -1019,7 +1020,7 @@ const VERIFY_NONCE_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "The PSBT you gave the device, before signing: the source of \
+        help: "PATH of a file holding the PSBT you gave the device, before signing (binary or base64 text): the source of \
                what is expected. Without it the best result is exit 4 \
                (expectations-from-device).",
         secret: false,
@@ -1031,7 +1032,7 @@ const VERIFY_NONCE_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "Signed raw transaction from the device (with --unsigned-psbt), \
+        help: "PATH of a file holding the signed raw transaction in hex (needs --unsigned-psbt), \
                instead of --psbt.",
         secret: false,
         default_value: None,
