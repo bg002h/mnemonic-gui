@@ -158,6 +158,17 @@ fn readme_and_changelog_say_secret_runs_need_the_pinned_cli_versions() {
     assert!(install.contains("Upgrading the GUI alone is not enough for secret-bearing runs"));
     assert!(install.contains("pinned version above\nor newer"));
     let changelog = read("CHANGELOG.md");
-    let unreleased = &changelog[..changelog.find("## mnemonic-gui [").unwrap()];
+    // The unreleased prose sits between the top and the first release heading.
+    // In strict mode (newest heading == Cargo version) cut-release has put the
+    // new heading above that prose, so the slice runs to the SECOND heading
+    // (Unreleased + the current release's section).
+    let mut headings = changelog.match_indices("## mnemonic-gui [").map(|(i, _)| i);
+    let first = headings.next().unwrap();
+    let end = if latest_released_version() == cargo_version() {
+        headings.next().unwrap_or(changelog.len())
+    } else {
+        first
+    };
+    let unreleased = &changelog[..end];
     assert!(unreleased.contains("Upgrading the GUI alone is not enough:"));
 }
