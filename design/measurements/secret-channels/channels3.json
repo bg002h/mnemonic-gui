@@ -4,6 +4,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `bip38=-`": "OK",
    "`bip38=@env:VAR`": "OK"
@@ -14,6 +15,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `entropy=-`": "OK",
    "`entropy=@env:VAR`": "OK"
@@ -24,6 +26,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `entropy=-`": "OK",
    "`entropy=@env:VAR`": "OK"
@@ -34,9 +37,10 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
-   "stdin `--ms1 -`": "no (exit 1: error: ms1 string length 1 not in v0.1 set [50, 56, 62, 69, 75])",
-   "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms', got '@env:gui_secret_t' (HRP is not BCH-protected; re-type the prefix))",
+   "stdin `--ms1 -`": "no (exit 2: error: ms1 string length 1 not in v0.1 set [50, 56, 62, 69, 75])",
+   "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms', and this value does not start with 'ms1' (input withheld; HRP is not BCH-protected; re-type the prefix))",
    "`--ms1-stdin`": "OK",
    "`--ms1-file F`": "no (exit 64: error: unexpected argument '--ms1-file' found)",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
@@ -47,9 +51,10 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `-`": "OK",
-   "`@env:VAR`": "no (exit 1: error: string length 17 not in v0.1 set [50, 56, 62, 69, 75])",
+   "`@env:VAR`": "no (exit 2: error: string length 17 not in v0.1 set [50, 56, 62, 69, 75])",
    "`--in F`": "OK"
   }
  },
@@ -58,6 +63,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `@0.ms1=-`": "OK",
    "`@0.ms1=@env:VAR`": "OK"
@@ -65,9 +71,10 @@
  },
  {
   "label": "mnemonic bundle --slot @0.wif=",
-  "base_exit": 1,
-  "base_err": "error: --slot @0.wif is refused: a WIF is a single private key with no chain code, but every --template derives ranged child addresses (/<0;1>/*), so ",
+  "base_exit": 2,
+  "base_err": "error: --slot @0.wif is refused: a WIF is a single private key with no chain code, but every --scheme derives ranged child addresses (/<0;1>/*), so th",
   "depends": false,
+  "base_has_output": false,
   "channels": {}
  },
  {
@@ -75,6 +82,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `seedqr=-`": "OK",
    "`seedqr=@env:VAR`": "OK"
@@ -85,6 +93,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--decrypt-password -`": "OK",
    "`--decrypt-password @env:VAR`": "OK",
@@ -98,6 +107,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `@0.phrase=-`": "OK",
    "`@0.phrase=@env:VAR`": "OK"
@@ -108,6 +118,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--ms1 -`": "OK",
    "`--ms1 @env:VAR`": "OK",
@@ -121,6 +132,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--passphrase -`": "OK",
    "`--passphrase @env:VAR`": "OK",
@@ -134,6 +146,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `electrum-phrase=-`": "OK",
    "`electrum-phrase=@env:VAR`": "OK"
@@ -144,6 +157,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `@0.entropy=-`": "OK",
    "`@0.entropy=@env:VAR`": "OK"
@@ -154,6 +168,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `@0.seedqr=-`": "OK",
    "`@0.seedqr=@env:VAR`": "OK"
@@ -164,6 +179,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `@0.ms1=-`": "OK",
    "`@0.ms1=@env:VAR`": "OK"
@@ -174,6 +190,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `phrase=-`": "OK",
    "`phrase=@env:VAR`": "OK"
@@ -184,6 +201,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `ms1=-`": "OK",
    "`ms1=@env:VAR`": "OK"
@@ -194,6 +212,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `entropy=-`": "OK",
    "`entropy=@env:VAR`": "OK"
@@ -204,6 +223,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `seedqr=-`": "OK",
    "`seedqr=@env:VAR`": "OK"

@@ -14,7 +14,9 @@ CTX = {"addresses": ["--address-type", "p2wpkh", "--count", "1"], "restore": ["-
        "verify-bundle": ["--network", "mainnet", "--template", "bip84", "--mk1"] + BPJ["mk1"] + ["--md1"] + BPJ["md1"],
        "import-wallet": ["--blob", os.path.join(FX, "blob-2of2.bsms"), "--format", "bsms", "--json"], "word-card": [],
        # toolkit PR #230; the abandon seed's first BIP-84 receive address.
-       "xpub-search address-of-seed": ["--target-address", "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu"]}
+       "xpub-search address-of-seed": ["--target-address", "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu"],
+       # toolkit v0.108.0; a PSBT signed by the abandon seed (fixtures/verify_nonce_psbt_gen.rs).
+       "verify-nonce": ["--psbt", os.path.join(FX, "verify-nonce.psbt")]}
 FLAG_V = {"--phrase": P, "--ms1": MS1, "--passphrase": "hunter2-passphrase"}
 FLAG_CTX = {"--passphrase": ["--phrase", P]}
 rows = []

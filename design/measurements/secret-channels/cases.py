@@ -1,4 +1,5 @@
 from channels import *
+import os
 m=B+"mnemonic"; s=B+"ms"; A="--allow-argv-secret"
 C=[]
 def c(label,argv,mode,S,Cc,multi=False): C.append(dict(label=label,argv=argv,mode=mode,S=S,C=Cc,multi=multi))
@@ -26,6 +27,14 @@ c("mnemonic convert --bip38-passphrase",[m,"convert",A,"--from","wif="+WIF,"--to
 for n,(v,v2) in [("phrase",(P,P2)),("entropy",(ENT,ENT2)),("seedqr",(SQR,"000100000000000000000000000000000000000000000003")),("ms1",(MS1,"ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7g"))]:
     c(f"mnemonic restore --from {n}=",[m,"restore",A,"--from",f"{n}={{S}}","--template","bip84"],"node",v,v2)
 c("mnemonic restore --passphrase",[m,"restore",A,"--from","phrase="+P,"--template","bip84","--passphrase","{S}"],"value",PW,PW2,multi=True)
+# verify-nonce (toolkit v0.108.0, PSBT fixtures from fixtures/verify_nonce_psbt_gen.rs: one P2WPKH input
+# signed by the "abandon ... about" seed; verify-nonce-pw.psbt by the same seed with passphrase PW).
+# The baseline exits 4 (no --unsigned-psbt) with a report on stdout; the other seed gives "not this seed".
+VN_PSBT=os.path.join(os.path.dirname(os.path.abspath(__file__)),"fixtures","verify-nonce.psbt")
+VN_PSBT_PW=os.path.join(os.path.dirname(os.path.abspath(__file__)),"fixtures","verify-nonce-pw.psbt")
+for n,(v,v2) in [("phrase",(P,P2)),("entropy",(ENT,ENT2)),("seedqr",(SQR,"000100000000000000000000000000000000000000000003")),("ms1",(MS1,"ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7g"))]:
+    c(f"mnemonic verify-nonce --from {n}=",[m,"verify-nonce",A,"--from",f"{n}={{S}}","--psbt",VN_PSBT],"node",v,v2)
+c("mnemonic verify-nonce --passphrase",[m,"verify-nonce",A,"--from","phrase="+P,"--passphrase","{S}","--psbt",VN_PSBT_PW],"value",PW,PW2,multi=True)
 # derive-child
 c("mnemonic derive-child --from phrase=",[m,"derive-child",A,"--from","phrase={S}","--application","bip39","--length","12","--index","0"],"node",P,P2)
 c("mnemonic derive-child --from xprv=",[m,"derive-child",A,"--from","xprv={S}","--application","bip39","--length","12","--index","0"],"node","xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LNnd5vjUBGRTb5rYs2PwEAaRS9CBYg5ZEDc",XPRV)
