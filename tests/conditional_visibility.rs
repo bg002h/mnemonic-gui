@@ -310,6 +310,17 @@ fn convert_phrase_out_dir_needs_to_phrase_and_flag_needs_dir() {
     let v = run_conditional("convert", &with_dir);
     assert_eq!(vis_of(&v, "--phrase-out-dir"), Visibility::Visible);
     assert_eq!(vis_of(&v, "--name-with-passphrase-fp"), Visibility::Visible);
+
+    let dir_not_phrase = FormState::from_pairs(vec![
+        ("--to", FlagValue::Dropdown("entropy".into())),
+        ("--phrase-out-dir", FlagValue::Path("/home/u/seeds".into())),
+    ]);
+    let v = run_conditional("convert", &dir_not_phrase);
+    assert_eq!(vis_of(&v, "--phrase-out-dir"), Visibility::Disabled);
+    assert_eq!(
+        vis_of(&v, "--name-with-passphrase-fp"),
+        Visibility::Disabled
+    );
 }
 
 // ─── export-wallet constraints ───────────────────────────────────────────
