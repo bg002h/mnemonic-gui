@@ -134,3 +134,10 @@ def effect(stdout):
             if k in l:
                 return l[:90]
     return stdout.strip().splitlines()[0][:90] if stdout.strip() else ""
+# mnemonic verify-nonce (toolkit v0.108.0): fixtures/verify-nonce-pw.psbt is signed by the abandon seed under PW,
+# so the baseline exits 4 with a report and a swapped pair is "not this seed" (exit 2).
+VN_PSBT_PW = os.path.join(FX, "verify-nonce-pw.psbt")
+shape("verify-nonce phrase+passphrase", m, ["verify-nonce"], ["--psbt", VN_PSBT_PW],
+      [node("mnemonic verify-nonce --from phrase=", "--from", "phrase=", P), val("mnemonic verify-nonce --passphrase", "--passphrase", PW)])
+shape("verify-nonce ms1+passphrase", m, ["verify-nonce"], ["--psbt", VN_PSBT_PW],
+      [node("mnemonic verify-nonce --from ms1=", "--from", "ms1=", MS1), val("mnemonic verify-nonce --passphrase", "--passphrase", PW)])
