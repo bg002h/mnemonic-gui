@@ -154,12 +154,12 @@ jobs:
         run: GUI_SNAPSHOTS=1 cargo test --test gui_form_snapshots -- --nocapture
 
       # DESIGN secret channels Part B: + md compose/shape-key/descriptor/
-      # decompose and ms hashlock, 61 -> 66.
-      - name: census-66
+      # decompose and ms hashlock, 61 -> 66, then xpub-search address-of-seed and verify-nonce, 68.
+      - name: census-68
         run: |
           count="$(find tests/snapshots/forms -name '*.new.png' | wc -l)"
-          echo "census: ${count} .new.png rendered (expect 66)"
-          test "${count}" -eq 66
+          echo "census: ${count} .new.png rendered (expect 68)"
+          test "${count}" -eq 68
 
       - name: upload-diffs
         if: failure()
