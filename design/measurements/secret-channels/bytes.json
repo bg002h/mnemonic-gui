@@ -3572,8 +3572,8 @@
      "'\\r\\n'": []
     },
     "naive_no_terminator": [
-     "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT"
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
     ]
    },
    {
@@ -3581,16 +3581,16 @@
     "terminator": null,
     "mismatches": {
      "''": [
-      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n'):argv-fails/channel-ok",
+      "('suffix', '\\r\\n'):argv-fails/channel-ok"
      ],
      "'\\n'": [
-      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n'):argv-fails/channel-ok",
+      "('suffix', '\\r\\n'):argv-fails/channel-ok"
      ],
      "'\\r\\n'": [
-      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n'):argv-fails/channel-ok",
+      "('suffix', '\\r\\n'):argv-fails/channel-ok"
      ]
     },
     "naive_no_terminator": null
@@ -3603,8 +3603,8 @@
      "'\\r\\n'": []
     },
     "naive_no_terminator": [
-     "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT"
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
     ]
    }
   ],
@@ -3812,8 +3812,8 @@
      "'\\r\\n'": []
     },
     "naive_no_terminator": [
-     "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT"
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
     ]
    },
    {
@@ -3821,16 +3821,16 @@
     "terminator": null,
     "mismatches": {
      "''": [
-      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n'):argv-fails/channel-ok",
+      "('suffix', '\\r\\n'):argv-fails/channel-ok"
      ],
      "'\\n'": [
-      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n'):argv-fails/channel-ok",
+      "('suffix', '\\r\\n'):argv-fails/channel-ok"
      ],
      "'\\r\\n'": [
-      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n'):argv-fails/channel-ok",
+      "('suffix', '\\r\\n'):argv-fails/channel-ok"
      ]
     },
     "naive_no_terminator": null
@@ -3843,8 +3843,8 @@
      "'\\r\\n'": []
     },
     "naive_no_terminator": [
-     "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT"
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
     ]
    }
   ],
@@ -3884,8 +3884,8 @@
      "'\\r\\n'": []
     },
     "naive_no_terminator": [
-     "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT"
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
     ]
    },
    {
@@ -3893,16 +3893,16 @@
     "terminator": null,
     "mismatches": {
      "''": [
-      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n'):argv-fails/channel-ok",
+      "('suffix', '\\r\\n'):argv-fails/channel-ok"
      ],
      "'\\n'": [
-      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n'):argv-fails/channel-ok",
+      "('suffix', '\\r\\n'):argv-fails/channel-ok"
      ],
      "'\\r\\n'": [
-      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n'):argv-fails/channel-ok",
+      "('suffix', '\\r\\n'):argv-fails/channel-ok"
      ]
     },
     "naive_no_terminator": null
@@ -3915,8 +3915,8 @@
      "'\\r\\n'": []
     },
     "naive_no_terminator": [
-     "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT"
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
     ]
    }
   ],
