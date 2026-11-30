@@ -142,7 +142,7 @@ const FIXTURES: &[(&str, Expect)] = &[
     ("sh(wsh(sortedmulti(2,@0,@1)))", Expect::Canonical),
     // sh(wpkh) single-key (BIP-49): canonical since md-codec 0.41.0's F-A1
     // (toolkit v0.87.0); FOLLOWUP `canonical-origin-sh-wpkh-toolkit-mirror-divergence`.
-    // Verdicts captured with `mnemonic gui-schema --classify-descriptor` at 0.107.1.
+    // Verdicts captured with `mnemonic gui-schema --classify-descriptor` at 0.108.0.
     ("sh(wpkh(@0))", Expect::Canonical),
     ("sh(wpkh(@0/<0;1>/*))", Expect::Canonical),
     ("sh(wpkh(@0/**))", Expect::Canonical),

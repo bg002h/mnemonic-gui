@@ -16,7 +16,7 @@ beyond display. The CLI remains the byte-exact source of truth.
 
 Latest release: `mnemonic-gui-v0.63.1` (2026-11-04), tracking
 `mnemonic-toolkit-v0.105.1`. `master` is at 0.64.0, re-pinned to
-`mnemonic-toolkit-v0.107.1`, and is **not yet released** (no
+`mnemonic-toolkit-v0.108.0`, and is **not yet released** (no
 `mnemonic-gui-v0.64.0` tag). The GUI is a mature cross-platform overlay for
 all four constellation CLIs (`mnemonic` / `md` / `ms` / `mk`): every
 subcommand is form-driven from a hand-maintained `gui-schema` mirror, guarded
@@ -27,9 +27,12 @@ merge.
 
 Recent releases:
 
-- **0.64.0 (unreleased, on `master`)** — re-pinned to toolkit `v0.107.1`, md `v0.21.0`, ms `v0.21.0`,
-  mk `v0.17.0`; each md1, ms1 and mk1 string printed once; `mk inspect --in`
-  surfaced; `mk encode --separator` is `space` only.
+- **0.64.0 (unreleased, on `master`)** — re-pinned to toolkit `v0.108.0`, md `v0.22.1`, ms `v0.22.0`,
+  mk `v0.18.0`; each md1, ms1 and mk1 string printed once; `mk inspect --in`
+  surfaced; `mk encode --separator` is `space` only; two new forms
+  (`mnemonic xpub-search address-of-seed` and `mnemonic verify-nonce`), so 68
+  in all; `md address` and `md descriptor` gain `--allow-invalid-miniscript`,
+  a checkbox that asks you to confirm.
 - **v0.63.1** — the first release whose `SHA256SUMS` is minisign-signed (key
   EF2B8D34D8409754); no functional change, pins unchanged.
 - **v0.63.0** — every secret goes to the CLI over a private channel on Linux
@@ -121,8 +124,8 @@ or newer: an older CLI can read the GUI's `@env:`/stdin reference as the
 secret itself and derive the wrong wallet. The copied command has the same
 requirement. Runs without a secret are not checked.
 
-A build of `master` (0.64.0, unreleased) pins instead `mnemonic-toolkit-v0.107.1`,
-`descriptor-mnemonic-md-cli-v0.21.0`, `ms-cli-v0.21.0` and `mk-cli-v0.17.0`
+A build of `master` (0.64.0, unreleased) pins instead `mnemonic-toolkit-v0.108.0`,
+`descriptor-mnemonic-md-cli-v0.22.1`, `ms-cli-v0.22.0` and `mk-cli-v0.18.0`
 ([`pinned-upstream.toml`](pinned-upstream.toml)).
 
 **Exit codes.** The output panel decodes each CLI's exit status by the
