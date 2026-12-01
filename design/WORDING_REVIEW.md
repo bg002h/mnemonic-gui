@@ -1,0 +1,8 @@
+# Wording review: master list (mnemonic-gui)
+
+### gui close-out R7 md --allow-invalid-miniscript (5 wordings, GUIR7-AIM-W1..W5; Claude Opus 5.5 claude-opus-5-5, 2026-11-30)
+- **GUIR7-AIM-W1** (gui md address / md descriptor form, checkbox label; source: C:agent-reports/architect-gui-miniscript-checkbox-1130.md ruling 2; status: DECIDED under Brian's 2026-11-30 checkbox-behind-confirm ruling): > "--allow-invalid-miniscript"
+- **GUIR7-AIM-W2** (gui same checkbox, hover help; source: same, ruling 1; status: DECIDED as W1): > "Render a card whose policy is not valid miniscript, which md refuses without this. md then warns: funds sent to such a wallet may be unspendable, or spendable without a signature. No effect on a valid policy or on --template. Ticking it asks you to confirm; it clears after each Run and is never saved."
+- **GUIR7-AIM-W3** (gui confirm dialog title; source: same, ruling 3; status: DECIDED as W1): > "Allow invalid miniscript?"
+- **GUIR7-AIM-W4** (gui confirm dialog body; source: same, ruling 3; status: DECIDED as W1; sentences 2-4 are md 0.22.1's WARNING text): > "With this ticked, md renders a card whose policy is not valid miniscript, which it refuses otherwise. Funds sent to such a wallet may be UNSPENDABLE, or spendable WITHOUT A SIGNATURE by anyone. md shows no spend-path summary for it. Do not fund it unless you have checked the script yourself. ¶ md prints a warning on every run that uses it. The box clears after each Run and is never saved."
+- **GUIR7-AIM-W5** (gui confirm dialog buttons, left to right, Cancel default; source: same, ruling 3; status: DECIDED as W1): > "Allow invalid miniscript" · "Cancel"
