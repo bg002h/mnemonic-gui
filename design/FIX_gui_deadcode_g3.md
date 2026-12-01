@@ -9,7 +9,7 @@ the field so the form still mirrors the CLI".
 
 Repin note. The toolkit v0.109.0 repin (branch `pin/gui-tk109`, being built in `/scratch/cache/pin-gui-tk109/wt`,
 uncommitted at the time of writing) touches `pinned-upstream.toml` hunk `@@ -27,7 +27,7 @@` (the `[mnemonic].tag`
-line `:30`), `src/schema/mnemonic.rs` hunks `@@ -2846` (inserted after `REPAIR_FLAGS`) and `@@ -5394`,
+line `:30`; hunk headers here and below are approximate, re-check at build, as the branch `pin/gui-tk109` is not pushed), `src/schema/mnemonic.rs` hunks `@@ -2846` (inserted after `REPAIR_FLAGS`) and `@@ -5394`,
 `.github/workflows/schema-mirror.yml` `@@ -119`, `Cargo.toml`, `Cargo.lock` and `README.md`. None of the lines this
 document cites moves: the `gui-schema-capable` lines (`pinned-upstream.toml:33-37,57,78,88`) and the comment block
 above `:37` are below or outside its hunk, and the two help strings (`src/schema/mnemonic.rs:960-962`,
@@ -100,7 +100,7 @@ For every subcommand a GUI schema mirrors, the schema-mirror gate takes the upst
 `<cli> gui-schema`. When `json_flag_names` returns `None` for any reason, the test panics with exactly (rendered
 with `{}` placeholders filled; `<bin>` is `resolve_bin(cli)`, `<CLI>` is the upper-case env prefix):
 
-    schema-mirror: no flag set for `<cli> <sub>` from `<bin> gui-schema` (it failed, printed no gui-schema JSON, or has no `<sub>`); run `<bin> gui-schema` to see why. This gate has no `--help` fallback: put the pinned <cli> (pinned-upstream.toml) first on PATH or set <CLI>_BIN.
+    schema-mirror: no flag set for `<cli> <sub>` from `<bin> gui-schema`; run `<bin> gui-schema` to see why. If it fails or prints no JSON, put the pinned <cli> (pinned-upstream.toml) first on PATH or set <CLI>_BIN. If its JSON has no `<sub>`, the pinned <cli> does not offer that subcommand to GUIs: fix or remove the `<sub>` entry in src/schema/<cli>.rs. This gate has no `--help` fallback.
 
 DECIDED: `json_flag_names` keeps its `Option` signature (callers in three test files stay as they are; the message
 names the command to rerun for the cause). Reason: the ruling is "fail instead", and a typed error would add an API
@@ -108,6 +108,8 @@ the dead-code sweep is shrinking.
 
 DECIDED: no `SKIP` rule. Today a missing binary already panics inside `help_text_flag_names` (`:60-68`); after the
 fix it panics with the message above. CI sets `*_BIN` (`schema-mirror.yml:178-182`).
+
+G6 changes open Minor `gui-drop-md-repair-form`: once md hides `repair` from `gui-schema`, the md mirror test fails at `md repair` (no fallback), so that repin must drop the `repair` entry in the same PR.
 
 ### 2.2 `src/schema_check.rs` doc-comment and log texts (developer-facing; exact new text)
 
@@ -151,7 +153,7 @@ Restore (`:960-962`), old:
 
 new:
 
-    DEPRECATED and IGNORED since v0.99.0 — accepted so existing scripts do not fail on an unknown flag, but it changes nothing. There is no longer a search-time ceiling to acknowledge: `restore` declares its estimate up front and reports progress while it scans. Still parses a humantime duration (e.g. `2h`, `90min`).
+    DEPRECATED and IGNORED since v0.99.0 — accepted so existing scripts do not fail on an unknown flag, but it changes nothing. There is no longer a search-time ceiling to acknowledge: `restore` runs the search until it finishes. Still parses a humantime duration (e.g. `2h`, `90min`).
 
 Verify-bundle (`:1389-1391`), old:
 
@@ -159,12 +161,9 @@ Verify-bundle (`:1389-1391`), old:
 
 new:
 
-    DEPRECATED and IGNORED since v0.99.0 (as on `restore`) — accepted so existing scripts do not fail on an unknown flag, but it changes nothing. There is no search-time ceiling any more: the completion declares its estimate and reports progress instead. Still parses a humantime duration (e.g. `2h`, `90min`) when a search runs.
+    DEPRECATED and IGNORED since v0.99.0 (as on `restore`) — accepted so existing scripts do not fail on an unknown flag, but it changes nothing. There is no search-time ceiling any more: the completion runs the search until it finishes. Still parses a humantime duration (e.g. `2h`, `90min`) when a search runs.
 
-DECIDED: the toolkit's `--help` sentences verbatim, minus the Ctrl-C clauses ("and you decide whether to wait
-(Ctrl-C stops it)" on restore, "(Ctrl-C stops it)" on verify-bundle), plus a closing full stop. Reason: the GUI runs
-the CLI as a child with no terminal, so Ctrl-C in the GUI does not stop it; every other GUI help string ends with a
-full stop. Field kind, name, `required`, `repeating`, `secret`, `default_value` and `global` are unchanged.
+DECIDED: the toolkit's `--help` sentences verbatim, except that the clause after the colon becomes "`restore` runs the search until it finishes" (restore) and "the completion runs the search until it finishes" (verify-bundle), with a closing full stop. Reason: the GUI runs the CLI to completion inside the Run click (`src/app_window.rs:1370-1380`) with no terminal, so a GUI holder neither sees the estimate or progress while it scans (they reach the stderr pane only when the run ends) nor can stop it with Ctrl-C; every other GUI help string ends with a full stop. DECIDED (coordinator, 2026-12-01; GUI blocks during Run, `src/app_window.rs:1370-1380`): adopt this "runs until it finishes" wording. Field kind, name, `required`, `repeating`, `secret`, `default_value` and `global` are unchanged.
 
 ### 2.5 Lockstep: GUI manual (mnemonic-toolkit, separate PR)
 
@@ -177,8 +176,7 @@ other. No CLI flag or printed text changes, so the CLI manual `docs/manual/src/4
   search-time ceiling for a multisig-template completion. Must be ≥ the tool's printed estimated exhaustive time (a
   forced acknowledgment). Accepts a humantime duration (e.g. `2h`, `90min`). The GUI renders this as a Text widget."
   New: "Deprecated and ignored since v0.99.0: accepted so existing scripts do not fail on an unknown flag, but it
-  changes nothing. There is no search-time ceiling any more; `restore` declares its estimate up front and reports
-  progress while it scans. The GUI keeps the field so its form mirrors the CLI, and renders it as a Text widget."
+  changes nothing. There is no search-time ceiling any more; `restore` runs the search until it finishes. The GUI keeps the field so its form mirrors the CLI, and renders it as a Text widget."
 - `docs/manual-gui/src/40-mnemonic/43-verify-bundle.md:49`, old "— override the adaptive search-time ceiling"; new
   "— deprecated and ignored since v0.99.0".
 - `docs/manual-gui/src/40-mnemonic/43-verify-bundle.md:380-384`, old "(#28 phase 2) Override the adaptive ~1-hour
@@ -187,12 +185,13 @@ other. No CLI flag or printed text changes, so the CLI manual `docs/manual/src/4
   forced acknowledgment). Accepts a humantime duration (e.g. `2h`, `90min`). The GUI renders this as a Text widget."
   New: "Deprecated and ignored since v0.99.0 (as on [`restore
   --accept-search-time`](#mnemonic-restore-accept-search-time)): accepted so existing scripts do not fail on an
-  unknown flag, but it changes nothing. There is no search-time ceiling any more; the completion declares its
-  estimate and reports progress instead. The GUI keeps the field so its form mirrors the CLI, and renders it as a
+  unknown flag, but it changes nothing. There is no search-time ceiling any more; the completion runs the search until it finishes. The GUI keeps the field so its form mirrors the CLI, and renders it as a
   Text widget."
 
 DECIDED: the manual drops "(#28 phase 2)" (a provenance tag for a behaviour that no longer exists) and keeps the
 anchor ids and the Text-widget sentence (the form still shows the field).
+
+DECIDED: the toolkit PR adds one paragraph at the top of `## [Unreleased]` in `docs/manual-gui/CHANGELOG.md`: "**`--accept-search-time` is described as deprecated and ignored** (Restore, Verify Bundle). The GUI manual said it overrode an adaptive ~1-hour search-time ceiling; the toolkit has had no ceiling since v0.99.0 and ignores the flag. The form keeps the field." The toolkit's root `CHANGELOG.md` does not change (no CLI change).
 
 When it can land. The GUI help change sends nothing new: the field and its argv are unchanged, and the pinned
 v0.108.0 and the v0.109.0 repin both accept `--accept-search-time` (their `--help` above). It can land before or
@@ -231,7 +230,7 @@ DECIDED (the repo records every holder-visible and gate change there):
 - The four mirror tests keep their names (`{mnemonic,md,ms,mk}_schema_flag_names_match_help_text`). DECIDED: CI
   and other docs name them; a rename is churn with no reader.
 - NEW `schema_mirror_fails_when_gui_schema_fails` (TRACE G6-1), `#[cfg(unix)]`. It writes a stub script to
-  `$CARGO_TARGET_TMPDIR/g6-stub-md` (mode 0755) that, when its first argument is `gui-schema`, prints
+  `env!("CARGO_TARGET_TMPDIR")/g6-stub-md` (a compile-time macro: the variable is unset at run time, so `std::env::var` would panic) (mode 0755) that, when its first argument is `gui-schema`, prints
   `stub: gui-schema refused` to stderr and exits 1, and otherwise `exec`s the real md (`resolve_bin("md")`) with all
   arguments. It then runs its own test binary (`std::env::current_exe()`) with arguments
   `md_schema_flag_names_match_help_text --exact` and `MD_BIN` set to the stub, captures stdout and stderr, and
@@ -254,7 +253,7 @@ Setup (signet-free: no key material involved). Stub directory `/scratch/cache/wt
 otherwise `exec`s the pinned binary in `/scratch/cache/tk-pinned-root/bin/` (`mnemonic 0.108.0`, `md 0.22.1`,
 `ms 0.22.0`, `mk 0.18.0`, the `pinned-upstream.toml` tags). Script: `/scratch/cache/wt-gui-dc-g3-stub/run-red.sh`.
 Every run: `env -u DISPLAY -u WAYLAND_DISPLAY -u MNEMONIC_BIN -u MD_BIN -u MS_BIN -u MK_BIN`,
-`/scratch/cache/fakebin` first in PATH, `cargo nextest run --locked --target-dir /scratch/cache/wt-gui-dc-g3-target
+`/scratch/cache/fakebin` first in PATH (then the stub directory and the pinned binary directory `/scratch/cache/tk-pinned-root/bin/`, all ahead of `~/.cargo/bin`), `cargo nextest run --locked --target-dir /scratch/cache/wt-gui-dc-g3-target
 --build-jobs 6 -j 6 --no-fail-fast --test schema_mirror -E 'test(/_schema_flag_names_match_help_text$/)'`.
 
 R0 (baseline, pinned binaries first on PATH), output (`/scratch/cache/wt-gui-dc-g3-stub/red.log`):
@@ -298,9 +297,7 @@ message assertion (``no flag set for `md inspect` ``), because the child fails w
     libtest exit 101
 
 With the §2.1 panic patched into the scratch copy, the same test PASSES under both runners, and R1 fails all four
-tests with the §2.1 message, e.g. ``schema-mirror: no flag set for `md inspect` from `md gui-schema` (it failed,
-printed no gui-schema JSON, or has no `inspect`); run `md gui-schema` to see why. This gate has no `--help`
-fallback: put the pinned md (pinned-upstream.toml) first on PATH or set MD_BIN.`` (and the same for `mnemonic
+tests with the §2.1 message, e.g. ``schema-mirror: no flag set for `md inspect` from `md gui-schema`; run `md gui-schema` to see why. If it fails or prints no JSON, put the pinned md (pinned-upstream.toml) first on PATH or set MD_BIN. If its JSON has no `inspect`, the pinned md does not offer that subcommand to GUIs: fix or remove the `inspect` entry in src/schema/md.rs. This gate has no `--help` fallback.`` (and the same for `mnemonic
 addresses`, `ms inspect`, `mk inspect`). The scratch edits are reverted; the commit holds only this document.
 
 tk-3g has no failing-test RED (nothing pins a help string, §1). Its RED is R3:
@@ -318,10 +315,7 @@ pinned `mnemonic restore --help` / `verify-bundle --help` print "DEPRECATED and 
 - G5: `git grep -n "1-hour search-time ceiling" -- src` prints nothing.
 - G6: the full gate (below) passes.
 
-Gate: CI jobs `build.yml` and `schema-mirror.yml` locally: `cargo fmt --check`, `cargo clippy --locked --all-targets
--- -D warnings`, and `cargo nextest run --locked` (whole suite) with the pinned binaries first on PATH and `*_BIN`
-set as `schema-mirror.yml:178-182`, plus `cargo test --locked --test schema_mirror` once (the CI step runs it under
-libtest, where G3's child re-exec matters). Run once to a file and grep it.
+Gate: every job of `build.yml` and `schema-mirror.yml`. Locally, before push, with the pinned binaries first on PATH (ahead of `~/.cargo/bin`, which holds other `mnemonic`/`md`/`ms`/`mk` builds) and `*_BIN` set as `schema-mirror.yml:178-182`: `cargo clippy --locked --all-targets -- -D warnings`; `cargo build --locked -p mnemonic-gui --no-default-features` and `cargo clippy --locked --no-default-features -- -D warnings` (job `headless`); `cargo +1.88.0 check --locked` (job `msrv`); `GUI_SNAPSHOTS=1 cargo test --locked --test gui_form_snapshots` (job `snapshots`); `cargo nextest run --locked` (whole suite); and `cargo test --locked --test schema_mirror` once (the CI step runs it under libtest, where G3's child re-exec matters). The `tutorial-snapshots` job and the release-build legs count as green CI on the head. No `cargo fmt --check`: CI has no fmt job and origin/master is not rustfmt-clean, so do not reformat. Run each once to a file and grep it. For the full nextest run set `XDG_CONFIG_HOME` to an empty directory (the fish test, papercuts.md:217).
 
 ## 6. Review class
 
