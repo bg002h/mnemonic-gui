@@ -7,7 +7,7 @@
 //! subcommands (I2), every classified secret (I3) and a curated real-CLI set
 //! (I4). P5 **forces the rest**: it runs the I1 form→argv wiring round-trip
 //! over the identity flags of **all 61 subcommands** (mnemonic 32 + md 10 +
-//! ms 10 + mk 9), plus bounded-`proptest` depth fuzzers for I1 leaf values,
+//! ms 10 + mk 8), plus bounded-`proptest` depth fuzzers for I1 leaf values,
 //! I2 renderer↔rule faithfulness over random states, and I3 secret fixtures.
 //! **This phase EXPECTS to find bugs — that is its job.**
 //!
@@ -322,7 +322,7 @@ fn sweep_census() {
 
     eprintln!("\n──────── P5 I1 WIRING SWEEP CENSUS ────────");
     eprintln!(
-        "subcommands: {n_subs}/68 | with ≥1 round-tripped identity flag: {subs_with_cover}"
+        "subcommands: {n_subs}/66 | with ≥1 round-tripped identity flag: {subs_with_cover}"
     );
     eprintln!(
         "identity round-trips: checked={} skipped(suppressed)={} narrowed={} self-gated={} findings={}",
@@ -342,8 +342,9 @@ fn sweep_census() {
 
     // DESIGN secret channels Part B: + md compose/shape-key/descriptor/
     // decompose and ms hashlock, 61 -> 66; mnemonic verify-nonce, 66 -> 67;
-    // xpub-search address-of-seed, 67 -> 68.
-    assert_eq!(n_subs, 68, "expected exactly 68 subcommands across the 4 CLIs");
+    // xpub-search address-of-seed, 67 -> 68; md repair and mk repair dropped
+    // (md-cli 0.23.0, mk-cli 0.19.0 hide them), 68 -> 66.
+    assert_eq!(n_subs, 66, "expected exactly 66 subcommands across the 4 CLIs");
     // The 4 CLIs each surface ≥1 round-trippable subcommand (coverage floor).
     assert!(
         subs_with_cover >= 40,

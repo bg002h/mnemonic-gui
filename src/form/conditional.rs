@@ -1153,21 +1153,21 @@ pub fn ms_combine(state: &FormState) -> FlagVisibility {
 
 // ─── DESIGN secret channels Part B: the five forms ──────────────────────────
 
-/// B1 `md compose`: `--path` (repeating) XOR `--scheme` (clap "cannot be used
+/// B1 `md compose`: `--spend-path` (repeating) XOR `--scheme` (clap "cannot be used
 /// with"; one of them is needed), and `--unspendable` only with `--wrapper
 /// tr` (md refuses it with `wsh`: an invalid input, exit 2) — greyed otherwise.
 pub fn md_compose(state: &FormState) -> FlagVisibility {
     let mut vis = Vec::new();
-    let has_path = state.has_value("--path");
+    let has_path = state.has_value("--spend-path");
     let has_scheme = state.has_value("--scheme");
     if has_path {
         vis.push(("--scheme", Visibility::Disabled));
     }
     if has_scheme {
-        vis.push(("--path", Visibility::Disabled));
+        vis.push(("--spend-path", Visibility::Disabled));
     }
     if !has_path && !has_scheme {
-        vis.push(("--path", Visibility::Required));
+        vis.push(("--spend-path", Visibility::Required));
         vis.push(("--scheme", Visibility::Required));
     }
     if state.dropdown_value("--wrapper") != Some("tr") {

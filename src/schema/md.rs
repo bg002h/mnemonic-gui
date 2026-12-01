@@ -74,7 +74,7 @@ const INSPECT_POSITIONALS: &[PositionalArgSchema] = &[PositionalArgSchema {
 // `md encode [TEMPLATE] [--from-policy <EXPR>] [--context <CTX>]
 //            [--unspendable-key <KEY>] [--path <PATH>] [--key <@i=XPUB>]...
 //            [--fingerprint <@i=HEX>]... [--network <NETWORK>]
-//            [--force-chunked] [--force-long-code] [--policy-id-fingerprint]
+//            [--force-chunked] [--policy-id-fingerprint]
 //            [--json]`
 //
 // Upstream: `[TEMPLATE]` positional XOR `--from-policy` (runtime
@@ -188,16 +188,6 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Force chunked encoding even for short policies.",
-        secret: false,
-        default_value: None,
-        global: false,
-    },
-    FlagSchema {
-        name: "--force-long-code",
-        kind: FlagKind::Boolean,
-        required: false,
-        repeating: false,
-        help: "Force the long BCH code even when the regular code suffices.",
         secret: false,
         default_value: None,
         global: false,
@@ -696,47 +686,6 @@ const ADDRESS_POSITIONALS: &[PositionalArgSchema] = &[PositionalArgSchema {
     secret: false,
 }];
 
-// ─── repair ────────────────────────────────────────────────────────────────
-
-// `md repair [--json] <MD1_STRINGS>...` (md-cli v0.6.2). BCH error-correction
-// for chunked-form md1 strings. v0.22.0: closes the schema/binary subcommand-
-// coverage gap (9 binary subcommands vs 8 schema; schema_mirror iterates only
-// schema-declared subcommands, so a binary-only subcommand was invisible).
-const REPAIR_FLAGS: &[FlagSchema] = &[
-    FlagSchema {
-        name: "--json",
-        kind: FlagKind::Boolean,
-        required: false,
-        repeating: false,
-        help: "Emit a single JSON envelope on stdout instead of the text-form report.",
-        secret: false,
-        default_value: None,
-        global: false,
-    },
-    FlagSchema {
-        name: "--in",
-        kind: FlagKind::Path {
-            stdio_sentinel: false,
-        },
-        required: false,
-        repeating: false,
-        help: "Read md1 strings from FILE, one per line, instead of the \
-               positional.",
-        secret: false,
-        default_value: None,
-        global: false,
-    },
-];
-
-const REPAIR_POSITIONALS: &[PositionalArgSchema] = &[PositionalArgSchema {
-    name: "md1-strings",
-    required: false,
-    repeating: true,
-    help: "One or more md1 strings to repair (BCH error-correction). `-` reads one per line \
-           from stdin. Chunked-form md1 only.",
-    secret: false,
-}];
-
 // ─── gen-man ─────────────────────────────────────────────────────────────
 //
 // man-pages cycle (md-cli v0.11.0): emit roff man pages for the whole CLI
@@ -759,7 +708,7 @@ const GEN_MAN_POSITIONALS: &[PositionalArgSchema] = &[];
 // ─── compose (DESIGN secret channels Part B, B1) ────────────────────────────
 
 // `md compose` (md-cli v0.20.3): the Wallet Policy composer's CLI. No secret
-// input. `--wrapper` is clap-required; `--path` (repeating, ORDER MEANINGFUL)
+// input. `--wrapper` is clap-required; `--spend-path` (repeating, was `--path` before md-cli v0.23.0, ORDER MEANINGFUL)
 // XOR `--scheme` (`--preset` before the 2026-11-26 rename, now a hidden
 // alias); `--unspendable` only with `--wrapper tr`. Conditional fn at
 // `form::conditional::md_compose`.
@@ -780,7 +729,7 @@ const COMPOSE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
-        name: "--path",
+        name: "--spend-path",
         kind: FlagKind::Text,
         required: false,
         repeating: true,
@@ -798,7 +747,7 @@ const COMPOSE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "One of the six named wallet schemes: `<name>[,<k>of<n>]*[,<param>=<value>]*`, \
-               e.g. `kofn-recovery,2of3,older=26280`. Mutually exclusive with --path.",
+               e.g. `kofn-recovery,2of3,older=26280`. Mutually exclusive with --spend-path.",
         secret: false,
         default_value: None,
         global: false,
@@ -1226,14 +1175,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         conditional: Some(crate::form::conditional::md_address),
     },
     SubcommandSchema {
-        name: "repair",
-        human_name: "Repair (BCH error-correction)",
-        flags: REPAIR_FLAGS,
-        positional_args: REPAIR_POSITIONALS,
-        allows_slots: false,
-        conditional: None,
-    },
-    SubcommandSchema {
         name: "gen-man",
         human_name: "Gen Man (emit roff man pages for the whole CLI tree)",
         flags: GEN_MAN_FLAGS,
@@ -1278,6 +1219,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 
 pub const SCHEMA: Schema = Schema {
     cli_name: "md",
-    pinned_version: "md 0.22.1",
+    pinned_version: "md 0.23.0",
     subcommands: SUBCOMMANDS,
 };

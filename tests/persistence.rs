@@ -619,7 +619,7 @@ fn g3_state_json_is_owner_only_on_unix() {
 // ─── 2026-11-26 flag renames: a pre-rename autosave keeps its choice ────────
 //
 // `--template` → `--scheme` (toolkit wallet-scheme verbs), `--archetype` →
-// `--scheme` (build-descriptor), `md compose --preset` → `--scheme`,
+// `--scheme` (build-descriptor), `md compose --preset` → `--scheme`, `md compose --path` → `--spend-path`,
 // `ms derive --template` → `--origin-path`. The load-time pass moves the old
 // key to the new one; without it the old entry is an unknown flag that never
 // renders or emits, and the user's selection silently resets.
@@ -638,7 +638,7 @@ fn schema_sub(form_key: &str) -> &'static mnemonic_gui::schema::SubcommandSchema
 #[test]
 fn legacy_flag_renames_name_real_schema_flags() {
     use mnemonic_gui::persistence::LEGACY_FLAG_RENAMES;
-    assert_eq!(LEGACY_FLAG_RENAMES.len(), 8);
+    assert_eq!(LEGACY_FLAG_RENAMES.len(), 9);
     for (form_key, old, new) in LEGACY_FLAG_RENAMES {
         let sub = schema_sub(form_key);
         assert!(
@@ -658,7 +658,9 @@ fn legacy_flag_rename_moves_a_pre_rename_value_on_load() {
     for (form_key, old, new) in LEGACY_FLAG_RENAMES {
         let dir = tempfile::TempDir::new().unwrap();
         let path = dir.path().join("state.json");
-        let value = if *form_key == "md:compose" {
+        let value = if *form_key == "md:compose" && *old == "--path" {
+            FlagValue::Text("2of3".into())
+        } else if *form_key == "md:compose" {
             FlagValue::Text("kofn-recovery,2of3,older=26280".into())
         } else if *form_key == "mnemonic:build-descriptor" {
             FlagValue::Dropdown("decaying-multisig".into())
