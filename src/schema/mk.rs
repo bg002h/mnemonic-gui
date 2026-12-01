@@ -16,7 +16,7 @@ use super::{FlagKind, FlagSchema, NumberMax, PositionalArgSchema, Schema, Subcom
 // ("separator hyphen was removed: display grouping is whitespace-only"). The
 // drift gate cannot see it (mk reports `--separator` as `text`), so this was
 // measured against the release binary. One-value dropdown, as md/ms/mnemonic.
-const SEPARATORS: &[&str] = &["space"];
+use super::SEPARATORS;
 
 // ─── inspect ─────────────────────────────────────────────────────────────
 

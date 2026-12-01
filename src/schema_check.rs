@@ -3,7 +3,6 @@
 //! The running app calls nothing here: `pinned-upstream.toml` is read from
 //! `CARGO_MANIFEST_DIR`, which exists only in the build tree. The app's
 //! runtime version check is `crate::cli_version` (bug hunt 2026-11-25 G1).
-//! v0.1: `--version` runtime soft-check stub (placeholder, never wired).
 //! v0.2 Phase C.1 (SPEC §7): `--gui-schema` JSON consumer. The GUI
 //! shells out to `<cli> gui-schema` when `pinned-upstream.toml`'s
 //! per-CLI `gui-schema-capable` field is `true`, parses the emitted
@@ -17,10 +16,6 @@ use std::path::Path;
 use std::process::Command;
 
 use serde::{Deserialize, Deserializer};
-
-/// v0.1 stub kept for backward compatibility — no caller relies on
-/// this function and it can be removed in a future cleanup phase.
-pub fn placeholder() {}
 
 /// Per-CLI metadata from `pinned-upstream.toml` (subset — only the
 /// fields C.1 needs).
