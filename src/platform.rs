@@ -111,12 +111,3 @@ fn apply_for_raw(_raw: RawWindowHandle) {
          (Linux/BSD/other); see FOLLOWUPS gui-os-snapshot-secret-occlusion"
     );
 }
-
-/// Used by `tests/schema_mirror.rs::platform_module_compiles_linux` to
-/// assert the module signature is reachable. The test does not actually
-/// invoke the function (no live `WindowHandle` available in a unit
-/// test).
-#[doc(hidden)]
-pub fn _signature_check() -> fn(WindowHandle<'_>) {
-    apply_window_capture_protection
-}

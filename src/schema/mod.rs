@@ -45,6 +45,10 @@ pub fn dropdown_value_is_gui_only(value: &str) -> bool {
     value == crate::schema::ms::HASHLOCK_KIND_ALL
 }
 
+/// The `--separator` dropdown choices shared by all four CLI schemas (each
+/// CLI module keeps its own history note for the one-value list).
+pub(crate) const SEPARATORS: &[&str] = &["space"];
+
 pub struct SubcommandSchema {
     /// Argv name (e.g. `"export-wallet"`).
     pub name: &'static str,

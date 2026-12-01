@@ -37,7 +37,7 @@ pub const LANG_MS: &[&str] = &[
 // F-683 (ms-cli v0.20.1): ms now REPORTS `--separator` as kind `dropdown`,
 // choices `["space"]` (encode, split, hashlock), so the choices drift gate
 // (tests/schema_mirror_defaults_drift.rs) covers this list from here on.
-const SEPARATORS: &[&str] = &["space"];
+use super::SEPARATORS;
 
 // F-679 (ms-cli v0.19.0): ms REFUSES secret material on argv unless
 // `--allow-argv-secret` is present, on the eight material verbs. GUI-managed,

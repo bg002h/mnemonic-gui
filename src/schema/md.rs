@@ -27,7 +27,7 @@ pub const NETWORKS: &[&str] = &["mainnet", "testnet", "signet", "regtest"];
 // ("--separator is whitespace-only across the constellation (SPEC §6c)").
 // The drift gate cannot see it (md reports `--separator` as `text`), so this
 // was measured against the release binary.
-const SEPARATORS: &[&str] = &["space"];
+use super::SEPARATORS;
 
 /// Script contexts accepted by `md encode --context` and `md compile --context`.
 pub const SCRIPT_CONTEXTS: &[&str] = &["tap", "segwitv0"];

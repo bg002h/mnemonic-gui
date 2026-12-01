@@ -50,7 +50,7 @@ const NETWORKS_INFER: &[&str] = &["", "mainnet", "testnet", "signet", "regtest"]
 // literals ("the display separator is whitespace only"). The drift gate cannot
 // see it — the toolkit reports `--separator` as `text` with no choices — so it
 // was measured against the release binary. Intake still strips `-`/`,`.
-const SEPARATORS: &[&str] = &["space"];
+use super::SEPARATORS;
 // toolkit v0.36.0: `verify-message --format` value-enum.
 const VERIFY_FORMATS: &[&str] = &["auto", "legacy", "bip322"];
 // toolkit v0.50.0: `build-descriptor --format` value-enum (CliBuildFormat).
@@ -3189,16 +3189,8 @@ const IMPORT_WALLET_FORMATS: &[&str] = &[
 /// `xpub-search-address-of-xpub --address-type`. Mirrors the toolkit's
 /// `address_of_xpub.rs:55-58` clap-derive doc-comment + the kebab-case
 /// `ScriptType` JSON tag enumeration at `address_of_xpub.rs:104-114`.
-// F6: retained as the canonical non-inference address-type list (byte-identical
-// to pre-F6). Its sole consumer, `address-of-xpub --address-type`, now points at
-// the `_INFER` variant below, so this const is currently unreferenced — kept
-// (not deleted) as the documented base of `XPUB_SEARCH_ADDRESS_TYPES_INFER` and
-// for any future non-inference consumer. `#[allow(dead_code)]` per the GUI
-// clippy `-D warnings` gate.
-#[allow(dead_code)]
-const XPUB_SEARCH_ADDRESS_TYPES: &[&str] = &["p2pkh", "p2sh-p2wpkh", "p2wpkh", "p2tr"];
-/// F6 — the `""`-PREPENDED inference variant of [`XPUB_SEARCH_ADDRESS_TYPES`],
-/// used ONLY by `xpub-search-address-of-xpub --address-type`. Same inference
+/// F6: the `""`-PREPENDED inference list, used ONLY by
+/// `xpub-search-address-of-xpub --address-type`. Same inference
 /// sentinel mechanics as [`NETWORKS_INFER`]: opts[0] == `""` so a virgin form
 /// stores `Dropdown("")` → displays `(none)` → emits nothing → the toolkit
 /// infers the script-type from the xpub's SLIP-0132 prefix. Without this, a
