@@ -27,7 +27,7 @@
 url = "https://github.com/bg002h/mnemonic-toolkit"
 # Cross-cite with Cargo.toml's [dependencies] mnemonic-toolkit tag.
 # Both should bump in lockstep when the toolkit is upgraded.
-tag = "mnemonic-toolkit-v0.109.0"
+tag = "mnemonic-toolkit-v0.110.0"
 bin = "mnemonic"
 workspace-member-path = "crates/mnemonic-toolkit"
 
