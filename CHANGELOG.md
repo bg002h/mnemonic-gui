@@ -5,6 +5,8 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 
 ## Unreleased
 
+## mnemonic-gui [0.65.0] — 2026-12-01
+
 Pin mnemonic-toolkit v0.110.0 (was v0.109.0). md-cli v0.23.0, ms-cli v0.22.0 and mk-cli v0.19.0 stay.
 
 - **`mnemonic export-wallet --language` removed from the form** (toolkit tk-6: the flag is hidden upstream, and `gui-schema` now omits hidden subcommand-local flags). It did nothing for a watch-only export. The form count stays 66.

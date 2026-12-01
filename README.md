@@ -14,8 +14,8 @@ beyond display. The CLI remains the byte-exact source of truth.
 
 ## Status
 
-Latest release: `mnemonic-gui-v0.64.0` (2026-12-01), tracking
-`mnemonic-toolkit-v0.108.0`. The GUI is a mature cross-platform overlay for
+Latest release: `mnemonic-gui-v0.65.0` (2026-12-01), tracking
+`mnemonic-toolkit-v0.110.0`. The GUI is a mature cross-platform overlay for
 all four constellation CLIs (`mnemonic` / `md` / `ms` / `mk`): every
 subcommand is form-driven from a hand-maintained `gui-schema` mirror, guarded
 by a schema flag-name/defaults/choices drift gate plus `egui_kittest`
@@ -25,6 +25,11 @@ merge.
 
 Recent releases:
 
+- **v0.65.0** — re-pinned to toolkit `v0.110.0`, md `v0.23.0`, ms `v0.22.0`,
+  mk `v0.19.0`; the `md repair`, `mk repair` forms and the `mk encode`
+  `--force-chunked` / `--force-long-code`, `md encode --force-long-code` and
+  `mnemonic export-wallet --language` flags are gone because the CLIs hide
+  them, so 66 forms in all; `md compose --path` is now `--spend-path`.
 - **v0.64.0** — re-pinned to toolkit `v0.108.0`, md `v0.22.1`, ms `v0.22.0`,
   mk `v0.18.0`; each md1, ms1 and mk1 string printed once; `mk inspect --in`
   surfaced; `mk encode --separator` is `space` only; two new forms
@@ -101,7 +106,7 @@ rather than failing the whole install.
 To install just the GUI from source at the latest release:
 
 ```sh
-cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.64.0 mnemonic-gui
+cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.65.0 mnemonic-gui
 ```
 
 The GUI subprocess-runs the four sibling CLIs. If you skip the
