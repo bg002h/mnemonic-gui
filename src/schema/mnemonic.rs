@@ -2846,6 +2846,86 @@ const REPAIR_FLAGS: &[FlagSchema] = &[
         default_value: Some("0"),
         global: false,
     },
+    // toolkit v0.109.0 (tk#239, tk#258): `repair` takes mt1 strings and gains
+    // `--in`/`--out` file I/O; the `--mt1` group flags below apply to mt1 only.
+    FlagSchema {
+        name: "--mt1",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Repair an mt1 set (a transaction's strings) with `mt`'s own repair: the same output, refusals and exit status as `mt repair`. A plain switch: the set is the positionals, then the `--in FILE` lines. Alone in a call: no other kind, `--json`, `--max-indel` or `--max-subst`.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--in",
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+        },
+        required: false,
+        repeating: false,
+        help: "Read the strings from FILE. Without --mt1: md1, mk1 and ms1 strings, one per line, combinable with typed strings. With --mt1: the mt1 set.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--out",
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+        },
+        required: false,
+        repeating: false,
+        help: "Also write the repaired ms1 (or, with --mt1, the repaired mt1 set) to FILE, created 0600. OVERWRITES an existing file. Only with --ms1 or --mt1.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--elide-prefix",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "With --mt1: elide every chunk but chunk 1, by chunk number (as `mt repair --elide-prefix`).",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--group-size",
+        kind: FlagKind::Number {
+            min: 0,
+            max: NumberMax::Static(65535),
+        },
+        required: false,
+        repeating: false,
+        help: "With --mt1: group each printed mt1 string in groups of N \
+               characters; 0 (the default) prints it unbroken.",
+        secret: false,
+        default_value: Some("0"),
+        global: false,
+    },
+    FlagSchema {
+        name: "--separator",
+        kind: FlagKind::Dropdown(SEPARATORS),
+        required: false,
+        repeating: false,
+        help: "With --mt1: the group separator (`space` only).",
+        secret: false,
+        default_value: Some("space"),
+        global: false,
+    },
+    FlagSchema {
+        name: "--allow-world-readable",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "With --mt1: proceed even though stdout is a world-readable file.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
     NO_AUTO_REPAIR_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
@@ -5274,7 +5354,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
     // v0.9.0 (toolkit v0.22.0): standalone BCH error-correction subcommand.
     SubcommandSchema {
         name: "repair",
-        human_name: "Repair (BCH error-correct ms1 / mk1 / md1)",
+        human_name: "Repair (BCH error-correct ms1 / mk1 / md1 / mt1)",
         flags: REPAIR_FLAGS,
         positional_args: NO_POSITIONALS,
         allows_slots: false,
@@ -5394,6 +5474,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 // installed binary refuses every secret-bearing run.
 pub const SCHEMA: Schema = Schema {
     cli_name: "mnemonic",
-    pinned_version: "mnemonic 0.108.0",
+    pinned_version: "mnemonic 0.109.0",
     subcommands: SUBCOMMANDS,
 };

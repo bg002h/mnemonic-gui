@@ -5,6 +5,13 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 
 ## Unreleased
 
+Pin mnemonic-toolkit v0.109.0 (was v0.108.0). md-cli v0.22.1, ms-cli v0.22.0 and mk-cli v0.18.0 stay.
+
+- **`mnemonic repair` form.** Mirrors the seven flags 0.109.0 added: `--in`, `--out` (help warns it OVERWRITES an existing file), `--mt1`, `--elide-prefix`, `--group-size`, `--separator` and `--allow-world-readable`; the form name now lists mt1. The positional strings and the bare `--ms1` stay unmirrored (30 forms deliberately carry no positionals).
+- **Secret channels re-measured.** `mnemonic repair --ms1` now takes `@env:` and `--in` (an inherited pipe, never a disk file) beside `-`; the planner uses the env channel on Linux. The CLI's `@env:` rule for it measures verbatim: `run_bytes.py` gained a second rule-search pass that forgives only an argv-fails/channel-ok ending, so argv leniency no longer reads as an unknown rule. The 0.109.0 argv secret warning replaces the refusal; the GUI never relied on the refusal. DESIGN tables, the section A2 table and the measurement caches are regenerated.
+- **CI.** `schema-mirror.yml` INSTALLER_SHA is now 7b74b107 (the v0.109.0 tag commit).
+- **Snapshots.** `mnemonic-repair.png` and the 50 tutorial PNGs are regenerated.
+
 ## mnemonic-gui [0.64.0] — 2026-12-01
 
 Constellation exit codes (`SPEC_constellation_exit_codes.md` rev 5, in mnemonic-engrave's `design/`; R12 and §7j).

@@ -1,8 +1,8 @@
 {
  "mnemonic": {
-  "pinned_tag": "mnemonic-toolkit-v0.108.0",
-  "version": "0.108.0",
-  "sha256": "c98c0b1aafebb6b736039640bde17497c066f5a11943e6d0be909e994d9cbc82"
+  "pinned_tag": "mnemonic-toolkit-v0.109.0",
+  "version": "0.109.0",
+  "sha256": "55858d71f72a12c5a53cfd6eb36f6d0a6f30472a1dbc299953fadce03faf38f7"
  },
  "md": {
   "pinned_tag": "descriptor-mnemonic-md-cli-v0.22.1",

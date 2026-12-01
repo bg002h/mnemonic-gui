@@ -39,12 +39,12 @@
 | `mnemonic import-wallet --slot @N.ms1=` | exit 2: error: import-wallet: --slot @0.ms1=: only the `phrase` subkey is supported by import-wallet | CLI rejects this input itself |
 | `mnemonic import-wallet --slot @N.xprv=` | exit 2: error: import-wallet: --slot @0.xprv=: only the `phrase` subkey is supported by import-wallet | CLI rejects this input itself |
 | `mnemonic import-wallet --slot @N.wif=` | exit 2: error: import-wallet: --slot @0.wif=: only the `phrase` subkey is supported by import-wallet | CLI rejects this input itself |
-| `mnemonic word-card --from phrase=` | exit 2: error: positional argument (input withheld) does not begin with a recognized HRP prefix (expected one of: mk1, md1) | CLI rejects this input itself |
-| `mnemonic word-card --from entropy=` | exit 2: error: positional argument (input withheld) does not begin with a recognized HRP prefix (expected one of: mk1, md1) | CLI rejects this input itself |
-| `mnemonic word-card --from xprv=` | exit 2: error: positional argument (input withheld) does not begin with a recognized HRP prefix (expected one of: mk1, md1) | CLI rejects this input itself |
-| `mnemonic word-card --from wif=` | exit 2: error: positional argument (input withheld) does not begin with a recognized HRP prefix (expected one of: mk1, md1) | CLI rejects this input itself |
-| `mnemonic word-card --from ms1=` | exit 2: error: positional argument (input withheld) does not begin with a recognized HRP prefix (expected one of: mk1, md1) | CLI rejects this input itself |
-| `mnemonic word-card --from bip38=` | exit 2: error: positional argument (input withheld) does not begin with a recognized HRP prefix (expected one of: mk1, md1) | CLI rejects this input itself |
-| `mnemonic word-card --from electrum-phrase=` | exit 2: error: positional argument (input withheld) does not begin with a recognized HRP prefix (expected one of: mk1, md1) | CLI rejects this input itself |
-| `mnemonic word-card --from seedqr=` | exit 2: error: positional argument (input withheld) does not begin with a recognized HRP prefix (expected one of: mk1, md1) | CLI rejects this input itself |
-| `mnemonic word-card --from minikey=` | exit 2: error: positional argument (input withheld) does not begin with a recognized HRP prefix (expected one of: mk1, md1) | CLI rejects this input itself |
+| `mnemonic word-card --from phrase=` | exit 2: error: the card (14 characters) does not begin with a recognized HRP prefix (expected one of: mk1, md1); the value is not shown | CLI rejects this input itself |
+| `mnemonic word-card --from entropy=` | exit 2: error: the card (40 characters) does not begin with a recognized HRP prefix (expected one of: mk1, md1); the value is not shown | CLI rejects this input itself |
+| `mnemonic word-card --from xprv=` | exit 2: error: the card (116 characters) does not begin with a recognized HRP prefix (expected one of: mk1, md1); the value is not shown | CLI rejects this input itself |
+| `mnemonic word-card --from wif=` | exit 2: error: the card (56 characters) does not begin with a recognized HRP prefix (expected one of: mk1, md1); the value is not shown | CLI rejects this input itself |
+| `mnemonic word-card --from ms1=` | exit 2: error: the card (54 characters) does not begin with a recognized HRP prefix (expected one of: mk1, md1); the value is not shown | CLI rejects this input itself |
+| `mnemonic word-card --from bip38=` | exit 2: error: the card (64 characters) does not begin with a recognized HRP prefix (expected one of: mk1, md1); the value is not shown | CLI rejects this input itself |
+| `mnemonic word-card --from electrum-phrase=` | exit 2: error: the card (20 characters) does not begin with a recognized HRP prefix (expected one of: mk1, md1); the value is not shown | CLI rejects this input itself |
+| `mnemonic word-card --from seedqr=` | exit 2: error: the card (55 characters) does not begin with a recognized HRP prefix (expected one of: mk1, md1); the value is not shown | CLI rejects this input itself |
+| `mnemonic word-card --from minikey=` | exit 2: error: the card (38 characters) does not begin with a recognized HRP prefix (expected one of: mk1, md1); the value is not shown | CLI rejects this input itself |

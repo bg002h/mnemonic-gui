@@ -138,20 +138,28 @@ def measure(label):
     out["cli_env_rule"] = None
     if any(kind_of(n)["kind"] == "EnvRef" for n, v in rows[label]["channels"].items() if v == "OK"):
         env_ch = {"kind": "EnvRef"}
-        for rname, f in RULES:
-            rule_ok = True
-            for e in ENDINGS:
-                raw = apply(case["S"], e)
-                chk = chk_for(f(raw))
-                argv, stdin, env_val, fds = invocation(case, env_ch, raw, "")
-                g = run(argv, stdin, env_val, fds)
-                b = run([a.replace("{S}", f(raw)) for a in case["argv"]])
-                if (g.returncode, chk(g.stdout) if g.stdout.strip() else "") != \
-                   (b.returncode, chk(b.stdout) if b.stdout.strip() else ""):
-                    rule_ok = False
+        # Pass 1 (strict): @env:VAR equals argv-exact(f(raw)) on every ending. Pass 2 (lenient, only
+        # if no rule matched strictly): also forgive an ending where argv-exact FAILS and @env:
+        # succeeds, the one mismatch class §A3c calls harmless (the lenient cells). A both-ok-different
+        # or argv-ok/channel-fails ending still disqualifies, so W1's strip-all stays UNKNOWN.
+        for forgive in ((), ("argv-fails/channel-ok",)):
+            for rname, f in RULES:
+                rule_ok = True
+                for e in ENDINGS:
+                    raw = apply(case["S"], e)
+                    chk = chk_for(f(raw))
+                    argv, stdin, env_val, fds = invocation(case, env_ch, raw, "")
+                    g = run(argv, stdin, env_val, fds)
+                    b = run([a.replace("{S}", f(raw)) for a in case["argv"]])
+                    how = classify((b.returncode, chk(b.stdout) if b.stdout.strip() else ""),
+                                   (g.returncode, chk(g.stdout) if g.stdout.strip() else ""))
+                    if how and how not in forgive:
+                        rule_ok = False
+                        break
+                if rule_ok:
+                    out["cli_env_rule"] = rname
                     break
-            if rule_ok:
-                out["cli_env_rule"] = rname
+            if out["cli_env_rule"] is not None:
                 break
         else:
             out["cli_env_rule"] = "UNKNOWN"

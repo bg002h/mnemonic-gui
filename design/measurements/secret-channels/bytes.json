@@ -2482,6 +2482,62 @@
      "('prefix', ' '):argv-fails/channel-ok",
      "('prefix', '\\t'):argv-fails/channel-ok"
     ]
+   },
+   {
+    "kind": "EnvRef",
+    "terminator": null,
+    "mismatches": {
+     "''": [
+      "('prefix', '\\n'):argv-fails/channel-ok",
+      "('prefix', '\\r\\n'):argv-fails/channel-ok",
+      "('prefix', ' '):argv-fails/channel-ok",
+      "('prefix', '\\t'):argv-fails/channel-ok"
+     ],
+     "'\\n'": [
+      "('prefix', '\\n'):argv-fails/channel-ok",
+      "('prefix', '\\r\\n'):argv-fails/channel-ok",
+      "('prefix', ' '):argv-fails/channel-ok",
+      "('prefix', '\\t'):argv-fails/channel-ok"
+     ],
+     "'\\r\\n'": [
+      "('prefix', '\\n'):argv-fails/channel-ok",
+      "('prefix', '\\r\\n'):argv-fails/channel-ok",
+      "('prefix', ' '):argv-fails/channel-ok",
+      "('prefix', '\\t'):argv-fails/channel-ok"
+     ]
+    },
+    "naive_no_terminator": null
+   },
+   {
+    "kind": "InFile",
+    "flag": "--in",
+    "terminator": null,
+    "mismatches": {
+     "'\\r\\n'": [
+      "('prefix', '\\n'):argv-fails/channel-ok",
+      "('prefix', '\\r\\n'):argv-fails/channel-ok",
+      "('prefix', ' '):argv-fails/channel-ok",
+      "('prefix', '\\t'):argv-fails/channel-ok"
+     ],
+     "'\\n'": [
+      "('prefix', '\\n'):argv-fails/channel-ok",
+      "('prefix', '\\r\\n'):argv-fails/channel-ok",
+      "('prefix', ' '):argv-fails/channel-ok",
+      "('prefix', '\\t'):argv-fails/channel-ok"
+     ],
+     "''": [
+      "('prefix', '\\n'):argv-fails/channel-ok",
+      "('prefix', '\\r\\n'):argv-fails/channel-ok",
+      "('prefix', ' '):argv-fails/channel-ok",
+      "('prefix', '\\t'):argv-fails/channel-ok"
+     ]
+    },
+    "naive_no_terminator": [
+     "('prefix', '\\n'):argv-fails/channel-ok",
+     "('prefix', '\\r\\n'):argv-fails/channel-ok",
+     "('prefix', ' '):argv-fails/channel-ok",
+     "('prefix', '\\t'):argv-fails/channel-ok"
+    ]
    }
   ],
   "base_exits": {
@@ -2508,7 +2564,7 @@
    "('prefix', '\\t')": 2
   },
   "argv_eq_exact": true,
-  "cli_env_rule": null
+  "cli_env_rule": "verbatim"
  },
  {
   "label": "mnemonic inspect --ms1",
