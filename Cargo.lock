@@ -2403,8 +2403,8 @@ checksum = "82f069b781d77f77f7f35fc4e3bca2b88995e5f6235222f3a6aecc988b5127be"
 
 [[package]]
 name = "mnemonic-toolkit"
-version = "0.109.0"
-source = "git+https://github.com/bg002h/mnemonic-toolkit?tag=mnemonic-toolkit-v0.109.0#7b74b1072c50a2d4620b072849f12c7110d70ddc"
+version = "0.110.0"
+source = "git+https://github.com/bg002h/mnemonic-toolkit?tag=mnemonic-toolkit-v0.110.0#be2f88f2323422ff277ffa437434c32f2fdfe06d"
 dependencies = [
  "aes",
  "base64 0.22.1",
@@ -4514,7 +4514,7 @@ dependencies = [
 [[package]]
 name = "wc-codec"
 version = "0.1.1"
-source = "git+https://github.com/bg002h/mnemonic-toolkit?tag=mnemonic-toolkit-v0.109.0#7b74b1072c50a2d4620b072849f12c7110d70ddc"
+source = "git+https://github.com/bg002h/mnemonic-toolkit?tag=mnemonic-toolkit-v0.110.0#be2f88f2323422ff277ffa437434c32f2fdfe06d"
 dependencies = [
  "bip39",
  "sha2",

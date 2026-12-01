@@ -1801,16 +1801,6 @@ const EXPORT_WALLET_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
-        name: "--language",
-        kind: FlagKind::Dropdown(LANGUAGES),
-        required: false,
-        repeating: false,
-        help: "Ignored (watch-only); kept for slot-parser symmetry.",
-        secret: false,
-        default_value: None,
-        global: false,
-    },
-    FlagSchema {
         name: "--account",
         kind: FlagKind::Number {
             min: 0,
@@ -5479,6 +5469,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 // installed binary refuses every secret-bearing run.
 pub const SCHEMA: Schema = Schema {
     cli_name: "mnemonic",
-    pinned_version: "mnemonic 0.109.0",
+    pinned_version: "mnemonic 0.110.0",
     subcommands: SUBCOMMANDS,
 };

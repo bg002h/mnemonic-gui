@@ -5,6 +5,13 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 
 ## Unreleased
 
+Pin mnemonic-toolkit v0.110.0 (was v0.109.0). md-cli v0.23.0, ms-cli v0.22.0 and mk-cli v0.19.0 stay.
+
+- **`mnemonic export-wallet --language` removed from the form** (toolkit tk-6: the flag is hidden upstream, and `gui-schema` now omits hidden subcommand-local flags). It did nothing for a watch-only export. The form count stays 66.
+- **CI.** `schema-mirror.yml` INSTALLER_SHA is now 6182e900, the toolkit installer commit on `release-pins-0.110.0` that ships mnemonic 0.110.0, md 0.23.0, ms 0.22.0 and mk 0.19.0.
+- **Secret channels re-measured** against mnemonic 0.110.0: no row changed, only the identity file (`measured_with.json`) moved.
+- **Snapshots.** `mnemonic-export-wallet.png` and the 18 tutorial PNGs of the nine export-wallet steps lose the `--language` row; the other 32 tutorial PNGs change only in the 26 x 19 pixel version label.
+
 Pin md-cli v0.23.0 (was v0.22.1) and mk-cli v0.19.0 (was v0.18.0). mnemonic-toolkit v0.109.0 and ms-cli v0.22.0 stay.
 
 - **`md repair` and `mk repair` forms removed.** Both CLIs hide the verb now (md#81, mk#47); the schema mirror and the gate follow the visible surface. 68 forms become 66 (md 14 to 12, mk 9 to 8), and the form-snapshot, render-faithfulness and sweep census counts say 66. `mnemonic repair` and `ms repair` are unchanged.
