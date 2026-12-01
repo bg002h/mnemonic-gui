@@ -5,6 +5,15 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 
 ## Unreleased
 
+Pin md-cli v0.23.0 (was v0.22.1) and mk-cli v0.19.0 (was v0.18.0). mnemonic-toolkit v0.109.0 and ms-cli v0.22.0 stay.
+
+- **`md repair` and `mk repair` forms removed.** Both CLIs hide the verb now (md#81, mk#47); the schema mirror and the gate follow the visible surface. 68 forms become 66 (md 14 to 12, mk 9 to 8), and the form-snapshot, render-faithfulness and sweep census counts say 66. `mnemonic repair` and `ms repair` are unchanged.
+- **`md encode --force-long-code` removed** (md#91: hidden and refused). `md encode --force-chunked` stays. This closes the stale help text on that flag.
+- **`mk encode --force-chunked` and `--force-long-code` removed** (mk#51: hidden and refused).
+- **`md compose --path` is now `--spend-path`** (md-8). Same repeatable field, same label and help. An autosave written with `--path` is moved to `--spend-path` on load (`LEGACY_FLAG_RENAMES`), as the 2026-11-26 renames are.
+- **Snapshots.** `md-repair.png` and `mk-repair.png` are deleted; `md-compose.png`, `md-encode.png` and `mk-encode.png` are regenerated. The tutorial PNGs are unchanged.
+- **Secret channels re-measured** against md 0.23.0 and mk 0.19.0: no row changed, only the identity file (`measured_with.json`) moved. md and mk are measured on the GitHub release binaries, because the toolkit installer pinned in `schema-mirror.yml` still ships md 0.22.1 and mk 0.18.0.
+
 Pin mnemonic-toolkit v0.109.0 (was v0.108.0). md-cli v0.22.1, ms-cli v0.22.0 and mk-cli v0.18.0 stay.
 
 - **`mnemonic repair` form.** Mirrors the seven flags 0.109.0 added: `--in`, `--out` (help warns it OVERWRITES an existing file), `--mt1`, `--elide-prefix`, `--group-size`, `--separator` and `--allow-world-readable`; the form name now lists mt1. The positional strings and the bare `--ms1` stay unmirrored (30 forms deliberately carry no positionals).

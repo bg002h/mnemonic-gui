@@ -46,7 +46,7 @@ workspace-member-path = "crates/mnemonic-toolkit"
 # the minimum src/cli_version.rs admits for a secret-bearing run). v0.11.0 adds the visible `md
 # gen-man --out` subcommand (mirrored in src/schema/md.rs this cycle).
 url = "https://github.com/bg002h/descriptor-mnemonic"
-tag = "descriptor-mnemonic-md-cli-v0.22.1"
+tag = "descriptor-mnemonic-md-cli-v0.23.0"
 bin = "md"
 workspace-member-path = "crates/md-cli"
 
@@ -75,6 +75,6 @@ workspace-member-path = "crates/ms-cli"
 # bh-mk-C1 fix (`mk address`/`mk derive` on a toolkit WIF card) is not yet
 # released, so there is nothing newer to pin (bug hunt 2026-11-25 G5).
 url = "https://github.com/bg002h/mnemonic-key"
-tag = "mk-cli-v0.18.0"
+tag = "mk-cli-v0.19.0"
 bin = "mk"
 workspace-member-path = "crates/mk-cli"

@@ -1,4 +1,4 @@
-//! Pinned schema for the `mk` CLI (mk-cli-v0.18.0).
+//! Pinned schema for the `mk` CLI (mk-cli-v0.19.0).
 //!
 //! Scope: `inspect` (from v0.1) plus `encode`, `decode`, `verify`, `vectors`;
 //! `repair` (backfilled into the mirror at v0.6 — it shipped in v0.4 but was
@@ -224,26 +224,6 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
-        name: "--force-chunked",
-        kind: FlagKind::Boolean,
-        required: false,
-        repeating: false,
-        help: "Force chunked encoding for testing.",
-        secret: false,
-        default_value: None,
-        global: false,
-    },
-    FlagSchema {
-        name: "--force-long-code",
-        kind: FlagKind::Boolean,
-        required: false,
-        repeating: false,
-        help: "Force long-code encoding for testing.",
-        secret: false,
-        default_value: None,
-        global: false,
-    },
-    FlagSchema {
         name: "--json",
         kind: FlagKind::Boolean,
         required: false,
@@ -419,45 +399,6 @@ const VECTORS_FLAGS: &[FlagSchema] = &[
 ];
 
 const VECTORS_POSITIONALS: &[PositionalArgSchema] = &[];
-
-// ─── repair (v0.4; backfilled into the mirror at v0.6) ───────────────────
-
-// `mk repair [MK1_STRINGS]... [--json]`
-const REPAIR_FLAGS: &[FlagSchema] = &[
-    FlagSchema {
-        name: "--in",
-        kind: FlagKind::Path {
-            stdio_sentinel: false,
-        },
-        required: false,
-        repeating: false,
-        help: "Read mk1 strings from FILE, one per line, instead of (or in \
-               addition to) the positional arguments. Display separators are \
-               stripped, so a card transcribed in \
-               grouped form re-ingests.",
-        secret: false,
-        default_value: None,
-        global: false,
-    },
-    FlagSchema {
-        name: "--json",
-        kind: FlagKind::Boolean,
-        required: false,
-        repeating: false,
-        help: "Emit JSON instead of text output.",
-        secret: false,
-        default_value: None,
-        global: false,
-    },
-];
-
-const REPAIR_POSITIONALS: &[PositionalArgSchema] = &[PositionalArgSchema {
-    name: "mk1-strings",
-    required: false,
-    repeating: true,
-    help: "One or more mk1 strings to repair via BCH error correction. Use `-` for stdin.",
-    secret: false,
-}];
 
 // ─── address (v0.6) ──────────────────────────────────────────────────────
 
@@ -671,14 +612,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         conditional: None,
     },
     SubcommandSchema {
-        name: "repair",
-        human_name: "Repair (BCH error correction)",
-        flags: REPAIR_FLAGS,
-        positional_args: REPAIR_POSITIONALS,
-        allows_slots: false,
-        conditional: None,
-    },
-    SubcommandSchema {
         name: "address",
         human_name: "Address (xpub -> receive/change addresses)",
         flags: ADDRESS_FLAGS,
@@ -706,6 +639,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 
 pub const SCHEMA: Schema = Schema {
     cli_name: "mk",
-    pinned_version: "mk 0.18.0",
+    pinned_version: "mk 0.19.0",
     subcommands: SUBCOMMANDS,
 };

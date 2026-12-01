@@ -479,7 +479,8 @@ fn normalize_loaded_form_values(state: &mut PersistedState) {
 /// The 2026-11-26 flag renames, as `(persisted form key, old flag, new flag)`:
 /// toolkit `--template` → `--scheme` on the five wallet-scheme verbs and
 /// `build-descriptor --archetype` → `--scheme`; `md compose --preset` →
-/// `--scheme`; `ms derive --template` → `--origin-path`. The CLIs keep the
+/// `--scheme`; `md compose --path` → `--spend-path` (md-cli v0.23.0);
+/// `ms derive --template` → `--origin-path`. The CLIs keep the
 /// old spellings as hidden aliases, but the GUI looks values up by the
 /// schema's flag name, so an autosave written before the rename would
 /// otherwise lose the user's choice (the old entry is an unknown flag:
@@ -492,6 +493,7 @@ pub const LEGACY_FLAG_RENAMES: &[(&str, &str, &str)] = &[
     ("mnemonic:restore", "--template", "--scheme"),
     ("mnemonic:build-descriptor", "--archetype", "--scheme"),
     ("md:compose", "--preset", "--scheme"),
+    ("md:compose", "--path", "--spend-path"),
     ("ms:derive", "--template", "--origin-path"),
 ];
 

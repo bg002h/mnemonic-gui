@@ -66,7 +66,7 @@ fn b_all_five_forms_are_mirrored_with_the_design_tables_kinds() {
     assert!(
         c.flags
             .iter()
-            .find(|f| f.name == "--path")
+            .find(|f| f.name == "--spend-path")
             .unwrap()
             .repeating
     );
@@ -141,13 +141,13 @@ fn b_all_five_forms_are_mirrored_with_the_design_tables_kinds() {
 fn b1_compose_path_xor_preset_and_unspendable_only_with_tr() {
     let c = sub(&schema::md::SCHEMA, "compose");
     let st = FormState::from_pairs(vec![("--wrapper", FlagValue::Dropdown("wsh".into()))]);
-    assert_eq!(vis(c, &st, "--path"), Visibility::Required);
+    assert_eq!(vis(c, &st, "--spend-path"), Visibility::Required);
     assert_eq!(vis(c, &st, "--scheme"), Visibility::Required);
     assert_eq!(vis(c, &st, "--unspendable"), Visibility::Disabled);
     let st = FormState::from_pairs(vec![
         ("--wrapper", FlagValue::Dropdown("tr".into())),
-        ("--path", FlagValue::Text("2of3".into())),
-        ("--path", FlagValue::Text("1of1,older=100".into())),
+        ("--spend-path", FlagValue::Text("2of3".into())),
+        ("--spend-path", FlagValue::Text("1of1,older=100".into())),
         ("--unspendable", FlagValue::Dropdown("liana".into())),
     ]);
     assert_eq!(vis(c, &st, "--scheme"), Visibility::Disabled);
@@ -155,7 +155,7 @@ fn b1_compose_path_xor_preset_and_unspendable_only_with_tr() {
     let argv = assemble_argv(&schema::md::SCHEMA, c, &st);
     let joined = argv.join(" ");
     assert!(
-        joined.contains("--path 2of3 --path 1of1,older=100"),
+        joined.contains("--spend-path 2of3 --spend-path 1of1,older=100"),
         "path order kept: {joined}"
     );
     assert!(joined.contains("--unspendable liana"));
@@ -163,7 +163,7 @@ fn b1_compose_path_xor_preset_and_unspendable_only_with_tr() {
         "--scheme",
         FlagValue::Text("kofn-recovery,2of3".into()),
     )]);
-    assert_eq!(vis(c, &st, "--path"), Visibility::Disabled);
+    assert_eq!(vis(c, &st, "--spend-path"), Visibility::Disabled);
     // the (none) sentinel never reaches argv
     let st = FormState::from_pairs(vec![
         ("--wrapper", FlagValue::Dropdown("tr".into())),
@@ -422,7 +422,7 @@ fn b_real_every_new_form_runs_at_exit_zero() {
             "compose",
             FormState::from_pairs(vec![
                 ("--wrapper", FlagValue::Dropdown("wsh".into())),
-                ("--path", FlagValue::Text("2of3".into())),
+                ("--spend-path", FlagValue::Text("2of3".into())),
             ]),
             "sortedmulti(2,",
         ),

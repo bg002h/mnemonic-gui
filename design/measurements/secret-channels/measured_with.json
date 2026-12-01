@@ -5,9 +5,9 @@
   "sha256": "55858d71f72a12c5a53cfd6eb36f6d0a6f30472a1dbc299953fadce03faf38f7"
  },
  "md": {
-  "pinned_tag": "descriptor-mnemonic-md-cli-v0.22.1",
-  "version": "0.22.1",
-  "sha256": "7141ff7ee8c09141cb7ab0d4975da8bdb31457b4fda4496244521df9adf5bae4"
+  "pinned_tag": "descriptor-mnemonic-md-cli-v0.23.0",
+  "version": "0.23.0",
+  "sha256": "341c28618548423b5fba51623d66696f19e925a2bef44c0e02fa3db0705cf16d"
  },
  "ms": {
   "pinned_tag": "ms-cli-v0.22.0",
@@ -15,8 +15,8 @@
   "sha256": "46628e2551b19711a45f67949f9a9fc8ff0e88dc971abda5a468a5191e871203"
  },
  "mk": {
-  "pinned_tag": "mk-cli-v0.18.0",
-  "version": "0.18.0",
-  "sha256": "06469cbf90f30c52810ab516d816054892ddb619fb929ee0749488a520610b21"
+  "pinned_tag": "mk-cli-v0.19.0",
+  "version": "0.19.0",
+  "sha256": "2b478510f71414f0e1a0363a244311440f8be154e682b5b8cccd4cd4f81937e2"
  }
 }
