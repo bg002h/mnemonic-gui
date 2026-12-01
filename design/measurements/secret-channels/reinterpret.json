@@ -1,6 +1,6 @@
 {
  "mnemonic": {
-  "version": "0.108.0",
+  "version": "0.109.0",
   "spellings": [
    "-",
    "@env:{V}"
@@ -107,6 +107,7 @@
     "mnemonic ms-shares combine --share",
     "mnemonic ms-shares split --from entropy=",
     "mnemonic ms-shares split --from phrase=",
+    "mnemonic repair --ms1",
     "mnemonic restore --from entropy=",
     "mnemonic restore --from ms1=",
     "mnemonic restore --from phrase=",
