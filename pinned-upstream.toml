@@ -38,8 +38,8 @@ workspace-member-path = "crates/mnemonic-toolkit"
 # it (bug hunt 2026-11-25 G5 follow-up).
 # F-679 (2026-09-24): v0.11.0 -> v0.20.3, the released md the toolkit
 # installer ships. Mirror updated in lockstep (src/schema/md.rs); new
-# upstream-only subcommands (compose, shape-key, descriptor, decompose) are
-# deliberately NOT surfaced yet (CHANGELOG 0.62.0).
+# subcommands (compose, shape-key, descriptor, decompose) were not surfaced
+# at 0.62.0; v0.63.0 added their forms (CHANGELOG 0.63.0).
 # man-pages cycle: bumped to descriptor-mnemonic-md-cli-v0.11.0 to match
 # the released binary (md --version → "md 0.11.0"). Schema and
 # pinned-upstream tag must move in lockstep (the schema's pinned_version is
@@ -57,7 +57,7 @@ url = "https://github.com/bg002h/mnemonic-secret"
 # empty-value warning, terminal prompt; F-683 `--separator` offers only
 # `space`; F-689, F-691, F-693). A re-measure plus data update (DESIGN §A0).
 # F-679 (2026-09-24): v0.16.0 -> v0.19.0 (argv-secret refusal, --in/--out,
-# three new derive templates; `hashlock` not surfaced yet), then -> v0.19.1
+# three new derive templates; `hashlock` surfaced in GUI v0.63.0), then -> v0.19.1
 # (fold 2): an --allow-argv-secret-admitted value is no longer taken for a
 # stdin read in verify/derive/combine (F-679 review I1). gui-schema output is
 # byte-identical to 0.19.0; only --help EXAMPLES text changed.
