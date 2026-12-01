@@ -14,10 +14,8 @@ beyond display. The CLI remains the byte-exact source of truth.
 
 ## Status
 
-Latest release: `mnemonic-gui-v0.63.1` (2026-11-04), tracking
-`mnemonic-toolkit-v0.105.1`. `master` is at 0.64.0, re-pinned to
-`mnemonic-toolkit-v0.108.0`, and is **not yet released** (no
-`mnemonic-gui-v0.64.0` tag). The GUI is a mature cross-platform overlay for
+Latest release: `mnemonic-gui-v0.64.0` (2026-12-01), tracking
+`mnemonic-toolkit-v0.108.0`. The GUI is a mature cross-platform overlay for
 all four constellation CLIs (`mnemonic` / `md` / `ms` / `mk`): every
 subcommand is form-driven from a hand-maintained `gui-schema` mirror, guarded
 by a schema flag-name/defaults/choices drift gate plus `egui_kittest`
@@ -27,7 +25,7 @@ merge.
 
 Recent releases:
 
-- **0.64.0 (unreleased, on `master`)** — re-pinned to toolkit `v0.108.0`, md `v0.22.1`, ms `v0.22.0`,
+- **v0.64.0** — re-pinned to toolkit `v0.108.0`, md `v0.22.1`, ms `v0.22.0`,
   mk `v0.18.0`; each md1, ms1 and mk1 string printed once; `mk inspect --in`
   surfaced; `mk encode --separator` is `space` only; two new forms
   (`mnemonic xpub-search address-of-seed` and `mnemonic verify-nonce`), so 68
@@ -103,7 +101,7 @@ rather than failing the whole install.
 To install just the GUI from source at the latest release:
 
 ```sh
-cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.63.1 mnemonic-gui
+cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.64.0 mnemonic-gui
 ```
 
 The GUI subprocess-runs the four sibling CLIs. If you skip the
@@ -111,10 +109,10 @@ constellation installer, install each one separately, at the tags that
 release pins (its `pinned-upstream.toml`):
 
 ```sh
-cargo install --locked --git https://github.com/bg002h/mnemonic-toolkit     --tag mnemonic-toolkit-v0.105.1           mnemonic-toolkit
-cargo install --locked --git https://github.com/bg002h/descriptor-mnemonic  --tag descriptor-mnemonic-md-cli-v0.20.3  md-cli
-cargo install --locked --git https://github.com/bg002h/mnemonic-secret      --tag ms-cli-v0.20.1                      ms-cli
-cargo install --locked --git https://github.com/bg002h/mnemonic-key         --tag mk-cli-v0.13.0                      mk-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-toolkit     --tag mnemonic-toolkit-v0.108.0           mnemonic-toolkit
+cargo install --locked --git https://github.com/bg002h/descriptor-mnemonic  --tag descriptor-mnemonic-md-cli-v0.22.1  md-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-secret      --tag ms-cli-v0.22.0                      ms-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-key         --tag mk-cli-v0.18.0                      mk-cli
 ```
 
 **Upgrading the GUI alone is not enough for secret-bearing runs.** Before any
@@ -123,10 +121,6 @@ CLI for `--version` and refuses the run unless it is the pinned version above
 or newer: an older CLI can read the GUI's `@env:`/stdin reference as the
 secret itself and derive the wrong wallet. The copied command has the same
 requirement. Runs without a secret are not checked.
-
-A build of `master` (0.64.0, unreleased) pins instead `mnemonic-toolkit-v0.108.0`,
-`descriptor-mnemonic-md-cli-v0.22.1`, `ms-cli-v0.22.0` and `mk-cli-v0.18.0`
-([`pinned-upstream.toml`](pinned-upstream.toml)).
 
 **Exit codes.** The output panel decodes each CLI's exit status by the
 constellation's exit codes: 0 done, 64 bad command line, 101 internal error,

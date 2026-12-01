@@ -5,6 +5,8 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 
 ## Unreleased
 
+## mnemonic-gui [0.64.0] — 2026-12-01
+
 Constellation exit codes (`SPEC_constellation_exit_codes.md` rev 5, in mnemonic-engrave's `design/`; R12 and §7j).
 
 - **The exit badge decodes bits.** The CLIs move to one exit-code table: 0 done, 64 usage, 101 internal, 130 stopped, and otherwise a sum (1 to 63) of 1 NO, 2 INVALID, 4 UNVERIFIED, 8 REFUSED, 16 REPAIRED, 32 IO. For a CLI that speaks it, the output panel's badge names every bit set (`exit: 20 = 4 + 16 — verify the result before trusting it; a correction was applied: re-engrave the damaged plate`), keys on a whole number only for 0, 64, 101 and 130 (130 amber, "stopped by the operator"), shows any other status as "ended abnormally (a bug: please report)", and shows a child killed by a signal as "killed by signal N" (the runner now keeps the signal). Red for 1, 2, 8, 32, 64, 101 and abnormal ends; amber for 4 and for 16 alone (`a correction was applied — verified, or verifiable only once the whole set is read; re-engrave the damaged plate`: under decision 7 a lone corrected chunk of a set also exits 16). It does not depend on which command ran and never claims output exists (`src/exit_badge.rs`, `src/exit_code.rs`).
@@ -33,8 +35,6 @@ Flag renames (2026-11-26, `--scheme` / `--origin-path`). The GUI invokes and mir
 
 - **No more musl GUI archives.** The `*-linux-musl.tar.gz` assets shipped since 0.51.0 built and packaged, but could not open a window: a static-pie musl binary cannot `dlopen`, and winit loads Xlib, xkbcommon and Wayland that way (measured on the 0.63.1 x86_64 asset under Xvfb: `XNotSupported(LibraryOpenError(... "Dynamic loading not supported"))`). The two musl rows are dropped from `build.yml`, and the 0.51.0 entry's "fully-static, dependency-free Linux GUI" claim no longer holds. On a musl system (Alpine, Void musl), build the GUI from source; the toolkit installer already does this. The gnu archives are unchanged.
 - **Start-up smoke test in CI.** `scripts/gui-start-smoke.sh` runs the x86_64 gnu release build under Xvfb and fails unless a window opens within 30 s, so an archive that cannot start fails the build instead of shipping. It passes on the 0.63.1 gnu asset and fails on the 0.63.1 musl asset.
-
-**Next release: 0.64.0** — `Cargo.toml` has been 0.64.0 since 2026-11-22, but no `mnemonic-gui-v0.64.0` tag or release exists yet; the latest release is 0.63.1. Everything in this section ships in 0.64.0.
 
 - **Tree key fields: the persist allowlist and the xprv mask see past `]` (#47).** A tree `key`/`keys[i]` value is judged as a whole, not only after its last `]`: a private key anywhere in it (`tprv…]tpub…`, `tpub… tprv…`, `[origin]tprv…]tpub…`) is masked on screen, gets the amber hint and is no longer written to `state.json`. A key being typed (any prefix of an honest key, a half-typed origin) still persists.
 - **Tree key fields: a persisted key must have the shape of a public key (#54).** Before it is saved, a `key`/`keys[i]` value must be one base58 run of at most 111 characters plus path characters (`0-9 / h H ' < > ; *`, digit runs of at most 10), and must hold no WIF and no 64-character hex run; otherwise the saved copy is blank. Leading and trailing whitespace is ignored for the judgement. The on-screen field is never changed. A line under each key field now says why: `⚠ not an extended public key: this value will not be saved`, `incomplete: …` (origin, fingerprint, `{n} of 111 key characters`) or `⚠ checksum fails: a character is wrong or swapped`.
