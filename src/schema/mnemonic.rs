@@ -957,9 +957,11 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "Override the 1-hour search-time ceiling for a multisig \
-               template completion. Must be ≥ the printed estimate. Accepts \
-               a humantime duration (e.g. 2h, 90min).",
+        help: "DEPRECATED and IGNORED since v0.99.0 — accepted so existing \
+               scripts do not fail on an unknown flag, but it changes nothing. \
+               There is no longer a search-time ceiling to acknowledge: \
+               `restore` runs the search until it finishes. Still parses a \
+               humantime duration (e.g. `2h`, `90min`).",
         secret: false,
         default_value: None,
         global: false,
@@ -1386,9 +1388,12 @@ const VERIFY_BUNDLE_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "Override the 1-hour search-time ceiling for a multisig \
-               template completion (mirrors restore --accept-search-time). \
-               Must be ≥ the printed estimate. Humantime duration (2h, 90min).",
+        help: "DEPRECATED and IGNORED since v0.99.0 (as on `restore`) — \
+               accepted so existing scripts do not fail on an unknown flag, \
+               but it changes nothing. There is no search-time ceiling any \
+               more: the completion runs the search until it finishes. Still \
+               parses a humantime duration (e.g. `2h`, `90min`) when a search \
+               runs.",
         secret: false,
         default_value: None,
         global: false,

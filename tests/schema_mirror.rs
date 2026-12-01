@@ -1,9 +1,11 @@
 //! Schema-mirror invariant test (SPEC §11).
 //!
-//! For each (CLI, subcommand) listed in the in-process `Schema`, shell out
-//! to `<cli> <subcommand> --help`, regex-extract every `--<flag-name>`
-//! token, and assert set-equality with the schema's flag-name set
-//! (excluding the auto-injected `--help`).
+//! For each (CLI, subcommand) listed in the in-process `Schema`, take the
+//! upstream flag-name set from `<cli> gui-schema`
+//! (`schema_check::json_flag_names`) and assert set-equality with the
+//! schema's flag-name set. A `gui-schema` that fails or lacks a mirrored
+//! subcommand fails the test: there is no `--help` fallback (dead-code
+//! sweep G6).
 //!
 //! Binary lookup: `<CLI_uppercase>_BIN` env var (e.g. `MNEMONIC_BIN`) wins;
 //! otherwise the literal binary name is invoked through `$PATH`.
@@ -13,35 +15,6 @@ use std::process::Command;
 
 use mnemonic_gui::schema;
 use mnemonic_gui::schema_check::VisibilityProjection;
-
-/// Extract every `--[a-z][a-z0-9-]+` token from `text`. Mirrors the
-/// `grep -oE -- '--[a-z][a-z0-9-]+'` extractor used by
-/// `mnemonic-toolkit/docs/manual/tests/lint.sh` (SPEC §11 prior-art).
-fn extract_flag_names(text: &str) -> BTreeSet<String> {
-    let bytes = text.as_bytes();
-    let mut out = BTreeSet::new();
-    let mut i = 0;
-    while i + 2 < bytes.len() {
-        if bytes[i] == b'-' && bytes[i + 1] == b'-' && bytes[i + 2].is_ascii_lowercase() {
-            let start = i;
-            i += 2;
-            while i < bytes.len()
-                && (bytes[i].is_ascii_lowercase() || bytes[i].is_ascii_digit() || bytes[i] == b'-')
-            {
-                i += 1;
-            }
-            let name = std::str::from_utf8(&bytes[start..i]).unwrap().to_string();
-            // Defensive: trailing `--` (from `cargo test -- ...`) would
-            // produce an empty name; the byte test above filters it.
-            if name.len() > 2 {
-                out.insert(name);
-            }
-        } else {
-            i += 1;
-        }
-    }
-    out
-}
 
 /// Resolve the binary name. `MNEMONIC_BIN` etc. override $PATH.
 fn resolve_bin(cli_name: &str) -> String {
@@ -53,60 +26,20 @@ fn schema_flag_names(sub: &schema::SubcommandSchema) -> BTreeSet<String> {
     sub.flags.iter().map(|f| f.name.to_string()).collect()
 }
 
-fn help_text_flag_names(bin: &str, subcommand: &str) -> BTreeSet<String> {
-    let output = Command::new(bin)
-        .args([subcommand, "--help"])
-        .output()
-        .unwrap_or_else(|e| {
-            panic!(
-                "failed to spawn `{} {} --help`: {} (set {}_BIN env var to override $PATH lookup)",
-                bin,
-                subcommand,
-                e,
-                bin.to_ascii_uppercase().replace('-', "_")
-            )
-        });
-    // Some sibling CLIs (ms-cli, mk-cli) exit non-zero even on --help due
-    // to a sysexits-style main wrapper (FOLLOWUPS candidate: convince
-    // upstream to use clap's default `ExitCode::SUCCESS` for --help).
-    // Stdout still carries the help text correctly, so we don't require
-    // a zero exit code — only that stdout is non-empty.
-    let text = if !output.stdout.is_empty() {
-        String::from_utf8(output.stdout).expect("help-text stdout must be UTF-8")
-    } else {
-        panic!(
-            "`{} {} --help` produced empty stdout (exit {:?})\nstderr:\n{}",
-            bin,
-            subcommand,
-            output.status.code(),
-            String::from_utf8_lossy(&output.stderr)
-        );
-    };
-    let mut names = extract_flag_names(&text);
-    // clap auto-injects `--help`; the schema deliberately omits it.
-    names.remove("--help");
-    names
-}
-
 fn assert_schema_matches_help(schema: &schema::Schema) {
     let bin = resolve_bin(schema.cli_name);
     for sub in schema.subcommands {
         let from_schema = schema_flag_names(sub);
-        // v0.3: prefer `gui-schema` JSON path when the CLI is
-        // `gui-schema-capable = true` (all 4 CLIs are at Phase C.3).
-        // The JSON path handles **flattened** nested-subcommand names
-        // like `seed-xor-split` / `slip39-split` that clap's `--help`
-        // doesn't recognize at the top-level (`mnemonic seed-xor-split
-        // --help` errors with "unrecognized subcommand"). Fall back to
-        // `--help` regex for non-capable CLIs or if the JSON path
-        // returns `None` for an unexpected reason.
-        let from_upstream = match mnemonic_gui::schema_check::json_flag_names(
-            schema.cli_name,
-            sub.name,
-        ) {
-            Some(names) => names,
-            None => help_text_flag_names(&bin, sub.name),
-        };
+        let from_upstream = mnemonic_gui::schema_check::json_flag_names(schema.cli_name, sub.name)
+            .unwrap_or_else(|| {
+                panic!(
+                    "schema-mirror: no flag set for `{cli} {sub}` from `{bin} gui-schema`; run `{bin} gui-schema` to see why. If it fails or prints no JSON, put the pinned {cli} (pinned-upstream.toml) first on PATH or set {CLI}_BIN. If its JSON has no `{sub}`, the pinned {cli} does not offer that subcommand to GUIs: fix or remove the `{sub}` entry in src/schema/{cli}.rs. This gate has no `--help` fallback.",
+                    cli = schema.cli_name,
+                    sub = sub.name,
+                    bin = bin,
+                    CLI = schema.cli_name.to_ascii_uppercase().replace('-', "_"),
+                )
+            });
         let only_in_schema: Vec<_> = from_schema.difference(&from_upstream).collect();
         let only_in_upstream: Vec<_> = from_upstream.difference(&from_schema).collect();
         assert!(
@@ -138,6 +71,39 @@ fn ms_schema_flag_names_match_help_text() {
 #[test]
 fn mk_schema_flag_names_match_help_text() {
     assert_schema_matches_help(&schema::mk::SCHEMA);
+}
+
+// TRACE G6-1
+#[cfg(unix)]
+#[test]
+fn schema_mirror_fails_when_gui_schema_fails() {
+    use std::os::unix::fs::PermissionsExt;
+    let real = resolve_bin("md");
+    let stub = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("g6-stub-md");
+    std::fs::write(
+        &stub,
+        format!(
+            "#!/bin/sh\nif [ \"$1\" = gui-schema ]; then echo 'stub: gui-schema refused' >&2; exit 1; fi\nexec '{real}' \"$@\"\n"
+        ),
+    )
+    .unwrap();
+    std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let out = Command::new(std::env::current_exe().unwrap())
+        .args(["md_schema_flag_names_match_help_text", "--exact"])
+        .env("MD_BIN", &stub)
+        .output()
+        .unwrap();
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(
+        !out.status.success(),
+        "G6: the md mirror test passed with `md gui-schema` refused; the schema-mirror gate must fail instead of falling back to --help\n{text}"
+    );
+    assert!(text.contains("no flag set for `md inspect`"), "{text}");
+    assert!(text.contains("This gate has no `--help` fallback"), "{text}");
 }
 
 // v0.4.0: The Phase 7 source-level audit (`mod source_audit`) was
@@ -398,10 +364,7 @@ fn schema_check_json_returns_none_for_missing_subcommand() {
 }
 
 #[test]
-fn schema_check_json_invokes_gui_schema_on_capable_cli() {
-    // Phase C.3 v0.2: all four CLIs are now `gui-schema-capable = true`
-    // in pinned-upstream.toml, in lockstep with the bumped tags
-    // (mnemonic-toolkit-v0.41.0 / md-v0.6.2 / ms-v0.7.0 / mk-v0.7.0).
+fn schema_check_json_invokes_gui_schema() {
     // `json_flag_names` should exec the installed binary's
     // `gui-schema` subcommand and return `Some(...)` for an existing
     // subcommand.
@@ -440,38 +403,13 @@ fn schema_check_json_invokes_gui_schema_on_capable_cli() {
         let result = mnemonic_gui::schema_check::json_flag_names(cli, sub);
         assert!(
             result.is_some(),
-            "gui-schema-capable=true expects Some(_) for {cli} {sub}; got None"
+            "gui-schema expects Some(_) for {cli} {sub}; got None"
         );
         assert!(
             !result.as_ref().unwrap().is_empty(),
             "{cli} {sub} should expose at least one flag via gui-schema"
         );
     }
-}
-
-#[test]
-fn pinned_upstream_gui_schema_capable_all_true_at_c3() {
-    // Phase C.3 v0.2 invariant: all four CLI sections carry
-    // `gui-schema-capable = true` once the sibling-repo PRs land and
-    // the tag pins move forward (which happens together at C.3). If
-    // any CLI is still `false` here, either (a) the sibling-repo PR
-    // didn't ship the subcommand, or (b) the tag bump was applied
-    // without flipping the capability flag — both leave the schema
-    // gate stuck on the regex-on-`--help` fallback path.
-    let body = std::fs::read_to_string(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("pinned-upstream.toml"),
-    )
-    .expect("read pinned-upstream.toml");
-    let occurrences = body.matches("gui-schema-capable = true").count();
-    assert_eq!(
-        occurrences, 4,
-        "expected 4 'gui-schema-capable = true' occurrences in pinned-upstream.toml; got {}",
-        occurrences
-    );
-    assert!(
-        !body.contains("gui-schema-capable = false"),
-        "no CLI should be gui-schema-capable = false at Phase C.3"
-    );
 }
 
 // ── Phase B.2 (v0.2): platform module compile gate ─────────────────────
@@ -510,18 +448,6 @@ fn platform_module_compiles_linux() {
         !linux_branch.contains("unsafe"),
         "Linux branch of src/platform.rs must contain no `unsafe`"
     );
-}
-
-#[test]
-fn extract_flag_names_handles_basic_help_text() {
-    let sample = "Options:\n  --network <NETWORK>  [possible values: mainnet]\n  --template <T>\n  -h, --help\n";
-    let names = extract_flag_names(sample);
-    assert!(names.contains("--network"));
-    assert!(names.contains("--template"));
-    assert!(names.contains("--help"));
-    // Negative: dashes alone, single-dash short opts, uppercase starts.
-    assert!(!names.contains("--"));
-    assert!(!names.contains("--NETWORK"));
 }
 
 // ── v0.6.0 SPEC §6.10.3 v3 VisibilityProjection custom Deserialize ──────

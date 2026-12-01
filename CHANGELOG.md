@@ -10,6 +10,8 @@ Pin mnemonic-toolkit v0.109.0 (was v0.108.0). md-cli v0.22.1, ms-cli v0.22.0 and
 - **`mnemonic repair` form.** Mirrors the seven flags 0.109.0 added: `--in`, `--out` (help warns it OVERWRITES an existing file), `--mt1`, `--elide-prefix`, `--group-size`, `--separator` and `--allow-world-readable`; the form name now lists mt1. The positional strings and the bare `--ms1` stay unmirrored (30 forms deliberately carry no positionals).
 - **Secret channels re-measured.** `mnemonic repair --ms1` now takes `@env:` and `--in` (an inherited pipe, never a disk file) beside `-`; the planner uses the env channel on Linux. The CLI's `@env:` rule for it measures verbatim: `run_bytes.py` gained a second rule-search pass that forgives only an argv-fails/channel-ok ending, so argv leniency no longer reads as an unknown rule. The 0.109.0 argv secret warning replaces the refusal; the GUI never relied on the refusal. DESIGN tables, the section A2 table and the measurement caches are regenerated.
 - **CI.** `schema-mirror.yml` INSTALLER_SHA is now 7b74b107 (the v0.109.0 tag commit).
+- **`--accept-search-time` help** (`restore`, `verify-bundle`) now says the flag is deprecated and ignored since toolkit v0.99.0, as the toolkit's own `--help` does; it said it overrode a 1-hour search-time ceiling that no longer exists. The field stays, so the form still mirrors the CLI (dead-code sweep tk-3g).
+- **The schema-mirror gate fails when `gui-schema` fails.** It no longer falls back to a regex over `--help`, which let a broken or incomplete `gui-schema` pass; the unused `gui-schema-capable` key is gone from `pinned-upstream.toml` (dead-code sweep G6).
 - **Snapshots.** `mnemonic-repair.png` and the 50 tutorial PNGs are regenerated.
 
 ## mnemonic-gui [0.64.0] — 2026-12-01
