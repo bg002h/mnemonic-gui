@@ -5,6 +5,10 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 
 ## Unreleased
 
+## mnemonic-gui [0.65.0] — 2026-12-01
+
+Upgrading the GUI alone is not enough: before a secret-bearing Run the GUI refuses a `mnemonic` older than 0.110.0, an `md` older than 0.23.0 or an `mk` older than 0.19.0 (`ms` stays at 0.22.0). Install the pinned CLI versions listed in the README's "Install" section.
+
 Pin mnemonic-toolkit v0.110.0 (was v0.109.0). md-cli v0.23.0, ms-cli v0.22.0 and mk-cli v0.19.0 stay.
 
 - **`mnemonic export-wallet --language` removed from the form** (toolkit tk-6: the flag is hidden upstream, and `gui-schema` now omits hidden subcommand-local flags). It did nothing for a watch-only export. The form count stays 66.
@@ -14,7 +18,7 @@ Pin mnemonic-toolkit v0.110.0 (was v0.109.0). md-cli v0.23.0, ms-cli v0.22.0 and
 
 Pin md-cli v0.23.0 (was v0.22.1) and mk-cli v0.19.0 (was v0.18.0). mnemonic-toolkit v0.109.0 and ms-cli v0.22.0 stay.
 
-- **`md repair` and `mk repair` forms removed.** Both CLIs hide the verb now (md#81, mk#47); the schema mirror and the gate follow the visible surface. 68 forms become 66 (md 14 to 12, mk 9 to 8), and the form-snapshot, render-faithfulness and sweep census counts say 66. `mnemonic repair` and `ms repair` are unchanged.
+- **`md repair` and `mk repair` forms removed.** Both CLIs hide the verb now (md#81, mk#47); the schema mirror and the gate follow the visible surface. 68 forms become 66 (md 14 to 13, mk 9 to 8), and the form-snapshot, render-faithfulness and sweep census counts say 66. `mnemonic repair` and `ms repair` are unchanged.
 - **`md encode --force-long-code` removed** (md#91: hidden and refused). `md encode --force-chunked` stays. This closes the stale help text on that flag.
 - **`mk encode --force-chunked` and `--force-long-code` removed** (mk#51: hidden and refused).
 - **`md compose --path` is now `--spend-path`** (md-8). Same repeatable field, same label and help. An autosave written with `--path` is moved to `--spend-path` on load (`LEGACY_FLAG_RENAMES`), as the 2026-11-26 renames are.
