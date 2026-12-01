@@ -30,11 +30,6 @@ url = "https://github.com/bg002h/mnemonic-toolkit"
 tag = "mnemonic-toolkit-v0.109.0"
 bin = "mnemonic"
 workspace-member-path = "crates/mnemonic-toolkit"
-# v0.2 Phase C.1: GUI consults `<cli> gui-schema` JSON path when true;
-# falls back to v0.1 regex-on-`--help` when false. Flipped to true
-# per-CLI in Phase C.3 once the sibling-repo PR (Phase C.2) lands
-# and pinned `tag` bumps to the release that includes `gui-schema`.
-gui-schema-capable = true
 
 [md]
 # v0.64.0: v0.20.3 -> v0.21.0 (each md1 string printed once; --group-size
@@ -54,7 +49,6 @@ url = "https://github.com/bg002h/descriptor-mnemonic"
 tag = "descriptor-mnemonic-md-cli-v0.22.1"
 bin = "md"
 workspace-member-path = "crates/md-cli"
-gui-schema-capable = true
 
 [ms]
 url = "https://github.com/bg002h/mnemonic-secret"
@@ -75,7 +69,6 @@ url = "https://github.com/bg002h/mnemonic-secret"
 tag = "ms-cli-v0.22.0"
 bin = "ms"
 workspace-member-path = "crates/ms-cli"
-gui-schema-capable = true
 
 [mk]
 # v0.64.0: v0.13.0 -> v0.17.0. v0.17.0 is the newest mk-cli tag; the
@@ -85,4 +78,3 @@ url = "https://github.com/bg002h/mnemonic-key"
 tag = "mk-cli-v0.18.0"
 bin = "mk"
 workspace-member-path = "crates/mk-cli"
-gui-schema-capable = true

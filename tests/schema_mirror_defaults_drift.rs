@@ -166,7 +166,7 @@ fn md_ms_mk_choices_and_defaults_match_pinned_gui_schema() {
             let jd = json_flag_defaults(cli, sub.name).unwrap_or_else(|| {
                 panic!(
                     "gui-schema defaults for `{cli} {}` returned None despite a \
-                     resolvable, gui-schema-capable binary",
+                     resolvable binary",
                     sub.name
                 )
             });
@@ -252,7 +252,7 @@ fn mnemonic_defaults_and_choices_match_pinned_gui_schema() {
         let jd = json_flag_defaults("mnemonic", sub.name).unwrap_or_else(|| {
             panic!(
                 "gui-schema defaults for `mnemonic {}` returned None despite a \
-                 resolvable, gui-schema-capable binary",
+                 resolvable binary",
                 sub.name
             )
         });
