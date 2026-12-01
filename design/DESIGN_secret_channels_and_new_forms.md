@@ -8,7 +8,7 @@
 - **Fold 1** answered R0 and the operator's F-687 ruling; its map is `gui-design-fold1.md`.
 
 **Baseline:** mnemonic-gui `gui-followups`, fold 4 at `462c648`.
-**Measured against the release binaries:** mnemonic 0.108.0, md 0.22.1, ms 0.22.0, mk 0.18.0, installed with `mnemonic-toolkit/scripts/install.sh --no-gui --no-man` at the toolkit tag `mnemonic-toolkit-v0.108.0` (re-pin, 2026-11-30; the previous re-pin measured 0.107.1 / 0.21.0 / 0.21.0 / 0.17.0, the one before it 0.107.0 / 0.20.8 / 0.20.5 / 0.16.0 and F-694 measured 0.105.1 / 0.20.3 / 0.20.1 / 0.13.0; the generated blocks below are from these). Fold 1–5 measured mnemonic 0.104.0 and ms 0.19.1, which **predate** the F-687 CLI change (§A3b); prose that quotes those releases says so. The F-687 **master** builds (toolkit `9da32e2f`, ms `d1ab447`; sha256 `88cb9fbf…`/`1d13f0f8…`) report **the same version strings**, so binaries are identified by **pinned tag + sha256** (§A0).
+**Measured against the release binaries:** mnemonic 0.109.0, md 0.22.1, ms 0.22.0, mk 0.18.0, installed with `mnemonic-toolkit/scripts/install.sh --no-gui --no-man` at the toolkit tag `mnemonic-toolkit-v0.109.0` (re-pin, 2026-12-01; the previous re-pins measured 0.108.0 / 0.22.1 / 0.22.0 / 0.18.0 and 0.107.1 / 0.21.0 / 0.21.0 / 0.17.0, the one before them 0.107.0 / 0.20.8 / 0.20.5 / 0.16.0 and F-694 measured 0.105.1 / 0.20.3 / 0.20.1 / 0.13.0; the generated blocks below are from these). Fold 1–5 measured mnemonic 0.104.0 and ms 0.19.1, which **predate** the F-687 CLI change (§A3b); prose that quotes those releases says so. The F-687 **master** builds (toolkit `9da32e2f`, ms `d1ab447`; sha256 `88cb9fbf…`/`1d13f0f8…`) report **the same version strings**, so binaries are identified by **pinned tag + sha256** (§A0).
 **Follow-ups this covers:** `argv-secret-via-private-channels` (Part A), `md-ms-new-subcommands-unsurfaced` (Part B).
 
 ---
@@ -168,7 +168,7 @@ python3 check_design_tables.py             # the document gate
   - *Channel variants:* each channel without the opt-in. **OK** = exit and stdout equal the baseline.
 - **Byte fidelity** (`run_bytes.py`). Every OK channel of every input is run with seven value endings: none, `\n`, `\r\n`, `\r`, two trailing spaces, space+`\n`, and an interior `\nX`. The result must equal argv carrying **the exact same bytes**. The script derives three things:
   - the terminator that makes each channel exact;
-  - **per input**, the CLI's own `@env:` rule, by testing whether `@env:VAR` equals argv-exact of `f(raw)` for each candidate rule `f`;
+  - **per input**, the CLI's own `@env:` rule, by testing whether `@env:VAR` equals argv-exact of `f(raw)` for each candidate rule `f`. A rule that matches on every ending wins; only if none does, the first rule that matches on every ending except those where argv-exact fails and `@env:` succeeds (the lenient class of §A3c) is recorded;
   - whether `--flag=VALUE` is exact.
 - **Schema coverage** (`secret_sources.txt` from `enumerate_sources.rs`, then `probe_missing.py`): the 124 secret sources the mirror can produce (§A4.1).
 - **Plans** (`plan.py`, `gen_plans.py`, `shapes.py`, `run_plans.py`, `test_plan.py`, `mutations.py`):
@@ -178,7 +178,7 @@ python3 check_design_tables.py             # the document gate
   - `run_plans.py` runs the Linux plans through a real runner.
   - `test_plan.py` pins every refusal.
   - `mutations.py` shows each of those tests can fail.
-- **Argv re-interpretation** (`measure_reinterpret.py`): for every input, is a value of `@env:VAR` or `-` on argv resolved a second time? mnemonic 0.108.0: `-` and `@env:`; ms 0.22.0: `-` and `@env:` (ms 0.19.1 re-read only `-`).
+- **Argv re-interpretation** (`measure_reinterpret.py`): for every input, is a value of `@env:VAR` or `-` on argv resolved a second time? mnemonic 0.109.0: `-` and `@env:`; ms 0.22.0: `-` and `@env:` (ms 0.19.1 re-read only `-`).
 - **Copy recipes** (`copy_evidence.py`): the §A7 recipes run in bash, zsh and fish, compared against argv-exact.
 - **T10** (`os_gate.py`, `fixtures/ci/`): the OS gate, pinned against 10 decoy and 3 genuine workflow fixtures.
 - **T4** (`regen_check.py`): identity and re-derivation (§A0). `demo_ni5.sh` runs it against the F-687 builds.
@@ -205,19 +205,19 @@ Legend:
 | `mnemonic convert --from seedqr=` | refused | OK | OK | n/a | n/a | yes |
 | `mnemonic convert --from xprv=` | refused | OK | OK | n/a | n/a | yes |
 | `mnemonic convert --from minikey=` | refused | OK | OK | n/a | n/a | yes |
-| `mnemonic convert --from ms1=` | refused | OK | OK | n/a | n/a | yes |
+| `mnemonic convert --from ms1=` | NOT refused (exit 0) | OK | OK | n/a | n/a | yes |
 | `mnemonic convert --from electrum-phrase=` | refused | OK | OK | n/a | n/a | yes |
 | `mnemonic convert --passphrase` | refused | OK | OK | OK | — | yes |
 | `mnemonic convert --bip38-passphrase` | refused | OK | OK | OK | — | yes |
 | `mnemonic restore --from phrase=` | refused | OK | OK | n/a | n/a | yes |
 | `mnemonic restore --from entropy=` | refused | OK | OK | n/a | n/a | yes |
 | `mnemonic restore --from seedqr=` | refused | OK | OK | n/a | n/a | yes |
-| `mnemonic restore --from ms1=` | refused | OK | OK | n/a | n/a | yes |
+| `mnemonic restore --from ms1=` | NOT refused (exit 0) | OK | OK | n/a | n/a | yes |
 | `mnemonic restore --passphrase` | refused | OK | OK | OK | — | yes |
 | `mnemonic verify-nonce --from phrase=` | refused | OK | OK | n/a | n/a | yes |
 | `mnemonic verify-nonce --from entropy=` | refused | OK | OK | n/a | n/a | yes |
 | `mnemonic verify-nonce --from seedqr=` | refused | OK | OK | n/a | n/a | yes |
-| `mnemonic verify-nonce --from ms1=` | refused | OK | OK | n/a | n/a | yes |
+| `mnemonic verify-nonce --from ms1=` | NOT refused (exit 4) | OK | OK | n/a | n/a | yes |
 | `mnemonic verify-nonce --passphrase` | refused | OK | OK | OK | — | yes |
 | `mnemonic derive-child --from phrase=` | refused | OK | OK | n/a | n/a | yes |
 | `mnemonic derive-child --passphrase` | refused | OK | OK | OK | — | yes |
@@ -230,8 +230,8 @@ Legend:
 | `mnemonic seedqr encode --from phrase=` | refused | OK | fails closed | n/a | n/a | yes |
 | `mnemonic seedqr decode --from seedqr=` | refused | OK | fails closed | n/a | n/a | yes |
 | `mnemonic seedqr decode --digits` | refused | OK | fails closed | — | — | yes |
-| `mnemonic repair --ms1` | refused | OK | fails closed | — | — | yes |
-| `mnemonic inspect --ms1` | refused | OK | fails closed | — | — | yes |
+| `mnemonic repair --ms1` | NOT refused (exit 0) | OK | OK | — | OK (`--in`) | yes |
+| `mnemonic inspect --ms1` | NOT refused (exit 0) | OK | fails closed | — | — | yes |
 | `ms encode --phrase` | refused | OK | fails closed | — | OK (`--in`) | yes |
 | `ms encode --hex` | refused | OK | fails closed | — | —/fails closed | yes |
 | `ms inspect <ms1>` | NOT refused (exit 0) | OK | fails closed | n/a | OK | yes |
@@ -246,28 +246,28 @@ Legend:
 | `mnemonic derive-child --from xprv=` | refused | OK | OK | n/a | n/a | yes |
 | `mnemonic convert --from wif=` | refused | OK | OK | n/a | n/a | yes |
 | `mnemonic verify-bundle --slot @0.phrase=` | refused | OK | OK | n/a | n/a | yes |
-| `mnemonic verify-bundle --passphrase` | refused | OK | OK | OK | — | yes |
+| `mnemonic verify-bundle --passphrase` | refused | OK | OK | OK | fails closed/fails closed | yes |
 | `mnemonic verify-bundle --ms1` | refused | OK | OK | — | — | yes |
-| `mnemonic import-wallet --ms1` | refused | fails closed | OK | — | — | yes |
+| `mnemonic import-wallet --ms1` | NOT refused (exit 0) | fails closed | OK | — | — | yes |
 | `mnemonic import-wallet --slot @0.phrase=` | refused | fails closed | OK | n/a | n/a | yes |
 | `mnemonic electrum-decrypt --decrypt-password` | refused | OK | OK | OK | OK (`-file`) | yes |
 | `mnemonic xpub-search path-of-xpub --phrase` | refused | fails closed | OK | OK | — | yes |
-| `mnemonic xpub-search path-of-xpub --ms1` | refused | fails closed | fails closed | OK | — | yes |
+| `mnemonic xpub-search path-of-xpub --ms1` | NOT refused (exit 0) | fails closed | fails closed | OK | — | yes |
 | `mnemonic xpub-search path-of-xpub --passphrase` | refused | OK | OK | OK | — | yes |
 | `mnemonic xpub-search account-of-descriptor --phrase` | refused | fails closed | OK | OK | — | yes |
-| `mnemonic xpub-search account-of-descriptor --ms1` | refused | fails closed | fails closed | OK | — | yes |
+| `mnemonic xpub-search account-of-descriptor --ms1` | NOT refused (exit 0) | fails closed | fails closed | OK | — | yes |
 | `mnemonic xpub-search account-of-descriptor --passphrase` | refused | OK | OK | OK | — | yes |
 | `mnemonic xpub-search passphrase-of-xpub --passphrase` | refused | OK | OK | OK | — | yes |
 | `mnemonic xpub-search passphrase-of-xpub --phrase` | refused | fails closed | OK | OK | — | yes |
 | `mnemonic xpub-search address-of-seed --phrase` | refused | fails closed | OK | OK | — | yes |
-| `mnemonic xpub-search address-of-seed --ms1` | refused | fails closed | fails closed | OK | — | yes |
+| `mnemonic xpub-search address-of-seed --ms1` | NOT refused (exit 0) | fails closed | fails closed | OK | — | yes |
 | `mnemonic xpub-search address-of-seed --passphrase` | refused | OK | OK | OK | — | yes |
 | `mnemonic slip39 split --from phrase=` | refused | OK | OK | n/a | n/a | yes |
 | `mnemonic slip39 split --passphrase` | refused | OK | OK | OK | — | yes |
 | `mnemonic slip39 combine --share` | refused | OK | OK | — | — | yes |
 | `mnemonic slip39 combine --passphrase` | refused | OK | OK | OK | — | yes |
 | `mnemonic ms-shares split --from phrase=` | refused | OK | OK | n/a | n/a | yes |
-| `mnemonic ms-shares combine --share` | refused | OK | OK | — | — | yes |
+| `mnemonic ms-shares combine --share` | NOT refused (exit 0) | OK | OK | fails closed | fails closed/fails closed | yes |
 | `ms split --phrase` | refused | OK | fails closed | — | OK (`--in`) | yes |
 | `ms split --hex` | refused | OK | fails closed | — | —/fails closed | yes |
 | `ms hashlock --hashlock-phrase` | refused | fails closed | fails closed | OK | —/fails closed | yes |
@@ -277,16 +277,16 @@ Legend:
 | `mnemonic ms-shares split --from entropy=` | refused | OK | OK | n/a | n/a | yes |
 | `mnemonic xpub-search passphrase-of-xpub --ms1` | refused | fails closed | fails closed | OK | — | yes |
 | `ms hashlock <ms1>` | NOT refused (exit 0) | OK | fails closed | n/a | OK | yes |
-| `mnemonic bundle --slot @0.ms1=` | refused | OK | OK | n/a | n/a | yes |
+| `mnemonic bundle --slot @0.ms1=` | NOT refused (exit 0) | OK | OK | n/a | n/a | yes |
 | `mnemonic bundle --slot @0.wif=` | refused | n/a | n/a | n/a | n/a | NO (base exit 2, depends=False) |
 | `mnemonic addresses --from seedqr=` | refused | OK | OK | n/a | n/a | yes |
 | `mnemonic import-wallet --decrypt-password` | refused | OK | OK | OK | OK (`-file`) | yes |
 | `mnemonic addresses --from electrum-phrase=` | refused | OK | OK | n/a | n/a | yes |
 | `mnemonic verify-bundle --slot @0.entropy=` | refused | OK | OK | n/a | n/a | yes |
 | `mnemonic verify-bundle --slot @0.seedqr=` | refused | OK | OK | n/a | n/a | yes |
-| `mnemonic verify-bundle --slot @0.ms1=` | refused | OK | OK | n/a | n/a | yes |
+| `mnemonic verify-bundle --slot @0.ms1=` | NOT refused (exit 0) | OK | OK | n/a | n/a | yes |
 | `mnemonic xpub-search address-of-seed --from phrase=` | refused | OK | OK | n/a | n/a | yes |
-| `mnemonic xpub-search address-of-seed --from ms1=` | refused | OK | OK | n/a | n/a | yes |
+| `mnemonic xpub-search address-of-seed --from ms1=` | NOT refused (exit 0) | OK | OK | n/a | n/a | yes |
 | `mnemonic xpub-search address-of-seed --from entropy=` | refused | OK | OK | n/a | n/a | yes |
 | `mnemonic xpub-search address-of-seed --from seedqr=` | refused | OK | OK | n/a | n/a | yes |
 
@@ -340,15 +340,15 @@ Legend:
 | `mnemonic import-wallet --slot @N.ms1=` | exit 2: error: import-wallet: --slot @0.ms1=: only the `phrase` subkey is supported by import-wallet | CLI rejects this input itself |
 | `mnemonic import-wallet --slot @N.xprv=` | exit 2: error: import-wallet: --slot @0.xprv=: only the `phrase` subkey is supported by import-wallet | CLI rejects this input itself |
 | `mnemonic import-wallet --slot @N.wif=` | exit 2: error: import-wallet: --slot @0.wif=: only the `phrase` subkey is supported by import-wallet | CLI rejects this input itself |
-| `mnemonic word-card --from phrase=` | exit 2: error: positional argument (input withheld) does not begin with a recognized HRP prefix (expected one of: mk1, md1) | CLI rejects this input itself |
-| `mnemonic word-card --from entropy=` | exit 2: error: positional argument (input withheld) does not begin with a recognized HRP prefix (expected one of: mk1, md1) | CLI rejects this input itself |
-| `mnemonic word-card --from xprv=` | exit 2: error: positional argument (input withheld) does not begin with a recognized HRP prefix (expected one of: mk1, md1) | CLI rejects this input itself |
-| `mnemonic word-card --from wif=` | exit 2: error: positional argument (input withheld) does not begin with a recognized HRP prefix (expected one of: mk1, md1) | CLI rejects this input itself |
-| `mnemonic word-card --from ms1=` | exit 2: error: positional argument (input withheld) does not begin with a recognized HRP prefix (expected one of: mk1, md1) | CLI rejects this input itself |
-| `mnemonic word-card --from bip38=` | exit 2: error: positional argument (input withheld) does not begin with a recognized HRP prefix (expected one of: mk1, md1) | CLI rejects this input itself |
-| `mnemonic word-card --from electrum-phrase=` | exit 2: error: positional argument (input withheld) does not begin with a recognized HRP prefix (expected one of: mk1, md1) | CLI rejects this input itself |
-| `mnemonic word-card --from seedqr=` | exit 2: error: positional argument (input withheld) does not begin with a recognized HRP prefix (expected one of: mk1, md1) | CLI rejects this input itself |
-| `mnemonic word-card --from minikey=` | exit 2: error: positional argument (input withheld) does not begin with a recognized HRP prefix (expected one of: mk1, md1) | CLI rejects this input itself |
+| `mnemonic word-card --from phrase=` | exit 2: error: the card (14 characters) does not begin with a recognized HRP prefix (expected one of: mk1, md1); the value is not shown | CLI rejects this input itself |
+| `mnemonic word-card --from entropy=` | exit 2: error: the card (40 characters) does not begin with a recognized HRP prefix (expected one of: mk1, md1); the value is not shown | CLI rejects this input itself |
+| `mnemonic word-card --from xprv=` | exit 2: error: the card (116 characters) does not begin with a recognized HRP prefix (expected one of: mk1, md1); the value is not shown | CLI rejects this input itself |
+| `mnemonic word-card --from wif=` | exit 2: error: the card (56 characters) does not begin with a recognized HRP prefix (expected one of: mk1, md1); the value is not shown | CLI rejects this input itself |
+| `mnemonic word-card --from ms1=` | exit 2: error: the card (54 characters) does not begin with a recognized HRP prefix (expected one of: mk1, md1); the value is not shown | CLI rejects this input itself |
+| `mnemonic word-card --from bip38=` | exit 2: error: the card (64 characters) does not begin with a recognized HRP prefix (expected one of: mk1, md1); the value is not shown | CLI rejects this input itself |
+| `mnemonic word-card --from electrum-phrase=` | exit 2: error: the card (20 characters) does not begin with a recognized HRP prefix (expected one of: mk1, md1); the value is not shown | CLI rejects this input itself |
+| `mnemonic word-card --from seedqr=` | exit 2: error: the card (55 characters) does not begin with a recognized HRP prefix (expected one of: mk1, md1); the value is not shown | CLI rejects this input itself |
+| `mnemonic word-card --from minikey=` | exit 2: error: the card (38 characters) does not begin with a recognized HRP prefix (expected one of: mk1, md1); the value is not shown | CLI rejects this input itself |
 
 - **The 32 "CLI rejects" rows** cost nothing to refuse.
 - **The 11 unmeasured rows** are verify-bundle's keyless-template completion (`--from`, which needs a fixture with a ≥5-byte `--expect-wallet-id`), verify-bundle's `--slot @N.wif=`, and bundle's `--slot @N.wif=`, which toolkit #227 (bug hunt 2026-11-25) now refuses on every template, so it has no channel to measure. The seven `xpub-search address-of-seed` sources are measured (toolkit PR #230, measured on a local build of its head; re-derived at the release tag). **They refuse on every OS until measured** (§A6: the interim path refuses `no-table-entry` too). The owning phase is the implementation cycle.
@@ -358,7 +358,7 @@ Legend:
 1. **Use measured cells only.** The WRONG cells (§A2) mean a generic rule such as "a secret goes as `<flag> -`" gives a wrong wallet on today's binaries. The planner therefore writes channel tokens only from measured-OK cells.
 2. **`ms` has no `@env:`.** `import-wallet --ms1` and `--slot` accept only `@env:`. `xpub-search --ms1` accepts only `--ms1-stdin`.
 3. **One stdin per invocation**, enforced by the CLIs.
-4. **The CLI refusal is not a safety net.** 0.104.0 runs `import-wallet --ms1` and `seed-xor`/`slip39`/`ms-shares combine --share` on argv with only a warning.
+4. **The CLI refusal is not a safety net.** 0.104.0 runs `import-wallet --ms1` and `seed-xor`/`slip39`/`ms-shares combine --share` on argv with only a warning. Since toolkit 0.109.0 an ms1 share on argv is used as given with a warning (the operator's accept-and-warn ruling of 2026-11-29), so 13 `mnemonic` rows of §A2 read `NOT refused`; the ms1 rows that still read `refused` are refused for another secret their measured case puts on argv (a passphrase or a phrase slot). The GUI never puts a secret on argv without `--allow-argv-secret` (§A6), so nothing it does changes.
 5. **Stdin is not byte-transparent.** Every stdin channel strips one trailing `\r\n` or `\n`; `--X-file` strips one `\n`; `@env:` is verbatim. So "send the value's exact bytes" is wrong on a stripping channel. §A3c specifies the fix, and `run_bytes.py` measures it.
 6. **`ms combine`'s shares are one group:** one `-` with all shares on stdin, one per line, or `--in F`.
 
@@ -424,7 +424,7 @@ A user whose real secret is literally `-` or begins with `@env:` cannot type it 
 **A resolved value that is itself a channel spelling (R2 NC1; broadened in fold 5, §A0.1).** `$MY_PW` may *contain* `@env:OTHER`, `-`, or a padded or case-varied form of either. Since fold 5 every such value is refused on **every** path (`value-looks-like-a-channel`), whatever any CLI does; the history below explains why.
 - **On the private path** these are just bytes. The CLI resolves the planner's `@env:MNEMONIC_GUI_S<i>` **once** and does not look inside, and stdin/fd content is never resolved. This is measured: Linux equals the CLI's own `@env:MY_PW` on every shape and never gives `$OTHER`'s wallet (§A9 NC1 column).
 - **On the interim argv path** the CLI would resolve them a second time. This is measured below: an unguarded interim run gives `$OTHER`'s wallet, `ca2c62d2`. Fold 3 refused them on the interim path from the measured data (`value-is-a-channel-spelling`). Fold 5 refuses them, and every padded or case-varied form, on **every** path, by decision (`value-looks-like-a-channel`, §A0.1).
-- Which spellings each CLI re-interprets is **derived** (`reinterpret.json`, by `measure_reinterpret.py`), not a policy row. Today (2026-11-30 re-pin): mnemonic 0.108.0 `-` and `@env:`; ms 0.22.0 `-` and `@env:`. On ms 0.19.1 it was `-` only; F-687 added `@env:`. CI re-derives the file and diffs it (§A0). The oracle leg catches a stale file independently, by executing the admitted plan.
+- Which spellings each CLI re-interprets is **derived** (`reinterpret.json`, by `measure_reinterpret.py`), not a policy row. Today (2026-12-01 re-pin): mnemonic 0.109.0 `-` and `@env:`; ms 0.22.0 `-` and `@env:`. On ms 0.19.1 it was `-` only; F-687 added `@env:`. CI re-derives the file and diffs it (§A0). The oracle leg catches a stale file independently, by executing the admitted plan.
 - The operator ruled that nobody wants these as passphrases.
 
 #### A3b. F-687 on the pinned binaries, and the pin bump
@@ -461,9 +461,9 @@ Re-derived per input, the `@env:` rule is `strip-one-trailing-newline` on the 13
 - for `@env:VAR`, `env_value_rule(raw, rule)`, where `raw` is the variable's content and `rule` is **this input's** derived `cli_env_rule` (R3 NI7).
 
 `cli_env_rule` is `null` where the input has no working CLI `@env:`; the variable's bytes are then taken as typed.
-- **Today:** `verbatim` on 53 inputs and `null` on the rest.
+- **Today:** the per-input counts are the generated line in §A3c.
 - **On the F-687 builds:** `strip-one-trailing-newline` on the 13 `--passphrase` inputs, `verbatim` elsewhere (§A3b).
-- A rule that matches no known candidate is recorded `UNKNOWN`: `@env:` on that input refuses (`C1-env-rule-unknown`) and `test_plan.py` is red.
+- A rule that matches no known candidate is recorded `UNKNOWN`: `@env:` on that input refuses (`C1-env-rule-unknown`) and `test_plan.py` is red. An `@env:` that trims where argv refuses (argv fails, `@env:` succeeds) is lenient, not unknown: `mnemonic repair --ms1` since toolkit 0.109.0 trims leading whitespace on `-`, `@env:` and `--in` while argv refuses it, and is recorded `verbatim`, so the GUI's target is the variable's bytes and a value with edge whitespace refuses `value-not-byte-exact` (every one of its channels is lenient).
 
 **The terminator.** Each channel cell in `channel_table.json` carries a measured `terminator`, which the GUI appends after the target. The channel's own strip then removes exactly that terminator:
 - `\r\n` for the stripping stdin channels. The GUI sends `target + "\r\n"`, and the CLI strips one `\r?\n`, so a target that itself ends in `\n`, `\r\n` or `\r` survives intact.
@@ -472,26 +472,27 @@ Re-derived per input, the `@env:` rule is `strip-one-trailing-newline` on the 13
 
 **Lenient cells.** A channel that trims whitespace where argv would not has terminator `null`. It may carry only a *clean* value: no CR/LF and no edge whitespace. For a non-clean value the planner drops that channel, and refuses `value-not-byte-exact` if nothing is left. Every lenient mismatch is "argv fails, channel succeeds"; none gives both sides OK with different output.
 
-Value variants (corpus.py, shared): suffixes '', '\n', '\r\n', '\r', '\n\n', '\r\n\r\n', '\n\r\n', '\r\r\n', '\n\r', '\r\r', '\n\n\n', '  ', ' \n', '  \r\n', '\t\n', '\t', '\nX'; prefixes '\n', '\r\n', ' ', '\t'; 191 channel cells.
+Value variants (corpus.py, shared): suffixes '', '\n', '\r\n', '\r', '\n\n', '\r\n\r\n', '\n\r\n', '\r\r\n', '\n\r', '\r\r', '\n\n\n', '  ', ' \n', '  \r\n', '\t\n', '\t', '\nX'; prefixes '\n', '\r\n', ' ', '\t'; 193 channel cells.
 
 | channel kind | measured terminator | cells |
 |---|---|---|
 | DashValue | '\r\n' | 67 |
 | DashValue | lenient (null) | 10 |
 | EnvRef | '' | 50 |
-| EnvRef | lenient (null) | 18 |
+| EnvRef | lenient (null) | 19 |
 | FileFlag | '\n' | 2 |
 | FileFlag | '\r\n' | 2 |
 | InFile | '\r\n' | 8 |
+| InFile | lenient (null) | 1 |
 | PosDash | '\r\n' | 5 |
 | StdinToggle | '\r\n' | 25 |
 | StdinToggle | lenient (null) | 4 |
 
-Lenient cells (terminator null; every mismatch is argv-fails/channel-ok, 114 are both-ok-different): `mnemonic addresses --passphrase` EnvRef; `mnemonic bundle --passphrase` EnvRef; `mnemonic convert --from entropy=` DashValue; `mnemonic convert --from xprv=` DashValue; `mnemonic convert --from minikey=` DashValue; `mnemonic convert --passphrase` EnvRef; `mnemonic convert --bip38-passphrase` EnvRef; `mnemonic restore --passphrase` EnvRef; `mnemonic verify-nonce --passphrase` EnvRef; `mnemonic derive-child --passphrase` EnvRef; `mnemonic silent-payment --passphrase` EnvRef; `mnemonic repair --ms1` DashValue; `mnemonic inspect --ms1` DashValue; `ms derive --passphrase` EnvRef; `mnemonic derive-child --from xprv=` DashValue; `mnemonic convert --from wif=` DashValue; `mnemonic verify-bundle --passphrase` EnvRef; `mnemonic electrum-decrypt --decrypt-password` EnvRef; `mnemonic xpub-search path-of-xpub --ms1` StdinToggle(--ms1-stdin); `mnemonic xpub-search path-of-xpub --passphrase` EnvRef; `mnemonic xpub-search account-of-descriptor --ms1` StdinToggle(--ms1-stdin); `mnemonic xpub-search account-of-descriptor --passphrase` EnvRef; `mnemonic xpub-search passphrase-of-xpub --passphrase` EnvRef; `mnemonic xpub-search address-of-seed --ms1` StdinToggle(--ms1-stdin); `mnemonic xpub-search address-of-seed --passphrase` EnvRef; `mnemonic slip39 split --passphrase` EnvRef; `mnemonic slip39 combine --passphrase` EnvRef; `mnemonic convert --from bip38=` DashValue; `mnemonic slip39 split --from entropy=` DashValue; `mnemonic ms-shares split --from entropy=` DashValue; `mnemonic xpub-search passphrase-of-xpub --ms1` StdinToggle(--ms1-stdin); `mnemonic import-wallet --decrypt-password` EnvRef.
+Lenient cells (terminator null; every mismatch is argv-fails/channel-ok, 114 are both-ok-different): `mnemonic addresses --passphrase` EnvRef; `mnemonic bundle --passphrase` EnvRef; `mnemonic convert --from entropy=` DashValue; `mnemonic convert --from xprv=` DashValue; `mnemonic convert --from minikey=` DashValue; `mnemonic convert --passphrase` EnvRef; `mnemonic convert --bip38-passphrase` EnvRef; `mnemonic restore --passphrase` EnvRef; `mnemonic verify-nonce --passphrase` EnvRef; `mnemonic derive-child --passphrase` EnvRef; `mnemonic silent-payment --passphrase` EnvRef; `mnemonic repair --ms1` DashValue; `mnemonic repair --ms1` EnvRef; `mnemonic repair --ms1` InFile(--in); `mnemonic inspect --ms1` DashValue; `ms derive --passphrase` EnvRef; `mnemonic derive-child --from xprv=` DashValue; `mnemonic convert --from wif=` DashValue; `mnemonic verify-bundle --passphrase` EnvRef; `mnemonic electrum-decrypt --decrypt-password` EnvRef; `mnemonic xpub-search path-of-xpub --ms1` StdinToggle(--ms1-stdin); `mnemonic xpub-search path-of-xpub --passphrase` EnvRef; `mnemonic xpub-search account-of-descriptor --ms1` StdinToggle(--ms1-stdin); `mnemonic xpub-search account-of-descriptor --passphrase` EnvRef; `mnemonic xpub-search passphrase-of-xpub --passphrase` EnvRef; `mnemonic xpub-search address-of-seed --ms1` StdinToggle(--ms1-stdin); `mnemonic xpub-search address-of-seed --passphrase` EnvRef; `mnemonic slip39 split --passphrase` EnvRef; `mnemonic slip39 combine --passphrase` EnvRef; `mnemonic convert --from bip38=` DashValue; `mnemonic slip39 split --from entropy=` DashValue; `mnemonic ms-shares split --from entropy=` DashValue; `mnemonic xpub-search passphrase-of-xpub --ms1` StdinToggle(--ms1-stdin); `mnemonic import-wallet --decrypt-password` EnvRef.
 
 `--flag=VALUE` byte-identical to `--flag VALUE` (R3 Nm13; None = not a value-form input): None 50, True 45; not exact: none.
 
-Per-input CLI `@env:` value rule (R3 NI7; None = no working CLI `@env:`, the GUI treats the bytes as typed): None 27, strip-one-trailing-newline 18, verbatim 50.
+Per-input CLI `@env:` value rule (R3 NI7; None = no working CLI `@env:`, the GUI treats the bytes as typed): None 26, strip-one-trailing-newline 18, verbatim 51.
 
 With NO terminator (fold 1's delivery), a wrong output at exit 0/4 on 26 cells: `mnemonic addresses --passphrase` DashValue; `mnemonic addresses --passphrase` StdinToggle(--passphrase-stdin); `mnemonic bundle --passphrase` DashValue; `mnemonic bundle --passphrase` StdinToggle(--passphrase-stdin); `mnemonic convert --passphrase` DashValue; `mnemonic convert --passphrase` StdinToggle(--passphrase-stdin); `mnemonic convert --bip38-passphrase` DashValue; `mnemonic convert --bip38-passphrase` StdinToggle(--bip38-passphrase-stdin); `mnemonic restore --passphrase` DashValue; `mnemonic restore --passphrase` StdinToggle(--passphrase-stdin); `mnemonic verify-nonce --passphrase` DashValue; `mnemonic verify-nonce --passphrase` StdinToggle(--passphrase-stdin); `mnemonic derive-child --passphrase` DashValue; `mnemonic derive-child --passphrase` StdinToggle(--passphrase-stdin); `mnemonic silent-payment --passphrase` DashValue; `mnemonic silent-payment --passphrase` StdinToggle(--passphrase-stdin); `ms derive --passphrase` DashValue; `ms derive --passphrase` StdinToggle(--passphrase-stdin); `mnemonic verify-bundle --passphrase` DashValue; `mnemonic verify-bundle --passphrase` StdinToggle(--passphrase-stdin); `mnemonic xpub-search address-of-seed --passphrase` DashValue; `mnemonic xpub-search address-of-seed --passphrase` StdinToggle(--passphrase-stdin); `mnemonic slip39 split --passphrase` DashValue; `mnemonic slip39 split --passphrase` StdinToggle(--passphrase-stdin); `mnemonic slip39 combine --passphrase` DashValue; `mnemonic slip39 combine --passphrase` StdinToggle(--passphrase-stdin).
 
@@ -553,7 +554,7 @@ The `*-stdin` toggles stay rendered disabled; only the planner emits them. `buil
 
 `gen_plans.py` applies `plan.py` to every shape in `shapes.py`, using `channel_table.json` and `channel_policy.json`. `check_design_tables.py` regenerates this block on every run (R1 Nm3). The Rust planner must produce these on every shape and OS (T8). The last column shows what macOS and Windows get the day their `private_channels_on` entry flips; fd stays Linux-only.
 
-Policy (decided): private channels on ['linux'], fd channel on ['linux']. Derived (measured, CI-regenerated): per-input CLI `@env:` rule None ×28, strip-one-trailing-newline ×18, verbatim ×50; measured argv re-reads (informational; safety is the broad predicate) mnemonic 0.108.0: `-` `@env:{V}`, ms 0.22.0: `-` `@env:{V}`.
+Policy (decided): private channels on ['linux'], fd channel on ['linux']. Derived (measured, CI-regenerated): per-input CLI `@env:` rule None ×27, strip-one-trailing-newline ×18, verbatim ×51; measured argv re-reads (informational; safety is the broad predicate) mnemonic 0.109.0: `-` `@env:{V}`, ms 0.22.0: `-` `@env:{V}`.
 
 | shape | Linux plan | macOS | Windows | macOS/Windows once their flag flips |
 |---|---|---|---|---|

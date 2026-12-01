@@ -2403,8 +2403,8 @@ checksum = "82f069b781d77f77f7f35fc4e3bca2b88995e5f6235222f3a6aecc988b5127be"
 
 [[package]]
 name = "mnemonic-toolkit"
-version = "0.108.0"
-source = "git+https://github.com/bg002h/mnemonic-toolkit?tag=mnemonic-toolkit-v0.108.0#fff5d32a33725b1b2e08ef95b795eb230fa09da7"
+version = "0.109.0"
+source = "git+https://github.com/bg002h/mnemonic-toolkit?tag=mnemonic-toolkit-v0.109.0#7b74b1072c50a2d4620b072849f12c7110d70ddc"
 dependencies = [
  "aes",
  "base64 0.22.1",
@@ -2426,6 +2426,7 @@ dependencies = [
  "mk-codec",
  "mnemonic-io-lib",
  "ms-codec",
+ "mt-cli",
  "pbkdf2",
  "rand_chacha 0.3.1",
  "rand_core 0.6.4",
@@ -2459,6 +2460,27 @@ checksum = "7a249cc9a48f049ae3ac27abd642a20be1fc9a55cceb0c90b3c0014cdee44788"
 dependencies = [
  "getrandom 0.3.4",
  "zeroize",
+]
+
+[[package]]
+name = "mt-cli"
+version = "0.3.0"
+source = "git+https://github.com/bg002h/mnemonic-transaction?rev=480bf3a3a3c9618242539c6ceb276ad1e402e994#480bf3a3a3c9618242539c6ceb276ad1e402e994"
+dependencies = [
+ "bitcoin",
+ "clap",
+ "mnemonic-io-lib",
+ "mt-codec",
+ "serde_json",
+]
+
+[[package]]
+name = "mt-codec"
+version = "0.3.0"
+source = "git+https://github.com/bg002h/mnemonic-transaction?rev=480bf3a3a3c9618242539c6ceb276ad1e402e994#480bf3a3a3c9618242539c6ceb276ad1e402e994"
+dependencies = [
+ "bitcoin",
+ "thiserror 2.0.18",
 ]
 
 [[package]]
@@ -4492,7 +4514,7 @@ dependencies = [
 [[package]]
 name = "wc-codec"
 version = "0.1.1"
-source = "git+https://github.com/bg002h/mnemonic-toolkit?tag=mnemonic-toolkit-v0.108.0#fff5d32a33725b1b2e08ef95b795eb230fa09da7"
+source = "git+https://github.com/bg002h/mnemonic-toolkit?tag=mnemonic-toolkit-v0.109.0#7b74b1072c50a2d4620b072849f12c7110d70ddc"
 dependencies = [
  "bip39",
  "sha2",

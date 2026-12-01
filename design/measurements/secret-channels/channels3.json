@@ -40,9 +40,9 @@
   "base_has_output": true,
   "channels": {
    "stdin `--ms1 -`": "no (exit 2: error: ms1 string length 1 not in v0.1 set [50, 56, 62, 69, 75])",
-   "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms', and this value does not start with 'ms1' (input withheld; HRP is not BCH-protected; re-type the prefix))",
+   "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms'; argument 9 (17 characters) has no recognisable HRP; the value is not shown)",
    "`--ms1-stdin`": "OK",
-   "`--ms1-file F`": "no (exit 64: error: unexpected argument '--ms1-file' found)",
+   "`--ms1-file F`": "no (exit 64: error: unexpected argument 8 (10 characters) found)",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
   }
  },
@@ -123,7 +123,7 @@
    "stdin `--ms1 -`": "OK",
    "`--ms1 @env:VAR`": "OK",
    "`--ms1-stdin`": "no (exit 64: error: unexpected argument '--ms1-stdin' found)",
-   "`--ms1-file F`": "no (exit 64: error: unexpected argument '--ms1-file' found)",
+   "`--ms1-file F`": "no (exit 64: error: unexpected argument 9 (10 characters) found)",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
   }
  },
@@ -137,8 +137,8 @@
    "stdin `--passphrase -`": "OK",
    "`--passphrase @env:VAR`": "OK",
    "`--passphrase-stdin`": "OK",
-   "`--passphrase-file F`": "no (exit 64: error: unexpected argument '--passphrase-file' found)",
-   "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
+   "`--passphrase-file F`": "no (exit 64: Use a private channel next time:)",
+   "`--in F`": "no (exit 64: Use a private channel next time:)"
   }
  },
  {

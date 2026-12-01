@@ -183,7 +183,7 @@
    "stdin `--bip38-passphrase -`": "OK",
    "`--bip38-passphrase @env:VAR`": "OK",
    "`--bip38-passphrase-stdin`": "OK",
-   "`--bip38-passphrase-file F`": "no (exit 64: error: unexpected argument '--bip38-passphrase-file' found)",
+   "`--bip38-passphrase-file F`": "no (exit 64: error: unexpected argument 7 (23 characters) found)",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
   }
  },
@@ -281,7 +281,7 @@
  {
   "label": "mnemonic verify-nonce --from ms1=",
   "base_exit": 4,
-  "base_err": "",
+  "base_err": "Use a private channel next time:",
   "depends": true,
   "base_has_output": true,
   "channels": {
@@ -447,10 +447,10 @@
   "base_has_output": true,
   "channels": {
    "stdin `--ms1 -`": "OK",
-   "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms', and this value does not start with 'ms1' (input withheld; HRP is not BCH-protected; re-type the prefix))",
+   "`--ms1 @env:VAR`": "OK",
    "`--ms1-stdin`": "no (exit 64: error: unexpected argument '--ms1-stdin' found)",
-   "`--ms1-file F`": "no (exit 64: error: unexpected argument '--ms1-file' found)",
-   "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
+   "`--ms1-file F`": "no (exit 64: error: unexpected argument 2 (10 characters) found)",
+   "`--in F`": "OK"
   }
  },
  {
@@ -461,9 +461,9 @@
   "base_has_output": true,
   "channels": {
    "stdin `--ms1 -`": "OK",
-   "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms', and this value does not start with 'ms1' (input withheld; HRP is not BCH-protected; re-type the prefix))",
+   "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms'; argument 3 (17 characters) has no recognisable HRP; the value is not shown)",
    "`--ms1-stdin`": "no (exit 64: error: unexpected argument '--ms1-stdin' found)",
-   "`--ms1-file F`": "no (exit 64: error: unexpected argument '--ms1-file' found)",
+   "`--ms1-file F`": "no (exit 64: error: unexpected argument 2 (10 characters) found)",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
   }
  },
@@ -492,7 +492,7 @@
    "`--hex @env:VAR`": "no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)",
    "`--hex-stdin`": "no (exit 64: error: unexpected argument '--hex-stdin' found)",
    "`--hex-file F`": "no (exit 64: error: unexpected argument '--hex-file' found)",
-   "`--in F`": "no (exit 2: ms encode --hex - < '/tmp/tmpf8z7az8g/tmpuy63t3m4.txt')"
+   "`--in F`": "no (exit 2: ms encode --hex - < '/tmp/tmpo_vctufz/tmpj4s2qrpk.txt')"
   }
  },
  {
@@ -654,7 +654,7 @@
  {
   "label": "mnemonic verify-bundle --ms1",
   "base_exit": 2,
-  "base_err": "error: slot count 0 out of range 1..=16",
+  "base_err": "Use a private channel next time:",
   "depends": false,
   "base_has_output": false,
   "channels": {}
@@ -669,7 +669,7 @@
    "stdin `--ms1 -`": "no (exit 2: error: import-wallet: --ms1 for cosigner 0: ms_codec decode failed: Error(\"string length 1 outside v0.1 set [50, 56, 62, 69, 75]\"))",
    "`--ms1 @env:VAR`": "OK",
    "`--ms1-stdin`": "no (exit 64: error: unexpected argument '--ms1-stdin' found)",
-   "`--ms1-file F`": "no (exit 64: error: unexpected argument '--ms1-file' found)",
+   "`--ms1-file F`": "no (exit 64: error: unexpected argument 7 (10 characters) found)",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
   }
  },
@@ -720,9 +720,9 @@
   "base_has_output": true,
   "channels": {
    "stdin `--ms1 -`": "no (exit 2: error: ms1 string length 1 not in v0.1 set [50, 56, 62, 69, 75])",
-   "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms', and this value does not start with 'ms1' (input withheld; HRP is not BCH-protected; re-type the prefix))",
+   "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms'; argument 6 (17 characters) has no recognisable HRP; the value is not shown)",
    "`--ms1-stdin`": "OK",
-   "`--ms1-file F`": "no (exit 64: error: unexpected argument '--ms1-file' found)",
+   "`--ms1-file F`": "no (exit 64: error: unexpected argument 5 (10 characters) found)",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
   }
  },
@@ -756,9 +756,9 @@
   "base_has_output": true,
   "channels": {
    "stdin `--ms1 -`": "no (exit 2: error: ms1 string length 1 not in v0.1 set [50, 56, 62, 69, 75])",
-   "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms', and this value does not start with 'ms1' (input withheld; HRP is not BCH-protected; re-type the prefix))",
+   "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms'; argument 6 (17 characters) has no recognisable HRP; the value is not shown)",
    "`--ms1-stdin`": "OK",
-   "`--ms1-file F`": "no (exit 64: error: unexpected argument '--ms1-file' found)",
+   "`--ms1-file F`": "no (exit 64: error: unexpected argument 5 (10 characters) found)",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
   }
  },
@@ -820,9 +820,9 @@
   "base_has_output": true,
   "channels": {
    "stdin `--ms1 -`": "no (exit 2: error: ms1 string length 1 not in v0.1 set [50, 56, 62, 69, 75])",
-   "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms', and this value does not start with 'ms1' (input withheld; HRP is not BCH-protected; re-type the prefix))",
+   "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms'; argument 6 (17 characters) has no recognisable HRP; the value is not shown)",
    "`--ms1-stdin`": "OK",
-   "`--ms1-file F`": "no (exit 64: error: unexpected argument '--ms1-file' found)",
+   "`--ms1-file F`": "no (exit 64: error: unexpected argument 5 (10 characters) found)",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
   }
  },
@@ -913,9 +913,9 @@
   "channels": {
    "stdin `--share -`": "OK",
    "`--share @env:VAR`": "OK",
-   "`--share-stdin`": "no (exit 64: error: unexpected argument '--share-stdin' found)",
-   "`--share-file F`": "no (exit 64: error: unexpected argument '--share-file' found)",
-   "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
+   "`--share-stdin`": "no (exit 64: Use a private channel next time:)",
+   "`--share-file F`": "no (exit 64: Use a private channel next time:)",
+   "`--in F`": "no (exit 64: Use a private channel next time:)"
   }
  },
  {
@@ -943,7 +943,7 @@
    "`--hex @env:VAR`": "no (exit 8: ms: argument 7 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)",
    "`--hex-stdin`": "no (exit 64: error: unexpected argument '--hex-stdin' found)",
    "`--hex-file F`": "no (exit 64: error: unexpected argument '--hex-file' found)",
-   "`--in F`": "no (exit 2: ms split -k 2 -n 2 --hex - < '/tmp/tmpf8z7az8g/tmpjj9sso8g.txt')"
+   "`--in F`": "no (exit 2: ms split -k 2 -n 2 --hex - < '/tmp/tmpo_vctufz/tmpcg4o6ced.txt')"
   }
  },
  {

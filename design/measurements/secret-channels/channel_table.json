@@ -545,10 +545,19 @@
    {
     "kind": "DashValue",
     "terminator": null
+   },
+   {
+    "kind": "EnvRef",
+    "terminator": null
+   },
+   {
+    "kind": "InFile",
+    "flag": "--in",
+    "terminator": null
    }
   ],
   "measured_in": "single-input harness",
-  "cli_env_rule": null,
+  "cli_env_rule": "verbatim",
   "argv_eq_exact": true
  },
  "mnemonic restore --from entropy=": {

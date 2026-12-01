@@ -16,7 +16,7 @@
  {
   "label": "mnemonic verify-bundle --slot @0.phrase=",
   "base_exit": 2,
-  "base_err": "",
+  "base_err": "Use a private channel next time:",
   "depends": false,
   "base_has_output": true,
   "channels": {}
@@ -24,7 +24,7 @@
  {
   "label": "mnemonic verify-bundle --passphrase",
   "base_exit": 2,
-  "base_err": "",
+  "base_err": "Use a private channel next time:",
   "depends": false,
   "base_has_output": true,
   "channels": {}
