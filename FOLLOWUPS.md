@@ -30,7 +30,7 @@ mirrors it.
 ### `md-ms-new-subcommands-unsurfaced` — md `compose` / `shape-key` / `descriptor` / `decompose` and ms `hashlock` have no GUI form
 
 - **Surfaced:** 2026-09-24, F-679 pin bump (md 0.11.0 → 0.20.3, ms 0.16.0 → 0.19.0). The schema mirror is a deliberate SUBSET of each CLI (`Schema.subcommands` doc), and the flag-name gate walks only mirrored subcommands, so these five are invisible to it. F-679 did not add them: each is a new form (compose is the wallet-policy composer; `ms hashlock` takes a hashlock PHRASE, i.e. a secret, and would need the full secret-widget treatment).
-- **Status:** OPEN. **Owning phase:** a GUI feature cycle.
+- **Status:** RESOLVED in mnemonic-gui-v0.63.0 (2026-09-25, DESIGN `secret_channels_and_new_forms` Part B): `md compose`, `shape-key`, `descriptor`, `decompose` (`src/schema/md.rs`) and `ms hashlock` (`src/schema/ms.rs`) each have a mirrored form.
 
 ### `verify-bundle-json-partial-result` — GUI surfaces the toolkit's new exit-4 `result: "partial"` (pathless partial-decode) verdict distinctly
 
