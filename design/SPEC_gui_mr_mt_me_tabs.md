@@ -137,32 +137,28 @@ planner work (§4.3), so it comes in steps.
 
 - **Step 1 (this spec):** `decode`, `units`, `current`, `procedure`,
   `verify`, `member`, `address`, `export`, `lost-or-stolen`, and `repair` only
-  if per-format repair stays visible. In step 1 the seed-bearing flags
-  (`--seeds`, `--seeds-file`, `--seed-language`, `--accept-seed-language`,
-  `--passphrase-stdin`, `--passphrase-file`, the refused `--passphrase`, and on
-  `verify` the parentage form's `--hot-record`, `--hot-key`, `--hot-parent-fp`
-  and `--hot-parent-passphrase` (the form needs seed L's seed, and
+  if per-format repair stays visible. In step 1 the typed and prompted
+  seed-bearing flags (`--seeds`, `--seed-language`, `--accept-seed-language`,
+  `--passphrase-stdin`, the refused `--passphrase`, and on `verify` the
+  parentage form's `--hot-record`, `--hot-key`, `--hot-parent-fp` and
+  `--hot-parent-passphrase` (the form needs seed L's seed, and
   `--hot-parent-passphrase yes` makes `mr` ask seed L's passphrase on stdin
   when neither passphrase flag is given) are in `mr gui-schema`'s
   `CLI_ONLY_FLAGS`: these forms take cards, ids, keys and records, which are
-  public, and a run that needs a seed is a CLI task for now. This keeps every
-  step-1 `mr` form free of secret sources, so it needs no channel
-  measurement and no release archive (§5, C1). The build derives this list
-  from the verbs' `--help`, and a test fails if a flag that reads a seed or a
-  passphrase (from stdin, a file or a prompt) is not in `CLI_ONLY_FLAGS`.
-- **Step 2a:** seeds and passphrases from files the holder picks.
-  `--seeds-file` and `--passphrase-file N=PATH` (on `verify`, `member`,
-  `address` and `export`) leave `CLI_ONLY_FLAGS` and become Browse… path rows:
-  an Open dialog, and for `--passphrase-file` a repeating row of seed position
-  and path, sent as `N=PATH`. The GUI passes the path and never opens the
-  file; `mr` reads and checks it (§4.3). No GUI-held secret, so no channel
-  row, no release archive and no planner change, and the rows work on every
-  OS. The parentage form stays CLI-only. The step-1 test becomes: every flag
-  that reads a seed or a passphrase is in `CLI_ONLY_FLAGS` or in
-  `SECRET_FILE_FLAGS` (`--seeds-file`, `--passphrase-file`, each `secret:
-  false`).
-- **Step 2b:** typed seeds and passphrases (Decision A1; B1 off Linux). Needs
-    the `mr` release archive (`w1-bi-13`) and the planner work in §4.3.
+  public, and a run that types a seed is a CLI task for now. Seeds and
+  passphrases from files the holder picks are in step 1: `--seeds-file` and
+  `--passphrase-file N=PATH` (on `verify`, `member`, `address` and `export`)
+  are Browse… path rows: an Open dialog, and for `--passphrase-file` a
+  repeating row of seed position and path, sent as `N=PATH`. The GUI passes
+  the path and never opens the file; `mr` reads and checks it (§4.3). They
+  are `SECRET_FILE_FLAGS` in `mr gui-schema` (each `secret: false`), so there
+  is no GUI-held secret, no channel row, no release archive and no planner
+  change, and the rows work on every OS. The parentage form stays CLI-only.
+  The build derives the `CLI_ONLY_FLAGS` list from the verbs' `--help`, and a
+  test fails if a flag that reads a seed or a passphrase (from stdin, a file
+  or a prompt) is in neither `CLI_ONLY_FLAGS` nor `SECRET_FILE_FLAGS`.
+- **Step 2:** typed seeds and passphrases (Decision A1; B1 off Linux). Needs
+  the `mr` release archive (`w1-bi-13`) and the planner work in §4.3.
 - **Step 3:** `create`, `upgrade` with their own form design (most of their
   flags are `--accept-*` and seat attestations; they want the archetype-form
   treatment `build-descriptor` got).
@@ -188,8 +184,7 @@ planner work (§4.3), so it comes in steps.
 | `me` | `ndef` input when it is `mt1` (bearer) | `--in FILE`, stdin | one secret field on stdin; the whole field is secret class whatever it holds |
 | `me` | `seal` records to encrypt; `sysw-pack` records of a secret or bearer class: ms1 (incl. kind-0x03 preimage), a raw BIP-39 mnemonic, `phrase:`, `pass:`, `tx:`, `mt1` | `seal`: `--in`, argv (fixtures only); `sysw-pack`: `--in`, stdin, `-` positional, argv with override | one multi-line secret field on stdin; the `seal [PAYLOAD]` and `sysw-pack [RECORDS]` positionals are not mirrored as form rows (they are argv) |
 | `me` | `bundle` strings | public; the CLI refuses secret ones | ordinary field |
-| `mr` | step 1: none | — | — |
-| `mr` | step 2a: `--seeds-file`, `--passphrase-file N=PATH` | the file, read by `mr` | a Browse… path row; the GUI passes the path and never reads the file; not a secret field, so enabled on every OS |
+| `mr` | step 1: `--seeds-file`, `--passphrase-file N=PATH` | the file, read by `mr` | a Browse… path row; the GUI passes the path and never reads the file; not a secret field, so enabled on every OS |
 
 `--in` is never marked secret: it is a path, and the GUI never sees the
 file's content. The secret attribute marks a value the GUI holds.
@@ -261,8 +256,8 @@ at <path>. Replace it?`: **Replace** goes on, **Go back** does not run (Brian
 - **A3:** step 2 takes seeds without passphrases; a seed with a passphrase
   stays a CLI task.
 
-**Ruled (Brian 2026-12-02):** A1 for typed secrets (step 2b), plus file inputs
-(step 2a, §3.3) and the CLIs' own file outputs (§4.2).
+**Ruled (Brian 2026-12-02):** A1 for typed secrets (step 2), plus file inputs
+(step 1, §3.3) and the CLIs' own file outputs (§4.2).
 
 **Decision B: secret forms on macOS and Windows** (all three CLIs).
 Off Linux the existing interim plan puts secrets on argv. For `mr` there is
@@ -302,16 +297,14 @@ the only guard, and the measured channel row must say so.
    named in the check's output; one with a secret source must be measured.
    `mr` joins the measured list only with a release archive, because a
    `cargo install` build's sha256 moves with the floating CI toolchain.
-3. **CLI `gui-schema` verbs**, each through its repo's own gates (§6).
+3. **CLI `gui-schema` verbs**, each through its repo's own gates (§6). `mr`'s verb
+   emits the two file-input path flags (`--seeds-file`, `--passphrase-file`)
+   in `SECRET_FILE_FLAGS` with `secret: false` (§3.3).
 4. **Tags** of those three (Brian).
 4a. **GUI "Replace?" PR** (§4.2; Brian 2026-11-23 Q4): every tab's Save-dialog
    path rows; independent of items 1-4, so it is built in parallel, and the
    tabs PR bases on it.
-5. **GUI tabs PR** (§7).
-6. **mr `gui-schema` step-2a revision** (§3.3, §6 process), then its tag
-   (Brian).
-7. **GUI step-2a PR**: the `[mr]` pin bump and the two path rows. Step 2b
-   follows §9 step 5.
+5. **GUI tabs PR** (§7); it carries the two `mr` path rows (§3.3).
 
 ## 6. Changes in each CLI repo
 
@@ -372,7 +365,8 @@ Per repo, in its own process:
   not told apart.
 - `src/schema/{mr,mt,me}.rs`, scoped as §3.
 - Path rows declare their dialog: Save for `--out`, `--manifest` and `mr
-  export --heir-file`; Open for `--in`, `--keys-file` and `--transaction`. The
+  export --heir-file`; Open for `--in`, `--keys-file`, `--transaction`, `--seeds-file` and
+  `--passphrase-file`. The
   §4.2 question applies to every Save row.
 - `pinned-upstream.toml` `[mr] [mt] [me]`, `PinnedRoot` fields, and the
   counts that assume four CLIs (`schema_mirror.rs`'s
@@ -434,7 +428,7 @@ Per repo, in its own process:
 3. Brian merges and tags; then the toolkit installer's pins move to the new
    `mt`/`me` tags (new `INSTALLER_SHA`).
 4. GUI tabs PR: `mt` and `me` and `mr` step 1.
-5. Later: `mr` step 2a (§5 items 6-7), step 2b (needs `w1-bi-13`, Decision A1), step 3; macOS/Windows
+5. Later: `mr` step 2 (needs `w1-bi-13`, Decision A1), step 3; macOS/Windows
    channels; `me hash` with stdin.
 
 ## 10. In-flight PRs this touches
@@ -450,7 +444,8 @@ Per repo, in its own process:
 ## 11. Open questions for Brian
 
 Answered by Brian 2026-12-02: A (A1, plus file inputs and outputs: §3.3 step
-2a, §4.2), B (B1, §4.3), and C, D, E as recommended.
+1, §4.2), B (B1, §4.3), and C, D, E as recommended.
+D amended by Brian 2026-12-02: file inputs move into step 1.
 
 ## 12. R0 findings and where they are folded
 
