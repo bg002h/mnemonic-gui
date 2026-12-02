@@ -315,7 +315,8 @@ Shape, all three: md's builder plus the toolkit v5 per-flag fields
 (`secret`, `default_value`, `global`), `"version": 5`, each subcommand's
 `conditional_rules` empty or omitted (the GUI parses that), recursion into
 nested verbs with hyphen flattening, a `CLI_ONLY_FLAGS` table, and a test that
-every visible verb appears and `gui-schema` does not.
+every visible verb appears and `gui-schema` does not (for `mr`, `root` and
+`child` are also left out: they are never in the GUI, §3.3).
 
 Secret sources are value flags with `secret: true`, plus positionals with a
 new per-positional `secret` (toolkit positionals have none; the GUI's gate
