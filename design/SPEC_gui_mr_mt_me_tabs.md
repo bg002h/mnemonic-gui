@@ -56,8 +56,12 @@ Four pieces exist for each of `mnemonic`, `md`, `ms`, `mk`.
    `$PINNED_BIN_DIR/<cli>` and `measured_with.json[cli]`, checks sha256, and
    requires a channel-table row for every secret source in the schema;
    `table_build.py` hard-codes the four CLIs).
-   `Schema::pinned_version` is **display only**: no code compares it with the
-   spawned binary's `--version` (`schema/mnemonic.rs:4841`). The GUI runs
+   `Schema::pinned_version` is the minimum of the runtime gate
+   `cli_version::gate_secret_run` (gui 0.64): a run that carries a secret is
+   refused unless `<bin> --version` names the same program at that version or
+   newer; a plan with no secret runs unprobed. `pinned_version_for` names the
+   four CLIs, so a new tab must be added there or its secret runs are refused
+   as "unknown binary". Non-secret runs are not gated: the GUI still runs
    whatever `path_detect` finds on PATH.
 4. **Secret channels.** Each secret source has a measured row in
    `design/measurements/secret-channels/channel_table.json`; the planner
@@ -71,8 +75,12 @@ Four pieces exist for each of `mnemonic`, `md`, `ms`, `mk`.
    `measure_groups.py` for `ms combine` alone.
 
 Two more things every new tab inherits and must not reuse blindly:
-- **Exit badge** (`render_exit_badge`, `app_window.rs:1307`): toolkit
-  meanings for every CLI (4 = amber "VERIFY-ME", 5 = green "Repair Applied").
+- **Exit badge** (`render_exit_badge`, `app_window.rs:1307`): the scheme
+  is read per binary from its root `--help` (`exit_scheme_cached`): a binary
+  whose help ends with the exact exit legend is decoded bit by bit (shared
+  table, 16 alone = amber "Corrected"); one with no `Exit status:` paragraph
+  gets the old toolkit meanings (4 amber, 5 green for `repair`). mt, me and mr
+  all print the legend.
 - **Output pane** (`app_window.rs:430-478`): stdout and stderr as lossy
   UTF-8 text behind "show" checkboxes; no Copy, no Save. The run is
   synchronous on the UI thread, and its buffers are zeroized.
@@ -86,7 +94,7 @@ Two more things every new tab inherits and must not reuse blindly:
 | release archive | **no** (FOLLOWUP `w1-bi-13`) | yes | yes (with the `me-preview` sidecar) |
 | in toolkit `install.sh` | no | no | no |
 | name collides on PATH | **yes**: myrepos `mr` | **yes**: tape `mt`, Windows SDK `mt.exe` | no known |
-| secret input on argv | refused, **no override** | refused, `--allow-argv-secret` | refused, `--allow-argv-secret` on `seal`, `sysw pack` only |
+| secret input on argv | refused, **no override** | accepted with a warning (§8.2f); `--allow-argv-secret` is a no-op kept for compatibility | refused, `--allow-argv-secret` on `seal`, `sysw pack` only |
 | verbless form | no | no | **yes**: the NFC converter is `me` with no verb |
 
 ## 3. Scope: which verbs each tab shows
@@ -130,12 +138,16 @@ planner work (§4.3), so it comes in steps.
 - **Step 1 (this spec):** `decode`, `units`, `current`, `procedure`,
   `verify`, `member`, `address`, `export`, `lost-or-stolen`, and `repair` only
   if per-format repair stays visible. In step 1 the seed-bearing flags
-  (`--seeds`, `--passphrase`, and `verify --hot-parent-passphrase`, which
-  makes `mr` ask seed L's passphrase on stdin) are in `mr gui-schema`'s
+  (`--seeds`, `--seeds-file`, `--seed-language`, `--accept-seed-language`,
+  `--passphrase-stdin`, `--passphrase-file`, the refused `--passphrase`, and on
+  `verify` `--hot-parent-passphrase`, which makes `mr` ask seed L's passphrase
+  on stdin when neither passphrase flag is given) are in `mr gui-schema`'s
   `CLI_ONLY_FLAGS`: these forms take cards, ids, keys and records, which are
   public, and a run that needs a seed is a CLI task for now. This keeps every
   step-1 `mr` form free of secret sources, so it needs no channel
-  measurement and no release archive (§5, C1).
+  measurement and no release archive (§5, C1). The build derives this list
+  from the verbs' `--help`, and a test fails if a flag that reads a seed or a
+  passphrase (from stdin, a file or a prompt) is not in `CLI_ONLY_FLAGS`.
 - **Step 2:** seeds and passphrases on the read verbs (Decisions A and B).
   Needs the `mr` release archive (`w1-bi-13`) and the planner work in §4.3.
 - **Step 3:** `create`, `upgrade` with their own form design (most of their
@@ -159,7 +171,7 @@ planner work (§4.3), so it comes in steps.
 
 | CLI | input | CLI channels | GUI source |
 | --- | --- | --- | --- |
-| `mt` | `encode`'s signed transaction; `decode`/`verify`/`inspect`'s mt1 strings (bearer) | `--in PATH`, stdin (default), argv with override | one multi-line secret field, sent on **stdin** (no 4096-byte fd cap); `--in` stays an ordinary path widget for a file the user already has |
+| `mt` | `encode`'s signed transaction; `decode`/`verify`/`inspect`'s mt1 strings (bearer) | `--in PATH`, stdin (default), argv (accepted, with a warning; the GUI never uses it) | one multi-line secret field, sent on **stdin** (no 4096-byte fd cap); `--in` stays an ordinary path widget for a file the user already has |
 | `me` | `ndef` input when it is `mt1` (bearer) | `--in FILE`, stdin | one secret field on stdin; the whole field is secret class whatever it holds |
 | `me` | `seal` records to encrypt; `sysw-pack` records of a secret or bearer class: ms1 (incl. kind-0x03 preimage), a raw BIP-39 mnemonic, `phrase:`, `pass:`, `tx:`, `mt1` | `seal`: `--in`, argv (fixtures only); `sysw-pack`: `--in`, stdin, `-` positional, argv with override | one multi-line secret field on stdin; the `seal [PAYLOAD]` and `sysw-pack [RECORDS]` positionals are not mirrored as form rows (they are argv) |
 | `me` | `bundle` strings | public; the CLI refuses secret ones | ordinary field |
@@ -193,9 +205,13 @@ this exists today; the pane has no Copy).
 
 ### 4.3 What `mr` step 2 needs (for Brian's decisions, not built here)
 
-- `mr`'s only secret channel is stdin, and its stdin order is **normative**
-  (errata E92: seeds first; spec §5c "Questions on stdin"; passphrases in
-  flag order, each asked twice; seed L's parentage passphrase too).
+- `mr`'s secrets arrive on stdin (`--seeds -`, `--passphrase-stdin N`, and
+  the parentage prompt) or from mode-600 files (`--seeds-file`,
+  `--passphrase-file N=PATH`, which the GUI does not create), and its stdin
+  order is **normative** (errata E92: seeds first; spec §5c "Questions on
+  stdin"; `--passphrase-stdin N` lines after the seeds, in flag order, each
+  read once; seed L's parentage passphrase and step 3's `--passphrase N=-`
+  are asked twice).
 - The planner cannot do this today: a secret **flag** gives one stdin source
   per row and the planner refuses two stdin sources; `--seeds` takes exactly
   one `-`; `mr` joins seeds itself from lines ended by an empty line or EOF,
@@ -206,7 +222,10 @@ this exists today; the pane has no Copy).
 
 **Decision A: more than one `mr` secret in one run.**
 - **A1 (recommended):** the GUI writes the stdin script in `mr`'s normative
-  order (seeds, blank line, each passphrase twice in flag order). No `mr`
+  order (seeds, one per line, ended by an empty line; then one line per
+  `--passphrase-stdin N` flag, in the order the flags are given, each read
+  once; only the `verify` parentage passphrase and step 3's `--passphrase N=-`
+  are asked twice). No `mr`
   change; the order is a published contract, pinned by a GUI test that runs
   the real binary.
 - **A2:** `mr` accepts `@env:VAR` on `--seeds`, `--passphrase N=@env:VAR`
@@ -220,7 +239,9 @@ this exists today; the pane has no Copy).
 Off Linux the existing interim plan puts secrets on argv. For `mr` there is
 no override, so no plan exists; for `me seal` the argv channel is "for
 fixtures and tests only"; for `mt` a whole transaction on argv can exceed
-Windows' 32,767-character command line.
+Windows' 32,767-character command line. For `mt` the CLI itself never
+refuses a transaction on argv (it warns), so the GUI's private-channel rule is
+the only guard, and the measured channel row must say so.
 - **B1 (recommended):** off Linux, every secret field of the three new tabs
   is disabled with "secret input over a private channel is Linux-only in
   this release"; their public forms (all of `mr` step 1, `me bundle`,
@@ -300,11 +321,13 @@ Per repo, in its own process:
   a tooltip naming the path it found ("`/usr/bin/mt` is not mnemonic-transaction's
   `mt`"). This catches the tape tool, `mt.exe` and myrepos, and a binary too
   old to have `gui-schema`. Applied to all seven tabs.
-- **Version gate (new, all seven tabs):** compare the version token
-  (`split()[1]`) of both the found binary's `--version` and `pinned_version`
-  (which stores the full string, e.g. `"md 0.21.0"`), so `mr`'s `(commit)`
-  suffix is ignored; on a mismatch show a banner naming both, and keep the
-  forms usable (an older `me` without `ndef` then explains its clap error).
+- **Version gate:** extend `cli_version::pinned_version_for` with `mr`, `mt`,
+  `me` (their `pinned_version` strings); the existing gate refuses a
+  secret-bearing run of an older or differently named binary. Whether to add a
+  non-secret-run banner (the tab's forms are otherwise unchecked) is an open
+  choice for the builder's spec round. The numeric triple only is compared
+  (`parse_version` drops `-alpha.N`), so `mr 0.1.0-alpha.1` and `-alpha.2` are
+  not told apart.
 - `src/schema/{mr,mt,me}.rs`, scoped as §3.
 - `pinned-upstream.toml` `[mr] [mt] [me]`, `PinnedRoot` fields, and the
   counts that assume four CLIs (`schema_mirror.rs`'s
@@ -321,10 +344,10 @@ Per repo, in its own process:
   2); T-tests that each secret reaches exactly its input as the exact bytes.
 - Output pane: `secret_output` masking, forced stderr for `seal`/`sysw-pack`,
   Copy with a bearer warning (§4.2).
-- **Exit badge per CLI**, from each CLI's own table (after the exit-code PRs:
-  mt #33, me #69, mr #249). In particular `me` 4 is invalid input, and
-  `mr repair`'s 5 is amber "checksum corrected, not verified: run `mr verify
-  --digest`", never green.
+- **Exit badge:** no per-CLI table is needed. mt, me and mr print the shared
+  legend, so `exit_badge` decodes them as Bits (me invalid input is 2; `mr
+  repair` is 16, amber "Corrected", never green). The build adds tests that
+  the three real binaries' root help is classified Bits.
 - `missing_binary_tooltip` names a real install line per CLI (today it
   prints a literal `<repo-url>`); for `me`, the release archive (it carries
   the sidecar); for `mr`, that it has no archive yet.
@@ -340,12 +363,14 @@ Per repo, in its own process:
 - secret drift gate over the three, flags + positionals + `stdin_secret`.
 - identity probe: a fake `mt` on PATH that is not ours disables the tab; a
   binary that fails `gui-schema` disables it.
-- version gate with and without a commit suffix, and on a mismatch.
+- version gate with and without a commit suffix, and on a mismatch, and
+  `pinned_version_for` returns Some for the three new names.
 - channel plans: `mt` and `me` stdin sources; the trailing-newline rule;
   off Linux the secret fields disabled (B1) with their text.
 - output: masked stdout for the §4.2 forms; stderr cannot be hidden on
   `seal`/`sysw-pack`; nothing from the pane persists.
-- exit badges per CLI, incl. `mr repair` 5 not green.
+- exit badges: each of mt, me and mr is classified Bits; `mr repair` 16 is
+  amber, not green.
 - persistence: `last_cli_tab` round-trips the three names; each new tab's
   default subcommand; the never-persist sweep covers every new secret field.
 - snapshot census and `manual_anchor_coverage` grow with the new forms.
@@ -367,7 +392,7 @@ Per repo, in its own process:
 
 | PR | effect here |
 | --- | --- |
-| mnemonic-gui #64 (file picker, card intake, load-from-file), #58, #59 (exit codes), #61, #60, #65 | the tabs PR bases on master after #64 merges, or stacks on #64's branch; per-CLI exit badges build on #59. |
+| mnemonic-gui #64 (file picker, card intake, load-from-file), #58, #59 (exit codes), #61, #60, #65 | the tabs PR bases on master after #64 merges, or stacks on #64's branch. |
 | mt #33 (exit codes, `--offline`), #36 (`mt repair`), #35 (musl release) | mirror has `--offline`; `repair` per the repair-move ruling; the installer reads the release archives #35 changes. |
 | me #69 (exit codes), #71 (musl), #70, #72 | exit table from #69; CLI-10 passphrase renames if they land first. |
 | mr #250 (`--template-preset` → `--scheme`), #249 (exit codes), #246 (passphrase on read verbs) | step 1 mirrors `--scheme` (it matters in step 3); #246's prompts are step 2's concern. |
