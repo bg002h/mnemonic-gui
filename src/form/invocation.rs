@@ -57,12 +57,27 @@ pub const END_OF_OPTIONS: &str = "--";
 /// this flag is present.
 pub const ALLOW_ARGV_SECRET: &str = "--allow-argv-secret";
 
+/// Network rule (toolkit Spec B unit 8a) — the CLI's override for the SOFT
+/// coin-type refusal. GUI-managed: the form has no control for it yet.
+pub const ACCEPT_COIN_TYPE_MISMATCH: &str = "--accept-coin-type-mismatch";
+
+/// md 0.22.1's override for its invalid-miniscript refusal on `md address` and
+/// `md descriptor` (Brian 2026-11-30: a checkbox behind a confirm dialog).
+pub const ALLOW_INVALID_MINISCRIPT: &str = "--allow-invalid-miniscript";
+
+/// Flags whose checkbox turns on only through a confirm dialog
+/// (`widget::render_confirm_gated`), which are never saved to state.json
+/// (`persistence`) and which a Run clears (`app_window`).
+pub fn is_confirm_gated_flag(name: &str) -> bool {
+    name == ALLOW_INVALID_MINISCRIPT
+}
+
 /// F-679 — flags the GUI manages itself. They are mirrored in the schema (so
 /// the schema-mirror gate stays set-equal with the CLI) but are never rendered
 /// as a widget and never emitted from form state: the form cannot set them,
 /// and a stale persisted value cannot smuggle one into argv.
 pub fn is_gui_managed_flag(name: &str) -> bool {
-    name == ALLOW_ARGV_SECRET
+    name == ALLOW_ARGV_SECRET || name == ACCEPT_COIN_TYPE_MISMATCH
 }
 
 /// v0.10.0 B.3 (D33) — compare the user-typed `value` against the flag's
@@ -698,6 +713,10 @@ fn emit_one(
 /// Render a shell-quoted single-line command for display copy-paste.
 /// Per SPEC §6.6 this output is for the user's eyes only — it is NEVER
 /// re-parsed or used to spawn the subprocess.
+///
+/// The `WindowsCmd` form is safe to paste into `cmd.exe` only when
+/// [`windows_cmd_copy_blocker`] returns `None` for `argv`; every Copy button
+/// checks that first (G2).
 pub fn render_copy_command(argv: &[String], flavor: ShellFlavor) -> String {
     match flavor {
         ShellFlavor::Posix => argv
@@ -720,17 +739,12 @@ pub fn render_copy_command(argv: &[String], flavor: ShellFlavor) -> String {
 /// real [`render_copy_command`] feeds Run and the deliberate-reveal copy.
 ///
 /// `mask` is the parallel vector from [`assemble_argv_with_secret_mask`];
-/// `mask.len()` is expected to equal `argv.len()` (a shorter mask defaults the
-/// tail to non-secret — fail-open is acceptable here only because the assembler
-/// guarantees equal length, asserted in debug).
+/// `mask.len()` is expected to equal `argv.len()`; a shorter mask FAILS CLOSED
+/// (every token past the mask's end renders as [`SECRET_MASK`]), in debug and
+/// release alike (gui-mask-failopen-release).
 pub fn render_copy_command_masked(argv: &[String], mask: &[bool], flavor: ShellFlavor) -> String {
-    debug_assert_eq!(
-        argv.len(),
-        mask.len(),
-        "render_copy_command_masked: mask/argv length mismatch — a secret token could render cleartext"
-    );
     let render = |i: usize, s: &String| -> String {
-        if mask.get(i).copied().unwrap_or(false) {
+        if mask.get(i).copied().unwrap_or(true) {
             SECRET_MASK.to_string()
         } else {
             match flavor {
@@ -763,6 +777,35 @@ pub fn posix_quote(s: &str) -> String {
             format!("'{}'", escaped)
         }
     }
+}
+
+/// Characters that `cmd.exe` acts on even inside the `"…"` that [`cmd_quote`]
+/// produces (bug hunt 2026-11-25, G2). [`cmd_quote`] targets
+/// `CommandLineToArgvW` only: a literal `"` becomes `\"`, which `cmd.exe`
+/// does not know — its `"` ends cmd's quoted region, so a following `&`, `|`,
+/// `<` or `>` runs as shell syntax. `%NAME%` is expanded inside quotes, `!` is
+/// expanded under delayed expansion, and CR/LF end the command line. Rather
+/// than add a second, untestable-here layer of `cmd` escaping, the Windows
+/// Copy is disabled for a token holding any of these.
+pub const CMD_UNSAFE_CHARS: &[char] = &['"', '%', '!', '\r', '\n'];
+
+/// The Windows Copy tooltip when a value holds a [`CMD_UNSAFE_CHARS`] char.
+pub const WINDOWS_CMD_UNSAFE_TOOLTIP: &str =
+    "a value holds \" % ! or a line break, which cmd.exe would not pass through \
+     unchanged; use Run, or the POSIX copy";
+
+/// `Some(tooltip)` when any of `tokens` holds a char `cmd.exe` would act on
+/// inside [`cmd_quote`]'s quotes (see [`CMD_UNSAFE_CHARS`]); the Windows Copy
+/// must then be disabled. `None` means every token survives `cmd.exe`
+/// verbatim inside its double quotes.
+pub fn windows_cmd_copy_blocker<'a, I>(tokens: I) -> Option<&'static str>
+where
+    I: IntoIterator<Item = &'a str>,
+{
+    tokens
+        .into_iter()
+        .any(|t| t.contains(CMD_UNSAFE_CHARS))
+        .then_some(WINDOWS_CMD_UNSAFE_TOOLTIP)
 }
 
 /// Windows quoting compatible with `CommandLineToArgvW` (the universal
@@ -842,7 +885,7 @@ mod nested_argv_tests {
     /// registered in `NESTED_PARENTS`.
     #[test]
     fn nested_parents_split_flat_subcommands_pass_through() {
-        // All 12 nested subcommands → the exact nested pair.
+        // All 13 nested subcommands → the exact nested pair.
         let nested: &[(&str, [&str; 2])] = &[
             ("seed-xor-split", ["seed-xor", "split"]),
             ("seed-xor-combine", ["seed-xor", "combine"]),
@@ -861,6 +904,10 @@ mod nested_argv_tests {
             (
                 "xpub-search-passphrase-of-xpub",
                 ["xpub-search", "passphrase-of-xpub"],
+            ),
+            (
+                "xpub-search-address-of-seed",
+                ["xpub-search", "address-of-seed"],
             ),
         ];
         for (flat, pair) in nested {

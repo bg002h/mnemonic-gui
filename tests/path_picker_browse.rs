@@ -30,7 +30,8 @@ use PathDialog::{Directory as D, Open as O, Save as S};
 /// Every Path flag, `(bin, subcommand, flag) -> dialog`. Inputs the CLI reads
 /// are `Open`; outputs it writes (`--out`, `--output`, `--json-out`) are
 /// `Save`; the gen-man man-page folders and the md and mk vector-corpus
-/// folders are `Directory`. `pinned_help_agrees_with_every_path_dialog`
+/// folders and the `convert --phrase-out-dir` folder are `Directory`.
+/// `pinned_help_agrees_with_every_path_dialog`
 /// checks the directory/file split against the pinned binaries' `--help`, so
 /// this table is not its own oracle.
 const EXPECTED: &[(&str, &str, &str, PathDialog)] = &[
@@ -65,6 +66,15 @@ const EXPECTED: &[(&str, &str, &str, PathDialog)] = &[
     ("mnemonic", "verify-message", "--message-file", O),
     ("mnemonic", "build-descriptor", "--spec", O),
     ("mnemonic", "gen-man", "--out", D),
+    ("mnemonic", "convert", "--phrase-out-dir", D),
+    (
+        "mnemonic",
+        "xpub-search-address-of-seed",
+        "--descriptor-file",
+        O,
+    ),
+    ("mnemonic", "repair", "--in", O),
+    ("mnemonic", "repair", "--out", S),
     ("md", "inspect", "--in", O),
     ("md", "encode", "--in", O),
     ("md", "encode", "--out", S),
@@ -73,7 +83,6 @@ const EXPECTED: &[(&str, &str, &str, PathDialog)] = &[
     ("md", "bytecode", "--in", O),
     ("md", "vectors", "--out", D),
     ("md", "address", "--from-mk1-file", O),
-    ("md", "repair", "--in", O),
     ("md", "gen-man", "--out", D),
     ("md", "descriptor", "--from-mk1-file", O),
     ("md", "descriptor", "--out", S),
@@ -98,7 +107,6 @@ const EXPECTED: &[(&str, &str, &str, PathDialog)] = &[
     ("mk", "decode", "--in", O),
     ("mk", "verify", "--in", O),
     ("mk", "vectors", "--out", D),
-    ("mk", "repair", "--in", O),
     ("mk", "address", "--in", O),
     ("mk", "derive", "--in", O),
     ("mk", "gen-man", "--out", D),
@@ -140,7 +148,7 @@ fn every_path_flag_declares_its_dialog() {
     for k in expected.keys() {
         assert!(actual.contains_key(k), "EXPECTED row {k:?} is no Path flag");
     }
-    assert_eq!(actual.len(), 63, "the Path-flag census moved");
+    assert_eq!(actual.len(), 65, "the Path-flag census moved");
 }
 
 /// Every flag the CLI writes to is a Save or Directory dialog, never Open:
@@ -150,7 +158,10 @@ fn output_flags_never_get_an_open_dialog() {
     for (tab, sub) in render_emit::all_forms() {
         for flag in sub.flags {
             if let FlagKind::Path { dialog, .. } = flag.kind {
-                let writes = matches!(flag.name, "--out" | "--output" | "--json-out");
+                let writes = matches!(
+                    flag.name,
+                    "--out" | "--output" | "--json-out" | "--phrase-out-dir"
+                );
                 assert_eq!(
                     writes,
                     dialog != PathDialog::Open,
@@ -597,12 +608,7 @@ fn pinned_help_agrees_with_every_path_dialog() {
                 },
                 None => (false, desc),
             };
-            let first_sentence = desc
-                .trim()
-                .split(". ")
-                .next()
-                .unwrap_or("")
-                .to_lowercase();
+            let first_sentence = desc.trim().split(". ").next().unwrap_or("").to_lowercase();
             let says_dir = value_dir || first_sentence.contains("director");
             if says_dir != (dialog == PathDialog::Directory) {
                 wrong.push(format!(
@@ -615,7 +621,7 @@ fn pinned_help_agrees_with_every_path_dialog() {
         }
     }
     assert_eq!(
-        checked, 63,
+        checked, 65,
         "every Path flag checked against its pinned help"
     );
     assert!(

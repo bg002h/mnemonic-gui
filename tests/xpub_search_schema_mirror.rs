@@ -46,6 +46,7 @@ const XPUB_SEARCH_SUBCOMMANDS: &[&str] = &[
     "xpub-search-account-of-descriptor",
     "xpub-search-address-of-xpub",
     "xpub-search-passphrase-of-xpub",
+    "xpub-search-address-of-seed",
 ];
 
 fn find_subcommand(name: &str) -> Option<&'static schema::SubcommandSchema> {
@@ -227,15 +228,13 @@ fn every_umbrella_subcommand_carries_no_auto_repair_global() {
 }
 
 /// Schema-mirror flag-name parity against the toolkit's `gui-schema`
-/// JSON output. SKIP discipline mirrors `schema_mirror.rs`: locate
-/// `MNEMONIC_BIN` via env-var or `$PATH`; if the binary doesn't yet
-/// expose the four xpub-search subcommands (pre-v0.26.0 install) the
-/// `json_flag_names` helper returns `None` and we skip rather than
-/// failing.
+/// JSON output. Locates `MNEMONIC_BIN` via env-var or `$PATH`. Every
+/// xpub-search subcommand must be exposed by that binary: one that lacks
+/// any of them (an install older than the pinned toolkit) fails the test
+/// instead of passing with nothing checked.
 #[test]
 fn umbrella_flag_names_match_toolkit_gui_schema_json() {
     let mut checked = 0_usize;
-    let mut skipped = 0_usize;
     for name in XPUB_SEARCH_SUBCOMMANDS {
         let sub = find_subcommand(name).expect("subcommand present");
         let from_schema: BTreeSet<String> =
@@ -246,10 +245,10 @@ fn umbrella_flag_names_match_toolkit_gui_schema_json() {
                 Some(names) => names,
                 None => {
                     eprintln!(
-                        "skipping {name}: toolkit gui-schema JSON did not \
-                         expose this subcommand (pre-v0.26.0 install?)"
+                        "toolkit gui-schema JSON did not expose `{name}` \
+                         (is the pinned `mnemonic` first on PATH, or \
+                         MNEMONIC_BIN set?)"
                     );
-                    skipped += 1;
                     continue;
                 }
             };
@@ -265,8 +264,50 @@ fn umbrella_flag_names_match_toolkit_gui_schema_json() {
         );
         checked += 1;
     }
-    eprintln!(
-        "xpub_search_schema_mirror: {checked}/4 subcommands checked, \
-         {skipped} skipped (toolkit binary not at v0.26.0)"
+    assert_eq!(
+        checked,
+        XPUB_SEARCH_SUBCOMMANDS.len(),
+        "every xpub-search subcommand must be checked against the toolkit \
+         gui-schema JSON, none skipped"
     );
+}
+
+#[test]
+fn address_of_seed_target_address_required_and_seed_inputs_secret() {
+    let sub = find_subcommand("xpub-search-address-of-seed").expect("subcommand present");
+    let target = sub
+        .flags
+        .iter()
+        .find(|f| f.name == "--target-address")
+        .expect("--target-address flag present");
+    assert!(
+        target.required && target.repeating,
+        "xpub-search-address-of-seed: --target-address must be required=true \
+         and repeating=true (toolkit `required = true`, Vec<String>)"
+    );
+    for flag_name in [
+        "--phrase",
+        "--phrase-stdin",
+        "--ms1",
+        "--ms1-stdin",
+        "--passphrase",
+        "--passphrase-stdin",
+    ] {
+        let flag = sub
+            .flags
+            .iter()
+            .find(|f| f.name == flag_name)
+            .unwrap_or_else(|| panic!("{flag_name} present"));
+        assert!(
+            flag.secret,
+            "xpub-search-address-of-seed: {flag_name} must be secret=true \
+             (toolkit gui-schema ground truth)"
+        );
+    }
+    let from = sub
+        .flags
+        .iter()
+        .find(|f| f.name == "--from")
+        .expect("--from flag present");
+    assert!(from.repeating, "--from is repeatable (one row per seed)");
 }

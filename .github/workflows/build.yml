@@ -2,7 +2,7 @@ name: build
 
 on:
   push:
-    branches: [master]
+    branches: [master, 'ci/**']
     tags: ['mnemonic-gui-v*']
   schedule:
     - cron: '30 8 * * *'
@@ -154,7 +154,7 @@ jobs:
         run: GUI_SNAPSHOTS=1 cargo test --test gui_form_snapshots -- --nocapture
 
       # DESIGN secret channels Part B: + md compose/shape-key/descriptor/
-      # decompose and ms hashlock, 61 -> 66.
+      # decompose and ms hashlock, 61 -> 66, then xpub-search address-of-seed and verify-nonce, 68, then the md and mk repair forms dropped (gui#79), 66.
       - name: census-66
         run: |
           count="$(find tests/snapshots/forms -name '*.new.png' | wc -l)"
@@ -305,14 +305,13 @@ jobs:
         # Debian 12 / Ubuntu 22.04 / RHEL 9. The aarch64-gnu row below has
         # always used cross and measures GLIBC_2.18 max (v0.61.0 asset,
         # `objdump -T`). Same machinery, same row shape.
-        # Fully-static musl binaries for air-gapped / Alpine / musl boxes.
-        # `-musl` suffixes avoid colliding with the gnu `*-linux.tar.gz`
-        # asset names. crt-static is ON by default for musl; NEVER pass
-        # `-Ctarget-feature=-crt-static` (rust#135244 silently links host
-        # glibc). x86_64-musl builds natively (needs `musl-tools` +
-        # `CC_x86_64_unknown_linux_musl=musl-gcc` for the secp256k1-sys C);
-        # aarch64-musl reuses the existing `cross: true` machinery.
-        include: [{"target": "x86_64-unknown-linux-gnu", "runner": "ubuntu-latest", "artifact_suffix": "x86_64-linux.tar.gz", "cross": true}, {"target": "aarch64-unknown-linux-gnu", "runner": "ubuntu-latest", "artifact_suffix": "aarch64-linux.tar.gz", "cross": true}, {"target": "x86_64-unknown-linux-musl", "runner": "ubuntu-latest", "artifact_suffix": "x86_64-linux-musl.tar.gz", "musl_native": true}, {"target": "aarch64-unknown-linux-musl", "runner": "ubuntu-latest", "artifact_suffix": "aarch64-linux-musl.tar.gz", "cross": true}]
+        # No musl rows (removed 2026-11-28). A static-pie musl binary cannot
+        # dlopen, and winit loads Xlib, xkbcommon and Wayland with dlopen and
+        # wgpu loads the GPU driver the same way, so the musl GUI tarballs
+        # shipped from 0.51.0 to 0.63.1 failed at start-up with "Dynamic
+        # loading not supported". The `start-smoke` step below now fails any
+        # Linux build that cannot open a window.
+        include: [{"target": "x86_64-unknown-linux-gnu", "runner": "ubuntu-latest", "artifact_suffix": "x86_64-linux.tar.gz", "cross": true}, {"target": "aarch64-unknown-linux-gnu", "runner": "ubuntu-latest", "artifact_suffix": "aarch64-linux.tar.gz", "cross": true}]
     steps:
       - uses: actions/checkout@v5
 
@@ -338,26 +337,12 @@ jobs:
       - name: cargo-cache
         uses: Swatinem/rust-cache@v2
 
-      - name: install-musl-tools
-        # x86_64-musl builds natively; cc-rs needs `musl-gcc` to compile the
-        # secp256k1-sys vendored libsecp256k1 against musl (else it silently
-        # falls back to host gcc → glibc-linked). aarch64-musl uses `cross`
-        # (which bundles the musl cross C toolchain), so no apt step there.
-        if: ${{ matrix.musl_native }}
-        run: sudo apt-get update && sudo apt-get install -y musl-tools
-
       - name: install-cross
         if: ${{ matrix.cross }}
         run: cargo install --locked cross
 
       - name: build-native
         if: ${{ !matrix.cross }}
-        # `CC_x86_64_unknown_linux_musl` only affects the x86_64-musl target;
-        # it is harmless on the other native rows (gnu / darwin / windows).
-        # crt-static is ON by default for musl — no RUSTFLAGS needed; NEVER
-        # set `-Ctarget-feature=-crt-static` (rust#135244 links host glibc).
-        env:
-          CC_x86_64_unknown_linux_musl: musl-gcc
         run: cargo build --release --target ${{ matrix.target }}
 
       - name: build-cross
@@ -379,6 +364,20 @@ jobs:
           echo "glibc floor (${{ matrix.target }}): GLIBC_${floor}"
           test -n "$floor"
           test "$(printf '%s\n' "$floor" 2.34 | sort -V | tail -1)" = "2.34"
+
+      - name: start-smoke
+        # The x86_64 gnu binary must open a window under Xvfb (it runs on the
+        # x86_64 runner; the aarch64 binary cannot). This is what the musl
+        # tarballs never did: they built, packaged and shipped, then exited at
+        # start-up. lavapipe gives wgpu a CPU adapter, as in `snapshots`.
+        if: ${{ matrix.target == 'x86_64-unknown-linux-gnu' }}
+        env:
+          WGPU_BACKEND: vulkan
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb x11-utils libxkbcommon-x11-0 mesa-vulkan-drivers
+          HOME="$RUNNER_TEMP/smoke-home" xvfb-run -a -s "-screen 0 1280x800x24" \
+            scripts/gui-start-smoke.sh target/${{ matrix.target }}/release/mnemonic-gui
 
       - name: package-unix
         if: ${{ !startsWith(matrix.runner, 'windows') }}
@@ -426,14 +425,13 @@ jobs:
         # Debian 12 / Ubuntu 22.04 / RHEL 9. The aarch64-gnu row below has
         # always used cross and measures GLIBC_2.18 max (v0.61.0 asset,
         # `objdump -T`). Same machinery, same row shape.
-        # Fully-static musl binaries for air-gapped / Alpine / musl boxes.
-        # `-musl` suffixes avoid colliding with the gnu `*-linux.tar.gz`
-        # asset names. crt-static is ON by default for musl; NEVER pass
-        # `-Ctarget-feature=-crt-static` (rust#135244 silently links host
-        # glibc). x86_64-musl builds natively (needs `musl-tools` +
-        # `CC_x86_64_unknown_linux_musl=musl-gcc` for the secp256k1-sys C);
-        # aarch64-musl reuses the existing `cross: true` machinery.
-        include: [{"target": "x86_64-pc-windows-msvc", "runner": "windows-latest", "artifact_suffix": "x86_64-windows.zip", "cross": false, "musl_native": false}, {"target": "x86_64-apple-darwin", "runner": "macos-latest", "artifact_suffix": "x86_64-macos.tar.gz", "cross": false, "musl_native": false}, {"target": "aarch64-apple-darwin", "runner": "macos-latest", "artifact_suffix": "aarch64-macos.tar.gz", "cross": false, "musl_native": false}]
+        # No musl rows (removed 2026-11-28). A static-pie musl binary cannot
+        # dlopen, and winit loads Xlib, xkbcommon and Wayland with dlopen and
+        # wgpu loads the GPU driver the same way, so the musl GUI tarballs
+        # shipped from 0.51.0 to 0.63.1 failed at start-up with "Dynamic
+        # loading not supported". The `build` job's `start-smoke` step now
+        # fails a Linux build that cannot open a window.
+        include: [{"target": "x86_64-pc-windows-msvc", "runner": "windows-latest", "artifact_suffix": "x86_64-windows.zip", "cross": false}, {"target": "x86_64-apple-darwin", "runner": "macos-latest", "artifact_suffix": "x86_64-macos.tar.gz", "cross": false}, {"target": "aarch64-apple-darwin", "runner": "macos-latest", "artifact_suffix": "aarch64-macos.tar.gz", "cross": false}]
     steps:
       - uses: actions/checkout@v5
 
@@ -459,26 +457,12 @@ jobs:
       - name: cargo-cache
         uses: Swatinem/rust-cache@v2
 
-      - name: install-musl-tools
-        # x86_64-musl builds natively; cc-rs needs `musl-gcc` to compile the
-        # secp256k1-sys vendored libsecp256k1 against musl (else it silently
-        # falls back to host gcc → glibc-linked). aarch64-musl uses `cross`
-        # (which bundles the musl cross C toolchain), so no apt step there.
-        if: ${{ matrix.musl_native }}
-        run: sudo apt-get update && sudo apt-get install -y musl-tools
-
       - name: install-cross
         if: ${{ matrix.cross }}
         run: cargo install --locked cross
 
       - name: build-native
         if: ${{ !matrix.cross }}
-        # `CC_x86_64_unknown_linux_musl` only affects the x86_64-musl target;
-        # it is harmless on the other native rows (gnu / darwin / windows).
-        # crt-static is ON by default for musl — no RUSTFLAGS needed; NEVER
-        # set `-Ctarget-feature=-crt-static` (rust#135244 links host glibc).
-        env:
-          CC_x86_64_unknown_linux_musl: musl-gcc
         run: cargo build --release --target ${{ matrix.target }}
 
       - name: build-cross
@@ -539,15 +523,15 @@ jobs:
         with:
           path: artifacts
       - name: sha256sums
-        # Emit ONE combined SHA256SUMS over every release tarball (musl + gnu +
-        # darwin + windows), so an air-gapped user can verify a downloaded blob
+        # Emit ONE combined SHA256SUMS over every release tarball (gnu + darwin +
+        # windows), so an air-gapped user can verify a downloaded blob
         # out-of-band — the integrity material the static custody binaries need.
         # `actions/download-artifact@v5` nests each artifact under
         # `artifacts/<artifact-name>/`, and the GUI artifact name ENDS in
         # `.tar.gz` / `.zip`, so a naive `find . -name "*.tar.gz" | xargs
         # sha256sum` would hit the WRAPPER DIRECTORIES (`Is a directory` hard
         # fail under set -e) and emit nested `dir/file` paths. The find filter
-        # matches BOTH `*.tar.gz` (musl + gnu + darwin) AND `*.zip` (windows) so
+        # matches BOTH `*.tar.gz` (gnu + darwin) AND `*.zip` (windows) so
         # EVERY published release asset is checksummed. `-type f` plus a
         # per-file `cd` into the asset's directory makes each line carry the
         # published BASENAME, so `sha256sum -c SHA256SUMS` passes against the

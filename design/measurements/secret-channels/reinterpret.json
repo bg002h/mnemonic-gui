@@ -1,6 +1,6 @@
 {
  "mnemonic": {
-  "version": "0.107.1",
+  "version": "0.110.0",
   "spellings": [
    "-",
    "@env:{V}"
@@ -17,7 +17,6 @@
     "mnemonic bundle --slot @0.ms1=",
     "mnemonic bundle --slot @0.phrase=",
     "mnemonic bundle --slot @0.seedqr=",
-    "mnemonic bundle --slot @0.wif=",
     "mnemonic convert --bip38-passphrase",
     "mnemonic convert --from bip38=",
     "mnemonic convert --from electrum-phrase=",
@@ -62,7 +61,17 @@
     "mnemonic verify-bundle --slot @0.ms1=",
     "mnemonic verify-bundle --slot @0.phrase=",
     "mnemonic verify-bundle --slot @0.seedqr=",
+    "mnemonic verify-nonce --from entropy=",
+    "mnemonic verify-nonce --from ms1=",
+    "mnemonic verify-nonce --from phrase=",
+    "mnemonic verify-nonce --from seedqr=",
+    "mnemonic verify-nonce --passphrase",
     "mnemonic xpub-search account-of-descriptor --passphrase",
+    "mnemonic xpub-search address-of-seed --from entropy=",
+    "mnemonic xpub-search address-of-seed --from ms1=",
+    "mnemonic xpub-search address-of-seed --from phrase=",
+    "mnemonic xpub-search address-of-seed --from seedqr=",
+    "mnemonic xpub-search address-of-seed --passphrase",
     "mnemonic xpub-search passphrase-of-xpub --passphrase",
     "mnemonic xpub-search path-of-xpub --passphrase"
    ],
@@ -77,11 +86,11 @@
     "mnemonic bundle --slot @0.ms1=",
     "mnemonic bundle --slot @0.phrase=",
     "mnemonic bundle --slot @0.seedqr=",
-    "mnemonic bundle --slot @0.wif=",
     "mnemonic convert --bip38-passphrase",
     "mnemonic convert --from bip38=",
     "mnemonic convert --from electrum-phrase=",
     "mnemonic convert --from entropy=",
+    "mnemonic convert --from minikey=",
     "mnemonic convert --from ms1=",
     "mnemonic convert --from phrase=",
     "mnemonic convert --from seedqr=",
@@ -98,6 +107,7 @@
     "mnemonic ms-shares combine --share",
     "mnemonic ms-shares split --from entropy=",
     "mnemonic ms-shares split --from phrase=",
+    "mnemonic repair --ms1",
     "mnemonic restore --from entropy=",
     "mnemonic restore --from ms1=",
     "mnemonic restore --from phrase=",
@@ -117,8 +127,19 @@
     "mnemonic verify-bundle --slot @0.ms1=",
     "mnemonic verify-bundle --slot @0.phrase=",
     "mnemonic verify-bundle --slot @0.seedqr=",
+    "mnemonic verify-nonce --from entropy=",
+    "mnemonic verify-nonce --from ms1=",
+    "mnemonic verify-nonce --from phrase=",
+    "mnemonic verify-nonce --from seedqr=",
+    "mnemonic verify-nonce --passphrase",
     "mnemonic xpub-search account-of-descriptor --passphrase",
     "mnemonic xpub-search account-of-descriptor --phrase",
+    "mnemonic xpub-search address-of-seed --from entropy=",
+    "mnemonic xpub-search address-of-seed --from ms1=",
+    "mnemonic xpub-search address-of-seed --from phrase=",
+    "mnemonic xpub-search address-of-seed --from seedqr=",
+    "mnemonic xpub-search address-of-seed --passphrase",
+    "mnemonic xpub-search address-of-seed --phrase",
     "mnemonic xpub-search passphrase-of-xpub --passphrase",
     "mnemonic xpub-search passphrase-of-xpub --phrase",
     "mnemonic xpub-search path-of-xpub --passphrase",
@@ -127,7 +148,7 @@
   }
  },
  "ms": {
-  "version": "0.21.0",
+  "version": "0.22.0",
   "spellings": [
    "-",
    "@env:{V}"

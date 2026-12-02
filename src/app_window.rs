@@ -25,7 +25,7 @@ use eframe::egui;
 
 use crate::app::{AppState, CliTab};
 use crate::form::invocation::{
-    assemble_argv_with_secret_mask, render_copy_command, render_copy_command_masked, ShellFlavor,
+    assemble_argv_with_secret_mask, render_copy_command_masked, ShellFlavor,
 };
 use crate::form::slot_editor::{SlotState, SlotSubkey};
 use crate::form::widget;
@@ -77,10 +77,10 @@ pub struct MnemonicGuiApp {
     /// paste this frame (via the `secret_widget::paste_warn_id()` ctx-data
     /// bus); drives the informational paste-warn modal. Cleared on Dismiss.
     pending_paste_warn: bool,
-    /// v0.6.0 P4 — last-observed `--template` value per form key, used by
+    /// v0.6.0 P4 — last-observed `--scheme` value per form key, used by
     /// the per-frame template-aware-seed hook in `update()`. None means
     /// "no template was selected last frame" (either the form is new or
-    /// the user cleared --template). On every frame, if the current
+    /// the user cleared --scheme). On every frame, if the current
     /// template differs from this value, the hook seeds template-specific
     /// defaults for any Unset/absent flags via
     /// `form::conditional::template_defaults_for`. Seed-on-empty
@@ -268,7 +268,7 @@ impl MnemonicGuiApp {
         // user-emptied form).
         //
         // v0.16.0 P5: REMOVED the unconditional `--multisig-path-family =
-        // bip87` seed. With the default `--template = bip84` (single-sig),
+        // bip87` seed. With the default `--scheme = bip84` (single-sig),
         // the new SPEC §6.10.7 rule "single-sig template disables
         // --multisig-path-family" would render the flag widget Disabled
         // anyway. Pre-v0.16.0 the seeded value emitted into argv and
@@ -282,7 +282,7 @@ impl MnemonicGuiApp {
                 "mnemonic:bundle".into(),
                 FormState::from_pairs(vec![
                     ("--network", FlagValue::Dropdown("mainnet".into())),
-                    ("--template", FlagValue::Dropdown("bip84".into())),
+                    ("--scheme", FlagValue::Dropdown("bip84".into())),
                     ("--account", FlagValue::Number(0)),
                 ])
                 .with_slots(SlotState {
@@ -473,7 +473,7 @@ impl MnemonicGuiApp {
                         )
                     ));
                 }
-                render_exit_badge(ui, result.exit_code);
+                render_exit_badge(ui, result);
                 if self.show_stdout && !result.stdout.is_empty() {
                     ui.label("stdout:");
                     egui::ScrollArea::vertical()
@@ -483,7 +483,12 @@ impl MnemonicGuiApp {
                             ui.monospace(String::from_utf8_lossy(&result.stdout));
                         });
                 }
-                if self.show_stderr && !result.stderr.is_empty() {
+                // md's invalid-miniscript warning shows even with the toggle off.
+                let override_run = result
+                    .argv
+                    .iter()
+                    .any(|t| crate::form::invocation::is_confirm_gated_flag(t));
+                if (self.show_stderr || override_run) && !result.stderr.is_empty() {
                     ui.label("stderr:");
                     egui::ScrollArea::vertical()
                         .id_salt("stderr")
@@ -567,7 +572,7 @@ impl MnemonicGuiApp {
             // SPEC_gui_secret_from_file §3.8: a post-load note ends when the
             // form is left.
             crate::form::secret_file::note_form(ctx, &key);
-            // v0.6.0 P4: snapshot last-frame's --template BEFORE the
+            // v0.6.0 P4: snapshot last-frame's --scheme BEFORE the
             // `form_state` mutable borrow, so the post-render hook can
             // compare without a second `self.last_template` borrow conflict.
             let last_template_for_key = self.last_template.get(&key).cloned().flatten();
@@ -601,11 +606,11 @@ impl MnemonicGuiApp {
                     && crate::form::tree_form::tree_enabled(state);
 
                 // v0.31.0 (archetype forms SPEC §3): when build-descriptor's
-                // --archetype holds a non-empty ARCHETYPE_SPECS id, the 9 param
+                // --scheme holds a non-empty ARCHETYPE_SPECS id, the 9 param
                 // flags + --spec are skipped in the generic loop by NAME-SET (a
                 // `continue` — NOT Visibility::Hidden, which suppresses argv;
                 // declared params must emit) and the schema-driven archetype
-                // param form renders directly under the --archetype dropdown
+                // param form renders directly under the --scheme dropdown
                 // (the SlotEditor bespoke-surface precedent below). The
                 // mode-independent flags keep their generic widgets.
                 // v0.32.0: tree mode trumps — the archetype form never
@@ -627,7 +632,7 @@ impl MnemonicGuiApp {
                         continue;
                     }
                     // v0.32.0 (node-tree SPEC §0): in tree mode neither
-                    // the --spec row nor --archetype (nor the 10
+                    // the --spec row nor --scheme (nor the 10
                     // requires=archetype flags) renders — the tree form
                     // replaces them. Argv suppression is the conditional's
                     // (Disabled/Hidden); this name-set continue is the
@@ -687,8 +692,8 @@ impl MnemonicGuiApp {
                     );
                     // v0.31.0: the archetype param form (summary line +
                     // schema-ordered params) renders directly under the
-                    // --archetype dropdown's generic widget (SPEC §3).
-                    if flag.name == "--archetype" {
+                    // --scheme dropdown's generic widget (SPEC §3).
+                    if flag.name == "--scheme" {
                         if let Some(spec) = archetype_spec {
                             crate::form::archetype_form::render(
                                 ui,
@@ -808,10 +813,10 @@ impl MnemonicGuiApp {
                     // template/slot_count mismatch warning (Option A
                     // pattern, mirrors row-8 contiguity warning inside
                     // the slot grid). Renders inline orange banner when
-                    // the chosen --template is incompatible with the
+                    // the chosen --scheme is incompatible with the
                     // current slot_count; suggests both directions of
                     // fix. CLI rows 10/11 remain the authoritative gate.
-                    let template = state.dropdown_value("--template");
+                    let template = state.dropdown_value("--scheme");
                     let slot_count = state.slot_count();
                     if let Some(warning) =
                         crate::form::conditional::template_slot_count_warning(
@@ -899,7 +904,16 @@ impl MnemonicGuiApp {
             // The visibility gate handles the opposite direction
             // (single-sig template → Disabled threshold/path-family); this
             // hook handles the "fresh form ergonomics" direction.
-            let current_template = state.dropdown_value("--template").map(String::from);
+            // Scoped to the toolkit wallet-scheme consumers: since the
+            // 2026-11-26 rename `build-descriptor --scheme` (ex-`--archetype`)
+            // shares the flag name but is not a `CliTemplate`, and seeding
+            // `--threshold` there would change its argv.
+            let current_template = crate::form::conditional::scheme_seed_value(
+                active_tab.bin_name(),
+                sub.name,
+                state,
+            )
+            .map(String::from);
             let template_changed = current_template != last_template_for_key;
             if template_changed {
                 if let Some(new_template) = &current_template {
@@ -935,7 +949,7 @@ impl MnemonicGuiApp {
             let (masked_argv, masked_mask) = assemble_argv_with_secret_mask(sch, sub, state);
             // v0.32.0 (node-tree SPEC §2.2 Run leg): in tree mode the host
             // appends `--spec -` (the conditional suppressed any stale
-            // --spec/--archetype/param emission) and pipes the generated
+            // --spec/--scheme/param emission) and pipes the generated
             // spec JSON via stdin. Copy-spec + Run are completeness-gated
             // (spec_stdin/spec_copy are None while the tree is incomplete
             // — R0-r1 M4). `--spec -` is a PRE-BOUND stdin (DESIGN §A4.5):
@@ -944,11 +958,6 @@ impl MnemonicGuiApp {
                 && crate::form::tree_form::tree_enabled(state);
             let spec_stdin = if tree_mode {
                 crate::form::tree_form::spec_stdin_bytes(state)
-            } else {
-                None
-            };
-            let spec_copy = if tree_mode {
-                crate::form::tree_form::spec_json_pretty(state)
             } else {
                 None
             };
@@ -978,8 +987,14 @@ impl MnemonicGuiApp {
             // `--spec -`) instead of the bare argv (which would hang on
             // terminal stdin). Completeness-gated like Copy spec JSON;
             // the Windows copy stays argv + the separate JSON copy.
-            let posix_pipeline = if tree_mode {
-                crate::form::tree_form::posix_pipeline_command(state, &tree_argv)
+            let (posix_pipeline, tree_windows_copy, spec_copy) = if tree_mode {
+                crate::form::tree_form::tree_copy_texts(state, &tree_argv)
+            } else {
+                (None, None, None)
+            };
+            // G3: the tree holds a private key, so every tree-mode copy says why it is off.
+            let tree_copy_tip = if tree_mode {
+                crate::form::tree_form::tree_copy_blocker(state).map(str::to_string)
             } else {
                 None
             };
@@ -1004,7 +1019,7 @@ impl MnemonicGuiApp {
                 ),
             };
             let (copy_posix_text, copy_posix_tip) = if tree_mode {
-                (posix_pipeline.clone(), None)
+                (posix_pipeline.clone(), tree_copy_tip.clone())
             } else {
                 match &copy_posix_state {
                     crate::form::channels::copy::CopyState::Ready(t) => (Some(t.clone()), None),
@@ -1012,7 +1027,19 @@ impl MnemonicGuiApp {
                 }
             };
             let (copy_windows_text, copy_windows_tip) = if tree_mode {
-                (Some(render_copy_command(&tree_argv, ShellFlavor::WindowsCmd)), None)
+                // #56: a tree that holds a private key blocks every tree-mode copy
+                // (tree_windows_copy is None, tree_copy_tip says why). G2: otherwise
+                // the tree-mode Windows copy is gated like the others.
+                if tree_windows_copy.is_none() {
+                    (None, tree_copy_tip.clone())
+                } else {
+                    match crate::form::invocation::windows_cmd_copy_blocker(
+                        tree_argv.iter().map(String::as_str),
+                    ) {
+                        Some(t) => (None, Some(t.to_string())),
+                        None => (tree_windows_copy.clone(), tree_copy_tip.clone()),
+                    }
+                }
             } else {
                 match &copy_windows_state {
                     crate::form::channels::copy::CopyState::Ready(t) => (Some(t.clone()), None),
@@ -1087,13 +1114,15 @@ impl MnemonicGuiApp {
                 // self-contained printf pipeline since P3.)
                 if tree_mode {
                     ui.weak("(Windows copy: spec via stdin — use Copy spec JSON)");
-                    if ui
-                        .add_enabled(
-                            spec_copy.is_some(),
-                            egui::Button::new("Copy spec JSON"),
-                        )
-                        .clicked()
-                    {
+                    let spec_btn = ui.add_enabled(
+                        spec_copy.is_some(),
+                        egui::Button::new("Copy spec JSON"),
+                    );
+                    let spec_btn = match &tree_copy_tip {
+                        Some(t) => spec_btn.on_disabled_hover_text(t),
+                        None => spec_btn,
+                    };
+                    if spec_btn.clicked() {
                         copy_spec = true;
                     }
                 }
@@ -1202,6 +1231,20 @@ impl MnemonicGuiApp {
                 // latched reveal on Run dispatch so nothing stays revealed
                 // behind/around the modal.
                 crate::form::secret_widget::clear_revealed_field(ctx);
+                // Brian 2026-11-30: a confirm-gated override lasts one Run.
+                if run_plan.as_ref().is_ok_and(|p| {
+                    p.argv
+                        .iter()
+                        .any(|t| crate::form::invocation::is_confirm_gated_flag(t))
+                }) {
+                    if let Some(st) = self.form_state.get_mut(&key) {
+                        for (k, v) in st.values.iter_mut() {
+                            if crate::form::invocation::is_confirm_gated_flag(k) {
+                                *v = crate::schema::FlagValue::Boolean(false);
+                            }
+                        }
+                    }
+                }
                 if let Ok(plan) = run_plan {
                     if needs_confirm {
                         self.pending_confirm_argv = Some(PendingConfirm { plan });
@@ -1265,13 +1308,10 @@ impl MnemonicGuiApp {
                     ui.label("Argv:");
                     // v0.39.0 (Item 1): an interim-path secret value is
                     // masked; the private path's argv carries none.
-                    debug_assert_eq!(
-                        plan.argv.len(),
-                        plan.mask.len(),
-                        "confirm-modal: mask/argv length mismatch — a secret token may render cleartext"
-                    );
+                    // A mask shorter than argv fails CLOSED (masked), in
+                    // release as in debug (gui-mask-failopen-release).
                     for (i, tok) in plan.argv.iter().enumerate() {
-                        let shown = if plan.mask.get(i).copied().unwrap_or(false) {
+                        let shown = if plan.mask.get(i).copied().unwrap_or(true) {
                             crate::form::invocation::SECRET_MASK
                         } else {
                             tok.as_str()
@@ -1332,7 +1372,10 @@ impl MnemonicGuiApp {
                 .resizable(false)
                 .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
                 .show(ctx, |ui| {
-                    ui.label(secrets::PASTE_WARN_MODAL_TEXT);
+                    // G4: the text matches the channel path this OS's Run uses.
+                    ui.label(secrets::paste_warn_modal_text(
+                        crate::form::channels::current_os(),
+                    ));
                     ui.separator();
                     if ui.button("Dismiss").clicked() {
                         self.pending_paste_warn = false;
@@ -1394,59 +1437,36 @@ impl MnemonicGuiApp {
 
 /// Render the subprocess exit-code line in the output panel.
 ///
-/// v0.9.0 (D26 cross-CLI parity): exit 5 means the toolkit auto-fired BCH
-/// repair and the corrected card is on stdout (`ToolkitError::
-/// RepairShortCircuit { exit_code: 5 }`). Render it as a green badge so
-/// users see the success at a glance; all other exit codes (including 0)
-/// render in the default label colour.
+/// Text and colour come from [`crate::exit_badge::classify`], which decodes
+/// the constellation's exit codes bit by bit (`SPEC_constellation_exit_codes.md`
+/// rev 5, R12) for a binary whose `--help` ends with the R11 legend, reads an
+/// older binary by the old per-command codes, and shows the number undecoded
+/// when the binary could not be asked (§7j). It says nothing about whether
+/// output exists. Amber also marks 130 (stopped).
 ///
-/// Cases:
-/// - `Some(0)` → plain `exit: 0` label.
-/// - `Some(4)` → amber VERIFY-ME badge. Exit 4 is the toolkit's project-wide
-///   VERIFY-ME class (SPEC §4): a result with no self-oracle the user must
-///   confirm out-of-band — a bundle/seed mismatch, a bounded-distance BCH
-///   repair candidate, or (v0.88.0) a pathless/dead-card PARTIAL decode whose
-///   origin is unspecified. The specific verdict renders verbatim below.
-/// - `Some(5)` → green badge with explanatory message.
-/// - `Some(n)` for `n != 0 && n != 4 && n != 5` → plain `exit: <n>` label
-///   (subprocess error path; stderr already renders below).
-/// - `None` → plain `exit: (killed)` label (signal / no exit code).
-fn render_exit_badge(ui: &mut egui::Ui, exit_code: Option<i32>) {
-    match exit_code {
-        Some(4) => {
-            // exit 4 is the toolkit's project-wide VERIFY-ME class (SPEC §4): a
-            // result with NO self-oracle that the user MUST confirm out-of-band
-            // before trusting — a bundle/seed mismatch, a bounded-distance BCH
-            // repair candidate, or (v0.88.0) a pathless/dead-card PARTIAL decode
-            // whose origin is unspecified. Amber (220, 165, 0) — the warning
-            // colour already used at archetype_form.rs:186 / slot_editor.rs:103
-            // — distinguishes it from success (default label) and exit-5
-            // Repair-Applied (green). The specific verdict (`result: partial`
-            // vs `mismatch`, or the "origin unspecified — VERIFY-ME" note)
-            // renders verbatim in the stdout/stderr panes below.
-            ui.colored_label(
-                egui::Color32::from_rgb(220, 165, 0),
-                "exit: 4 — VERIFY-ME (confirm the result out-of-band before \
-                 trusting; see stdout/stderr below)",
-            );
+/// Amber (220, 165, 0) is the warning colour of archetype_form.rs /
+/// slot_editor.rs; red (220, 60, 60) the error red of the subprocess-error
+/// line; green (60, 180, 75) sits in the same chroma band.
+fn render_exit_badge(ui: &mut egui::Ui, result: &runner::RunResult) {
+    use crate::exit_badge::{classify, BadgeKind};
+    let badge = classify(
+        &result.argv,
+        result.exit_code,
+        result.signal,
+        &result.exit_scheme,
+    );
+    match badge.kind {
+        BadgeKind::Plain => {
+            ui.label(badge.text);
         }
-        Some(5) => {
-            // Saturated green chosen to match the project's existing colour
-            // palette (warning amber at form/slot_editor.rs:233 uses (220,
-            // 165, 0); error red at main.rs:304 uses (220, 60, 60)). Green
-            // (60, 180, 75) sits in the same chroma band and stays readable
-            // on egui's default dark/light themes.
-            ui.colored_label(
-                egui::Color32::from_rgb(60, 180, 75),
-                "exit: 5 — Repair Applied (BCH auto-fire succeeded; \
-                 corrected chunk on stdout)",
-            );
+        BadgeKind::VerifyMe | BadgeKind::Stopped | BadgeKind::Corrected => {
+            ui.colored_label(egui::Color32::from_rgb(220, 165, 0), badge.text);
         }
-        Some(n) => {
-            ui.label(format!("exit: {}", n));
+        BadgeKind::Repaired => {
+            ui.colored_label(egui::Color32::from_rgb(60, 180, 75), badge.text);
         }
-        None => {
-            ui.label("exit: (killed)");
+        BadgeKind::Failed => {
+            ui.colored_label(egui::Color32::from_rgb(220, 60, 60), badge.text);
         }
     }
 }
@@ -1483,23 +1503,39 @@ fn spawn_and_capture(app: &mut MnemonicGuiApp, plan: crate::form::channels::RunP
     }
     // SPEC §B.8 class 1: detect-missing-binary path — surface a friendly
     // error rather than crashing.
+    // Final review M12: resolve the binary ONCE; the G1 `--version` probe,
+    // the exit-code scheme probe and the run all use this one file, so no
+    // platform lookup rule (e.g. Windows' application directory first) can
+    // make them read different binaries.
     let bin = &plan.argv[0];
-    if !matches!(
-        crate::path_detect::detect(bin),
-        Detected::Found(_)
-    ) {
+    let program = match crate::path_detect::detect(bin) {
+        Detected::Found(path) => path,
+        Detected::NotFound => {
+            app.last_run = None;
+            app.last_run_error = Some(format!("`{}` not found on $PATH", bin));
+            return;
+        }
+    };
+    let program_str = program.to_string_lossy().into_owned();
+    // G1 (bug hunt 2026-11-25): a run that carries a secret goes only to a
+    // binary that reports the pinned version or newer — an older CLI can take
+    // `@env:MNEMONIC_GUI_S<i>` (or `-`) literally as the secret itself. The
+    // gate never alters the plan; a refusal spawns nothing.
+    if let Err(why) =
+        crate::cli_version::gate_secret_run(&plan, |_| crate::cli_version::probe(&program_str))
+    {
         app.last_run = None;
-        app.last_run_error = Some(format!(
-            "`{}` not found on $PATH",
-            bin
-        ));
+        app.last_run_error = Some(format!("Run refused — {why}"));
         return;
     }
     // DESIGN (secret channels) §A4.4/§A6: the runner scrubs inherited
     // MNEMONIC_GUI_* variables, sets the plan's, writes stdin and the pipe
     // payloads (write ends closed before spawn). The result carries the
     // plan's display mask.
-    match runner::run_plan(&plan) {
+    // Exit-code spec §7j: the result carries the exit-code scheme the binary
+    // speaks (its `--help` ends with the R11 legend, or not), probed once per
+    // binary, so the badge never reads an old code as a new sum.
+    match runner::run_plan_decoded(&plan, &program) {
         Ok(result) => {
             app.last_run = Some(result);
             app.last_run_error = None;

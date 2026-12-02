@@ -1,8 +1,8 @@
 # macOS Gatekeeper walkthrough — first-launch instructions
 
-`mnemonic-gui` v0.1.0 binaries are NOT signed with an Apple Developer ID
-(code-signing is deferred to v0.2 per `FOLLOWUPS.md` slug
-`gui-code-signing-mac-developer-id` and SPEC §B.14). On first launch,
+`mnemonic-gui`'s macOS binaries are NOT signed with an Apple Developer ID
+or notarized (an open follow-up with no target release: `FOLLOWUPS.md` slug
+`gui-code-signing-mac-developer-id`, SPEC §B.14). On first launch,
 macOS Gatekeeper will refuse to open the binary with a message like:
 
 > "mnemonic-gui" cannot be opened because the developer cannot be verified.
@@ -30,21 +30,25 @@ After this, double-clicking the binary launches it normally.
 ## Why this is necessary
 
 Apple's notarization service requires a paid Developer ID ($99/yr) plus
-a notarization roundtrip per release. v0.1.0 ships unsigned to keep the
-release process simple while the project is in pre-release. The
-mitigation is a v0.2 work item:
+a notarization roundtrip per release. The binaries ship unsigned to keep
+the release process simple; signing is tracked as:
 
 - FOLLOWUPS slug: `gui-code-signing-mac-developer-id`
 
-## Verifying the binary
+## Verifying the download
 
-The release page on GitHub
-(`https://github.com/bg002h/mnemonic-gui/releases/tag/mnemonic-gui-v0.1.0`)
-publishes SHA-256 checksums for each artifact. After download, verify:
+Each release publishes one `SHA256SUMS` covering every archive, signed with
+[minisign](https://jedisct1.github.io/minisign/) as `SHA256SUMS.minisig` by the
+constellation release key (key id `EF2B8D34D8409754`; releases from 0.63.1 on).
+Download the archive, `SHA256SUMS` and `SHA256SUMS.minisig` from the release
+page (`https://github.com/bg002h/mnemonic-gui/releases`), then:
 
 ```bash
-shasum -a 256 mnemonic-gui-v0.1.0-x86_64-macos.tar.gz
-# Compare the output against the release page's published hash.
+minisign -Vm SHA256SUMS -P RWRUl0DYNI0r72HYC0ou+T/7pHEf0km3a8RWHwqGwZmIEMWtiSd4k0B5
+shasum -a 256 -c SHA256SUMS --ignore-missing
 ```
 
-This is the v0.1 integrity check until code-signing lands.
+The first command proves who published the checksums; the second that your
+archive (for example `mnemonic-gui-v0.63.1-aarch64-macos.tar.gz`) matches
+them. Verify before the first launch: the Gatekeeper steps above only tell
+macOS to trust the binary.

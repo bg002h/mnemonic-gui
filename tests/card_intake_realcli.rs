@@ -153,7 +153,7 @@ fn sorted_intake_equals_toolkit_positional_output() {
     let base = || {
         FormState::from_pairs(vec![
             ("--network", FlagValue::Dropdown("mainnet".into())),
-            ("--template", FlagValue::Dropdown("wsh-multi".into())),
+            ("--scheme", FlagValue::Dropdown("wsh-multi".into())),
             ("--threshold", FlagValue::Number(2)),
         ])
         .with_slots(SlotState {
@@ -173,7 +173,7 @@ fn sorted_intake_equals_toolkit_positional_output() {
     };
     let slot_a = format!("@0.ms1={MS_A}");
     let slot_c = format!("@1.ms1={MS_C}");
-    for (order, want_exit) in [([MS_A, MS_C], Some(0)), ([MS_C, MS_A], Some(4))] {
+    for (order, want_exit) in [([MS_A, MS_C], Some(0)), ([MS_C, MS_A], Some(1))] {
         let mut rows: Vec<&str> = order.to_vec();
         rows.extend(&mk);
         rows.extend(&md);
@@ -183,7 +183,7 @@ fn sorted_intake_equals_toolkit_positional_output() {
             "--allow-argv-secret",
             "--network",
             "mainnet",
-            "--template",
+            "--scheme",
             "wsh-multi",
             "--threshold",
             "2",
@@ -211,7 +211,7 @@ fn sorted_intake_equals_toolkit_positional_output() {
     // front of the sorted cards: the toolkit's "flags first, then
     // positionals". The first card is cosigner @0, so the right pre-fill
     // verifies and the swapped one does not (review M4).
-    for (pre, rest, want_exit) in [(MS_A, MS_C, Some(0)), (MS_C, MS_A, Some(4))] {
+    for (pre, rest, want_exit) in [(MS_A, MS_C, Some(0)), (MS_C, MS_A, Some(1))] {
         let mut st = base();
         st.secret_widgets
             .insert("--ms1".into(), vec![SecretLineEdit::from_text(pre)]);
@@ -224,7 +224,7 @@ fn sorted_intake_equals_toolkit_positional_output() {
             "--allow-argv-secret",
             "--network",
             "mainnet",
-            "--template",
+            "--scheme",
             "wsh-multi",
             "--threshold",
             "2",

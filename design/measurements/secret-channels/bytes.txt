@@ -23,6 +23,7 @@ mnemonic convert --from seedqr=                         EnvRef                  
 mnemonic convert --from xprv=                           DashValue                                terminator=NONE WORKS  with '\r\n': ('suffix', '\n'):argv-fails/channel-ok, ('suffix', '\r\n'):argv-fails/channel-ok, ('suffix', '\r'):argv-fails/channel-ok, ('suffix', '\n\n'):argv-fails/channel-ok, ('suffix', '\r\n\r\n'):argv-fails/channel-ok, ('suffix', '\n\r\n'):argv-fails/channel-ok, ('suffix', '\r\r\n'):argv-fails/channel-ok, ('suffix', '\n\r'):argv-fails/channel-ok, ('suffix', '\r\r'):argv-fails/channel-ok, ('suffix', '\n\n\n'):argv-fails/channel-ok, ('suffix', '  '):argv-fails/channel-ok, ('suffix', ' \n'):argv-fails/channel-ok, ('suffix', '  \r\n'):argv-fails/channel-ok, ('suffix', '\t\n'):argv-fails/channel-ok, ('suffix', '\t'):argv-fails/channel-ok, ('prefix', '\n'):argv-fails/channel-ok, ('prefix', '\r\n'):argv-fails/channel-ok, ('prefix', ' '):argv-fails/channel-ok, ('prefix', '\t'):argv-fails/channel-ok
 mnemonic convert --from xprv=                           EnvRef                                   terminator=''
 mnemonic convert --from minikey=                        DashValue                                terminator=NONE WORKS  with '\r\n': ('suffix', '\n'):argv-fails/channel-ok, ('suffix', '\r\n'):argv-fails/channel-ok, ('suffix', '\r'):argv-fails/channel-ok, ('suffix', '\n\n'):argv-fails/channel-ok, ('suffix', '\r\n\r\n'):argv-fails/channel-ok, ('suffix', '\n\r\n'):argv-fails/channel-ok, ('suffix', '\r\r\n'):argv-fails/channel-ok, ('suffix', '\n\r'):argv-fails/channel-ok, ('suffix', '\r\r'):argv-fails/channel-ok, ('suffix', '\n\n\n'):argv-fails/channel-ok, ('suffix', '  '):argv-fails/channel-ok, ('suffix', ' \n'):argv-fails/channel-ok, ('suffix', '  \r\n'):argv-fails/channel-ok, ('suffix', '\t\n'):argv-fails/channel-ok, ('suffix', '\t'):argv-fails/channel-ok, ('prefix', '\n'):argv-fails/channel-ok, ('prefix', '\r\n'):argv-fails/channel-ok, ('prefix', ' '):argv-fails/channel-ok, ('prefix', '\t'):argv-fails/channel-ok
+mnemonic convert --from minikey=                        EnvRef                                   terminator=''
 mnemonic convert --from ms1=                            DashValue                                terminator='\r\n'
 mnemonic convert --from ms1=                            EnvRef                                   terminator=''
 mnemonic convert --from electrum-phrase=                DashValue                                terminator='\r\n'
@@ -44,6 +45,17 @@ mnemonic restore --from ms1=                            EnvRef                  
 mnemonic restore --passphrase                           DashValue                                terminator='\r\n'  | no terminator: 10 wrong-output endings
 mnemonic restore --passphrase                           EnvRef                                   terminator=NONE WORKS  with '\r\n': ('suffix', '\n'):BOTH-OK-DIFFERENT, ('suffix', '\r\n'):BOTH-OK-DIFFERENT, ('suffix', '\n\n'):BOTH-OK-DIFFERENT, ('suffix', '\r\n\r\n'):BOTH-OK-DIFFERENT, ('suffix', '\n\r\n'):BOTH-OK-DIFFERENT, ('suffix', '\r\r\n'):BOTH-OK-DIFFERENT, ('suffix', '\n\n\n'):BOTH-OK-DIFFERENT, ('suffix', ' \n'):BOTH-OK-DIFFERENT, ('suffix', '  \r\n'):BOTH-OK-DIFFERENT, ('suffix', '\t\n'):BOTH-OK-DIFFERENT
 mnemonic restore --passphrase                           StdinToggle(--passphrase-stdin)          terminator='\r\n'  | no terminator: 10 wrong-output endings
+mnemonic verify-nonce --from phrase=                    DashValue                                terminator='\r\n'
+mnemonic verify-nonce --from phrase=                    EnvRef                                   terminator=''
+mnemonic verify-nonce --from entropy=                   DashValue                                terminator='\r\n'
+mnemonic verify-nonce --from entropy=                   EnvRef                                   terminator=''
+mnemonic verify-nonce --from seedqr=                    DashValue                                terminator='\r\n'
+mnemonic verify-nonce --from seedqr=                    EnvRef                                   terminator=''
+mnemonic verify-nonce --from ms1=                       DashValue                                terminator='\r\n'
+mnemonic verify-nonce --from ms1=                       EnvRef                                   terminator=''
+mnemonic verify-nonce --passphrase                      DashValue                                terminator='\r\n'  | no terminator: 10 wrong-output endings
+mnemonic verify-nonce --passphrase                      EnvRef                                   terminator=NONE WORKS  with '\r\n': ('suffix', '\n'):BOTH-OK-DIFFERENT, ('suffix', '\r\n'):BOTH-OK-DIFFERENT, ('suffix', '\n\n'):BOTH-OK-DIFFERENT, ('suffix', '\r\n\r\n'):BOTH-OK-DIFFERENT, ('suffix', '\n\r\n'):BOTH-OK-DIFFERENT, ('suffix', '\r\r\n'):BOTH-OK-DIFFERENT, ('suffix', '\n\n\n'):BOTH-OK-DIFFERENT, ('suffix', ' \n'):BOTH-OK-DIFFERENT, ('suffix', '  \r\n'):BOTH-OK-DIFFERENT, ('suffix', '\t\n'):BOTH-OK-DIFFERENT
+mnemonic verify-nonce --passphrase                      StdinToggle(--passphrase-stdin)          terminator='\r\n'  | no terminator: 10 wrong-output endings
 mnemonic derive-child --from phrase=                    DashValue                                terminator='\r\n'
 mnemonic derive-child --from phrase=                    EnvRef                                   terminator=''
 mnemonic derive-child --passphrase                      DashValue                                terminator='\r\n'  | no terminator: 10 wrong-output endings
@@ -65,7 +77,9 @@ mnemonic seedqr encode --from phrase=                   DashValue               
 mnemonic seedqr decode --from seedqr=                   DashValue                                terminator='\r\n'
 mnemonic seedqr decode --digits                         DashValue                                terminator='\r\n'
 mnemonic repair --ms1                                   DashValue                                terminator=NONE WORKS  with '\r\n': ('prefix', '\n'):argv-fails/channel-ok, ('prefix', '\r\n'):argv-fails/channel-ok, ('prefix', ' '):argv-fails/channel-ok, ('prefix', '\t'):argv-fails/channel-ok
-mnemonic inspect --ms1                                  DashValue                                terminator=NONE WORKS  with '\r\n': ('prefix', '\n'):argv-fails/channel-ok, ('prefix', '\r\n'):argv-fails/channel-ok, ('prefix', ' '):argv-fails/channel-ok, ('prefix', '\t'):argv-fails/channel-ok
+mnemonic repair --ms1                                   EnvRef                                   terminator=NONE WORKS  with '\r\n': ('prefix', '\n'):argv-fails/channel-ok, ('prefix', '\r\n'):argv-fails/channel-ok, ('prefix', ' '):argv-fails/channel-ok, ('prefix', '\t'):argv-fails/channel-ok
+mnemonic repair --ms1                                   InFile(--in)                             terminator=NONE WORKS  with '\r\n': ('prefix', '\n'):argv-fails/channel-ok, ('prefix', '\r\n'):argv-fails/channel-ok, ('prefix', ' '):argv-fails/channel-ok, ('prefix', '\t'):argv-fails/channel-ok
+mnemonic inspect --ms1                                  DashValue                                terminator=NONE WORKS  with '\r\n': ('suffix', '\nX'):both-fail-differently, ('prefix', '\n'):argv-fails/channel-ok, ('prefix', '\r\n'):argv-fails/channel-ok, ('prefix', ' '):argv-fails/channel-ok, ('prefix', '\t'):argv-fails/channel-ok
 ms encode --phrase                                      DashValue                                terminator='\r\n'
 ms encode --phrase                                      InFile(--in)                             terminator='\r\n'
 ms encode --hex                                         DashValue                                terminator='\r\n'
@@ -105,20 +119,26 @@ mnemonic electrum-decrypt --decrypt-password            FileFlag(--decrypt-passw
 mnemonic xpub-search path-of-xpub --phrase              EnvRef                                   terminator=''
 mnemonic xpub-search path-of-xpub --phrase              StdinToggle(--phrase-stdin)              terminator='\r\n'
 mnemonic xpub-search path-of-xpub --ms1                 StdinToggle(--ms1-stdin)                 terminator=NONE WORKS  with '\r\n': ('suffix', '\n'):argv-fails/channel-ok, ('suffix', '\r\n'):argv-fails/channel-ok, ('suffix', '\r'):argv-fails/channel-ok, ('suffix', '\n\n'):argv-fails/channel-ok, ('suffix', '\r\n\r\n'):argv-fails/channel-ok, ('suffix', '\n\r\n'):argv-fails/channel-ok, ('suffix', '\r\r\n'):argv-fails/channel-ok, ('suffix', '\n\r'):argv-fails/channel-ok, ('suffix', '\r\r'):argv-fails/channel-ok, ('suffix', '\n\n\n'):argv-fails/channel-ok, ('suffix', '  '):argv-fails/channel-ok, ('suffix', ' \n'):argv-fails/channel-ok, ('suffix', '  \r\n'):argv-fails/channel-ok, ('suffix', '\t\n'):argv-fails/channel-ok, ('suffix', '\t'):argv-fails/channel-ok, ('prefix', '\n'):argv-fails/channel-ok, ('prefix', '\r\n'):argv-fails/channel-ok, ('prefix', ' '):argv-fails/channel-ok, ('prefix', '\t'):argv-fails/channel-ok
-mnemonic xpub-search path-of-xpub --passphrase          DashValue                                terminator='\r\n'  | no terminator: 2 wrong-output endings
-mnemonic xpub-search path-of-xpub --passphrase          EnvRef                                   terminator=NONE WORKS  with '\r\n': ('suffix', '\n'):BOTH-OK-DIFFERENT, ('suffix', '\r\n'):BOTH-OK-DIFFERENT
-mnemonic xpub-search path-of-xpub --passphrase          StdinToggle(--passphrase-stdin)          terminator='\r\n'  | no terminator: 2 wrong-output endings
+mnemonic xpub-search path-of-xpub --passphrase          DashValue                                terminator='\r\n'
+mnemonic xpub-search path-of-xpub --passphrase          EnvRef                                   terminator=NONE WORKS  with '\r\n': ('suffix', '\n'):argv-fails/channel-ok, ('suffix', '\r\n'):argv-fails/channel-ok
+mnemonic xpub-search path-of-xpub --passphrase          StdinToggle(--passphrase-stdin)          terminator='\r\n'
 mnemonic xpub-search account-of-descriptor --phrase     EnvRef                                   terminator=''
 mnemonic xpub-search account-of-descriptor --phrase     StdinToggle(--phrase-stdin)              terminator='\r\n'
 mnemonic xpub-search account-of-descriptor --ms1        StdinToggle(--ms1-stdin)                 terminator=NONE WORKS  with '\r\n': ('suffix', '\n'):argv-fails/channel-ok, ('suffix', '\r\n'):argv-fails/channel-ok, ('suffix', '\r'):argv-fails/channel-ok, ('suffix', '\n\n'):argv-fails/channel-ok, ('suffix', '\r\n\r\n'):argv-fails/channel-ok, ('suffix', '\n\r\n'):argv-fails/channel-ok, ('suffix', '\r\r\n'):argv-fails/channel-ok, ('suffix', '\n\r'):argv-fails/channel-ok, ('suffix', '\r\r'):argv-fails/channel-ok, ('suffix', '\n\n\n'):argv-fails/channel-ok, ('suffix', '  '):argv-fails/channel-ok, ('suffix', ' \n'):argv-fails/channel-ok, ('suffix', '  \r\n'):argv-fails/channel-ok, ('suffix', '\t\n'):argv-fails/channel-ok, ('suffix', '\t'):argv-fails/channel-ok, ('prefix', '\n'):argv-fails/channel-ok, ('prefix', '\r\n'):argv-fails/channel-ok, ('prefix', ' '):argv-fails/channel-ok, ('prefix', '\t'):argv-fails/channel-ok
-mnemonic xpub-search account-of-descriptor --passphrase DashValue                                terminator='\r\n'  | no terminator: 2 wrong-output endings
-mnemonic xpub-search account-of-descriptor --passphrase EnvRef                                   terminator=NONE WORKS  with '\r\n': ('suffix', '\n'):BOTH-OK-DIFFERENT, ('suffix', '\r\n'):BOTH-OK-DIFFERENT
-mnemonic xpub-search account-of-descriptor --passphrase StdinToggle(--passphrase-stdin)          terminator='\r\n'  | no terminator: 2 wrong-output endings
-mnemonic xpub-search passphrase-of-xpub --passphrase    DashValue                                terminator='\r\n'  | no terminator: 2 wrong-output endings
-mnemonic xpub-search passphrase-of-xpub --passphrase    EnvRef                                   terminator=NONE WORKS  with '\r\n': ('suffix', '\n'):BOTH-OK-DIFFERENT, ('suffix', '\r\n'):BOTH-OK-DIFFERENT
-mnemonic xpub-search passphrase-of-xpub --passphrase    StdinToggle(--passphrase-stdin)          terminator='\r\n'  | no terminator: 2 wrong-output endings
+mnemonic xpub-search account-of-descriptor --passphrase DashValue                                terminator='\r\n'
+mnemonic xpub-search account-of-descriptor --passphrase EnvRef                                   terminator=NONE WORKS  with '\r\n': ('suffix', '\n'):argv-fails/channel-ok, ('suffix', '\r\n'):argv-fails/channel-ok
+mnemonic xpub-search account-of-descriptor --passphrase StdinToggle(--passphrase-stdin)          terminator='\r\n'
+mnemonic xpub-search passphrase-of-xpub --passphrase    DashValue                                terminator='\r\n'
+mnemonic xpub-search passphrase-of-xpub --passphrase    EnvRef                                   terminator=NONE WORKS  with '\r\n': ('suffix', '\n'):argv-fails/channel-ok, ('suffix', '\r\n'):argv-fails/channel-ok
+mnemonic xpub-search passphrase-of-xpub --passphrase    StdinToggle(--passphrase-stdin)          terminator='\r\n'
 mnemonic xpub-search passphrase-of-xpub --phrase        EnvRef                                   terminator=''
 mnemonic xpub-search passphrase-of-xpub --phrase        StdinToggle(--phrase-stdin)              terminator='\r\n'
+mnemonic xpub-search address-of-seed --phrase           EnvRef                                   terminator=''
+mnemonic xpub-search address-of-seed --phrase           StdinToggle(--phrase-stdin)              terminator='\r\n'
+mnemonic xpub-search address-of-seed --ms1              StdinToggle(--ms1-stdin)                 terminator=NONE WORKS  with '\r\n': ('suffix', '\n'):argv-fails/channel-ok, ('suffix', '\r\n'):argv-fails/channel-ok, ('suffix', '\r'):argv-fails/channel-ok, ('suffix', '\n\n'):argv-fails/channel-ok, ('suffix', '\r\n\r\n'):argv-fails/channel-ok, ('suffix', '\n\r\n'):argv-fails/channel-ok, ('suffix', '\r\r\n'):argv-fails/channel-ok, ('suffix', '\n\r'):argv-fails/channel-ok, ('suffix', '\r\r'):argv-fails/channel-ok, ('suffix', '\n\n\n'):argv-fails/channel-ok, ('suffix', '  '):argv-fails/channel-ok, ('suffix', ' \n'):argv-fails/channel-ok, ('suffix', '  \r\n'):argv-fails/channel-ok, ('suffix', '\t\n'):argv-fails/channel-ok, ('suffix', '\t'):argv-fails/channel-ok, ('prefix', '\n'):argv-fails/channel-ok, ('prefix', '\r\n'):argv-fails/channel-ok, ('prefix', ' '):argv-fails/channel-ok, ('prefix', '\t'):argv-fails/channel-ok
+mnemonic xpub-search address-of-seed --passphrase       DashValue                                terminator='\r\n'  | no terminator: 2 wrong-output endings
+mnemonic xpub-search address-of-seed --passphrase       EnvRef                                   terminator=NONE WORKS  with '\r\n': ('suffix', '\n'):BOTH-OK-DIFFERENT, ('suffix', '\r\n'):BOTH-OK-DIFFERENT
+mnemonic xpub-search address-of-seed --passphrase       StdinToggle(--passphrase-stdin)          terminator='\r\n'  | no terminator: 2 wrong-output endings
 mnemonic slip39 split --from phrase=                    DashValue                                terminator='\r\n'
 mnemonic slip39 split --from phrase=                    EnvRef                                   terminator=''
 mnemonic slip39 split --passphrase                      DashValue                                terminator='\r\n'  | no terminator: 10 wrong-output endings
@@ -149,8 +169,6 @@ ms hashlock <ms1>                                       PosDash                 
 ms hashlock <ms1>                                       InFile(--in)                             terminator='\r\n'
 mnemonic bundle --slot @0.ms1=                          DashValue                                terminator='\r\n'
 mnemonic bundle --slot @0.ms1=                          EnvRef                                   terminator=''
-mnemonic bundle --slot @0.wif=                          DashValue                                terminator='\r\n'
-mnemonic bundle --slot @0.wif=                          EnvRef                                   terminator=''
 mnemonic addresses --from seedqr=                       DashValue                                terminator='\r\n'
 mnemonic addresses --from seedqr=                       EnvRef                                   terminator=''
 mnemonic import-wallet --decrypt-password               DashValue                                terminator='\r\n'
@@ -165,3 +183,11 @@ mnemonic verify-bundle --slot @0.seedqr=                DashValue               
 mnemonic verify-bundle --slot @0.seedqr=                EnvRef                                   terminator=''
 mnemonic verify-bundle --slot @0.ms1=                   DashValue                                terminator='\r\n'
 mnemonic verify-bundle --slot @0.ms1=                   EnvRef                                   terminator=''
+mnemonic xpub-search address-of-seed --from phrase=     DashValue                                terminator='\r\n'
+mnemonic xpub-search address-of-seed --from phrase=     EnvRef                                   terminator=''
+mnemonic xpub-search address-of-seed --from ms1=        DashValue                                terminator='\r\n'
+mnemonic xpub-search address-of-seed --from ms1=        EnvRef                                   terminator=''
+mnemonic xpub-search address-of-seed --from entropy=    DashValue                                terminator='\r\n'
+mnemonic xpub-search address-of-seed --from entropy=    EnvRef                                   terminator=''
+mnemonic xpub-search address-of-seed --from seedqr=     DashValue                                terminator='\r\n'
+mnemonic xpub-search address-of-seed --from seedqr=     EnvRef                                   terminator=''

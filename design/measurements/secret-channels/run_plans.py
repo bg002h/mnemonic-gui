@@ -21,6 +21,7 @@ import json, os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from plan import plan, Refusal, ENV_PREFIX, POLICY
 from shapes import SHAPES, effect, PW
+from aos import AOS_CHECK
 import gen_plans
 
 B = os.environ["BIN_DIR"].rstrip("/") + "/"
@@ -122,7 +123,10 @@ def run(argv, env=None, stdin=None, fds=()):
 
 
 def normalise(sh, r, pw=PW):
-    """slip39 split is randomised: compare what the shares recover, not the shares."""
+    """slip39 split is randomised: compare what the shares recover, not the shares.
+    address-of-seed repeats the channel spelling in its printed `bundle` line: masked (cases.py AOS_CHECK)."""
+    if sh["name"].startswith("xpub-search address-of-seed"):
+        return AOS_CHECK(r.stdout)
     if not sh["name"].startswith("slip39 split") or r.returncode != 0:
         return r.stdout
     shares = [l for l in r.stdout.splitlines() if l.strip() and not l.startswith("#")][:2]
@@ -244,7 +248,7 @@ def measure(pair):
                 else:
                     g5 = run(interim_argv(sh, b5, res5), {"OTHER": s["value"], "USER_SECRET": content})
                 rec[path] = "ran"
-                rec[path + "_is_other_wallet"] = g5.returncode in (0, 4) and same(sh, g5, base, PW)
+                rec[path + "_is_other_wallet"] = bool(g5.stdout.strip()) and same(sh, g5, base, PW)  # R12: output, not code
                 if orc is not None:
                     rec[path + "_eq_oracle"] = same(sh, g5, orc, pw5)
             row["nc1"].append(rec)
@@ -274,7 +278,7 @@ def measure(pair):
                     g6 = run(interim_argv(sh, b6, res6))
                 rec[path] = g6.returncode
                 if orc is None:
-                    rec[path + "_closed_or_eqform"] = g6.returncode not in (0, 4) or same(sh, g6, eqform)
+                    rec[path + "_closed_or_eqform"] = not g6.stdout.strip() or same(sh, g6, eqform)  # R12: output, not code
                 else:
                     rec[path + "_eq_oracle"] = same(sh, g6, orc, v if sh["name"].startswith("slip39 split") and i == 1 else PW)
             row["dash"].append(rec)

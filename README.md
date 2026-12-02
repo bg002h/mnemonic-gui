@@ -1,9 +1,11 @@
 # mnemonic-gui
 
 Cross-platform GUI overlay for the m-format constellation CLIs (`mnemonic`,
-`md`, `ms`, `mk`). Built with [`egui`](https://github.com/emilk/egui); single
-statically-linked binary per platform (Linux x86_64/aarch64, macOS x86_64/ARM,
-Windows x86_64).
+`md`, `ms`, `mk`). Built with [`egui`](https://github.com/emilk/egui); a
+single binary per platform (Linux x86_64/aarch64, macOS x86_64/ARM,
+Windows x86_64). The Linux builds are gnu builds and link
+the system glibc dynamically (2.34 or newer: RHEL 9, Ubuntu
+22.04, Debian 12).
 
 `mnemonic-gui` is a strict overlay — it assembles command-line invocations
 from form input, runs the underlying CLI as a subprocess, and renders stdout
@@ -12,18 +14,28 @@ beyond display. The CLI remains the byte-exact source of truth.
 
 ## Status
 
-Latest release: `mnemonic-gui-v0.64.0` (2026-11-22), tracking
-`mnemonic-toolkit-v0.107.1`. The GUI is a mature cross-platform overlay for
+Latest release: `mnemonic-gui-v0.65.0` (2026-12-01), tracking
+`mnemonic-toolkit-v0.110.0`. The GUI is a mature cross-platform overlay for
 all four constellation CLIs (`mnemonic` / `md` / `ms` / `mk`): every
 subcommand is form-driven from a hand-maintained `gui-schema` mirror, guarded
-on every push by a schema flag-name/defaults/choices drift gate plus
-`egui_kittest` render-snapshot tests across the form surface.
+by a schema flag-name/defaults/choices drift gate plus `egui_kittest`
+render-snapshot tests across the form surface. CI runs on every push to
+`master` and on release tags, not on pull requests, so the gates run after a
+merge.
 
 Recent releases:
 
-- **v0.64.0** — re-pinned to toolkit `v0.107.1`, md `v0.21.0`, ms `v0.21.0`,
-  mk `v0.17.0`; each md1, ms1 and mk1 string printed once; `mk inspect --in`
-  surfaced; `mk encode --separator` is `space` only.
+- **v0.65.0** — re-pinned to toolkit `v0.110.0`, md `v0.23.0`, ms `v0.22.0`,
+  mk `v0.19.0`; the `md repair`, `mk repair` forms and the `mk encode`
+  `--force-chunked` / `--force-long-code`, `md encode --force-long-code` and
+  `mnemonic export-wallet --language` flags are gone because the CLIs hide
+  them, so 66 forms in all; `md compose --path` is now `--spend-path`.
+- **v0.64.0** — re-pinned to toolkit `v0.108.0`, md `v0.22.1`, ms `v0.22.0`,
+  mk `v0.18.0`; each md1, ms1 and mk1 string printed once; `mk inspect --in`
+  surfaced; `mk encode --separator` is `space` only; two new forms
+  (`mnemonic xpub-search address-of-seed` and `mnemonic verify-nonce`), so 68
+  in all; `md address` and `md descriptor` gain `--allow-invalid-miniscript`,
+  a checkbox that asks you to confirm.
 - **v0.63.1** — the first release whose `SHA256SUMS` is minisign-signed (key
   EF2B8D34D8409754); no functional change, pins unchanged.
 - **v0.63.0** — every secret goes to the CLI over a private channel on Linux
@@ -60,7 +72,10 @@ See `scripts/install.sh --help` (after `git clone bg002h/mnemonic-toolkit`)
 for per-component flags.
 
 **Verifying a downloaded release by hand.** Every GUI release publishes one
-`SHA256SUMS` covering all seven archives (Linux gnu and musl, macOS, Windows).
+`SHA256SUMS` covering all five archives (Linux x86_64 and aarch64, macOS
+x86_64 and aarch64, Windows). Releases up to 0.63.1 also carried
+`*-linux-musl` archives; they cannot open a window (a static musl binary cannot
+load the X11 or Wayland libraries) and are no longer built.
 From the first release built by the signing workflow on, it is signed with
 [minisign](https://jedisct1.github.io/minisign/) as `SHA256SUMS.minisig`, by the
 m-format constellation's release key (key id `EF2B8D34D8409754`):
@@ -88,22 +103,44 @@ since v0.40.0); the four sibling CLIs build on **rustc ≥ 1.85**. The
 constellation installer skips the GUI with a warning on an older toolchain
 rather than failing the whole install.
 
-To install just the GUI from source at the pinned tag:
+To install just the GUI from source at the latest release:
 
 ```sh
-cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.64.0 mnemonic-gui
+cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.65.0 mnemonic-gui
 ```
 
 The GUI subprocess-runs the four sibling CLIs. If you skip the
-constellation installer, install each one separately (pinned tags
-match [`pinned-upstream.toml`](pinned-upstream.toml)):
+constellation installer, install each one separately, at the tags that
+release pins (its `pinned-upstream.toml`):
 
 ```sh
-cargo install --locked --git https://github.com/bg002h/mnemonic-toolkit     --tag mnemonic-toolkit-v0.107.1           mnemonic-toolkit
-cargo install --locked --git https://github.com/bg002h/descriptor-mnemonic  --tag descriptor-mnemonic-md-cli-v0.21.0  md-cli
-cargo install --locked --git https://github.com/bg002h/mnemonic-secret      --tag ms-cli-v0.21.0                      ms-cli
-cargo install --locked --git https://github.com/bg002h/mnemonic-key         --tag mk-cli-v0.17.0                      mk-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-toolkit     --tag mnemonic-toolkit-v0.110.0           mnemonic-toolkit
+cargo install --locked --git https://github.com/bg002h/descriptor-mnemonic  --tag descriptor-mnemonic-md-cli-v0.23.0  md-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-secret      --tag ms-cli-v0.22.0                      ms-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-key         --tag mk-cli-v0.19.0                      mk-cli
 ```
+
+**Upgrading the GUI alone is not enough for secret-bearing runs.** Before any
+Run that carries a secret (a passphrase, phrase, ms1 card…), the GUI asks the
+CLI for `--version` and refuses the run unless it is the pinned version above
+or newer: an older CLI can read the GUI's `@env:`/stdin reference as the
+secret itself and derive the wrong wallet. The copied command has the same
+requirement. Runs without a secret are not checked.
+
+**Exit codes.** The output panel decodes each CLI's exit status by the
+constellation's exit codes: 0 done, 64 bad command line, 101 internal error,
+130 stopped by the operator, and otherwise a sum (1 to 63) of 1 a check said
+no, 2 an input is invalid, 4 verify the result before trusting it, 8 refused,
+16 a correction was applied, 32 a file, device or helper failed; the badge
+names each one. A CLI speaks these codes when its `--help` ends with that
+legend; the GUI asks each binary once (cached until the file changes). A
+CLI whose help has no exit-status legend at all was released before the
+change and is read by its old codes (for example `md descriptor
+--verify-against` 5 = NOT spend-equal, `ms repair` 4 = VERIFY-ME); one whose
+legend differs from the GUI's is shown undecoded.
+The GUI's own exit status is 0, 32 (cannot start: no display), 64 (bad
+command line), 101 (internal error), or 130 when a signal's clean shutdown
+times out.
 
 Each of those CLIs also ships **man pages** — the [constellation installer](https://github.com/bg002h/mnemonic-toolkit) installs them automatically (`man mnemonic`, `man md`, `man ms`, `man mk`); the GUI itself has none.
 
@@ -125,13 +162,15 @@ Tabs for CLIs not present on `$PATH` are greyed at launch.
 
 ## First launch (unsigned binaries)
 
-v0.1.0 binaries are not code-signed; first-launch instructions:
+The macOS and Windows binaries are not code-signed (no Apple Developer ID,
+no Authenticode certificate). Code-signing is an open follow-up with no
+target release (`FOLLOWUPS.md` `gui-code-signing-mac-developer-id` and
+`gui-code-signing-windows`). Integrity comes from the minisign-signed
+`SHA256SUMS` (see "Verifying a downloaded release by hand" above).
+First-launch instructions:
 
 - **macOS:** see [`docs/onboarding/macos-gatekeeper-walkthrough.md`](docs/onboarding/macos-gatekeeper-walkthrough.md)
 - **Windows:** see [`docs/onboarding/windows-smartscreen-walkthrough.md`](docs/onboarding/windows-smartscreen-walkthrough.md)
-
-Code-signing is deferred to v0.2 (see `FOLLOWUPS.md`
-`gui-code-signing-mac-developer-id` and `gui-code-signing-windows`).
 
 ## Session restore (v0.35.0)
 

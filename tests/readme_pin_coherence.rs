@@ -15,6 +15,15 @@
 //!   - `mnemonic-toolkit` / `md-cli` / `ms-cli` / `mk-cli`: `<TAG>` == the
 //!     matching `pinned-upstream.toml` `[mnemonic|md|ms|mk].tag`.
 //!
+//! Except while `Cargo.toml` is ahead of the latest release: a version bumped
+//! but not yet tagged stays under CHANGELOG `## Unreleased` (cut-release
+//! promotes it to a `## mnemonic-gui [N]` heading when it tags). Then the
+//! install lines document the latest release, whose tag does exist: the
+//! self-line names the newest `## mnemonic-gui [X]` heading, and the four
+//! sibling lines name that release's pins, which this offline test cannot
+//! read, so it checks only that the README still states each current
+//! `pinned-upstream.toml` tag (the pins of the unreleased master).
+//!
 //! The install lines use column-alignment padding (runs of spaces), so the
 //! parser tokenizes on whitespace (`split_whitespace`), not single spaces.
 use std::collections::HashMap;
@@ -56,6 +65,19 @@ fn pinned_upstream_tag(section: &str) -> String {
         .to_string()
 }
 
+/// The newest `## mnemonic-gui [X] …` heading in CHANGELOG.md: the latest
+/// release.
+fn latest_released_version() -> String {
+    read("CHANGELOG.md")
+        .lines()
+        .find_map(|l| {
+            l.strip_prefix("## mnemonic-gui [")
+                .and_then(|r| r.split_once(']'))
+                .map(|(v, _)| v.to_string())
+        })
+        .expect("a `## mnemonic-gui [X]` release heading in CHANGELOG.md")
+}
+
 fn cargo_version() -> String {
     let cargo: toml::Value = toml::from_str(&read("Cargo.toml")).unwrap();
     cargo["package"]["version"]
@@ -67,6 +89,36 @@ fn cargo_version() -> String {
 #[test]
 fn readme_install_tags_match_pins() {
     let pins = readme_install_pins();
+    let released = latest_released_version();
+
+    if released != cargo_version() {
+        // Cargo.toml is ahead of the latest release (module doc).
+        let readme = read("README.md");
+        assert_eq!(
+            pins.get("mnemonic-gui").map(String::as_str),
+            Some(format!("mnemonic-gui-v{released}").as_str()),
+            "Cargo.toml is {} but CHANGELOG's newest release is {released}: the README \
+             `cargo install … mnemonic-gui` line must name the released tag",
+            cargo_version()
+        );
+        for (pkg, section) in [
+            ("mnemonic-toolkit", "mnemonic"),
+            ("md-cli", "md"),
+            ("ms-cli", "ms"),
+            ("mk-cli", "mk"),
+        ] {
+            assert!(
+                pins.contains_key(pkg),
+                "README is missing a `cargo install … --tag … {pkg}` line"
+            );
+            let tag = pinned_upstream_tag(section);
+            assert!(
+                readme.contains(&tag),
+                "README does not state master's `{section}` pin `{tag}`"
+            );
+        }
+        return;
+    }
 
     // Drive from the five expected install targets: each MUST be present and
     // its `--tag` MUST equal its source of truth (Cargo version for the GUI
@@ -94,4 +146,29 @@ fn readme_install_tags_match_pins() {
              lockstep with the Cargo.toml version / pinned-upstream.toml tag."
         );
     }
+}
+
+/// Review F-M4 / r2-n2: README "Install" and the CHANGELOG G1 entry tell a
+/// GUI-only upgrader that secret-bearing Runs need the pinned CLI versions.
+#[test]
+fn readme_and_changelog_say_secret_runs_need_the_pinned_cli_versions() {
+    let readme = read("README.md");
+    let install =
+        &readme[readme.find("## Install").unwrap()..readme.find("## Screenshots").unwrap()];
+    assert!(install.contains("Upgrading the GUI alone is not enough for secret-bearing runs"));
+    assert!(install.contains("pinned version above\nor newer"));
+    let changelog = read("CHANGELOG.md");
+    // The unreleased prose sits between the top and the first release heading.
+    // In strict mode (newest heading == Cargo version) cut-release has put the
+    // new heading above that prose, so the slice runs to the SECOND heading
+    // (Unreleased + the current release's section).
+    let mut headings = changelog.match_indices("## mnemonic-gui [").map(|(i, _)| i);
+    let first = headings.next().unwrap();
+    let end = if latest_released_version() == cargo_version() {
+        headings.next().unwrap_or(changelog.len())
+    } else {
+        first
+    };
+    let unreleased = &changelog[..end];
+    assert!(unreleased.contains("Upgrading the GUI alone is not enough:"));
 }

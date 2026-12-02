@@ -4,6 +4,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `phrase=-`": "OK",
    "`phrase=@env:VAR`": "OK"
@@ -14,6 +15,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `entropy=-`": "OK",
    "`entropy=@env:VAR`": "OK"
@@ -24,6 +26,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--passphrase -`": "OK",
    "`--passphrase @env:VAR`": "OK",
@@ -37,6 +40,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `@0.phrase=-`": "OK",
    "`@0.phrase=@env:VAR`": "OK"
@@ -47,6 +51,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `@0.entropy=-`": "OK",
    "`@0.entropy=@env:VAR`": "OK"
@@ -57,6 +62,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `@0.seedqr=-`": "OK",
    "`@0.seedqr=@env:VAR`": "OK"
@@ -67,6 +73,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--passphrase -`": "OK",
    "`--passphrase @env:VAR`": "OK",
@@ -80,6 +87,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `phrase=-`": "OK",
    "`phrase=@env:VAR`": "OK"
@@ -90,6 +98,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `entropy=-`": "OK",
    "`entropy=@env:VAR`": "OK"
@@ -100,6 +109,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `seedqr=-`": "OK",
    "`seedqr=@env:VAR`": "OK"
@@ -110,6 +120,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `xprv=-`": "OK",
    "`xprv=@env:VAR`": "OK"
@@ -120,9 +131,10 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `minikey=-`": "OK",
-   "`minikey=@env:VAR`": "no (exit 2: error: --from minikey requires a Casascius mini-key string (22/26/30 chars, starting with uppercase 'S'); supplied value does not match.)"
+   "`minikey=@env:VAR`": "OK"
   }
  },
  {
@@ -130,6 +142,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `ms1=-`": "OK",
    "`ms1=@env:VAR`": "OK"
@@ -140,6 +153,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `electrum-phrase=-`": "OK",
    "`electrum-phrase=@env:VAR`": "OK"
@@ -150,6 +164,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--passphrase -`": "OK",
    "`--passphrase @env:VAR`": "OK",
@@ -163,11 +178,12 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--bip38-passphrase -`": "OK",
    "`--bip38-passphrase @env:VAR`": "OK",
    "`--bip38-passphrase-stdin`": "OK",
-   "`--bip38-passphrase-file F`": "no (exit 64: error: unexpected argument '--bip38-passphrase-file' found)",
+   "`--bip38-passphrase-file F`": "no (exit 64: error: unexpected argument 7 (23 characters) found)",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
   }
  },
@@ -176,6 +192,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `phrase=-`": "OK",
    "`phrase=@env:VAR`": "OK"
@@ -186,6 +203,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `entropy=-`": "OK",
    "`entropy=@env:VAR`": "OK"
@@ -196,6 +214,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `seedqr=-`": "OK",
    "`seedqr=@env:VAR`": "OK"
@@ -206,6 +225,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `ms1=-`": "OK",
    "`ms1=@env:VAR`": "OK"
@@ -216,6 +236,65 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
+  "channels": {
+   "stdin `--passphrase -`": "OK",
+   "`--passphrase @env:VAR`": "OK",
+   "`--passphrase-stdin`": "OK",
+   "`--passphrase-file F`": "no (exit 64: error: unexpected argument '--passphrase-file' found)",
+   "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
+  }
+ },
+ {
+  "label": "mnemonic verify-nonce --from phrase=",
+  "base_exit": 4,
+  "base_err": "",
+  "depends": true,
+  "base_has_output": true,
+  "channels": {
+   "stdin `phrase=-`": "OK",
+   "`phrase=@env:VAR`": "OK"
+  }
+ },
+ {
+  "label": "mnemonic verify-nonce --from entropy=",
+  "base_exit": 4,
+  "base_err": "",
+  "depends": true,
+  "base_has_output": true,
+  "channels": {
+   "stdin `entropy=-`": "OK",
+   "`entropy=@env:VAR`": "OK"
+  }
+ },
+ {
+  "label": "mnemonic verify-nonce --from seedqr=",
+  "base_exit": 4,
+  "base_err": "",
+  "depends": true,
+  "base_has_output": true,
+  "channels": {
+   "stdin `seedqr=-`": "OK",
+   "`seedqr=@env:VAR`": "OK"
+  }
+ },
+ {
+  "label": "mnemonic verify-nonce --from ms1=",
+  "base_exit": 4,
+  "base_err": "Use a private channel next time:",
+  "depends": true,
+  "base_has_output": true,
+  "channels": {
+   "stdin `ms1=-`": "OK",
+   "`ms1=@env:VAR`": "OK"
+  }
+ },
+ {
+  "label": "mnemonic verify-nonce --passphrase",
+  "base_exit": 4,
+  "base_err": "",
+  "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--passphrase -`": "OK",
    "`--passphrase @env:VAR`": "OK",
@@ -229,6 +308,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `phrase=-`": "OK",
    "`phrase=@env:VAR`": "OK"
@@ -239,6 +319,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--passphrase -`": "OK",
    "`--passphrase @env:VAR`": "OK",
@@ -252,9 +333,10 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
-   "stdin `--secret -`": "no (exit 2: mnemonic: argument 2 on ARGV (--secret) is private key material -- 1 characters. Nothing about it is printed here.)",
-   "`--secret @env:VAR`": "no (exit 1: error: nostr: invalid bech32 nostr key: parsing failed)",
+   "stdin `--secret -`": "no (exit 8: mnemonic: argument 2 on ARGV (--secret) is private key material. Nothing about it is printed here.)",
+   "`--secret @env:VAR`": "no (exit 2: error: nostr: invalid bech32 nostr key: parsing failed)",
    "`--secret-stdin`": "OK",
    "`--secret-file F`": "OK",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
@@ -265,9 +347,10 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
-   "stdin `--secret -`": "no (exit 2: mnemonic: argument 2 on ARGV (--secret) is private key material -- 1 characters. Nothing about it is printed here.)",
-   "`--secret @env:VAR`": "no (exit 1: error: silent-payment: expected a seed-bearing secret (BIP-39 phrase / ms1 / entropy-hex / xprv); a single private key (WIF/minikey) cannot derive m/3)",
+   "stdin `--secret -`": "no (exit 8: mnemonic: argument 2 on ARGV (--secret) is private key material. Nothing about it is printed here.)",
+   "`--secret @env:VAR`": "no (exit 2: error: silent-payment: expected a seed-bearing secret (BIP-39 phrase / ms1 / entropy-hex / xprv); a single private key (WIF/minikey) cannot derive m/3)",
    "`--secret-stdin`": "OK",
    "`--secret-file F`": "OK",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
@@ -278,6 +361,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--passphrase -`": "OK",
    "`--passphrase @env:VAR`": "OK",
@@ -291,9 +375,10 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `phrase=-`": "OK",
-   "`phrase=@env:VAR`": "no (exit 1: error: final-word: got 1 words; expected one of [11, 14, 17, 20, 23] (target = K+1 must be in {12,15,18,21,24}))"
+   "`phrase=@env:VAR`": "no (exit 2: error: final-word: got 1 words; expected one of [11, 14, 17, 20, 23] (target = K+1 must be in {12,15,18,21,24}))"
   }
  },
  {
@@ -301,6 +386,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `phrase=-`": "OK",
    "`phrase=@env:VAR`": "OK"
@@ -311,6 +397,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `phrase=-`": "OK",
    "`phrase=@env:VAR`": "OK"
@@ -321,9 +408,10 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `phrase=-`": "OK",
-   "`phrase=@env:VAR`": "no (exit 1: error: seedqr: encode: invalid word count: 1 (only 12, 15, 18, 21, or 24 supported))"
+   "`phrase=@env:VAR`": "no (exit 2: error: seedqr: encode: invalid word count: 1 (only 12, 15, 18, 21, or 24 supported))"
   }
  },
  {
@@ -331,9 +419,10 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `seedqr=-`": "OK",
-   "`seedqr=@env:VAR`": "no (exit 1: error: seedqr: decode: invalid digit count (expected 48, 60, 72, 84, or 96; got 17))"
+   "`seedqr=@env:VAR`": "no (exit 2: error: seedqr: decode: invalid digit count (expected 48, 60, 72, 84, or 96; got 17))"
   }
  },
  {
@@ -341,9 +430,10 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--digits -`": "OK",
-   "`--digits @env:VAR`": "no (exit 1: notice: --digits is deprecated; use --from seedqr=<VALUE|-> instead (--digits will be removed in a future release))",
+   "`--digits @env:VAR`": "no (exit 2: notice: --digits is deprecated; use --from seedqr=<VALUE|-> instead (--digits will be removed in a future release))",
    "`--digits-stdin`": "no (exit 64: error: unexpected argument '--digits-stdin' found)",
    "`--digits-file F`": "no (exit 64: error: unexpected argument '--digits-file' found)",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
@@ -354,12 +444,13 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--ms1 -`": "OK",
-   "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms', got '@env:gui_secret_t' (HRP is not BCH-protected; re-type the prefix))",
+   "`--ms1 @env:VAR`": "OK",
    "`--ms1-stdin`": "no (exit 64: error: unexpected argument '--ms1-stdin' found)",
-   "`--ms1-file F`": "no (exit 64: error: unexpected argument '--ms1-file' found)",
-   "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
+   "`--ms1-file F`": "no (exit 64: error: unexpected argument 2 (10 characters) found)",
+   "`--in F`": "OK"
   }
  },
  {
@@ -367,11 +458,12 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--ms1 -`": "OK",
-   "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms', got '@env:gui_secret_t' (HRP is not BCH-protected; re-type the prefix))",
+   "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms'; argument 3 (17 characters) has no recognisable HRP; the value is not shown)",
    "`--ms1-stdin`": "no (exit 64: error: unexpected argument '--ms1-stdin' found)",
-   "`--ms1-file F`": "no (exit 64: error: unexpected argument '--ms1-file' found)",
+   "`--ms1-file F`": "no (exit 64: error: unexpected argument 2 (10 characters) found)",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
   }
  },
@@ -380,9 +472,10 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--phrase -`": "OK",
-   "`--phrase @env:VAR`": "no (exit 1: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is a BIP-39 mnemonic, 17 characters long.)",
+   "`--phrase @env:VAR`": "no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is a BIP-39 mnemonic.)",
    "`--phrase-stdin`": "no (exit 64: error: unexpected argument '--phrase-stdin' found)",
    "`--phrase-file F`": "no (exit 64: error: unexpected argument '--phrase-file' found)",
    "`--in F`": "OK"
@@ -393,12 +486,13 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--hex -`": "OK",
-   "`--hex @env:VAR`": "no (exit 1: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy, 17 characters long.)",
+   "`--hex @env:VAR`": "no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)",
    "`--hex-stdin`": "no (exit 64: error: unexpected argument '--hex-stdin' found)",
    "`--hex-file F`": "no (exit 64: error: unexpected argument '--hex-file' found)",
-   "`--in F`": "no (exit 1: ms encode --hex - < /tmp/tmp48hk8alt/tmp7knyio7v.txt)"
+   "`--in F`": "no (exit 2: ms encode --hex - < '/tmp/tmpo_vctufz/tmpj4s2qrpk.txt')"
   }
  },
  {
@@ -406,9 +500,10 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `-`": "OK",
-   "`@env:VAR`": "no (exit 1: error: string length 17 not a valid codex32 length (need 48-93 short or 125-127 long))",
+   "`@env:VAR`": "no (exit 2: error: string length 17 not a valid codex32 length (need 48-93 short or 125-127 long))",
    "`--in F`": "OK"
   }
  },
@@ -417,9 +512,10 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `-`": "OK",
-   "`@env:VAR`": "no (exit 1: error: string length 17 not in v0.1 set [50, 56, 62, 69, 75])",
+   "`@env:VAR`": "no (exit 2: error: string length 17 not in v0.1 set [50, 56, 62, 69, 75])",
    "`--in F`": "OK"
   }
  },
@@ -428,9 +524,10 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `-`": "OK",
-   "`@env:VAR`": "no (exit 1: error: string length 17 not in v0.1 set [50, 56, 62, 69, 75])",
+   "`@env:VAR`": "no (exit 2: error: string length 17 not in v0.1 set [50, 56, 62, 69, 75])",
    "`--in F`": "OK"
   }
  },
@@ -439,9 +536,10 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `-`": "OK",
-   "`@env:VAR`": "no (exit 1: error: string length 17 not in v0.1 set [50, 56, 62, 69, 75])",
+   "`@env:VAR`": "no (exit 2: error: string length 17 not in v0.1 set [50, 56, 62, 69, 75])",
    "`--in F`": "OK"
   }
  },
@@ -450,12 +548,13 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--phrase -`": "OK",
-   "`--phrase @env:VAR`": "no (exit 1: error: BIP-39 word count 1 invalid (must be 12, 15, 18, 21, or 24))",
-   "`--phrase-stdin`": "no (exit 64: error: unexpected argument '--phrase-stdin' found)",
-   "`--phrase-file F`": "no (exit 64: error: unexpected argument '--phrase-file' found)",
-   "`--in F`": "no (exit 64: error: the argument '--in <FILE>' cannot be used with '[MS1]')"
+   "`--phrase @env:VAR`": "no (exit 2: Use a private channel next time:)",
+   "`--phrase-stdin`": "no (exit 64: Use a private channel next time:)",
+   "`--phrase-file F`": "no (exit 64: Use a private channel next time:)",
+   "`--in F`": "no (exit 64: Use a private channel next time:)"
   }
  },
  {
@@ -463,12 +562,13 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--hex -`": "OK",
-   "`--hex @env:VAR`": "no (exit 1: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy, 17 characters long.)",
+   "`--hex @env:VAR`": "no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)",
    "`--hex-stdin`": "no (exit 64: error: unexpected argument '--hex-stdin' found)",
    "`--hex-file F`": "no (exit 64: error: unexpected argument '--hex-file' found)",
-   "`--in F`": "no (exit 1: error: string length 32 not in v0.1 set [50, 56, 62, 69, 75])"
+   "`--in F`": "no (exit 2: error: string length 32 not in v0.1 set [50, 56, 62, 69, 75])"
   }
  },
  {
@@ -476,12 +576,13 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--phrase -`": "OK",
-   "`--phrase @env:VAR`": "no (exit 1: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is a BIP-39 mnemonic, 17 characters long.)",
-   "`--phrase-stdin`": "no (exit 1: error: there is no --phrase-stdin: on `derive`, stdin carries the ms1, not a BIP-39 phrase.)",
+   "`--phrase @env:VAR`": "no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is a BIP-39 mnemonic.)",
+   "`--phrase-stdin`": "no (exit 64: error: there is no --phrase-stdin: on `derive`, stdin carries the ms1, not a BIP-39 phrase.)",
    "`--phrase-file F`": "no (exit 64: error: unexpected argument '--phrase-file' found)",
-   "`--in F`": "no (exit 1: error: string length 82 not in v0.1 set [50, 56, 62, 69, 75])"
+   "`--in F`": "no (exit 2: error: string length 82 not in v0.1 set [50, 56, 62, 69, 75])"
   }
  },
  {
@@ -489,6 +590,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--passphrase -`": "OK",
    "`--passphrase @env:VAR`": "OK",
@@ -502,9 +604,10 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--ms1 -`": "OK",
-   "`--ms1 @env:VAR`": "no (exit 1: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is an ms1 string, 17 characters long.)",
+   "`--ms1 @env:VAR`": "no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is an ms1 string.)",
    "`--ms1-stdin`": "no (exit 64: error: unexpected argument '--ms1-stdin' found)",
    "`--ms1-file F`": "no (exit 64: error: unexpected argument '--ms1-file' found)",
    "`--in F`": "OK"
@@ -515,6 +618,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `xprv=-`": "OK",
    "`xprv=@env:VAR`": "OK"
@@ -525,6 +629,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `wif=-`": "OK",
    "`wif=@env:VAR`": "OK"
@@ -532,32 +637,26 @@
  },
  {
   "label": "mnemonic verify-bundle --slot @0.phrase=",
-  "base_exit": 4,
+  "base_exit": 2,
   "base_err": "",
   "depends": false,
-  "channels": {
-   "stdin `@0.phrase=-`": "OK",
-   "`@0.phrase=@env:VAR`": "OK"
-  }
+  "base_has_output": true,
+  "channels": {}
  },
  {
   "label": "mnemonic verify-bundle --passphrase",
-  "base_exit": 4,
+  "base_exit": 2,
   "base_err": "",
   "depends": false,
-  "channels": {
-   "stdin `--passphrase -`": "OK",
-   "`--passphrase @env:VAR`": "OK",
-   "`--passphrase-stdin`": "OK",
-   "`--passphrase-file F`": "no (exit 64: error: unexpected argument '--passphrase-file' found)",
-   "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
-  }
+  "base_has_output": true,
+  "channels": {}
  },
  {
   "label": "mnemonic verify-bundle --ms1",
-  "base_exit": 1,
-  "base_err": "error: slot count 0 out of range 1..=16",
+  "base_exit": 2,
+  "base_err": "Use a private channel next time:",
   "depends": false,
+  "base_has_output": false,
   "channels": {}
  },
  {
@@ -565,11 +664,12 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
-   "stdin `--ms1 -`": "no (exit 1: error: import-wallet: --ms1 for cosigner 0: ms_codec decode failed: Error(\"string length 1 outside v0.1 set [50, 56, 62, 69, 75]\"))",
+   "stdin `--ms1 -`": "no (exit 2: error: import-wallet: --ms1 for cosigner 0: ms_codec decode failed: Error(\"string length 1 outside v0.1 set [50, 56, 62, 69, 75]\"))",
    "`--ms1 @env:VAR`": "OK",
    "`--ms1-stdin`": "no (exit 64: error: unexpected argument '--ms1-stdin' found)",
-   "`--ms1-file F`": "no (exit 64: error: unexpected argument '--ms1-file' found)",
+   "`--ms1-file F`": "no (exit 64: error: unexpected argument 7 (10 characters) found)",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
   }
  },
@@ -578,8 +678,9 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
-   "stdin `@0.phrase=-`": "no (exit 1: error: import-wallet: --slot @0.phrase=: BIP-39 parse error: mnemonic has an invalid word count: 1. Word count must be 12, 15, 18, 21, or 24)",
+   "stdin `@0.phrase=-`": "no (exit 2: error: import-wallet: --slot @0.phrase=: BIP-39 parse error: mnemonic has an invalid word count: 1. Word count must be 12, 15, 18, 21, or 24)",
    "`@0.phrase=@env:VAR`": "OK"
   }
  },
@@ -588,6 +689,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--decrypt-password -`": "OK",
    "`--decrypt-password @env:VAR`": "OK",
@@ -601,8 +703,9 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
-   "stdin `--phrase -`": "no (exit 2: mnemonic: argument 5 on ARGV (--phrase) is a BIP-39 phrase -- 1 characters. Nothing about it is printed here.)",
+   "stdin `--phrase -`": "no (exit 8: mnemonic: argument 5 on ARGV (--phrase) is a BIP-39 phrase. Nothing about it is printed here.)",
    "`--phrase @env:VAR`": "OK",
    "`--phrase-stdin`": "OK",
    "`--phrase-file F`": "no (exit 64: error: unexpected argument '--phrase-file' found)",
@@ -614,34 +717,31 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
-   "stdin `--ms1 -`": "no (exit 1: error: ms1 string length 1 not in v0.1 set [50, 56, 62, 69, 75])",
-   "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms', got '@env:gui_secret_t' (HRP is not BCH-protected; re-type the prefix))",
+   "stdin `--ms1 -`": "no (exit 2: error: ms1 string length 1 not in v0.1 set [50, 56, 62, 69, 75])",
+   "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms'; argument 6 (17 characters) has no recognisable HRP; the value is not shown)",
    "`--ms1-stdin`": "OK",
-   "`--ms1-file F`": "no (exit 64: error: unexpected argument '--ms1-file' found)",
+   "`--ms1-file F`": "no (exit 64: error: unexpected argument 5 (10 characters) found)",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
   }
  },
  {
   "label": "mnemonic xpub-search path-of-xpub --passphrase",
-  "base_exit": 4,
-  "base_err": "error: no match in searched set: mode=path-of-xpub, paths searched=140; widen the range with --max-account / --number-of-accounts, or supply additiona",
+  "base_exit": 1,
+  "base_err": "error: no match in searched set: mode=path-of-xpub, paths searched=161; widen the range with --max-account / --number-of-accounts, or supply additiona",
   "depends": false,
-  "channels": {
-   "stdin `--passphrase -`": "OK",
-   "`--passphrase @env:VAR`": "OK",
-   "`--passphrase-stdin`": "OK",
-   "`--passphrase-file F`": "no (exit 64: error: unexpected argument '--passphrase-file' found)",
-   "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
-  }
+  "base_has_output": false,
+  "channels": {}
  },
  {
   "label": "mnemonic xpub-search account-of-descriptor --phrase",
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
-   "stdin `--phrase -`": "no (exit 2: mnemonic: argument 5 on ARGV (--phrase) is a BIP-39 phrase -- 1 characters. Nothing about it is printed here.)",
+   "stdin `--phrase -`": "no (exit 8: mnemonic: argument 5 on ARGV (--phrase) is a BIP-39 phrase. Nothing about it is printed here.)",
    "`--phrase @env:VAR`": "OK",
    "`--phrase-stdin`": "OK",
    "`--phrase-file F`": "no (exit 64: error: unexpected argument '--phrase-file' found)",
@@ -653,32 +753,29 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
-   "stdin `--ms1 -`": "no (exit 1: error: ms1 string length 1 not in v0.1 set [50, 56, 62, 69, 75])",
-   "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms', got '@env:gui_secret_t' (HRP is not BCH-protected; re-type the prefix))",
+   "stdin `--ms1 -`": "no (exit 2: error: ms1 string length 1 not in v0.1 set [50, 56, 62, 69, 75])",
+   "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms'; argument 6 (17 characters) has no recognisable HRP; the value is not shown)",
    "`--ms1-stdin`": "OK",
-   "`--ms1-file F`": "no (exit 64: error: unexpected argument '--ms1-file' found)",
+   "`--ms1-file F`": "no (exit 64: error: unexpected argument 5 (10 characters) found)",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
   }
  },
  {
   "label": "mnemonic xpub-search account-of-descriptor --passphrase",
-  "base_exit": 4,
-  "base_err": "error: no match in searched set: mode=account-of-descriptor, paths searched=140; widen the range with --max-account / --number-of-accounts, or supply ",
+  "base_exit": 1,
+  "base_err": "error: no match in searched set: mode=account-of-descriptor, paths searched=161; widen the range with --max-account / --number-of-accounts, or supply ",
   "depends": false,
-  "channels": {
-   "stdin `--passphrase -`": "OK",
-   "`--passphrase @env:VAR`": "OK",
-   "`--passphrase-stdin`": "OK",
-   "`--passphrase-file F`": "no (exit 64: error: unexpected argument '--passphrase-file' found)",
-   "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
-  }
+  "base_has_output": false,
+  "channels": {}
  },
  {
   "label": "mnemonic xpub-search passphrase-of-xpub --passphrase",
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--passphrase -`": "OK",
    "`--passphrase @env:VAR`": "OK",
@@ -692,11 +789,54 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
-   "stdin `--phrase -`": "no (exit 1: error: BIP-39 word count 1 invalid (must be 12, 15, 18, 21, or 24))",
+   "stdin `--phrase -`": "no (exit 2: error: BIP-39 word count 1 invalid (must be 12, 15, 18, 21, or 24))",
    "`--phrase @env:VAR`": "OK",
    "`--phrase-stdin`": "OK",
    "`--phrase-file F`": "no (exit 64: error: unexpected argument '--phrase-file' found)",
+   "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
+  }
+ },
+ {
+  "label": "mnemonic xpub-search address-of-seed --phrase",
+  "base_exit": 0,
+  "base_err": "",
+  "depends": true,
+  "base_has_output": true,
+  "channels": {
+   "stdin `--phrase -`": "no (exit 8: mnemonic: argument 5 on ARGV (--phrase) is a BIP-39 phrase. Nothing about it is printed here.)",
+   "`--phrase @env:VAR`": "OK",
+   "`--phrase-stdin`": "OK",
+   "`--phrase-file F`": "no (exit 64: error: unexpected argument '--phrase-file' found)",
+   "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
+  }
+ },
+ {
+  "label": "mnemonic xpub-search address-of-seed --ms1",
+  "base_exit": 0,
+  "base_err": "",
+  "depends": true,
+  "base_has_output": true,
+  "channels": {
+   "stdin `--ms1 -`": "no (exit 2: error: ms1 string length 1 not in v0.1 set [50, 56, 62, 69, 75])",
+   "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms'; argument 6 (17 characters) has no recognisable HRP; the value is not shown)",
+   "`--ms1-stdin`": "OK",
+   "`--ms1-file F`": "no (exit 64: error: unexpected argument 5 (10 characters) found)",
+   "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
+  }
+ },
+ {
+  "label": "mnemonic xpub-search address-of-seed --passphrase",
+  "base_exit": 0,
+  "base_err": "",
+  "depends": true,
+  "base_has_output": true,
+  "channels": {
+   "stdin `--passphrase -`": "OK",
+   "`--passphrase @env:VAR`": "OK",
+   "`--passphrase-stdin`": "OK",
+   "`--passphrase-file F`": "no (exit 64: error: unexpected argument '--passphrase-file' found)",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
   }
  },
@@ -705,6 +845,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `phrase=-`": "OK",
    "`phrase=@env:VAR`": "OK"
@@ -715,6 +856,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--passphrase -`": "OK",
    "`--passphrase @env:VAR`": "OK",
@@ -728,6 +870,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": false,
+  "base_has_output": true,
   "channels": {
    "stdin `--share -`": "OK",
    "`--share @env:VAR`": "OK",
@@ -741,6 +884,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--passphrase -`": "OK",
    "`--passphrase @env:VAR`": "OK",
@@ -754,6 +898,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `phrase=-`": "OK",
    "`phrase=@env:VAR`": "OK"
@@ -764,12 +909,13 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--share -`": "OK",
    "`--share @env:VAR`": "OK",
-   "`--share-stdin`": "no (exit 64: error: unexpected argument '--share-stdin' found)",
-   "`--share-file F`": "no (exit 64: error: unexpected argument '--share-file' found)",
-   "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
+   "`--share-stdin`": "no (exit 64: Use a private channel next time:)",
+   "`--share-file F`": "no (exit 64: Use a private channel next time:)",
+   "`--in F`": "no (exit 64: Use a private channel next time:)"
   }
  },
  {
@@ -777,9 +923,10 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--phrase -`": "OK",
-   "`--phrase @env:VAR`": "no (exit 1: ms: argument 7 on ARGV (arguments count from 0, and 0 is `ms` itself) is a BIP-39 mnemonic, 17 characters long.)",
+   "`--phrase @env:VAR`": "no (exit 8: ms: argument 7 on ARGV (arguments count from 0, and 0 is `ms` itself) is a BIP-39 mnemonic.)",
    "`--phrase-stdin`": "no (exit 64: error: unexpected argument '--phrase-stdin' found)",
    "`--phrase-file F`": "no (exit 64: error: unexpected argument '--phrase-file' found)",
    "`--in F`": "OK"
@@ -790,12 +937,13 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--hex -`": "OK",
-   "`--hex @env:VAR`": "no (exit 1: ms: argument 7 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy, 17 characters long.)",
+   "`--hex @env:VAR`": "no (exit 8: ms: argument 7 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)",
    "`--hex-stdin`": "no (exit 64: error: unexpected argument '--hex-stdin' found)",
    "`--hex-file F`": "no (exit 64: error: unexpected argument '--hex-file' found)",
-   "`--in F`": "no (exit 1: ms split --hex - < /tmp/tmp48hk8alt/tmptfkmi32g.txt)"
+   "`--in F`": "no (exit 2: ms split -k 2 -n 2 --hex - < '/tmp/tmpo_vctufz/tmpcg4o6ced.txt')"
   }
  },
  {
@@ -803,10 +951,11 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `-`": "OK",
-   "`@env:VAR`": "no (exit 1: error: string length 17 not a valid codex32 length (need 48-93 short or 125-127 long))",
-   "`--in F`": "no (exit 1: error: string length 2 not a valid codex32 length (need 48-93 short or 125-127 long))"
+   "`@env:VAR`": "no (exit 2: Use a private channel next time:)",
+   "`--in F`": "no (exit 2: Use a private channel next time:)"
   }
  },
  {
@@ -814,12 +963,13 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--hashlock-phrase -`": "no (exit 64: error: --hashlock-phrase - is not a channel; to read the phrase from stdin use --hashlock-phrase-stdin)",
-   "`--hashlock-phrase @env:VAR`": "no (exit 1: ms: argument 5 on ARGV (arguments count from 0, and 0 is `ms` itself) is a hashlock phrase, 17 characters long.)",
+   "`--hashlock-phrase @env:VAR`": "no (exit 8: ms: argument 5 on ARGV (arguments count from 0, and 0 is `ms` itself) is a hashlock phrase.)",
    "`--hashlock-phrase-stdin`": "OK",
    "`--hashlock-phrase-file F`": "no (exit 64: error: unexpected argument '--hashlock-phrase-file' found)",
-   "`--in F`": "no (exit 1: error: string length 25 not in v0.1 set [50, 56, 62, 69, 75])"
+   "`--in F`": "no (exit 2: error: string length 25 not in v0.1 set [50, 56, 62, 69, 75])"
   }
  },
  {
@@ -827,12 +977,13 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--hex -`": "OK",
-   "`--hex @env:VAR`": "no (exit 1: ms: argument 5 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy, 17 characters long.)",
+   "`--hex @env:VAR`": "no (exit 8: ms: argument 5 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)",
    "`--hex-stdin`": "no (exit 64: error: unexpected argument '--hex-stdin' found)",
    "`--hex-file F`": "no (exit 64: error: unexpected argument '--hex-file' found)",
-   "`--in F`": "no (exit 1: error: BCH checksum invalid (short code); engraving error or transcription typo)"
+   "`--in F`": "no (exit 2: error: BCH checksum invalid (short code); engraving error or transcription typo)"
   }
  }
 ]

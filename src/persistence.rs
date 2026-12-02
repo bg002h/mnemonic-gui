@@ -80,6 +80,10 @@ pub fn redact_for_persistence(state: &FormState) -> FormState {
         .values
         .iter()
         .filter(|(k, v)| {
+            // Brian 2026-11-30: a confirm-gated override is never saved.
+            if crate::form::invocation::is_confirm_gated_flag(k) {
+                return false;
+            }
             // Drop secret-class flags.
             if SECRET_FLAG_NAMES.contains(&k.as_str()) {
                 return false;
@@ -110,10 +114,12 @@ pub fn redact_for_persistence(state: &FormState) -> FormState {
                 if crate::secrets::text_value_is_secret_source(s) {
                     return false;
                 }
-                // DESIGN §B2–B4: a private key pasted into a public md key /
-                // descriptor field never persists. This layer has no
-                // subcommand context, so it keys on the fields' NAMES
-                // (`--descriptor`, `--key`) wherever they occur — fail-closed.
+                // DESIGN §B2–B4: a private key (xprv or WIF) pasted into a
+                // public key / descriptor field never persists. This layer
+                // has no subcommand context, so it keys on the fields' NAMES
+                // (`--descriptor`, `--key`, `--cosigner`, `--xpub`,
+                // `--target-xpub`, `--target-address`, `--add-path`,
+                // `--descriptor-from`) wherever they occur — fail-closed.
                 let named = crate::secrets::PRIVATE_KEY_CONTENT_FIELDS
                     .iter()
                     .any(|(_, f)| *f == k.as_str());
@@ -296,9 +302,25 @@ fn write_atomic(path: &Path, body: &str) -> std::io::Result<()> {
         .to_string_lossy()
         .into_owned();
     let tmp = path.with_file_name(format!("{file_name}.{}.tmp", std::process::id()));
-    fs::write(&tmp, body).inspect_err(|_| {
-        let _ = fs::remove_file(&tmp);
-    })?;
+    // G3 (bug hunt 2026-11-25): secrets are stripped, but descriptors, xpubs,
+    // fingerprints and paths stay — enough to watch the wallet. Create the
+    // temp owner-only (0600) on Unix; the rename then installs that inode, so
+    // an older 0644 `state.json` is replaced by a 0600 one. A stale temp of a
+    // crashed process with this PID is removed first, and `create_new`
+    // (O_EXCL) never follows a symlink planted at the temp path.
+    let _ = fs::remove_file(&tmp);
+    let mut opts = fs::OpenOptions::new();
+    opts.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
+    }
+    opts.open(&tmp)
+        .and_then(|mut f| std::io::Write::write_all(&mut f, body.as_bytes()))
+        .inspect_err(|_| {
+            let _ = fs::remove_file(&tmp);
+        })?;
     fs::rename(&tmp, path).inspect_err(|_| {
         let _ = fs::remove_file(&tmp);
     })
@@ -357,6 +379,12 @@ pub fn load(path: &Path) -> Option<PersistedState> {
     }
     let mut parsed = parsed;
     normalize_loaded_form_values(&mut parsed);
+    // Brian 2026-11-30: a confirm-gated override in a hand-edited file never
+    // comes back ticked (save never writes one).
+    for st in parsed.form_state_per_subcommand.values_mut() {
+        st.values
+            .retain(|(k, _)| !crate::form::invocation::is_confirm_gated_flag(k));
+    }
     Some(parsed)
 }
 
@@ -401,6 +429,7 @@ pub fn load(path: &Path) -> Option<PersistedState> {
 /// non-default (e.g. `p2tr`) is PRESERVED, and it is idempotent (post-fix
 /// `""` ≠ `"p2pkh"`/`"mainnet"`).
 fn normalize_loaded_form_values(state: &mut PersistedState) {
+    rename_legacy_flag_keys(state);
     for (key, form) in state.form_state_per_subcommand.iter_mut() {
         let Some((tab_name, sub_name)) = key.split_once(':') else {
             continue; // (b) malformed key → fail-open
@@ -444,6 +473,47 @@ fn normalize_loaded_form_values(state: &mut PersistedState) {
                 _ => true,
             }
         });
+    }
+}
+
+/// The 2026-11-26 flag renames, as `(persisted form key, old flag, new flag)`:
+/// toolkit `--template` → `--scheme` on the five wallet-scheme verbs and
+/// `build-descriptor --archetype` → `--scheme`; `md compose --preset` →
+/// `--scheme`; `md compose --path` → `--spend-path` (md-cli v0.23.0);
+/// `ms derive --template` → `--origin-path`. The CLIs keep the
+/// old spellings as hidden aliases, but the GUI looks values up by the
+/// schema's flag name, so an autosave written before the rename would
+/// otherwise lose the user's choice (the old entry is an unknown flag:
+/// kept, never rendered, never emitted).
+pub const LEGACY_FLAG_RENAMES: &[(&str, &str, &str)] = &[
+    ("mnemonic:bundle", "--template", "--scheme"),
+    ("mnemonic:verify-bundle", "--template", "--scheme"),
+    ("mnemonic:convert", "--template", "--scheme"),
+    ("mnemonic:export-wallet", "--template", "--scheme"),
+    ("mnemonic:restore", "--template", "--scheme"),
+    ("mnemonic:build-descriptor", "--archetype", "--scheme"),
+    ("md:compose", "--preset", "--scheme"),
+    ("md:compose", "--path", "--spend-path"),
+    ("ms:derive", "--template", "--origin-path"),
+];
+
+/// Load-time rename of [`LEGACY_FLAG_RENAMES`] keys in the persisted
+/// per-subcommand `values`. Value shapes are unchanged by the rename, so the
+/// entry moves verbatim. Idempotent; when a form somehow carries both
+/// spellings, the new one wins and the old entry is dropped.
+fn rename_legacy_flag_keys(state: &mut PersistedState) {
+    for (form_key, old, new) in LEGACY_FLAG_RENAMES {
+        let Some(form) = state.form_state_per_subcommand.get_mut(*form_key) else {
+            continue;
+        };
+        let has_new = form.values.iter().any(|(k, _)| k == new);
+        if has_new {
+            form.values.retain(|(k, _)| k != old);
+        } else {
+            for (k, _) in form.values.iter_mut().filter(|(k, _)| k == old) {
+                *k = (*new).to_string();
+            }
+        }
     }
 }
 

@@ -4,11 +4,9 @@
 //! tab, and the `path_detect` result per CLI (used by the tab strip to
 //! grey unavailable tabs per SPEC §8 error class 1).
 //!
-//! Phase 6 lands the data-layer wiring (this file). The eframe-side
-//! rendering (tab-strip widget, tab grey-out styling, tooltip text) is
-//! deferred to Phase 7+ when the eframe loop is wired. The Phase 6 exit
-//! gate is narrowed to "data layer wired + path_detect tested" per the
-//! plan's Phase 6 R1 I-3 fold.
+//! This file holds the data layer (tab, subcommand and `path_detect` state);
+//! the eframe loop renders from it (tab strip, grey-out styling, tooltip
+//! text).
 
 use crate::path_detect::{self, Detected};
 
@@ -43,17 +41,6 @@ impl CliTab {
             "ms" => Some(CliTab::Ms),
             "mk" => Some(CliTab::Mk),
             _ => None,
-        }
-    }
-
-    /// `<CLI>_BIN` env-var override name (matches the schema-mirror and
-    /// runner integration test convention).
-    pub fn bin_env_var(self) -> &'static str {
-        match self {
-            CliTab::Mnemonic => "MNEMONIC_BIN",
-            CliTab::Md => "MD_BIN",
-            CliTab::Ms => "MS_BIN",
-            CliTab::Mk => "MK_BIN",
         }
     }
 }
@@ -106,7 +93,7 @@ impl AppState {
     }
 
     /// True iff the tab's CLI binary is on `$PATH`. The tab-strip widget
-    /// (Phase 7+) renders disabled-state for this iff `false`.
+    /// renders disabled-state for this iff `false`.
     pub fn tab_available(&self, tab: CliTab) -> bool {
         matches!(self.detect_for(tab), Detected::Found(_))
     }
@@ -124,5 +111,3 @@ pub fn missing_binary_tooltip(tab: CliTab) -> String {
         cli = tab.bin_name(),
     )
 }
-
-pub fn placeholder() {}

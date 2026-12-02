@@ -8,21 +8,19 @@
      stdin `entropy=-`                        OK
      `entropy=@env:VAR`                       OK
 ## mnemonic xpub-search passphrase-of-xpub --ms1  base_exit=0 depends=True 
-     stdin `--ms1 -`                          no (exit 1: error: ms1 string length 1 not in v0.1 set [50, 56, 62, 69, 75])
-     `--ms1 @env:VAR`                         no (exit 2: error: --ms1 expects a value with HRP 'ms', got '@env:gui_secret_t' (HRP is not BCH-protected; re-type the prefix))
+     stdin `--ms1 -`                          no (exit 2: error: ms1 string length 1 not in v0.1 set [50, 56, 62, 69, 75])
+     `--ms1 @env:VAR`                         no (exit 2: error: --ms1 expects a value with HRP 'ms', and this value does not start with 'ms1' (input withheld; HRP is not BCH-protected; re-type the prefix))
      `--ms1-stdin`                            OK
      `--ms1-file F`                           no (exit 64: error: unexpected argument '--ms1-file' found)
      `--in F`                                 no (exit 64: error: unexpected argument '--in' found)
 ## ms hashlock <ms1>  base_exit=0 depends=True 
      stdin `-`                                OK
-     `@env:VAR`                               no (exit 1: error: string length 17 not in v0.1 set [50, 56, 62, 69, 75])
+     `@env:VAR`                               no (exit 2: error: string length 17 not in v0.1 set [50, 56, 62, 69, 75])
      `--in F`                                 OK
 ## mnemonic bundle --slot @0.ms1=  base_exit=0 depends=True 
      stdin `@0.ms1=-`                         OK
      `@0.ms1=@env:VAR`                        OK
-## mnemonic bundle --slot @0.wif=  base_exit=0 depends=True 
-     stdin `@0.wif=-`                         OK
-     `@0.wif=@env:VAR`                        OK
+## mnemonic bundle --slot @0.wif=  base_exit=2 depends=False error: --slot @0.wif is refused: a WIF is a single private key with no chain code, but every --scheme derives ranged child addresses (/<0;1>/*), so th
 ## mnemonic addresses --from seedqr=  base_exit=0 depends=True 
      stdin `seedqr=-`                         OK
      `seedqr=@env:VAR`                        OK
@@ -59,3 +57,15 @@
 ## mnemonic verify-bundle --slot @0.ms1=  base_exit=0 depends=True 
      stdin `@0.ms1=-`                         OK
      `@0.ms1=@env:VAR`                        OK
+## mnemonic xpub-search address-of-seed --from phrase=  base_exit=0 depends=True 
+     stdin `phrase=-`                         OK
+     `phrase=@env:VAR`                        OK
+## mnemonic xpub-search address-of-seed --from ms1=  base_exit=0 depends=True 
+     stdin `ms1=-`                            OK
+     `ms1=@env:VAR`                           OK
+## mnemonic xpub-search address-of-seed --from entropy=  base_exit=0 depends=True 
+     stdin `entropy=-`                        OK
+     `entropy=@env:VAR`                       OK
+## mnemonic xpub-search address-of-seed --from seedqr=  base_exit=0 depends=True 
+     stdin `seedqr=-`                         OK
+     `seedqr=@env:VAR`                        OK

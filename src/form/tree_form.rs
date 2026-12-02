@@ -58,7 +58,7 @@ const GREEN: egui::Color32 = egui::Color32::from_rgb(60, 180, 75);
 
 /// Selector labels (the §2.2 three-way row).
 pub const MODE_GENERIC_LABEL: &str = "Generic / spec file";
-pub const MODE_ARCHETYPE_LABEL: &str = "Archetype";
+pub const MODE_ARCHETYPE_LABEL: &str = "Scheme";
 pub const MODE_TREE_LABEL: &str = "Tree builder";
 
 /// Structural completeness gaps for the CURRENT tree mode. Empty when not
@@ -94,6 +94,36 @@ pub fn spec_json_pretty(state: &FormState) -> Option<String> {
     serde_json::to_string_pretty(&to_spec_json(&t.root)).ok()
 }
 
+/// Tooltip of the three tree-mode Copy buttons while the tree holds a shape
+/// that persist would blank (architect-secret-mn-decisions-1124 G3).
+pub const PRIVATE_COPY_REASON: &str =
+    "the tree holds a private key; Run sends it privately, Copy would not";
+
+/// `Some(reason)` when the tree holds a private-key shape (one that
+/// `redacted_for_persistence` would blank); every tree-mode copy is then
+/// disabled. Stdin (Run's private channel) is unaffected.
+pub fn tree_copy_blocker(state: &FormState) -> Option<&'static str> {
+    let t = state.tree.as_ref()?;
+    crate::form::tree_model::holds_private_shape(&t.root).then_some(PRIVATE_COPY_REASON)
+}
+
+/// The three tree-mode copy texts `(POSIX pipeline, Windows argv, spec JSON)`;
+/// all `None` while [`tree_copy_blocker`] holds. `tree_argv` is the Run argv
+/// with `--spec -` appended.
+pub fn tree_copy_texts(
+    state: &FormState,
+    tree_argv: &[String],
+) -> (Option<String>, Option<String>, Option<String>) {
+    if tree_copy_blocker(state).is_some() {
+        return (None, None, None);
+    }
+    (
+        posix_pipeline_command(state, tree_argv),
+        Some(render_copy_command(tree_argv, ShellFlavor::WindowsCmd)),
+        spec_json_pretty(state),
+    )
+}
+
 /// v0.32.0 P3 (SPEC §3) — the tree-mode POSIX pipeline copy string:
 /// `printf '%s' '<json>' | mnemonic build-descriptor … --spec -`.
 /// `argv` is the host-assembled Run argv (the user's mode-independent
@@ -120,7 +150,7 @@ pub fn posix_pipeline_command(state: &FormState, argv: &[String]) -> Option<Stri
 
 /// v0.32.0 P3 (SPEC §3) — the `--emit-spec` argv for the CURRENTLY
 /// selected archetype + its param rows: `["mnemonic", "build-descriptor",
-/// "--archetype", <id>, <declared param rows in schema order>,
+/// "--scheme", <id>, <declared param rows in schema order>,
 /// "--emit-spec"]` (`argv[0]` = the CLI binary name, the runner contract).
 ///
 /// PURPOSE-BUILT rather than `assemble_argv` reuse: `--emit-spec` is
@@ -137,7 +167,7 @@ pub fn emit_spec_argv(state: &FormState, spec: &'static ArchetypeSpec) -> Vec<St
     let mut argv: Vec<String> = vec![
         "mnemonic".to_string(),
         "build-descriptor".to_string(),
-        "--archetype".to_string(),
+        "--scheme".to_string(),
         spec.id.to_string(),
     ];
     for param in spec.params {
@@ -225,7 +255,7 @@ pub fn render_edit_as_tree(ui: &mut egui::Ui, state: &mut FormState, bin: &str) 
     let clicked = ui
         .button("Edit as tree…")
         .on_hover_text(
-            "runs `build-descriptor --archetype … --emit-spec` and loads the \
+            "runs `build-descriptor --scheme … --emit-spec` and loads the \
              lowered spec into the tree builder (your archetype params are \
              kept; switch back anytime)",
         )
@@ -362,7 +392,7 @@ fn cost_note(cost: &serde_json::Value) -> String {
 
 /// The §2.2 three-way mode-selector row. View-state only (R0-r1 I4):
 /// Tree sets `TreeState.enabled`; Generic/Archetype clear `enabled`
-/// FIRST; Generic also resets the `--archetype` dropdown to the `""`
+/// FIRST; Generic also resets the `--scheme` dropdown to the `""`
 /// "(none)" sentinel (the v0.31.0-native gesture). Values, archetype
 /// params, and tree nodes are never destroyed by mode switches.
 pub fn render_mode_selector(ui: &mut egui::Ui, state: &mut FormState) {
@@ -378,7 +408,7 @@ pub fn render_mode_selector(ui: &mut egui::Ui, state: &mut FormState) {
             if let Some(t) = state.tree.as_mut() {
                 t.enabled = false;
             }
-            if let Some(row) = state.values.iter_mut().find(|(k, _)| k == "--archetype") {
+            if let Some(row) = state.values.iter_mut().find(|(k, _)| k == "--scheme") {
                 row.1 = FlagValue::Dropdown(String::new());
             }
         }

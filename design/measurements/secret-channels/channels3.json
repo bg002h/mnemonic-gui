@@ -4,6 +4,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `bip38=-`": "OK",
    "`bip38=@env:VAR`": "OK"
@@ -14,6 +15,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `entropy=-`": "OK",
    "`entropy=@env:VAR`": "OK"
@@ -24,6 +26,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `entropy=-`": "OK",
    "`entropy=@env:VAR`": "OK"
@@ -34,11 +37,12 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
-   "stdin `--ms1 -`": "no (exit 1: error: ms1 string length 1 not in v0.1 set [50, 56, 62, 69, 75])",
-   "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms', got '@env:gui_secret_t' (HRP is not BCH-protected; re-type the prefix))",
+   "stdin `--ms1 -`": "no (exit 2: error: ms1 string length 1 not in v0.1 set [50, 56, 62, 69, 75])",
+   "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms'; argument 9 (17 characters) has no recognisable HRP; the value is not shown)",
    "`--ms1-stdin`": "OK",
-   "`--ms1-file F`": "no (exit 64: error: unexpected argument '--ms1-file' found)",
+   "`--ms1-file F`": "no (exit 64: error: unexpected argument 8 (10 characters) found)",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
   }
  },
@@ -47,9 +51,10 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `-`": "OK",
-   "`@env:VAR`": "no (exit 1: error: string length 17 not in v0.1 set [50, 56, 62, 69, 75])",
+   "`@env:VAR`": "no (exit 2: error: string length 17 not in v0.1 set [50, 56, 62, 69, 75])",
    "`--in F`": "OK"
   }
  },
@@ -58,6 +63,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `@0.ms1=-`": "OK",
    "`@0.ms1=@env:VAR`": "OK"
@@ -65,19 +71,18 @@
  },
  {
   "label": "mnemonic bundle --slot @0.wif=",
-  "base_exit": 0,
-  "base_err": "",
-  "depends": true,
-  "channels": {
-   "stdin `@0.wif=-`": "OK",
-   "`@0.wif=@env:VAR`": "OK"
-  }
+  "base_exit": 2,
+  "base_err": "error: --slot @0.wif is refused: a WIF is a single private key with no chain code, but every --scheme derives ranged child addresses (/<0;1>/*), so th",
+  "depends": false,
+  "base_has_output": false,
+  "channels": {}
  },
  {
   "label": "mnemonic addresses --from seedqr=",
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `seedqr=-`": "OK",
    "`seedqr=@env:VAR`": "OK"
@@ -88,6 +93,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--decrypt-password -`": "OK",
    "`--decrypt-password @env:VAR`": "OK",
@@ -101,6 +107,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `@0.phrase=-`": "OK",
    "`@0.phrase=@env:VAR`": "OK"
@@ -111,11 +118,12 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--ms1 -`": "OK",
    "`--ms1 @env:VAR`": "OK",
    "`--ms1-stdin`": "no (exit 64: error: unexpected argument '--ms1-stdin' found)",
-   "`--ms1-file F`": "no (exit 64: error: unexpected argument '--ms1-file' found)",
+   "`--ms1-file F`": "no (exit 64: error: unexpected argument 9 (10 characters) found)",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
   }
  },
@@ -124,12 +132,13 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--passphrase -`": "OK",
    "`--passphrase @env:VAR`": "OK",
    "`--passphrase-stdin`": "OK",
-   "`--passphrase-file F`": "no (exit 64: error: unexpected argument '--passphrase-file' found)",
-   "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
+   "`--passphrase-file F`": "no (exit 64: Use a private channel next time:)",
+   "`--in F`": "no (exit 64: Use a private channel next time:)"
   }
  },
  {
@@ -137,6 +146,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `electrum-phrase=-`": "OK",
    "`electrum-phrase=@env:VAR`": "OK"
@@ -147,6 +157,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `@0.entropy=-`": "OK",
    "`@0.entropy=@env:VAR`": "OK"
@@ -157,6 +168,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `@0.seedqr=-`": "OK",
    "`@0.seedqr=@env:VAR`": "OK"
@@ -167,9 +179,54 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `@0.ms1=-`": "OK",
    "`@0.ms1=@env:VAR`": "OK"
+  }
+ },
+ {
+  "label": "mnemonic xpub-search address-of-seed --from phrase=",
+  "base_exit": 0,
+  "base_err": "",
+  "depends": true,
+  "base_has_output": true,
+  "channels": {
+   "stdin `phrase=-`": "OK",
+   "`phrase=@env:VAR`": "OK"
+  }
+ },
+ {
+  "label": "mnemonic xpub-search address-of-seed --from ms1=",
+  "base_exit": 0,
+  "base_err": "",
+  "depends": true,
+  "base_has_output": true,
+  "channels": {
+   "stdin `ms1=-`": "OK",
+   "`ms1=@env:VAR`": "OK"
+  }
+ },
+ {
+  "label": "mnemonic xpub-search address-of-seed --from entropy=",
+  "base_exit": 0,
+  "base_err": "",
+  "depends": true,
+  "base_has_output": true,
+  "channels": {
+   "stdin `entropy=-`": "OK",
+   "`entropy=@env:VAR`": "OK"
+  }
+ },
+ {
+  "label": "mnemonic xpub-search address-of-seed --from seedqr=",
+  "base_exit": 0,
+  "base_err": "",
+  "depends": true,
+  "base_has_output": true,
+  "channels": {
+   "stdin `seedqr=-`": "OK",
+   "`seedqr=@env:VAR`": "OK"
   }
  }
 ]
