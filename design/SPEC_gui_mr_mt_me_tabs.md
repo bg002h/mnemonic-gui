@@ -140,16 +140,29 @@ planner work (§4.3), so it comes in steps.
   if per-format repair stays visible. In step 1 the seed-bearing flags
   (`--seeds`, `--seeds-file`, `--seed-language`, `--accept-seed-language`,
   `--passphrase-stdin`, `--passphrase-file`, the refused `--passphrase`, and on
-  `verify` `--hot-parent-passphrase`, which makes `mr` ask seed L's passphrase
-  on stdin when neither passphrase flag is given) are in `mr gui-schema`'s
+  `verify` the parentage form's `--hot-record`, `--hot-key`, `--hot-parent-fp`
+  and `--hot-parent-passphrase` (the form needs seed L's seed, and
+  `--hot-parent-passphrase yes` makes `mr` ask seed L's passphrase on stdin
+  when neither passphrase flag is given) are in `mr gui-schema`'s
   `CLI_ONLY_FLAGS`: these forms take cards, ids, keys and records, which are
   public, and a run that needs a seed is a CLI task for now. This keeps every
   step-1 `mr` form free of secret sources, so it needs no channel
   measurement and no release archive (§5, C1). The build derives this list
   from the verbs' `--help`, and a test fails if a flag that reads a seed or a
   passphrase (from stdin, a file or a prompt) is not in `CLI_ONLY_FLAGS`.
-- **Step 2:** seeds and passphrases on the read verbs (Decisions A and B).
-  Needs the `mr` release archive (`w1-bi-13`) and the planner work in §4.3.
+- **Step 2a:** seeds and passphrases from files the holder picks.
+  `--seeds-file` and `--passphrase-file N=PATH` (on `verify`, `member`,
+  `address` and `export`) leave `CLI_ONLY_FLAGS` and become Browse… path rows:
+  an Open dialog, and for `--passphrase-file` a repeating row of seed position
+  and path, sent as `N=PATH`. The GUI passes the path and never opens the
+  file; `mr` reads and checks it (§4.3). No GUI-held secret, so no channel
+  row, no release archive and no planner change, and the rows work on every
+  OS. The parentage form stays CLI-only. The step-1 test becomes: every flag
+  that reads a seed or a passphrase is in `CLI_ONLY_FLAGS` or in
+  `SECRET_FILE_FLAGS` (`--seeds-file`, `--passphrase-file`, each `secret:
+  false`).
+- **Step 2b:** typed seeds and passphrases (Decision A1; B1 off Linux). Needs
+    the `mr` release archive (`w1-bi-13`) and the planner work in §4.3.
 - **Step 3:** `create`, `upgrade` with their own form design (most of their
   flags are `--accept-*` and seat attestations; they want the archetype-form
   treatment `build-descriptor` got).
@@ -176,6 +189,7 @@ planner work (§4.3), so it comes in steps.
 | `me` | `seal` records to encrypt; `sysw-pack` records of a secret or bearer class: ms1 (incl. kind-0x03 preimage), a raw BIP-39 mnemonic, `phrase:`, `pass:`, `tx:`, `mt1` | `seal`: `--in`, argv (fixtures only); `sysw-pack`: `--in`, stdin, `-` positional, argv with override | one multi-line secret field on stdin; the `seal [PAYLOAD]` and `sysw-pack [RECORDS]` positionals are not mirrored as form rows (they are argv) |
 | `me` | `bundle` strings | public; the CLI refuses secret ones | ordinary field |
 | `mr` | step 1: none | — | — |
+| `mr` | step 2a: `--seeds-file`, `--passphrase-file N=PATH` | the file, read by `mr` | a Browse… path row; the GUI passes the path and never reads the file; not a secret field, so enabled on every OS |
 
 `--in` is never marked secret: it is a path, and the GUI never sees the
 file's content. The secret attribute marks a value the GUI holds.
@@ -203,11 +217,23 @@ attribute in the mirror, a reveal toggle, no autosave of the pane, and a
 Copy button that warns before writing bearer text to the clipboard (none of
 this exists today; the pane has no Copy).
 
+**Files the forms write.** Each CLI creates its own output files through its
+own flag (`me … --out`, `--manifest`, `mt encode --out`, `mt repair --out`,
+`mr export --heir-file`), owner-only on unix, with its own same-file refusal;
+the GUI writes no artifact file and the pane has no Save (`mt decode` has no
+`--out` by mt's design). Before Run, for each Save-dialog path row whose path
+exists and is not a folder, in form order, the GUI asks `A file already exists
+at <path>. Replace it?`: **Replace** goes on, **Go back** does not run (Brian
+2026-11-23 Q4; built GUI-wide by §5 item 4a).
+
 ### 4.3 What `mr` step 2 needs (for Brian's decisions, not built here)
 
 - `mr`'s secrets arrive on stdin (`--seeds -`, `--passphrase-stdin N`, and
-  the parentage prompt) or from mode-600 files (`--seeds-file`,
-  `--passphrase-file N=PATH`, which the GUI does not create), and its stdin
+  the parentage prompt) or from files (`--seeds-file`, which `mr` refuses on
+  unix unless it is the user's own with no group or other permission, and off
+  unix reads with a note that it cannot check; `--passphrase-file N=PATH`,
+  which `mr` reads with no permission check). The GUI passes their paths and
+  never creates, opens or checks them, and its stdin
   order is **normative** (errata E92: seeds first; spec §5c "Questions on
   stdin"; `--passphrase-stdin N` lines after the seeds, in flag order, each
   read once; seed L's parentage passphrase and step 3's `--passphrase N=-`
@@ -235,6 +261,9 @@ this exists today; the pane has no Copy).
 - **A3:** step 2 takes seeds without passphrases; a seed with a passphrase
   stays a CLI task.
 
+**Ruled (Brian 2026-12-02):** A1 for typed secrets (step 2b), plus file inputs
+(step 2a, §3.3) and the CLIs' own file outputs (§4.2).
+
 **Decision B: secret forms on macOS and Windows** (all three CLIs).
 Off Linux the existing interim plan puts secrets on argv. For `mr` there is
 no override, so no plan exists; for `me seal` the argv channel is "for
@@ -243,13 +272,18 @@ Windows' 32,767-character command line. For `mt` the CLI itself never
 refuses a transaction on argv (it warns), so the GUI's private-channel rule is
 the only guard, and the measured channel row must say so.
 - **B1 (recommended):** off Linux, every secret field of the three new tabs
-  is disabled with "secret input over a private channel is Linux-only in
-  this release"; their public forms (all of `mr` step 1, `me bundle`,
+  is disabled, with its "Load from file…" (a loaded value would go on argv),
+  with "secret input over a private channel is Linux-only in this release; on
+  this system, give the file in <flag> instead", <flag> being `--in` (mt, me)
+  or `--seeds-file` / `--passphrase-file` (mr). Path rows the CLI reads itself
+  are not secret fields and stay enabled; their public forms (all of `mr` step 1, `me bundle`,
   `sysw-show`, `sysw-wipe`, and `ndef`/`mt` with `--in FILE`) work
   everywhere; `ndef`'s text field is secret class, so off Linux it takes a
   file only. Lifting it is the existing macOS/Windows channels FOLLOWUP.
 - **B2:** accept the interim argv path for `mt` and `me` as the existing
   tabs do, and B1 for `mr` only.
+
+**Ruled (Brian 2026-12-02):** B1.
 
 ## 5. Prerequisites (order matters)
 
@@ -270,7 +304,14 @@ the only guard, and the measured channel row must say so.
    `cargo install` build's sha256 moves with the floating CI toolchain.
 3. **CLI `gui-schema` verbs**, each through its repo's own gates (§6).
 4. **Tags** of those three (Brian).
+4a. **GUI "Replace?" PR** (§4.2; Brian 2026-11-23 Q4): every tab's Save-dialog
+   path rows; independent of items 1-4, so it is built in parallel, and the
+   tabs PR bases on it.
 5. **GUI tabs PR** (§7).
+6. **mr `gui-schema` step-2a revision** (§3.3, §6 process), then its tag
+   (Brian).
+7. **GUI step-2a PR**: the `[mr]` pin bump and the two path rows. Step 2b
+   follows §9 step 5.
 
 ## 6. Changes in each CLI repo
 
@@ -330,6 +371,9 @@ Per repo, in its own process:
   (`parse_version` drops `-alpha.N`), so `mr 0.1.0-alpha.1` and `-alpha.2` are
   not told apart.
 - `src/schema/{mr,mt,me}.rs`, scoped as §3.
+- Path rows declare their dialog: Save for `--out`, `--manifest` and `mr
+  export --heir-file`; Open for `--in`, `--keys-file` and `--transaction`. The
+  §4.2 question applies to every Save row.
 - `pinned-upstream.toml` `[mr] [mt] [me]`, `PinnedRoot` fields, and the
   counts that assume four CLIs (`schema_mirror.rs`'s
   `…_all_true_at_c3`, `readme_pin_coherence.rs`, the workflow's pin loop,
@@ -368,7 +412,10 @@ Per repo, in its own process:
   secret run is refused; a non-secret run proceeds with no banner), and
   `pinned_version_for` returns Some for the three new names.
 - channel plans: `mt` and `me` stdin sources; the trailing-newline rule;
-  off Linux the secret fields disabled (B1) with their text.
+  off Linux the secret fields and their "Load from file…" disabled (B1) with
+  the text naming the field's <flag>, and the `--in` path rows enabled; the
+  §4.2 question on the new tabs' Save rows (the cases themselves are tested in
+  §5 item 4a's PR).
 - output: masked stdout for the §4.2 forms; stderr cannot be hidden on
   `seal`/`sysw-pack`; nothing from the pane persists.
 - exit badges: each of mt, me and mr is classified Bits; `mr repair` 16 is
@@ -387,7 +434,7 @@ Per repo, in its own process:
 3. Brian merges and tags; then the toolkit installer's pins move to the new
    `mt`/`me` tags (new `INSTALLER_SHA`).
 4. GUI tabs PR: `mt` and `me` and `mr` step 1.
-5. Later: `mr` step 2 (needs `w1-bi-13`, Decision A), step 3; macOS/Windows
+5. Later: `mr` step 2a (§5 items 6-7), step 2b (needs `w1-bi-13`, Decision A1), step 3; macOS/Windows
    channels; `me hash` with stdin.
 
 ## 10. In-flight PRs this touches
@@ -402,15 +449,8 @@ Per repo, in its own process:
 
 ## 11. Open questions for Brian
 
-- **A.** Several `mr` secrets per run (step 2): GUI writes `mr`'s normative
-  stdin order (rec.), `@env:VAR` in `mr`, or seeds without passphrases.
-- **B.** Secret fields of the new tabs off Linux: disabled for now (rec.), or
-  the interim argv path for `mt`/`me` and disabled for `mr`.
-- **C.** `me ndef` as the converter's verb (rec.).
-- **D.** `mr` in steps: public verbs now, seeds next, `create`/`upgrade`
-  last (rec.).
-- **E.** `gui-schema` hidden on the new CLIs (rec.; avoids a ruled-verb change
-  in mt and a manual-pin round in mr) or visible like md/mk/ms.
+Answered by Brian 2026-12-02: A (A1, plus file inputs and outputs: §3.3 step
+2a, §4.2), B (B1, §4.3), and C, D, E as recommended.
 
 ## 12. R0 findings and where they are folded
 
