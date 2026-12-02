@@ -259,8 +259,15 @@ fn sibling_file_flags_against_the_binary() {
         assert!(
             s.flags
                 .iter()
-                .any(|f| f.name == *file_flag && matches!(f.kind, schema::FlagKind::Path { .. })),
-            "{cli} {sub_name} {file_flag}: no Path flag"
+                .any(|f| f.name == *file_flag
+                    && matches!(
+                        f.kind,
+                        schema::FlagKind::Path {
+                            dialog: schema::PathDialog::Open,
+                            ..
+                        }
+                    )),
+            "{cli} {sub_name} {file_flag}: no input (Open) Path flag"
         );
     }
 

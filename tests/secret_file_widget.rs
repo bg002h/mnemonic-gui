@@ -445,6 +445,11 @@ fn request_carries_no_secret() {
     assert_eq!(reqs.len(), 1);
     assert_eq!(reqs[0].purpose, PickPurpose::SecretLoad);
     assert_eq!(
+        reqs[0].dialog,
+        mnemonic_gui::schema::PathDialog::Open,
+        "a secret load must ask for an existing file"
+    );
+    assert_eq!(
         reqs[0].start_dir, None,
         "the field's text reached the dialog"
     );
