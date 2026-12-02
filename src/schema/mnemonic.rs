@@ -1,8 +1,10 @@
-//! Pinned schema for the `mnemonic` CLI from mnemonic-toolkit-v0.70.0.
+//! Pinned schema for the `mnemonic` CLI (the tag is `pinned-upstream.toml`'s
+//! `[mnemonic].tag`; the version is `SCHEMA.pinned_version` below).
 //!
-//! Five subcommands covered in v0.1 (Section A coverage table):
+//! Five subcommands were covered in v0.1 (Section A coverage table):
 //!   - bundle
 //!   - verify-bundle
+//!   - verify-nonce
 //!   - convert
 //!   - export-wallet
 //!   - derive-child
@@ -48,16 +50,17 @@ const NETWORKS_INFER: &[&str] = &["", "mainnet", "testnet", "signet", "regtest"]
 // literals ("the display separator is whitespace only"). The drift gate cannot
 // see it — the toolkit reports `--separator` as `text` with no choices — so it
 // was measured against the release binary. Intake still strips `-`/`,`.
-const SEPARATORS: &[&str] = &["space"];
+use super::SEPARATORS;
 // toolkit v0.36.0: `verify-message --format` value-enum.
 const VERIFY_FORMATS: &[&str] = &["auto", "legacy", "bip322"];
 // toolkit v0.50.0: `build-descriptor --format` value-enum (CliBuildFormat).
 const BUILD_FORMATS: &[&str] = &["descriptor", "bip388"];
 // toolkit v0.51.0/v0.52.0: `build-descriptor --archetype` value-enum
-// (CliArchetype order). The leading `""` is the GUI-side UNSET sentinel
+// (CliArchetype order; the flag is `--scheme` since the 2026-11-26 rename,
+// `--archetype` a hidden alias). The leading `""` is the GUI-side UNSET sentinel
 // (v0.30.0 R0-r1 C1): `emit_one` skips an empty Dropdown, `has_value` is
 // false, and the user can re-select the "(none)" display row — without it
-// the default form would emit a guaranteed-refusal `--archetype
+// the default form would emit a guaranteed-refusal `--scheme
 // decaying-multisig` AND the archetype↔spec mutex would deadlock `--spec`
 // from frame 1. The sentinel is GUI-only; the toolkit never sees it
 // (empty Dropdown is never emitted). Value-list parity with the binary is
@@ -96,10 +99,10 @@ const TEMPLATES: &[&str] = &[
 
 // gui_example P1.3 (F1, mini-R0 A1-APPEND ruling — persisted at
 // mnemonic-toolkit `docs/manual-gui/design/agent-reports/
-// gui-example-f1-mini-r0.md`): export-wallet's `--template` opts — the 10
+// gui-example-f1-mini-r0.md`): export-wallet's `--scheme` opts — the 10
 // shared `TEMPLATES` values IN ORDER plus a trailing `""` UNSET sentinel
-// (renders "(none)" via `display_or`, the `--archetype` precedent).
-// Selecting it clears `--template` (`Dropdown("")` ⇒ `has_value` false) so
+// (renders "(none)" via `display_or`, the `--scheme` precedent).
+// Selecting it clears `--scheme` (`Dropdown("")` ⇒ `has_value` false) so
 // the template/descriptor mutex releases and the `--descriptor` arm becomes
 // reachable from the GUI — pre-F1 the virgin `opts[0]` materialization kept
 // it permanently Disabled.
@@ -130,10 +133,10 @@ const EXPORT_WALLET_TEMPLATES: &[&str] = &[
 ];
 
 // batch `tutorial_surfaced_fixes_batch` P1.3 (restore-R0 A1-APPEND): restore's
-// `--template` opts — the 10 shared `TEMPLATES` values IN ORDER + a trailing
+// `--scheme` opts — the 10 shared `TEMPLATES` values IN ORDER + a trailing
 // `""` UNSET sentinel (renders "(none)" via `display_or`; mirrors
-// `EXPORT_WALLET_TEMPLATES`). Selecting it clears `--template`
-// (`Dropdown("")` ⇒ `has_value` false) so no `--template` token emits.
+// `EXPORT_WALLET_TEMPLATES`). Selecting it clears `--scheme`
+// (`Dropdown("")` ⇒ `has_value` false) so no `--scheme` token emits.
 //
 // APPENDED, never prepended: virgin materialization takes `opts[0]`
 // (`flag_defaults.rs`), which must stay `bip44` — a prepend would flip the
@@ -146,7 +149,8 @@ const EXPORT_WALLET_TEMPLATES: &[&str] = &[
 //   - single-sig `(none)` → the CLI emits all four `bip44/49/84/86`
 //     (`crates/mnemonic-toolkit` restore emit-all default);
 //   - `--md1` mode `(none)` → DROPS the single-sig template the CLI REFUSES in
-//     `--md1` mode (exit 2) — the clean md1 restore the tutorial teaches
+//     `--md1` mode (a flag clash: exit 64 under the constellation exit
+//     codes, 2 before them) — the clean md1 restore the tutorial teaches
 //     (closes `restore-form-single-sig-template-leaks-in-md1-mode`).
 //
 // DISTINCT from the shared `TEMPLATES` const (10 values), which keeps feeding
@@ -197,6 +201,8 @@ const EXPORT_FORMATS: &[&str] = &[
     "green",
     "bsms",
     "descriptor",
+    // toolkit coldcard-edge: taproot multisig file for Coldcard Edge firmware.
+    "coldcard-edge",
 ];
 
 const BSMS_FORMS: &[&str] = &["2-line", "4-line"];
@@ -323,7 +329,8 @@ const NO_AUTO_REPAIR_FLAG: FlagSchema = FlagSchema {
 
 // F-679 (toolkit v0.104.0, P3 rows 14-15): `--allow-argv-secret` is a clap
 // GLOBAL on every `mnemonic` subcommand. The toolkit now REFUSES secret
-// material on argv at exit 2 unless this flag is present. GUI decision:
+// material on argv (exit 8, refused, under the constellation exit codes; 2
+// before them) unless this flag is present. GUI decision:
 // mirrored here for schema parity, but GUI-MANAGED — never rendered as a
 // widget (see `form::invocation::is_gui_managed_flag`) and never emitted from
 // form state. Since the secret-channel design (Part A) the GUI's Run path
@@ -340,6 +347,25 @@ pub(crate) const ALLOW_ARGV_SECRET_FLAG: FlagSchema = FlagSchema {
     secret: false,
     default_value: None,
     global: true,
+};
+
+// Network rule (toolkit Spec B unit 8a): `--accept-coin-type-mismatch` takes
+// the SOFT coin-type refusal (TX-S) and runs with its warning instead. It is
+// mirrored here for schema parity on the eight verbs that carry it, but is
+// GUI-MANAGED like `--allow-argv-secret`: never rendered as a widget and never
+// emitted from form state, until the GUI grows its own override control
+// (toolkit FOLLOWUPS `netrule-tk-gui-mirror-pair`).
+pub(crate) const ACCEPT_COIN_TYPE_MISMATCH_FLAG: FlagSchema = FlagSchema {
+    name: "--accept-coin-type-mismatch",
+    kind: FlagKind::Boolean,
+    required: false,
+    repeating: false,
+    help: "GUI-managed: accepts a key whose path coin type disagrees with its \
+           network, printing a warning. Never shown as a widget; never added \
+           to a copied command.",
+    secret: false,
+    default_value: None,
+    global: false,
 };
 
 // ─── bundle ──────────────────────────────────────────────────────────────
@@ -383,11 +409,11 @@ const BUNDLE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
-        name: "--template",
+        name: "--scheme",
         kind: FlagKind::Dropdown(TEMPLATES),
         required: false,
         repeating: false,
-        help: "Pre-built template name. Mutually-required-one-of with \
+        help: "Named wallet scheme. Mutually-required-one-of with \
                --descriptor / --descriptor-file.",
         secret: false,
         default_value: None,
@@ -424,7 +450,7 @@ const BUNDLE_FLAGS: &[FlagSchema] = &[
         repeating: false,
         help: "v0.27.0 — synthesize a bundle from an import-wallet --json \
                envelope. Accepts a file path or - for stdin. Mutually \
-               exclusive with --template / --descriptor / --descriptor-file.",
+               exclusive with --scheme / --descriptor / --descriptor-file.",
         secret: false,
         default_value: None,
         global: false,
@@ -552,7 +578,10 @@ const BUNDLE_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--threshold",
-        kind: FlagKind::Number { min: 1, max: NumberMax::FromSlotCount },
+        kind: FlagKind::Number {
+            min: 1,
+            max: NumberMax::FromSlotCount,
+        },
         required: false,
         repeating: false,
         help: "Multisig threshold K (1 <= K <= N <= 16).",
@@ -573,6 +602,7 @@ const BUNDLE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
+    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -580,8 +610,8 @@ const BUNDLE_FLAGS: &[FlagSchema] = &[
 //
 // `restore` re-derives a wallet export (its inverse-ish sibling of
 // `export-wallet`) from a third-party source given via `--from` (required).
-// It shares export-wallet's `--format` (EXPORT_FORMATS, 12 values since F-679),
-// `--template` (TEMPLATES), `--language` (LANGUAGES), `--network`
+// It shares export-wallet's `--format` (EXPORT_FORMATS, 13 values since coldcard-edge),
+// `--scheme` (TEMPLATES), `--language` (LANGUAGES), `--network`
 // (NETWORKS) dropdowns plus `--account` / `--output` defaults. The two
 // passphrase flags are the only secret-bearing flags (mirrored from the
 // toolkit v5 schema's per-flag `secret` field; see
@@ -614,17 +644,17 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
-        name: "--template",
+        name: "--scheme",
         // P1.3 (restore-R0 A1-APPEND): the per-flag `RESTORE_TEMPLATES` (10
         // shared values + a trailing `""` "(none)" sentinel). `default_value`
         // STAYS `None` so the virgin form-loop still materializes `opts[0]`
-        // (`bip44`) — selecting "(none)" writes `Dropdown("")` ⇒ no `--template`.
+        // (`bip44`) — selecting "(none)" writes `Dropdown("")` ⇒ no `--scheme`.
         kind: FlagKind::Dropdown(RESTORE_TEMPLATES),
         required: false,
         repeating: false,
-        help: "Pre-built descriptor template for the restored wallet. \
+        help: "Named wallet scheme for the restored wallet. \
                (none) drops it — the CLI emits all four bip44/49/84/86 for a \
-               single-sig restore, and drops the single-sig template it refuses \
+               single-sig restore, and drops the single-sig scheme it refuses \
                in --md1 mode.",
         secret: false,
         default_value: None,
@@ -698,8 +728,10 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "Explicit origin derivation path for keyless single-sig \
-               template restore (supplies the path the template elided).",
+        help: "Explicit origin derivation path of the account key: \
+               single-sig restore derives one wallet at it (its purpose \
+               names the type when no template is chosen); a keyless \
+               template restore takes it as the path the template elided.",
         secret: false,
         default_value: None,
         global: false,
@@ -816,7 +848,8 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
         repeating: true,
         help: "Cross-check assertion (multisig mode): `@N=<mk1-chunk|xpub>` \
                — cosigner at position N is this public key. A mismatch is a \
-               hard error (exit 4) unless --allow-mismatch. Watch-only \
+               hard no verdict (exit 1; 4 before the constellation exit codes) unless \
+               --allow-mismatch. Watch-only \
                (non-secret).",
         secret: false,
         default_value: None,
@@ -924,14 +957,17 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "Override the 1-hour search-time ceiling for a multisig \
-               template completion. Must be ≥ the printed estimate. Accepts \
-               a humantime duration (e.g. 2h, 90min).",
+        help: "DEPRECATED and IGNORED since v0.99.0 — accepted so existing \
+               scripts do not fail on an unknown flag, but it changes nothing. \
+               There is no longer a search-time ceiling to acknowledge: \
+               `restore` runs the search until it finishes. Still parses a \
+               humantime duration (e.g. `2h`, `90min`).",
         secret: false,
         default_value: None,
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
+    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
     // F-679 (toolkit v0.104.0): re-measure the search thread count.
     FlagSchema {
@@ -948,6 +984,161 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
     },
 ];
 
+// ─── verify-nonce ────────────────────────────────────────────────────────
+// toolkit (verify-nonce build, design/SPEC_verify_nonce.md): re-sign a
+// device-signed PSBT with a DUMMY seed and compare each signature's nonce
+// against RFC 6979 / low-R / BIP 340 zero-aux. Watch-only output except
+// `--show-nonce` (secret class). The toolkit projects no conditional rules.
+const NONCE_VARIANTS: &[&str] = &["auto", "rfc6979", "rfc6979-low-r", "bip340-zero-aux"];
+
+const VERIFY_NONCE_FLAGS: &[FlagSchema] = &[
+    FlagSchema {
+        name: "--from",
+        kind: FlagKind::Text,
+        required: true,
+        repeating: false,
+        help: "Dummy seed source: <node>=<value> (e.g. phrase=...). Use a \
+               test seed only. Type the value, or `@env:VAR` (read by the GUI; a value \
+               that is `-` or starts with `@env` is refused).",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--passphrase",
+        kind: FlagKind::Text,
+        required: false,
+        repeating: false,
+        help: "BIP-39 passphrase for the dummy seed. Type the value, or \
+               `@env:VAR` (read by the GUI; a value that is `-` or starts with `@env` \
+               is refused).",
+        secret: true,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--passphrase-stdin",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Read the BIP-39 passphrase from stdin.",
+        secret: true,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--language",
+        kind: FlagKind::Dropdown(LANGUAGES),
+        required: false,
+        repeating: false,
+        help: "BIP-39 wordlist language of the dummy phrase (default english).",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--psbt",
+        kind: FlagKind::Text,
+        required: false,
+        repeating: false,
+        help: "PATH of a file holding the PSBT the signing device returned (binary or base64 text; a pasted PSBT is not read). Give exactly one of \
+               --psbt / --signed-tx.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--unsigned-psbt",
+        kind: FlagKind::Text,
+        required: false,
+        repeating: false,
+        help: "PATH of a file holding the PSBT you gave the device, before signing (binary or base64 text): the source of \
+               what is expected. Without it the best result is exit 4 \
+               (expectations-from-device).",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--signed-tx",
+        kind: FlagKind::Text,
+        required: false,
+        repeating: false,
+        help: "PATH of a file holding the signed raw transaction in hex (needs --unsigned-psbt), \
+               instead of --psbt.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--origin-path",
+        kind: FlagKind::Text,
+        required: false,
+        repeating: true,
+        help: "[@i=]PATH: derivation path of the seed key for input i (or all \
+               inputs) when the PSBT carries no derivation record.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--input",
+        kind: FlagKind::Number {
+            min: 0,
+            max: NumberMax::Static(2_147_483_647),
+        },
+        required: false,
+        repeating: true,
+        help: "Check only this input index (repeatable; default all).",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--variant",
+        kind: FlagKind::Dropdown(NONCE_VARIANTS),
+        required: false,
+        repeating: false,
+        help: "Expected nonce scheme (default auto: RFC 6979 or low-R for \
+               ECDSA, BIP 340 zero-aux for taproot).",
+        secret: false,
+        default_value: Some("auto"),
+        global: false,
+    },
+    FlagSchema {
+        name: "--show-nonce",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Print the expected and observed nonce scalars. These are secret \
+               for a real key; use only with a dummy seed.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--json",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Emit the report as JSON.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--no-explain",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Omit the explanation of the nonce types from the output.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },    NO_AUTO_REPAIR_FLAG,
+    ALLOW_ARGV_SECRET_FLAG,
+];
+
 // ─── verify-bundle ───────────────────────────────────────────────────────
 
 const VERIFY_BUNDLE_FLAGS: &[FlagSchema] = &[
@@ -962,11 +1153,11 @@ const VERIFY_BUNDLE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
-        name: "--template",
+        name: "--scheme",
         kind: FlagKind::Dropdown(TEMPLATES),
         required: false,
         repeating: false,
-        help: "Template. Mutually-required-one-of with --descriptor / \
+        help: "Named wallet scheme. Mutually-required-one-of with --descriptor / \
                --descriptor-file.",
         secret: false,
         default_value: None,
@@ -1197,9 +1388,12 @@ const VERIFY_BUNDLE_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "Override the 1-hour search-time ceiling for a multisig \
-               template completion (mirrors restore --accept-search-time). \
-               Must be ≥ the printed estimate. Humantime duration (2h, 90min).",
+        help: "DEPRECATED and IGNORED since v0.99.0 (as on `restore`) — \
+               accepted so existing scripts do not fail on an unknown flag, \
+               but it changes nothing. There is no search-time ceiling any \
+               more: the completion runs the search until it finishes. Still \
+               parses a humantime duration (e.g. `2h`, `90min`) when a search \
+               runs.",
         secret: false,
         default_value: None,
         global: false,
@@ -1306,6 +1500,7 @@ const VERIFY_BUNDLE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
+    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -1370,11 +1565,11 @@ const CONVERT_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
-        name: "--template",
+        name: "--scheme",
         kind: FlagKind::Dropdown(TEMPLATES),
         required: false,
         repeating: false,
-        help: "Template (when --to involves derivation).",
+        help: "Named wallet scheme (when --to involves derivation).",
         secret: false,
         default_value: None,
         global: false,
@@ -1503,6 +1698,36 @@ const CONVERT_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
+        name: "--name-with-passphrase-fp",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Add the passphrase-applied master fingerprint to the \
+               --phrase-out-dir file name, after the raw one. Needs a \
+               non-empty --passphrase (never written to the file or name). \
+               WARNING: anyone holding the file can then test passphrase \
+               guesses offline.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--phrase-out-dir",
+        // Directory path, as for `gen-man --out`; never stdout.
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+        },
+        required: false,
+        repeating: false,
+        help: "Save the phrase to a NEW owner-only file in this existing \
+               directory instead of printing it: \
+               seed-<date>-<fingerprint>[-<language>].txt, bare words and \
+               one newline. Never replaces a file. Needs --to phrase.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
         name: "--json",
         kind: FlagKind::Boolean,
         required: false,
@@ -1513,6 +1738,7 @@ const CONVERT_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
+    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -1520,16 +1746,16 @@ const CONVERT_FLAGS: &[FlagSchema] = &[
 
 const EXPORT_WALLET_FLAGS: &[FlagSchema] = &[
     FlagSchema {
-        name: "--template",
+        name: "--scheme",
         // F1 (gui_example P1.3): per-flag opts WITH the trailing "" unset
         // sentinel — see `EXPORT_WALLET_TEMPLATES`. `default_value` STAYS
         // `None`: `Some("bip44")` would trip `is_at_default` suppression and
-        // drop `--template` from a virgin run's argv (both-required refusal);
+        // drop `--scheme` from a virgin run's argv (both-required refusal);
         // the virgin default comes from `opts[0]` materialization instead.
         kind: FlagKind::Dropdown(EXPORT_WALLET_TEMPLATES),
         required: false,
         repeating: false,
-        help: "Pre-built template. Mutually-required-one-of with --descriptor.",
+        help: "Named wallet scheme. Mutually-required-one-of with --descriptor.",
         secret: false,
         default_value: None,
         global: false,
@@ -1572,16 +1798,6 @@ const EXPORT_WALLET_FLAGS: &[FlagSchema] = &[
         help: "Network (default mainnet).",
         secret: false,
         default_value: Some("mainnet"),
-        global: false,
-    },
-    FlagSchema {
-        name: "--language",
-        kind: FlagKind::Dropdown(LANGUAGES),
-        required: false,
-        repeating: false,
-        help: "Ignored (watch-only); kept for slot-parser symmetry.",
-        secret: false,
-        default_value: None,
         global: false,
     },
     FlagSchema {
@@ -1732,7 +1948,7 @@ const EXPORT_WALLET_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "v0.27.0 — emit wallet config from an import-wallet --json \
-               envelope. Mutually exclusive with --template / --descriptor.",
+               envelope. Mutually exclusive with --scheme / --descriptor.",
         secret: false,
         default_value: None,
         global: false,
@@ -1752,6 +1968,7 @@ const EXPORT_WALLET_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
+    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -2355,8 +2572,10 @@ const SEEDQR_ENCODE_FLAGS: &[FlagSchema] = &[
 // `--from seedqr=<VALUE|->` (only the `seedqr` node type is accepted).
 // The original `--digits` flag is preserved as a DEPRECATED alias
 // (toolkit emits a stderr notice; mutually exclusive with `--from` via
-// clap `conflicts_with`, exit 64). Both carry secret material (BIP-39
-// entropy). See toolkit FOLLOWUP `seedqr-digits-from-input-unification`.
+// clap `conflicts_with`, exit 64; with a secret on argv the argv guard fires
+// first, exit 8 under the constellation exit codes, 2 before them). Both
+// carry secret material (BIP-39 entropy). See toolkit FOLLOWUP
+// `seedqr-digits-from-input-unification`.
 
 const SEEDQR_DECODE_FROM_NODES: &[&str] = &["seedqr"];
 
@@ -2604,7 +2823,9 @@ const REPAIR_FLAGS: &[FlagSchema] = &[
     // toolkit v0.37.3: tolerate up to E substitution (wrong-but-in-place)
     // errors alongside the indels. Integer 0..=4; 0 = pure indel (default).
     // A recovery that consumed a substitution is a VERIFY-ME candidate
-    // (exit 4), not a confident correction. Applies to ms1/mk1/md1.
+    // (exit 4 before the constellation exit codes; after them bit 4, "verify
+    // the result before trusting it": exit 20 = 4 + 16 with the correction),
+    // not a confident correction. Applies to ms1/mk1/md1.
     FlagSchema {
         name: "--max-subst",
         kind: FlagKind::Number {
@@ -2618,6 +2839,86 @@ const REPAIR_FLAGS: &[FlagSchema] = &[
                bearing recovery is printed as a VERIFY-ME candidate. ms1/mk1/md1.",
         secret: false,
         default_value: Some("0"),
+        global: false,
+    },
+    // toolkit v0.109.0 (tk#239, tk#258): `repair` takes mt1 strings and gains
+    // `--in`/`--out` file I/O; the `--mt1` group flags below apply to mt1 only.
+    FlagSchema {
+        name: "--mt1",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Repair an mt1 set (a transaction's strings) with `mt`'s own repair: the same output, refusals and exit status as `mt repair`. A plain switch: the set is the positionals, then the `--in FILE` lines. Alone in a call: no other kind, `--json`, `--max-indel` or `--max-subst`.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--in",
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+        },
+        required: false,
+        repeating: false,
+        help: "Read the strings from FILE. Without --mt1: md1, mk1 and ms1 strings, one per line, combinable with typed strings. With --mt1: the mt1 set.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--out",
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+        },
+        required: false,
+        repeating: false,
+        help: "Also write the repaired ms1 (or, with --mt1, the repaired mt1 set) to FILE, created 0600. OVERWRITES an existing file. Only with --ms1 or --mt1.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--elide-prefix",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "With --mt1: elide every chunk but chunk 1, by chunk number (as `mt repair --elide-prefix`).",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--group-size",
+        kind: FlagKind::Number {
+            min: 0,
+            max: NumberMax::Static(65535),
+        },
+        required: false,
+        repeating: false,
+        help: "With --mt1: group each printed mt1 string in groups of N \
+               characters; 0 (the default) prints it unbroken.",
+        secret: false,
+        default_value: Some("0"),
+        global: false,
+    },
+    FlagSchema {
+        name: "--separator",
+        kind: FlagKind::Dropdown(SEPARATORS),
+        required: false,
+        repeating: false,
+        help: "With --mt1: the group separator (`space` only).",
+        secret: false,
+        default_value: Some("space"),
+        global: false,
+    },
+    FlagSchema {
+        name: "--allow-world-readable",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "With --mt1: proceed even though stdout is a world-readable file.",
+        secret: false,
+        default_value: None,
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
@@ -2725,7 +3026,9 @@ const IMPORT_WALLET_FLAGS: &[FlagSchema] = &[
         name: "--blob",
         // Toolkit accepts `-` as a stdin sentinel. The GUI emits the path
         // (or `-`) verbatim; the kittest cells exercise both forms.
-        kind: FlagKind::Path { stdio_sentinel: true },
+        kind: FlagKind::Path {
+            stdio_sentinel: true,
+        },
         required: true,
         repeating: false,
         help: "Path to the third-party wallet blob (BSMS or Bitcoin Core \
@@ -2799,20 +3102,25 @@ const IMPORT_WALLET_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--bsms-encryption-token",
-        kind: FlagKind::Path { stdio_sentinel: true },
+        kind: FlagKind::Path {
+            stdio_sentinel: true,
+        },
         required: false,
         repeating: false,
         help: "v0.31.0 — BIP-129 encryption-envelope Round-2 decrypt; \
                reads session TOKEN from PATH (or `-` for stdin). \
                16-hex STANDARD or 32-hex EXTENDED width. Combine with \
-               --format bsms. MAC verify failure → exit 2 (typed BsmsMacMismatch).",
+               --format bsms. MAC verify failure is a no verdict (exit 1; 2 before the \
+               constellation exit codes; typed BsmsMacMismatch).",
         secret: false,
         default_value: None,
         global: false,
     },
     FlagSchema {
         name: "--bsms-round1",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+        },
         required: false,
         repeating: true,
         help: "v0.27.0 — BIP-129 Round-1 key record file for BIP-322 ECDSA \
@@ -2828,7 +3136,8 @@ const IMPORT_WALLET_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "v0.27.0 — make BIP-129 Round-1 SIG verification failures fatal \
-               (exit 2). Without this flag, mismatches emit a stderr NOTICE.",
+               (a no verdict: exit 1; 2 before the constellation exit codes). \
+               Without this flag, mismatches emit a stderr NOTICE.",
         secret: false,
         default_value: None,
         global: false,
@@ -2853,7 +3162,9 @@ const IMPORT_WALLET_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--decrypt-password-file",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+        },
         required: false,
         repeating: false,
         help: "Read the BIE1 decryption password from a file (trailing newline \
@@ -2888,6 +3199,7 @@ const IMPORT_WALLET_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
+    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -2909,7 +3221,6 @@ const IMPORT_WALLET_FORMATS: &[&str] = &[
     "sparrow",
     "specter",
 ];
-
 
 // ─── xpub-search umbrella (v0.11.0; toolkit v0.26.0) ─────────────────────
 //
@@ -2953,23 +3264,14 @@ const IMPORT_WALLET_FORMATS: &[&str] = &[
 /// `xpub-search-address-of-xpub --address-type`. Mirrors the toolkit's
 /// `address_of_xpub.rs:55-58` clap-derive doc-comment + the kebab-case
 /// `ScriptType` JSON tag enumeration at `address_of_xpub.rs:104-114`.
-// F6: retained as the canonical non-inference address-type list (byte-identical
-// to pre-F6). Its sole consumer, `address-of-xpub --address-type`, now points at
-// the `_INFER` variant below, so this const is currently unreferenced — kept
-// (not deleted) as the documented base of `XPUB_SEARCH_ADDRESS_TYPES_INFER` and
-// for any future non-inference consumer. `#[allow(dead_code)]` per the GUI
-// clippy `-D warnings` gate.
-#[allow(dead_code)]
-const XPUB_SEARCH_ADDRESS_TYPES: &[&str] = &["p2pkh", "p2sh-p2wpkh", "p2wpkh", "p2tr"];
-/// F6 — the `""`-PREPENDED inference variant of [`XPUB_SEARCH_ADDRESS_TYPES`],
-/// used ONLY by `xpub-search-address-of-xpub --address-type`. Same inference
+/// F6: the `""`-PREPENDED inference list, used ONLY by
+/// `xpub-search-address-of-xpub --address-type`. Same inference
 /// sentinel mechanics as [`NETWORKS_INFER`]: opts[0] == `""` so a virgin form
 /// stores `Dropdown("")` → displays `(none)` → emits nothing → the toolkit
 /// infers the script-type from the xpub's SLIP-0132 prefix. Without this, a
 /// virgin form emits `--address-type p2pkh`, overriding a correct inferred
 /// `p2wpkh` and turning an ownership MATCH into a false-negative "no match".
-const XPUB_SEARCH_ADDRESS_TYPES_INFER: &[&str] =
-    &["", "p2pkh", "p2sh-p2wpkh", "p2wpkh", "p2tr"];
+const XPUB_SEARCH_ADDRESS_TYPES_INFER: &[&str] = &["", "p2pkh", "p2sh-p2wpkh", "p2wpkh", "p2tr"];
 
 const XPUB_SEARCH_PATH_OF_XPUB_FLAGS: &[FlagSchema] = &[
     FlagSchema {
@@ -3304,6 +3606,7 @@ const XPUB_SEARCH_ACCOUNT_OF_DESCRIPTOR_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
+    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -3481,7 +3784,9 @@ const XPUB_SEARCH_PASSPHRASE_OF_XPUB_FLAGS: &[FlagSchema] = &[
     // itself holds secret candidates. Mirrors the --decrypt-password-file shape.
     FlagSchema {
         name: "--passphrase-candidates-file",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+        },
         required: false,
         repeating: false,
         help: "Scan a file of candidate BIP-39 passphrases (one per line); \
@@ -3588,6 +3893,294 @@ const XPUB_SEARCH_PASSPHRASE_OF_XPUB_FLAGS: &[FlagSchema] = &[
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
+// ─── xpub-search address-of-seed (toolkit PR #230; unreleased) ─────────────
+// Find the wallet(s) of one or more seeds from one or more of their
+// addresses. Mirrors `mnemonic gui-schema`'s `xpub-search-address-of-seed`
+// entry (toolkit branch `claude/address-of-seed`, SPEC
+// `design/SPEC_xpub_search_address_of_seed.md` §2). `secret: true` exactly
+// where gui-schema says so (`schema_mirror_secret_drift`): the six seed and
+// passphrase inputs. `--from` is `secret: false` upstream, as on `convert`:
+// its nodes (`phrase`/`ms1`/`entropy`/`seedqr`) are ALL argv-secret, and the
+// composite's argv mask, run plan, paste-warn, on-screen mask and
+// persistence redaction key on the node (`node_type_is_argv_secret`).
+// Positional `MS1` is not surfaced (the sibling verbs' NO_POSITIONALS
+// policy; the GUI routes an ms1 through `--ms1`).
+/// `--from` nodes of `xpub-search address-of-seed` (toolkit
+/// `address_of_seed.rs`: `<phrase|ms1|entropy|seedqr>=<value>`).
+const XPUB_SEARCH_ADDRESS_OF_SEED_FROM_NODES: &[&str] = &["phrase", "ms1", "entropy", "seedqr"];
+
+const XPUB_SEARCH_ADDRESS_OF_SEED_FLAGS: &[FlagSchema] = &[
+    FlagSchema {
+        name: "--target-address",
+        kind: FlagKind::Text,
+        required: true,
+        repeating: true,
+        help: "Target address. Repeatable; at least one. Classified by its \
+               decoded scriptPubKey; it must belong to --network.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--phrase",
+        kind: FlagKind::Text,
+        required: false,
+        repeating: false,
+        help: "One seed: master BIP-39 phrase. Type the value, or `@env:VAR` (read by the GUI; a value that is `-` \
+               or starts with `@env` is refused).",
+        secret: true,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--phrase-stdin",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "One seed: read the BIP-39 phrase from stdin.",
+        secret: true,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--ms1",
+        kind: FlagKind::Text,
+        required: false,
+        repeating: false,
+        help: "One seed: ms1 card carrying BIP-39 entropy. Type the value, or `@env:VAR` (read by the GUI; a value that is `-` \
+               or starts with `@env` is refused).",
+        secret: true,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--ms1-stdin",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "One seed: read the ms1 card from stdin.",
+        secret: true,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--from",
+        kind: FlagKind::NodeValueComposite(XPUB_SEARCH_ADDRESS_OF_SEED_FROM_NODES),
+        required: false,
+        repeating: true,
+        help: "Two or more seeds: <phrase|ms1|entropy|seedqr>=<value>. \
+               Repeatable; seeds are numbered from 0 in the order given. Type \
+               the value, or `@env:VAR` (read by the GUI; a value that is `-` \
+               or starts with `@env` is refused).",
+        secret: false, // every node is secret; the composite keys on node_type_is_argv_secret
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--passphrase",
+        kind: FlagKind::Text,
+        required: false,
+        repeating: false,
+        help: "BIP-39 passphrase, applied to every seed. Type the value, or `@env:VAR` (read by the GUI; a value that is `-` \
+               or starts with `@env` is refused).",
+        secret: true,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--passphrase-stdin",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Read the BIP-39 passphrase from stdin.",
+        secret: true,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--language",
+        kind: FlagKind::Dropdown(LANGUAGES),
+        required: false,
+        repeating: false,
+        help: "BIP-39 wordlist language. Defaults to english.",
+        secret: false,
+        default_value: Some("english"),
+        global: false,
+    },
+    FlagSchema {
+        name: "--descriptor",
+        kind: FlagKind::Text,
+        required: false,
+        repeating: false,
+        help: "Descriptor: a `@N` template, a keyed descriptor, or a BIP-388 \
+               policy JSON. Without one the search is single-sig (pkh, \
+               sh(wpkh), wpkh, tr). XOR with --descriptor-file and \
+               --descriptor-from.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--descriptor-file",
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+        },
+        required: false,
+        repeating: false,
+        help: "Read the descriptor from a file.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--descriptor-from",
+        kind: FlagKind::Text,
+        required: false,
+        repeating: true,
+        help: "A keyless md1 template: `md1=<chunk>` (repeat per chunk). Its \
+               recorded origin paths pin the search.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--cosigner",
+        kind: FlagKind::Text,
+        required: false,
+        repeating: true,
+        help: "A key that is not a seed: `@N=<xpub|[fp/path]xpub|mk1>` (slot \
+               stated) or `<xpub|[fp/path]xpub|mk1>` (slot searched). \
+               Repeatable.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--min-account",
+        kind: FlagKind::Number {
+            min: 0,
+            max: NumberMax::Static(2_147_483_647),
+        },
+        required: false,
+        repeating: false,
+        help: "Lower bound of the account window (inclusive). Default 0.",
+        secret: false,
+        default_value: Some("0"),
+        global: false,
+    },
+    FlagSchema {
+        name: "--number-of-accounts",
+        kind: FlagKind::Number {
+            min: 0,
+            max: NumberMax::Static(2_147_483_647),
+        },
+        required: false,
+        repeating: false,
+        help: "Accounts in the window starting at --min-account (default 20).",
+        secret: false,
+        default_value: Some("20"),
+        global: false,
+    },
+    FlagSchema {
+        name: "--max-account",
+        kind: FlagKind::Number {
+            min: 0,
+            max: NumberMax::Static(2_147_483_647),
+        },
+        required: false,
+        repeating: false,
+        help: "Optional upper bound; the window ends at \
+               max(min_account + number_of_accounts, max_account + 1).",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--add-path",
+        kind: FlagKind::Text,
+        required: false,
+        repeating: true,
+        help: "Additional path template (`account'` substituted per account). \
+               Repeatable. Hardened steps take `'` or `h`; a template that is \
+               not a path is refused (exit 2). One that repeats a searched \
+               path is dropped.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--gap-limit",
+        kind: FlagKind::Number {
+            min: 0,
+            max: NumberMax::Static(2_147_483_648),
+        },
+        required: false,
+        repeating: false,
+        help: "The index window [0, N) searched on each chain (not BIP-44's \
+               \"N consecutive unused addresses\" rule). At most 2^31; a run \
+               whose child-key cache or estimated memory is too large is \
+               refused.",
+        secret: false,
+        default_value: Some("20"),
+        global: false,
+    },
+    FlagSchema {
+        name: "--external-only",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Search use-site alternative 0 only (the receive chain under \
+               `<0;1>`).",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--independent-paths",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Multisig: let each seed sit at its own path (C^k path tuples) \
+               instead of every seed at the same path.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--refugium-seats",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Add the Refugium seat paths m/270028'/coin'/n': all 256 for one \
+               key, the 8 rounds of its seat per slot for multisig.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--network",
+        kind: FlagKind::Dropdown(NETWORKS),
+        required: false,
+        repeating: false,
+        help: "Network. Defaults to mainnet.",
+        secret: false,
+        default_value: Some("mainnet"),
+        global: false,
+    },
+    FlagSchema {
+        name: "--json",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Emit a JSON envelope on stdout instead of the text report.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    NO_AUTO_REPAIR_FLAG,
+    ALLOW_ARGV_SECRET_FLAG,
+];
+
 // ─── electrum-decrypt ──────────────────────────────────────────────────────
 // toolkit v0.33.0: decrypt an Electrum field-encrypted secret
 // (base64(iv ‖ aes-256-cbc(plaintext + PKCS7)), key = sha256d(password)) →
@@ -3624,7 +4217,9 @@ const ELECTRUM_DECRYPT_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--decrypt-password-file",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+        },
         required: false,
         repeating: false,
         help: "Read the decryption password from a file (one trailing \
@@ -3645,7 +4240,9 @@ const ELECTRUM_DECRYPT_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--json-out",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+        },
         required: false,
         repeating: false,
         help: "Write a JSON envelope {schema_version, operation, plaintext} \
@@ -3750,7 +4347,9 @@ const NOSTR_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--secret-file",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+        },
         required: false,
         repeating: false,
         help: "Read secret input from a file.",
@@ -3896,7 +4495,9 @@ const SILENT_PAYMENT_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--secret-file",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+        },
         required: false,
         repeating: false,
         help: "Read the seed-bearing secret from a file.",
@@ -4152,7 +4753,9 @@ const ADDRESSES_FLAGS: &[FlagSchema] = &[
 const BUILD_DESCRIPTOR_FLAGS: &[FlagSchema] = &[
     FlagSchema {
         name: "--spec",
-        kind: FlagKind::Path { stdio_sentinel: true },
+        kind: FlagKind::Path {
+            stdio_sentinel: true,
+        },
         required: false,
         repeating: false,
         help: "Path to the JSON policy-tree spec (`-` reads from stdin; omitted \
@@ -4171,22 +4774,22 @@ const BUILD_DESCRIPTOR_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
-    // toolkit v0.51.0/v0.52.0 — archetype presets (12 flags). `--archetype`
+    // toolkit v0.51.0/v0.52.0 — archetype presets (12 flags). `--scheme`
     // carries the GUI-side `""` UNSET sentinel (default_value Some("") —
     // see the ARCHETYPES const comment). `--key`/`--recovery-key`/`--allow`
     // are repeating (row order = argv order = quorum order). The 10
-    // `requires = "archetype"` clap edges + the `--emit-spec`
+    // `requires = "scheme"` clap edges + the `--emit-spec`
     // conflicts_with_all stay deliberately UN-projected (SPEC §4 recorded
     // decision: the CLI is the gate; the A2 archetype wizard supersedes the
     // generic form as the preset surface). The archetype↔spec mutex IS
     // projected (`conditional::build_descriptor`).
     FlagSchema {
-        name: "--archetype",
+        name: "--scheme",
         kind: FlagKind::Dropdown(ARCHETYPES),
         required: false,
         repeating: false,
-        help: "Build from a curated archetype preset instead of a --spec node-tree; \
-               parameters come from the preset flags. \"(none)\" = no preset.",
+        help: "Build from a named wallet scheme instead of a --spec node-tree; \
+               parameters come from the scheme flags. \"(none)\" = no scheme.",
         secret: false,
         default_value: Some(""),
         global: false,
@@ -4356,6 +4959,7 @@ const BUILD_DESCRIPTOR_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
+    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -4369,7 +4973,9 @@ const BUILD_DESCRIPTOR_FLAGS: &[FlagSchema] = &[
 const GEN_MAN_FLAGS: &[FlagSchema] = &[
     FlagSchema {
         name: "--out",
-        kind: FlagKind::Path { stdio_sentinel: false },
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+        },
         required: true,
         repeating: false,
         help: "Directory to write the `*.1` man pages into (created if \
@@ -4554,6 +5160,14 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         conditional: Some(crate::form::conditional::verify_bundle),
     },
     SubcommandSchema {
+        name: "verify-nonce",
+        human_name: "Verify Nonce (signing-device deterministic nonce check)",
+        flags: VERIFY_NONCE_FLAGS,
+        positional_args: NO_POSITIONALS,
+        allows_slots: false,
+        conditional: None,
+    },
+    SubcommandSchema {
         name: "convert",
         human_name: "Convert (between formats)",
         flags: CONVERT_FLAGS,
@@ -4735,7 +5349,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
     // v0.9.0 (toolkit v0.22.0): standalone BCH error-correction subcommand.
     SubcommandSchema {
         name: "repair",
-        human_name: "Repair (BCH error-correct ms1 / mk1 / md1)",
+        human_name: "Repair (BCH error-correct ms1 / mk1 / md1 / mt1)",
         flags: REPAIR_FLAGS,
         positional_args: NO_POSITIONALS,
         allows_slots: false,
@@ -4801,6 +5415,15 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         allows_slots: false,
         conditional: None,
     },
+    // toolkit PR #230 (unreleased): seed(s) + address(es) -> wallet(s).
+    SubcommandSchema {
+        name: "xpub-search-address-of-seed",
+        human_name: "xpub-search: Address of seed (find a seed's wallet from its addresses)",
+        flags: XPUB_SEARCH_ADDRESS_OF_SEED_FLAGS,
+        positional_args: NO_POSITIONALS,
+        allows_slots: false,
+        conditional: None,
+    },
     // v0.11.0 (toolkit v0.26.0): wsh-vs-tr per-spending-condition cost
     // comparison. `--miniscript` and `--descriptor` are mutually exclusive
     // exactly-one-of inputs (toolkit Phase 1+2). When neither is given the
@@ -4839,13 +5462,13 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 ];
 
 // `pinned_version` is rendered as a monospace label in the action-bar
-// `Pinned:` row at `src/main.rs:347`. There is NO runtime comparison
-// logic that consumes this field — `schema_check.rs` reads
-// `pinned-upstream.toml` + the `<cli> gui-schema` JSON, not this string.
-// Bump it in lockstep with the toolkit tag for human-display parity only;
-// drift here is a cosmetic banner mismatch, not a functional error.
+// `Pinned:` row (`src/app_window.rs`), AND since the bug hunt 2026-11-25 G1
+// fix it is FUNCTIONAL: `cli_version::gate_secret_run` refuses a
+// secret-bearing run unless `mnemonic --version` reports this version or
+// newer. Bump it in lockstep with the toolkit tag; a value ahead of the
+// installed binary refuses every secret-bearing run.
 pub const SCHEMA: Schema = Schema {
     cli_name: "mnemonic",
-    pinned_version: "mnemonic 0.107.1",
+    pinned_version: "mnemonic 0.110.0",
     subcommands: SUBCOMMANDS,
 };

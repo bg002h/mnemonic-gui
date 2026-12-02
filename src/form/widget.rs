@@ -193,6 +193,13 @@ pub fn render_with_dispatch(
         return;
     }
 
+    // Brian 2026-11-30: a confirm-gated override renders its own checkbox
+    // and dialog; only the dialog's Allow button turns it on.
+    if crate::form::invocation::is_confirm_gated_flag(flag.name) {
+        render_confirm_gated(ui, tab, subcommand, flag, state);
+        return;
+    }
+
     // v0.30.0 SPEC §3: NON-secret repeating flags get the generic
     // multi-row widget (header + N rows + per-row remove + "+ add").
     // The branch order is load-bearing: the secret check above runs FIRST,
@@ -523,7 +530,7 @@ fn render_row(
                 // label via Required/PinValue/etc and is consumed upstream
                 // in main.rs's `add_enabled_ui` gate for Disabled). A flag
                 // can simultaneously be Required (red asterisk on label) AND
-                // have invalid Dropdown options greyed out (e.g., --template
+                // have invalid Dropdown options greyed out (e.g., --scheme
                 // when slot_count>=2 and no descriptor).
                 //
                 // v0.30.0 R0-r1 I4: repeating rows salt the row index in —
@@ -596,9 +603,9 @@ fn render_row(
                 FlagKind::NodeValueComposite(opts),
                 FlagValue::NodeValueComposite { node, value },
             ) => {
-                // v0.30.0 R0-r1 I4: row-salted for repeating rows (no
-                // NodeValueComposite flag repeats today; defensive parity
-                // with the Dropdown arm).
+                // v0.30.0 R0-r1 I4: row-salted for repeating rows
+                // (`seed-xor-combine --share`, `xpub-search address-of-seed
+                // --from`); parity with the Dropdown arm.
                 let combo = match row {
                     Some(row_idx) => egui::ComboBox::from_id_salt((
                         "flag_nodevalue",
@@ -754,5 +761,87 @@ fn render_row(
     });
     if let Some(new) = transition {
         *value = new;
+    }
+}
+
+/// Title of the `--allow-invalid-miniscript` confirm dialog.
+pub const ALLOW_INVALID_MINISCRIPT_TITLE: &str = "Allow invalid miniscript?";
+/// Body of that dialog: md 0.22.1's own risk sentences.
+pub const ALLOW_INVALID_MINISCRIPT_BODY: &str = "With this ticked, md renders a card whose \
+policy is not valid miniscript, which it refuses otherwise. Funds sent to such a wallet may be \
+UNSPENDABLE, or spendable WITHOUT A SIGNATURE by anyone. md shows no spend-path summary for it. \
+Do not fund it unless you have checked the script yourself.\n\n\
+md prints a warning on every run that uses it. The box clears after each Run and is never saved.";
+/// The dialog's confirm button.
+pub const ALLOW_INVALID_MINISCRIPT_ALLOW: &str = "Allow invalid miniscript";
+/// The dialog's cancel button (the default: focused, Enter and Escape).
+pub const ALLOW_INVALID_MINISCRIPT_CANCEL: &str = "Cancel";
+
+/// A confirm-gated Boolean (`invocation::is_confirm_gated_flag`): a click on
+/// an unticked box opens a modal dialog and leaves the box unticked; only the
+/// dialog's Allow button ticks it. Cancel, Escape, Enter (Cancel holds focus)
+/// and a click on the backdrop close the dialog and leave it unticked. A click
+/// on a ticked box unticks it with no dialog. The open dialog lives in egui
+/// temp memory (never saved), keyed per form.
+fn render_confirm_gated(
+    ui: &mut egui::Ui,
+    tab: CliTab,
+    subcommand: &str,
+    flag: &FlagSchema,
+    state: &mut FormState,
+) {
+    let idx = state.values.iter().position(|(k, _)| k == flag.name);
+    let ticked = matches!(idx.map(|i| &state.values[i].1), Some(FlagValue::Boolean(true)));
+    let open_id = egui::Id::new(("confirm_gated_open", tab.bin_name(), subcommand, flag.name));
+    let mut shown = ticked;
+    let clicked = ui
+        .horizontal(|ui| {
+            let r = ui
+                .add(egui::Checkbox::new(&mut shown, flag.name))
+                .on_hover_text(flag.help);
+            render_help_icon(ui, tab, subcommand, flag);
+            r.clicked()
+        })
+        .inner;
+    let mut set: Option<bool> = None;
+    if clicked {
+        if ticked {
+            set = Some(false);
+        } else {
+            // `false` = open, Cancel not yet focused.
+            ui.ctx().data_mut(|d| d.insert_temp(open_id, false));
+        }
+    }
+    if let Some(focused) = ui.ctx().data(|d| d.get_temp::<bool>(open_id)) {
+        let modal = egui::Modal::new(open_id.with("modal")).show(ui.ctx(), |ui| {
+            ui.set_max_width(520.0);
+            ui.heading(ALLOW_INVALID_MINISCRIPT_TITLE);
+            ui.label(ALLOW_INVALID_MINISCRIPT_BODY);
+            ui.separator();
+            ui.horizontal(|ui| {
+                let allow = ui.button(ALLOW_INVALID_MINISCRIPT_ALLOW);
+                let cancel = ui.button(ALLOW_INVALID_MINISCRIPT_CANCEL);
+                if !focused {
+                    cancel.request_focus();
+                }
+                (allow.clicked(), cancel.clicked())
+            })
+            .inner
+        });
+        let (allow, cancel) = modal.inner;
+        if allow {
+            set = Some(true);
+            ui.ctx().data_mut(|d| d.remove_temp::<bool>(open_id));
+        } else if cancel || modal.should_close() {
+            ui.ctx().data_mut(|d| d.remove_temp::<bool>(open_id));
+        } else if !focused {
+            ui.ctx().data_mut(|d| d.insert_temp(open_id, true));
+        }
+    }
+    if let Some(b) = set {
+        match idx {
+            Some(i) => state.values[i].1 = FlagValue::Boolean(b),
+            None => state.values.push((flag.name.to_string(), FlagValue::Boolean(b))),
+        }
     }
 }

@@ -97,14 +97,44 @@ fn run_argv(argv: &[String], stdin: Option<&str>) -> Out {
     }
 }
 
+/// A status with no failure bit: 0..=63 without 1, 2, 8 or 32. Under the old
+/// codes that admits exactly 0 and 4 of the codes a baseline exits with (old 5,
+/// 3, 2 and 1 all carry a failure bit).
+fn ok_code(code: Option<i32>) -> bool {
+    matches!(code, Some(c) if (0..64).contains(&c) && c & (1 | 2 | 8 | 32) == 0)
+}
+
 fn bin(cli: &str) -> String {
     bin_dir().join(cli).to_string_lossy().into_owned()
+}
+
+/// `aos.py`'s `AOS_CHECK`: address-of-seed prints the `bundle` command that
+/// mints the wallet it found, and that line repeats the channel spelling the
+/// run used (`-`, `@env:VAR`). The wallet found does not depend on it, so the
+/// seed and passphrase values on that line are masked.
+fn aos_mask(stdout: &str) -> String {
+    let slot = regex::Regex::new(r"(--slot @\d+\.[a-z0-9-]+=)\S+").unwrap();
+    let pass = regex::Regex::new(r"(--passphrase )\S+").unwrap();
+    stdout
+        .lines()
+        .map(|l| {
+            if l.trim().starts_with("mnemonic bundle ") {
+                pass.replace_all(&slot.replace_all(l, "${1}<S>"), "${1}<S>")
+                    .into_owned()
+            } else {
+                l.to_string()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// The measurement's `check` normalisers for randomised outputs, by label.
 /// A case with a check and no normaliser here fails the test (no silent gap).
 fn normalise(label: &str, value: &str, o: &Out) -> String {
-    if !matches!(o.code, Some(0) | Some(4)) {
+    // Exit-code spec R12: whether a result exists is read from the output,
+    // never from the code.
+    if o.stdout.trim().is_empty() {
         return String::new();
     }
     let lines = |pred: &dyn Fn(&str) -> bool| -> Vec<String> {
@@ -185,6 +215,7 @@ fn normalise(label: &str, value: &str, o: &Out) -> String {
             a.extend(sh);
             run_argv(&a, None).stdout
         }
+        l if l.starts_with("mnemonic xpub-search address-of-seed ") => aos_mask(&o.stdout),
         _ => o.stdout.clone(),
     }
 }
@@ -197,6 +228,13 @@ const NORMALISED: &[&str] = &[
     "mnemonic ms-shares split --from entropy=",
     "ms split --phrase",
     "ms split --hex",
+    "mnemonic xpub-search address-of-seed --phrase",
+    "mnemonic xpub-search address-of-seed --ms1",
+    "mnemonic xpub-search address-of-seed --passphrase",
+    "mnemonic xpub-search address-of-seed --from phrase=",
+    "mnemonic xpub-search address-of-seed --from ms1=",
+    "mnemonic xpub-search address-of-seed --from entropy=",
+    "mnemonic xpub-search address-of-seed --from seedqr=",
 ];
 
 fn result(label: &str, value: &str, o: &Out) -> (Option<i32>, String) {
@@ -322,10 +360,14 @@ fn t2_every_cell_equals_the_argv_baseline_with_dependence_and_byte_fidelity() {
                         .unwrap()
                         .push(format!("{key}: baseline does not depend on the secret"));
                 }
-                if !matches!(base.code, Some(0) | Some(4)) {
-                    bad.lock()
-                        .unwrap()
-                        .push(format!("{key}: baseline exit {:?}", base.code));
+                // The baseline must have done its job: output, and no failure
+                // bit (review M4). `ok_code` holds under both schemes: old 0 or
+                // 4, new codes without 1, 2, 8 or 32.
+                if base.stdout.trim().is_empty() || !ok_code(base.code) {
+                    bad.lock().unwrap().push(format!(
+                        "{key}: baseline did not succeed (exit {:?})",
+                        base.code
+                    ));
                 }
                 for cell in &entry.channels {
                     let got = via_cell(case, cell, &case.s);

@@ -1,23 +1,19 @@
-//! Runtime soft-check + `--gui-schema` JSON consumer.
+//! `--gui-schema` JSON consumer for the schema-mirror TESTS.
 //!
-//! v0.1: `--version` runtime soft-check stub (placeholder).
-//! v0.2 Phase C.1 (SPEC §7): `--gui-schema` JSON consumer. The GUI
-//! shells out to `<cli> gui-schema` when `pinned-upstream.toml`'s
-//! per-CLI `gui-schema-capable` field is `true`, parses the emitted
-//! JSON per SPEC §7, and returns the per-subcommand flag-name set.
-//! When `gui-schema-capable` is `false`, returns `None` and the
-//! caller falls back to the v0.1 regex-on-`--help` path
-//! (`tests/schema_mirror.rs::help_text_flag_names`).
+//! The running app calls nothing here: `pinned-upstream.toml` is read from
+//! `CARGO_MANIFEST_DIR`, which exists only in the build tree. The app's
+//! runtime version check is `crate::cli_version` (bug hunt 2026-11-25 G1).
+//! v0.2 Phase C.1 (SPEC §7): `gui-schema` JSON consumer. The tests shell out
+//! to `<cli> gui-schema`, parse the emitted JSON per SPEC §7, and get the
+//! per-subcommand flag-name set. There is no `--help` fallback: when
+//! `gui-schema` fails these functions return `None` and the schema-mirror
+//! gate fails (dead-code sweep G6).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::process::Command;
 
 use serde::{Deserialize, Deserializer};
-
-/// v0.1 stub kept for backward compatibility — no caller relies on
-/// this function and it can be removed in a future cleanup phase.
-pub fn placeholder() {}
 
 /// Per-CLI metadata from `pinned-upstream.toml` (subset — only the
 /// fields C.1 needs).
@@ -26,13 +22,6 @@ struct PinnedCliEntry {
     /// Path-resolution: `bin` is invoked through `$PATH`. The
     /// `<CLI_uppercase>_BIN` env var override (e.g., `MD_BIN`) wins.
     bin: String,
-    /// SPEC §7: when `true`, `json_flag_names` consults `<cli>
-    /// gui-schema`; when `false`, returns `None`. `#[serde(default)]`
-    /// makes pre-v0.2 `pinned-upstream.toml` files (which lack this
-    /// key) deserialize cleanly to `false` — no migration required
-    /// for v0.1.1 → v0.2.0 readers.
-    #[serde(default, rename = "gui-schema-capable")]
-    gui_schema_capable: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -56,8 +45,7 @@ impl PinnedRoot {
 }
 
 /// Read `pinned-upstream.toml` from the repo root. Returns `None` on
-/// any I/O or parse error (the caller treats `None` as
-/// "fall back to regex path").
+/// any I/O or parse error (the caller gets no flag set and the gate fails).
 fn load_pinned_upstream() -> Option<PinnedRoot> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("pinned-upstream.toml");
     let body = std::fs::read_to_string(&path).ok()?;
@@ -304,7 +292,7 @@ pub fn parse_gui_schema_json(
     let root: GuiSchemaRoot = serde_json::from_str(json).ok()?;
     if root.version < 1 {
         tracing::warn!(
-            "gui-schema JSON version unsupported: got {}, expected >= 1; falling back",
+            "gui-schema JSON version unsupported: got {}, expected >= 1",
             root.version
         );
         return None;
@@ -335,16 +323,15 @@ pub fn parse_gui_schema_conditional_rules(
     Some(sub.conditional_rules.clone())
 }
 
-/// SPEC §7 / Phase C.1: shell out to `<cli> gui-schema` (when the
-/// CLI's `gui-schema-capable` flag is `true` in `pinned-upstream.toml`),
+/// SPEC §7 / Phase C.1: shell out to `<cli> gui-schema`,
 /// parse the JSON output, and return the per-subcommand flag-name set.
 /// Returns `None` if:
-///   - `gui-schema-capable = false` for the CLI (caller falls back to
-///     the v0.1 regex-on-`--help` path).
 ///   - The CLI is not in `pinned-upstream.toml`.
 ///   - The binary cannot be invoked.
 ///   - The output does not parse (logged at `tracing::warn!`).
 ///   - `version != 1` in the JSON (logged at `tracing::warn!`).
+///
+/// The schema-mirror gate treats `None` as a failure (no `--help` fallback).
 ///
 /// Binary lookup: `<CLI_uppercase>_BIN` env var wins; otherwise the
 /// `bin` field from `pinned-upstream.toml` is invoked through `$PATH`.
@@ -354,9 +341,6 @@ pub fn json_flag_names(
 ) -> Option<BTreeSet<String>> {
     let pinned = load_pinned_upstream()?;
     let entry = pinned.entry(cli_name)?;
-    if !entry.gui_schema_capable {
-        return None;
-    }
 
     let bin_env = format!("{}_BIN", cli_name.to_uppercase());
     let bin = std::env::var(&bin_env).unwrap_or_else(|_| entry.bin.clone());
@@ -364,7 +348,7 @@ pub fn json_flag_names(
     let output = Command::new(&bin).arg("gui-schema").output().ok()?;
     if !output.status.success() {
         tracing::warn!(
-            "{} gui-schema exited non-zero ({}); falling back to regex path",
+            "{} gui-schema exited non-zero ({})",
             bin,
             output.status
         );
@@ -377,17 +361,14 @@ pub fn json_flag_names(
 // ── eval §2 #13 — defaults/choices drift accessors ──────────────────────
 
 /// Shared shell-out for the #13 defaults/choices accessors: run
-/// `<cli> gui-schema` (gui-schema-capable CLIs only) and return its stdout
-/// JSON. `None` when the CLI is not gui-schema-capable, absent from
+/// `<cli> gui-schema` and return its stdout
+/// JSON. `None` when the CLI is absent from
 /// `pinned-upstream.toml`, the binary can't be invoked, or it exits non-zero.
 /// Binary lookup mirrors `json_flag_names`: `<CLI>_BIN` env wins, else the
 /// `pinned-upstream.toml` `bin` through `$PATH`.
 fn run_gui_schema_json(cli_name: &str) -> Option<String> {
     let pinned = load_pinned_upstream()?;
     let entry = pinned.entry(cli_name)?;
-    if !entry.gui_schema_capable {
-        return None;
-    }
     let bin_env = format!("{}_BIN", cli_name.to_uppercase());
     let bin = std::env::var(&bin_env).unwrap_or_else(|_| entry.bin.clone());
     let output = Command::new(&bin).arg("gui-schema").output().ok()?;
@@ -437,8 +418,8 @@ pub fn parse_gui_schema_choices(
 }
 
 /// eval §2 #13 — shell-out variant of [`parse_gui_schema_defaults`] (mirrors
-/// [`json_flag_names`]). `None` when the CLI is not gui-schema-capable / the
-/// binary is unavailable (caller LOUD-SKIPs).
+/// [`json_flag_names`]). `None` when the
+/// binary is unavailable or its `gui-schema` fails (the caller panics).
 pub fn json_flag_defaults(
     cli_name: &str,
     subcommand_name: &str,

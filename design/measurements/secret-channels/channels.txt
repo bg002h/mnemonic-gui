@@ -39,7 +39,7 @@
      `xprv=@env:VAR`                          OK
 ## mnemonic convert --from minikey=  base_exit=0 depends=True 
      stdin `minikey=-`                        OK
-     `minikey=@env:VAR`                       no (exit 2: error: --from minikey requires a Casascius mini-key string (22/26/30 chars, starting with uppercase 'S'); supplied value does not match.)
+     `minikey=@env:VAR`                       OK
 ## mnemonic convert --from ms1=  base_exit=0 depends=True 
      stdin `ms1=-`                            OK
      `ms1=@env:VAR`                           OK
@@ -76,6 +76,24 @@
      `--passphrase-stdin`                     OK
      `--passphrase-file F`                    no (exit 64: error: unexpected argument '--passphrase-file' found)
      `--in F`                                 no (exit 64: error: unexpected argument '--in' found)
+## mnemonic verify-nonce --from phrase=  base_exit=4 depends=True 
+     stdin `phrase=-`                         OK
+     `phrase=@env:VAR`                        OK
+## mnemonic verify-nonce --from entropy=  base_exit=4 depends=True 
+     stdin `entropy=-`                        OK
+     `entropy=@env:VAR`                       OK
+## mnemonic verify-nonce --from seedqr=  base_exit=4 depends=True 
+     stdin `seedqr=-`                         OK
+     `seedqr=@env:VAR`                        OK
+## mnemonic verify-nonce --from ms1=  base_exit=4 depends=True 
+     stdin `ms1=-`                            OK
+     `ms1=@env:VAR`                           OK
+## mnemonic verify-nonce --passphrase  base_exit=4 depends=True 
+     stdin `--passphrase -`                   OK
+     `--passphrase @env:VAR`                  OK
+     `--passphrase-stdin`                     OK
+     `--passphrase-file F`                    no (exit 64: error: unexpected argument '--passphrase-file' found)
+     `--in F`                                 no (exit 64: error: unexpected argument '--in' found)
 ## mnemonic derive-child --from phrase=  base_exit=0 depends=True 
      stdin `phrase=-`                         OK
      `phrase=@env:VAR`                        OK
@@ -86,14 +104,14 @@
      `--passphrase-file F`                    no (exit 64: error: unexpected argument '--passphrase-file' found)
      `--in F`                                 no (exit 64: error: unexpected argument '--in' found)
 ## mnemonic nostr --secret  base_exit=0 depends=True 
-     stdin `--secret -`                       no (exit 2: mnemonic: argument 2 on ARGV (--secret) is private key material -- 1 characters. Nothing about it is printed here.)
-     `--secret @env:VAR`                      no (exit 1: error: nostr: invalid bech32 nostr key: parsing failed)
+     stdin `--secret -`                       no (exit 8: mnemonic: argument 2 on ARGV (--secret) is private key material. Nothing about it is printed here.)
+     `--secret @env:VAR`                      no (exit 2: error: nostr: invalid bech32 nostr key: parsing failed)
      `--secret-stdin`                         OK
      `--secret-file F`                        OK
      `--in F`                                 no (exit 64: error: unexpected argument '--in' found)
 ## mnemonic silent-payment --secret  base_exit=0 depends=True 
-     stdin `--secret -`                       no (exit 2: mnemonic: argument 2 on ARGV (--secret) is private key material -- 1 characters. Nothing about it is printed here.)
-     `--secret @env:VAR`                      no (exit 1: error: silent-payment: expected a seed-bearing secret (BIP-39 phrase / ms1 / entropy-hex / xprv); a single private key (WIF/minikey) cannot derive m/3)
+     stdin `--secret -`                       no (exit 8: mnemonic: argument 2 on ARGV (--secret) is private key material. Nothing about it is printed here.)
+     `--secret @env:VAR`                      no (exit 2: error: silent-payment: expected a seed-bearing secret (BIP-39 phrase / ms1 / entropy-hex / xprv); a single private key (WIF/minikey) cannot derive m/3)
      `--secret-stdin`                         OK
      `--secret-file F`                        OK
      `--in F`                                 no (exit 64: error: unexpected argument '--in' found)
@@ -105,7 +123,7 @@
      `--in F`                                 no (exit 64: error: unexpected argument '--in' found)
 ## mnemonic final-word --from phrase=  base_exit=0 depends=True 
      stdin `phrase=-`                         OK
-     `phrase=@env:VAR`                        no (exit 1: error: final-word: got 1 words; expected one of [11, 14, 17, 20, 23] (target = K+1 must be in {12,15,18,21,24}))
+     `phrase=@env:VAR`                        no (exit 2: error: final-word: got 1 words; expected one of [11, 14, 17, 20, 23] (target = K+1 must be in {12,15,18,21,24}))
 ## mnemonic seed-xor split --from phrase=  base_exit=0 depends=True 
      stdin `phrase=-`                         OK
      `phrase=@env:VAR`                        OK
@@ -114,74 +132,74 @@
      `phrase=@env:VAR`                        OK
 ## mnemonic seedqr encode --from phrase=  base_exit=0 depends=True 
      stdin `phrase=-`                         OK
-     `phrase=@env:VAR`                        no (exit 1: error: seedqr: encode: invalid word count: 1 (only 12, 15, 18, 21, or 24 supported))
+     `phrase=@env:VAR`                        no (exit 2: error: seedqr: encode: invalid word count: 1 (only 12, 15, 18, 21, or 24 supported))
 ## mnemonic seedqr decode --from seedqr=  base_exit=0 depends=True 
      stdin `seedqr=-`                         OK
-     `seedqr=@env:VAR`                        no (exit 1: error: seedqr: decode: invalid digit count (expected 48, 60, 72, 84, or 96; got 17))
+     `seedqr=@env:VAR`                        no (exit 2: error: seedqr: decode: invalid digit count (expected 48, 60, 72, 84, or 96; got 17))
 ## mnemonic seedqr decode --digits  base_exit=0 depends=True 
      stdin `--digits -`                       OK
-     `--digits @env:VAR`                      no (exit 1: notice: --digits is deprecated; use --from seedqr=<VALUE|-> instead (--digits will be removed in a future release))
+     `--digits @env:VAR`                      no (exit 2: notice: --digits is deprecated; use --from seedqr=<VALUE|-> instead (--digits will be removed in a future release))
      `--digits-stdin`                         no (exit 64: error: unexpected argument '--digits-stdin' found)
      `--digits-file F`                        no (exit 64: error: unexpected argument '--digits-file' found)
      `--in F`                                 no (exit 64: error: unexpected argument '--in' found)
 ## mnemonic repair --ms1  base_exit=0 depends=True 
      stdin `--ms1 -`                          OK
-     `--ms1 @env:VAR`                         no (exit 2: error: --ms1 expects a value with HRP 'ms', got '@env:gui_secret_t' (HRP is not BCH-protected; re-type the prefix))
+     `--ms1 @env:VAR`                         no (exit 2: error: --ms1 expects a value with HRP 'ms', and this value does not start with 'ms1' (input withheld; HRP is not BCH-protected; re-type the prefix))
      `--ms1-stdin`                            no (exit 64: error: unexpected argument '--ms1-stdin' found)
      `--ms1-file F`                           no (exit 64: error: unexpected argument '--ms1-file' found)
      `--in F`                                 no (exit 64: error: unexpected argument '--in' found)
 ## mnemonic inspect --ms1  base_exit=0 depends=True 
      stdin `--ms1 -`                          OK
-     `--ms1 @env:VAR`                         no (exit 2: error: --ms1 expects a value with HRP 'ms', got '@env:gui_secret_t' (HRP is not BCH-protected; re-type the prefix))
+     `--ms1 @env:VAR`                         no (exit 2: error: --ms1 expects a value with HRP 'ms', and this value does not start with 'ms1' (input withheld; HRP is not BCH-protected; re-type the prefix))
      `--ms1-stdin`                            no (exit 64: error: unexpected argument '--ms1-stdin' found)
      `--ms1-file F`                           no (exit 64: error: unexpected argument '--ms1-file' found)
      `--in F`                                 no (exit 64: error: unexpected argument '--in' found)
 ## ms encode --phrase  base_exit=0 depends=True 
      stdin `--phrase -`                       OK
-     `--phrase @env:VAR`                      no (exit 1: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is a BIP-39 mnemonic, 17 characters long.)
+     `--phrase @env:VAR`                      no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is a BIP-39 mnemonic.)
      `--phrase-stdin`                         no (exit 64: error: unexpected argument '--phrase-stdin' found)
      `--phrase-file F`                        no (exit 64: error: unexpected argument '--phrase-file' found)
      `--in F`                                 OK
 ## ms encode --hex  base_exit=0 depends=True 
      stdin `--hex -`                          OK
-     `--hex @env:VAR`                         no (exit 1: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy, 17 characters long.)
+     `--hex @env:VAR`                         no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)
      `--hex-stdin`                            no (exit 64: error: unexpected argument '--hex-stdin' found)
      `--hex-file F`                           no (exit 64: error: unexpected argument '--hex-file' found)
-     `--in F`                                 no (exit 1: ms encode --hex - < /tmp/tmp48hk8alt/tmp7knyio7v.txt)
+     `--in F`                                 no (exit 2: ms encode --hex - < '/tmp/tmpl4fa9yut/tmpcwzunykj.txt')
 ## ms inspect <ms1>  base_exit=0 depends=True 
      stdin `-`                                OK
-     `@env:VAR`                               no (exit 1: error: string length 17 not a valid codex32 length (need 48-93 short or 125-127 long))
+     `@env:VAR`                               no (exit 2: error: string length 17 not a valid codex32 length (need 48-93 short or 125-127 long))
      `--in F`                                 OK
 ## ms decode <ms1>  base_exit=0 depends=True 
      stdin `-`                                OK
-     `@env:VAR`                               no (exit 1: error: string length 17 not in v0.1 set [50, 56, 62, 69, 75])
+     `@env:VAR`                               no (exit 2: error: string length 17 not in v0.1 set [50, 56, 62, 69, 75])
      `--in F`                                 OK
 ## ms verify <ms1>  base_exit=0 depends=True 
      stdin `-`                                OK
-     `@env:VAR`                               no (exit 1: error: string length 17 not in v0.1 set [50, 56, 62, 69, 75])
+     `@env:VAR`                               no (exit 2: error: string length 17 not in v0.1 set [50, 56, 62, 69, 75])
      `--in F`                                 OK
 ## ms derive <ms1>  base_exit=0 depends=True 
      stdin `-`                                OK
-     `@env:VAR`                               no (exit 1: error: string length 17 not in v0.1 set [50, 56, 62, 69, 75])
+     `@env:VAR`                               no (exit 2: error: string length 17 not in v0.1 set [50, 56, 62, 69, 75])
      `--in F`                                 OK
 ## ms verify --phrase  base_exit=0 depends=True 
      stdin `--phrase -`                       OK
-     `--phrase @env:VAR`                      no (exit 1: error: BIP-39 word count 1 invalid (must be 12, 15, 18, 21, or 24))
-     `--phrase-stdin`                         no (exit 64: error: unexpected argument '--phrase-stdin' found)
-     `--phrase-file F`                        no (exit 64: error: unexpected argument '--phrase-file' found)
-     `--in F`                                 no (exit 64: error: the argument '--in <FILE>' cannot be used with '[MS1]')
+     `--phrase @env:VAR`                      no (exit 2: Use a private channel next time:)
+     `--phrase-stdin`                         no (exit 64: Use a private channel next time:)
+     `--phrase-file F`                        no (exit 64: Use a private channel next time:)
+     `--in F`                                 no (exit 64: Use a private channel next time:)
 ## ms derive --hex  base_exit=0 depends=True 
      stdin `--hex -`                          OK
-     `--hex @env:VAR`                         no (exit 1: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy, 17 characters long.)
+     `--hex @env:VAR`                         no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)
      `--hex-stdin`                            no (exit 64: error: unexpected argument '--hex-stdin' found)
      `--hex-file F`                           no (exit 64: error: unexpected argument '--hex-file' found)
-     `--in F`                                 no (exit 1: error: string length 32 not in v0.1 set [50, 56, 62, 69, 75])
+     `--in F`                                 no (exit 2: error: string length 32 not in v0.1 set [50, 56, 62, 69, 75])
 ## ms derive --phrase  base_exit=0 depends=True 
      stdin `--phrase -`                       OK
-     `--phrase @env:VAR`                      no (exit 1: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is a BIP-39 mnemonic, 17 characters long.)
-     `--phrase-stdin`                         no (exit 1: error: there is no --phrase-stdin: on `derive`, stdin carries the ms1, not a BIP-39 phrase.)
+     `--phrase @env:VAR`                      no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is a BIP-39 mnemonic.)
+     `--phrase-stdin`                         no (exit 64: error: there is no --phrase-stdin: on `derive`, stdin carries the ms1, not a BIP-39 phrase.)
      `--phrase-file F`                        no (exit 64: error: unexpected argument '--phrase-file' found)
-     `--in F`                                 no (exit 1: error: string length 82 not in v0.1 set [50, 56, 62, 69, 75])
+     `--in F`                                 no (exit 2: error: string length 82 not in v0.1 set [50, 56, 62, 69, 75])
 ## ms derive --passphrase  base_exit=0 depends=True 
      stdin `--passphrase -`                   OK
      `--passphrase @env:VAR`                  OK
@@ -190,7 +208,7 @@
      `--in F`                                 no (exit 64: error: the argument '--phrase <PHRASE>' cannot be used with '--in <FILE>')
 ## ms repair --ms1  base_exit=0 depends=True 
      stdin `--ms1 -`                          OK
-     `--ms1 @env:VAR`                         no (exit 1: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is an ms1 string, 17 characters long.)
+     `--ms1 @env:VAR`                         no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is an ms1 string.)
      `--ms1-stdin`                            no (exit 64: error: unexpected argument '--ms1-stdin' found)
      `--ms1-file F`                           no (exit 64: error: unexpected argument '--ms1-file' found)
      `--in F`                                 OK
@@ -200,24 +218,17 @@
 ## mnemonic convert --from wif=  base_exit=0 depends=True 
      stdin `wif=-`                            OK
      `wif=@env:VAR`                           OK
-## mnemonic verify-bundle --slot @0.phrase=  base_exit=4 depends=False 
-     stdin `@0.phrase=-`                      OK
-     `@0.phrase=@env:VAR`                     OK
-## mnemonic verify-bundle --passphrase  base_exit=4 depends=False 
-     stdin `--passphrase -`                   OK
-     `--passphrase @env:VAR`                  OK
-     `--passphrase-stdin`                     OK
-     `--passphrase-file F`                    no (exit 64: error: unexpected argument '--passphrase-file' found)
-     `--in F`                                 no (exit 64: error: unexpected argument '--in' found)
-## mnemonic verify-bundle --ms1  base_exit=1 depends=False error: slot count 0 out of range 1..=16
+## mnemonic verify-bundle --slot @0.phrase=  base_exit=2 depends=False 
+## mnemonic verify-bundle --passphrase  base_exit=2 depends=False 
+## mnemonic verify-bundle --ms1  base_exit=2 depends=False error: slot count 0 out of range 1..=16
 ## mnemonic import-wallet --ms1  base_exit=0 depends=True 
-     stdin `--ms1 -`                          no (exit 1: error: import-wallet: --ms1 for cosigner 0: ms_codec decode failed: Error("string length 1 outside v0.1 set [50, 56, 62, 69, 75]"))
+     stdin `--ms1 -`                          no (exit 2: error: import-wallet: --ms1 for cosigner 0: ms_codec decode failed: Error("string length 1 outside v0.1 set [50, 56, 62, 69, 75]"))
      `--ms1 @env:VAR`                         OK
      `--ms1-stdin`                            no (exit 64: error: unexpected argument '--ms1-stdin' found)
      `--ms1-file F`                           no (exit 64: error: unexpected argument '--ms1-file' found)
      `--in F`                                 no (exit 64: error: unexpected argument '--in' found)
 ## mnemonic import-wallet --slot @0.phrase=  base_exit=0 depends=True 
-     stdin `@0.phrase=-`                      no (exit 1: error: import-wallet: --slot @0.phrase=: BIP-39 parse error: mnemonic has an invalid word count: 1. Word count must be 12, 15, 18, 21, or 24)
+     stdin `@0.phrase=-`                      no (exit 2: error: import-wallet: --slot @0.phrase=: BIP-39 parse error: mnemonic has an invalid word count: 1. Word count must be 12, 15, 18, 21, or 24)
      `@0.phrase=@env:VAR`                     OK
 ## mnemonic electrum-decrypt --decrypt-password  base_exit=0 depends=True 
      stdin `--decrypt-password -`             OK
@@ -226,41 +237,31 @@
      `--decrypt-password-file F`              OK
      `--in F`                                 no (exit 64: error: unexpected argument '--in' found)
 ## mnemonic xpub-search path-of-xpub --phrase  base_exit=0 depends=True 
-     stdin `--phrase -`                       no (exit 2: mnemonic: argument 5 on ARGV (--phrase) is a BIP-39 phrase -- 1 characters. Nothing about it is printed here.)
+     stdin `--phrase -`                       no (exit 8: mnemonic: argument 5 on ARGV (--phrase) is a BIP-39 phrase. Nothing about it is printed here.)
      `--phrase @env:VAR`                      OK
      `--phrase-stdin`                         OK
      `--phrase-file F`                        no (exit 64: error: unexpected argument '--phrase-file' found)
      `--in F`                                 no (exit 64: error: unexpected argument '--in' found)
 ## mnemonic xpub-search path-of-xpub --ms1  base_exit=0 depends=True 
-     stdin `--ms1 -`                          no (exit 1: error: ms1 string length 1 not in v0.1 set [50, 56, 62, 69, 75])
-     `--ms1 @env:VAR`                         no (exit 2: error: --ms1 expects a value with HRP 'ms', got '@env:gui_secret_t' (HRP is not BCH-protected; re-type the prefix))
+     stdin `--ms1 -`                          no (exit 2: error: ms1 string length 1 not in v0.1 set [50, 56, 62, 69, 75])
+     `--ms1 @env:VAR`                         no (exit 2: error: --ms1 expects a value with HRP 'ms', and this value does not start with 'ms1' (input withheld; HRP is not BCH-protected; re-type the prefix))
      `--ms1-stdin`                            OK
      `--ms1-file F`                           no (exit 64: error: unexpected argument '--ms1-file' found)
      `--in F`                                 no (exit 64: error: unexpected argument '--in' found)
-## mnemonic xpub-search path-of-xpub --passphrase  base_exit=4 depends=False error: no match in searched set: mode=path-of-xpub, paths searched=140; widen the range with --max-account / --number-of-accounts, or supply additiona
-     stdin `--passphrase -`                   OK
-     `--passphrase @env:VAR`                  OK
-     `--passphrase-stdin`                     OK
-     `--passphrase-file F`                    no (exit 64: error: unexpected argument '--passphrase-file' found)
-     `--in F`                                 no (exit 64: error: unexpected argument '--in' found)
+## mnemonic xpub-search path-of-xpub --passphrase  base_exit=1 depends=False error: no match in searched set: mode=path-of-xpub, paths searched=161; widen the range with --max-account / --number-of-accounts, or supply additiona
 ## mnemonic xpub-search account-of-descriptor --phrase  base_exit=0 depends=True 
-     stdin `--phrase -`                       no (exit 2: mnemonic: argument 5 on ARGV (--phrase) is a BIP-39 phrase -- 1 characters. Nothing about it is printed here.)
+     stdin `--phrase -`                       no (exit 8: mnemonic: argument 5 on ARGV (--phrase) is a BIP-39 phrase. Nothing about it is printed here.)
      `--phrase @env:VAR`                      OK
      `--phrase-stdin`                         OK
      `--phrase-file F`                        no (exit 64: error: unexpected argument '--phrase-file' found)
      `--in F`                                 no (exit 64: error: unexpected argument '--in' found)
 ## mnemonic xpub-search account-of-descriptor --ms1  base_exit=0 depends=True 
-     stdin `--ms1 -`                          no (exit 1: error: ms1 string length 1 not in v0.1 set [50, 56, 62, 69, 75])
-     `--ms1 @env:VAR`                         no (exit 2: error: --ms1 expects a value with HRP 'ms', got '@env:gui_secret_t' (HRP is not BCH-protected; re-type the prefix))
+     stdin `--ms1 -`                          no (exit 2: error: ms1 string length 1 not in v0.1 set [50, 56, 62, 69, 75])
+     `--ms1 @env:VAR`                         no (exit 2: error: --ms1 expects a value with HRP 'ms', and this value does not start with 'ms1' (input withheld; HRP is not BCH-protected; re-type the prefix))
      `--ms1-stdin`                            OK
      `--ms1-file F`                           no (exit 64: error: unexpected argument '--ms1-file' found)
      `--in F`                                 no (exit 64: error: unexpected argument '--in' found)
-## mnemonic xpub-search account-of-descriptor --passphrase  base_exit=4 depends=False error: no match in searched set: mode=account-of-descriptor, paths searched=140; widen the range with --max-account / --number-of-accounts, or supply 
-     stdin `--passphrase -`                   OK
-     `--passphrase @env:VAR`                  OK
-     `--passphrase-stdin`                     OK
-     `--passphrase-file F`                    no (exit 64: error: unexpected argument '--passphrase-file' found)
-     `--in F`                                 no (exit 64: error: unexpected argument '--in' found)
+## mnemonic xpub-search account-of-descriptor --passphrase  base_exit=1 depends=False error: no match in searched set: mode=account-of-descriptor, paths searched=161; widen the range with --max-account / --number-of-accounts, or supply 
 ## mnemonic xpub-search passphrase-of-xpub --passphrase  base_exit=0 depends=True 
      stdin `--passphrase -`                   OK
      `--passphrase @env:VAR`                  OK
@@ -268,10 +269,28 @@
      `--passphrase-file F`                    no (exit 64: error: unexpected argument '--passphrase-file' found)
      `--in F`                                 no (exit 64: error: unexpected argument '--in' found)
 ## mnemonic xpub-search passphrase-of-xpub --phrase  base_exit=0 depends=True 
-     stdin `--phrase -`                       no (exit 1: error: BIP-39 word count 1 invalid (must be 12, 15, 18, 21, or 24))
+     stdin `--phrase -`                       no (exit 2: error: BIP-39 word count 1 invalid (must be 12, 15, 18, 21, or 24))
      `--phrase @env:VAR`                      OK
      `--phrase-stdin`                         OK
      `--phrase-file F`                        no (exit 64: error: unexpected argument '--phrase-file' found)
+     `--in F`                                 no (exit 64: error: unexpected argument '--in' found)
+## mnemonic xpub-search address-of-seed --phrase  base_exit=0 depends=True 
+     stdin `--phrase -`                       no (exit 8: mnemonic: argument 5 on ARGV (--phrase) is a BIP-39 phrase. Nothing about it is printed here.)
+     `--phrase @env:VAR`                      OK
+     `--phrase-stdin`                         OK
+     `--phrase-file F`                        no (exit 64: error: unexpected argument '--phrase-file' found)
+     `--in F`                                 no (exit 64: error: unexpected argument '--in' found)
+## mnemonic xpub-search address-of-seed --ms1  base_exit=0 depends=True 
+     stdin `--ms1 -`                          no (exit 2: error: ms1 string length 1 not in v0.1 set [50, 56, 62, 69, 75])
+     `--ms1 @env:VAR`                         no (exit 2: error: --ms1 expects a value with HRP 'ms', and this value does not start with 'ms1' (input withheld; HRP is not BCH-protected; re-type the prefix))
+     `--ms1-stdin`                            OK
+     `--ms1-file F`                           no (exit 64: error: unexpected argument '--ms1-file' found)
+     `--in F`                                 no (exit 64: error: unexpected argument '--in' found)
+## mnemonic xpub-search address-of-seed --passphrase  base_exit=0 depends=True 
+     stdin `--passphrase -`                   OK
+     `--passphrase @env:VAR`                  OK
+     `--passphrase-stdin`                     OK
+     `--passphrase-file F`                    no (exit 64: error: unexpected argument '--passphrase-file' found)
      `--in F`                                 no (exit 64: error: unexpected argument '--in' found)
 ## mnemonic slip39 split --from phrase=  base_exit=0 depends=True 
      stdin `phrase=-`                         OK
@@ -305,29 +324,29 @@
      `--in F`                                 no (exit 64: error: unexpected argument '--in' found)
 ## ms split --phrase  base_exit=0 depends=True 
      stdin `--phrase -`                       OK
-     `--phrase @env:VAR`                      no (exit 1: ms: argument 7 on ARGV (arguments count from 0, and 0 is `ms` itself) is a BIP-39 mnemonic, 17 characters long.)
+     `--phrase @env:VAR`                      no (exit 8: ms: argument 7 on ARGV (arguments count from 0, and 0 is `ms` itself) is a BIP-39 mnemonic.)
      `--phrase-stdin`                         no (exit 64: error: unexpected argument '--phrase-stdin' found)
      `--phrase-file F`                        no (exit 64: error: unexpected argument '--phrase-file' found)
      `--in F`                                 OK
 ## ms split --hex  base_exit=0 depends=True 
      stdin `--hex -`                          OK
-     `--hex @env:VAR`                         no (exit 1: ms: argument 7 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy, 17 characters long.)
+     `--hex @env:VAR`                         no (exit 8: ms: argument 7 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)
      `--hex-stdin`                            no (exit 64: error: unexpected argument '--hex-stdin' found)
      `--hex-file F`                           no (exit 64: error: unexpected argument '--hex-file' found)
-     `--in F`                                 no (exit 1: ms split --hex - < /tmp/tmp48hk8alt/tmptfkmi32g.txt)
+     `--in F`                                 no (exit 2: ms split -k 2 -n 2 --hex - < '/tmp/tmpl4fa9yut/tmp8iu9qonm.txt')
 ## ms combine <shares> (first)  base_exit=0 depends=True 
      stdin `-`                                OK
-     `@env:VAR`                               no (exit 1: error: string length 17 not a valid codex32 length (need 48-93 short or 125-127 long))
-     `--in F`                                 no (exit 1: error: string length 2 not a valid codex32 length (need 48-93 short or 125-127 long))
+     `@env:VAR`                               no (exit 2: Use a private channel next time:)
+     `--in F`                                 no (exit 2: Use a private channel next time:)
 ## ms hashlock --hashlock-phrase  base_exit=0 depends=True 
      stdin `--hashlock-phrase -`              no (exit 64: error: --hashlock-phrase - is not a channel; to read the phrase from stdin use --hashlock-phrase-stdin)
-     `--hashlock-phrase @env:VAR`             no (exit 1: ms: argument 5 on ARGV (arguments count from 0, and 0 is `ms` itself) is a hashlock phrase, 17 characters long.)
+     `--hashlock-phrase @env:VAR`             no (exit 8: ms: argument 5 on ARGV (arguments count from 0, and 0 is `ms` itself) is a hashlock phrase.)
      `--hashlock-phrase-stdin`                OK
      `--hashlock-phrase-file F`               no (exit 64: error: unexpected argument '--hashlock-phrase-file' found)
-     `--in F`                                 no (exit 1: error: string length 25 not in v0.1 set [50, 56, 62, 69, 75])
+     `--in F`                                 no (exit 2: error: string length 25 not in v0.1 set [50, 56, 62, 69, 75])
 ## ms hashlock --hex  base_exit=0 depends=True 
      stdin `--hex -`                          OK
-     `--hex @env:VAR`                         no (exit 1: ms: argument 5 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy, 17 characters long.)
+     `--hex @env:VAR`                         no (exit 8: ms: argument 5 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)
      `--hex-stdin`                            no (exit 64: error: unexpected argument '--hex-stdin' found)
      `--hex-file F`                           no (exit 64: error: unexpected argument '--hex-file' found)
-     `--in F`                                 no (exit 1: error: BCH checksum invalid (short code); engraving error or transcription typo)
+     `--in F`                                 no (exit 2: error: BCH checksum invalid (short code); engraving error or transcription typo)

@@ -1,4 +1,5 @@
-//! Pinned schema for the `ms` CLI (ms-cli-v0.8.0).
+//! Pinned schema for the `ms` CLI (the tag is `pinned-upstream.toml`'s `[ms].tag`;
+//! the version is `SCHEMA.pinned_version` below).
 //!
 //! Scope: `inspect`/`encode`/`decode`/`verify`/`vectors` plus `repair`
 //! (backfilled into the mirror at v0.5 — it shipped in v0.4 but was never
@@ -36,7 +37,7 @@ pub const LANG_MS: &[&str] = &[
 // F-683 (ms-cli v0.20.1): ms now REPORTS `--separator` as kind `dropdown`,
 // choices `["space"]` (encode, split, hashlock), so the choices drift gate
 // (tests/schema_mirror_defaults_drift.rs) covers this list from here on.
-const SEPARATORS: &[&str] = &["space"];
+use super::SEPARATORS;
 
 // F-679 (ms-cli v0.19.0): ms REFUSES secret material on argv unless
 // `--allow-argv-secret` is present, on the eight material verbs. GUI-managed,
@@ -328,9 +329,10 @@ const VECTORS_FLAGS: &[FlagSchema] = &[FlagSchema {
 const VECTORS_POSITIONALS: &[PositionalArgSchema] = &[];
 
 // ─── derive (v0.5) ───────────────────────────────────────────────────────
-// `ms derive [ms1] [--hex|--phrase] [--template] [--account] [--network]
+// `ms derive [ms1] [--hex|--phrase] [--origin-path] [--account] [--network]
 //            [--passphrase|--passphrase-stdin] [--language] [--json]`.
-// `--template`/`--network`/`--language` reflect as ValueEnum dropdowns;
+// `--origin-path` (`--template` before the 2026-11-26 rename, now a hidden
+// alias)/`--network`/`--language` reflect as ValueEnum dropdowns;
 // `--account` reflects as text (ms-cli gui-schema classifies u32 as text).
 const DERIVE_FLAGS: &[FlagSchema] = &[
     FlagSchema {
@@ -354,7 +356,7 @@ const DERIVE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
-        name: "--template",
+        name: "--origin-path",
         // Order is upstream's, verified against `ms gui-schema` (the CLI's own
         // JSON) rather than its --help prose. The three bip48-* entries are
         // MULTISIG account paths at depth 4; the first four are single-sig at
@@ -374,8 +376,8 @@ const DERIVE_FLAGS: &[FlagSchema] = &[
         ]),
         required: false,
         repeating: false,
-        help: "Account-path template; emits an account xpub. bip44/49/84/86 are \
-               single-sig account paths; the bip48-* variants are multisig \
+        help: "Named account path (a derivation scheme); emits an account xpub. \
+               bip44/49/84/86 are single-sig account paths; the bip48-* variants are multisig \
                account paths (m/48'/coin'/account'/script'); bip48-p2tr is the \
                taproot-multisig convention (script 3'); bg002h-tr / bg002h-wsh \
                are the constellation's own paths (m/270028'/coin'/account'/0' \
@@ -389,7 +391,7 @@ const DERIVE_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "Account index for --template (default 0).",
+        help: "Account index for --origin-path (default 0).",
         secret: false,
         default_value: Some("0"),
         global: false,
@@ -645,7 +647,8 @@ const SPLIT_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Write the canonical artifact to FILE, owner-only (0600), instead \
-               of stdout. REFUSES an existing file (ms 0.20.4: exit 64).",
+               of stdout. REFUSES an existing file (exit 8; 64 before the \
+               constellation exit codes).",
         secret: false,
         default_value: None,
         global: false,
@@ -1022,6 +1025,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 
 pub const SCHEMA: Schema = Schema {
     cli_name: "ms",
-    pinned_version: "ms 0.21.0",
+    pinned_version: "ms 0.22.0",
     subcommands: SUBCOMMANDS,
 };

@@ -1,4 +1,5 @@
-//! Pinned schema for the `md` CLI (descriptor-mnemonic-md-cli-v0.7.0).
+//! Pinned schema for the `md` CLI (the tag is `pinned-upstream.toml`'s `[md].tag`;
+//! the version is `SCHEMA.pinned_version` below).
 //!
 //! v0.2 scope: `inspect` (from v0.1) plus `encode`, `decode`, `verify`,
 //! `bytecode`, `vectors`, `compile`, `address`. See Phase D.1 audit report
@@ -6,7 +7,8 @@
 //! provenance.
 //!
 //! NOTE: `pinned_version` is the literal `<bin> --version` output string
-//! that the runtime soft-check compares against (R1 I-1 fold). The
+//! that the runtime version gate (`cli_version`) uses as the minimum for a
+//! secret-bearing run (R1 I-1 fold; bug hunt 2026-11-25 G1). The
 //! `pinned-upstream.toml::[md].tag` field is the git tag for CI install
 //! commands (separate concern); both are bumped in lockstep when the GUI
 //! advances its md pin.
@@ -25,7 +27,7 @@ pub const NETWORKS: &[&str] = &["mainnet", "testnet", "signet", "regtest"];
 // ("--separator is whitespace-only across the constellation (SPEC §6c)").
 // The drift gate cannot see it (md reports `--separator` as `text`), so this
 // was measured against the release binary.
-const SEPARATORS: &[&str] = &["space"];
+use super::SEPARATORS;
 
 /// Script contexts accepted by `md encode --context` and `md compile --context`.
 pub const SCRIPT_CONTEXTS: &[&str] = &["tap", "segwitv0"];
@@ -72,7 +74,7 @@ const INSPECT_POSITIONALS: &[PositionalArgSchema] = &[PositionalArgSchema {
 // `md encode [TEMPLATE] [--from-policy <EXPR>] [--context <CTX>]
 //            [--unspendable-key <KEY>] [--path <PATH>] [--key <@i=XPUB>]...
 //            [--fingerprint <@i=HEX>]... [--network <NETWORK>]
-//            [--force-chunked] [--force-long-code] [--policy-id-fingerprint]
+//            [--force-chunked] [--policy-id-fingerprint]
 //            [--json]`
 //
 // Upstream: `[TEMPLATE]` positional XOR `--from-policy` (runtime
@@ -186,16 +188,6 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Force chunked encoding even for short policies.",
-        secret: false,
-        default_value: None,
-        global: false,
-    },
-    FlagSchema {
-        name: "--force-long-code",
-        kind: FlagKind::Boolean,
-        required: false,
-        repeating: false,
-        help: "Force the long BCH code even when the regular code suffices.",
         secret: false,
         default_value: None,
         global: false,
@@ -670,6 +662,20 @@ const ADDRESS_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    FlagSchema {
+        name: "--allow-invalid-miniscript",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Render a card whose policy is not valid miniscript, which md refuses \
+               without this. md then warns: funds sent to such a wallet may be \
+               unspendable, or spendable without a signature. No effect on a valid \
+               policy or on --template. Ticking it asks you to confirm; it clears \
+               after each Run and is never saved.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
 ];
 
 const ADDRESS_POSITIONALS: &[PositionalArgSchema] = &[PositionalArgSchema {
@@ -677,47 +683,6 @@ const ADDRESS_POSITIONALS: &[PositionalArgSchema] = &[PositionalArgSchema {
     required: false,
     repeating: true,
     help: "One or more md1 phrases. Mutually exclusive with --template.",
-    secret: false,
-}];
-
-// ─── repair ────────────────────────────────────────────────────────────────
-
-// `md repair [--json] <MD1_STRINGS>...` (md-cli v0.6.2). BCH error-correction
-// for chunked-form md1 strings. v0.22.0: closes the schema/binary subcommand-
-// coverage gap (9 binary subcommands vs 8 schema; schema_mirror iterates only
-// schema-declared subcommands, so a binary-only subcommand was invisible).
-const REPAIR_FLAGS: &[FlagSchema] = &[
-    FlagSchema {
-        name: "--json",
-        kind: FlagKind::Boolean,
-        required: false,
-        repeating: false,
-        help: "Emit a single JSON envelope on stdout instead of the text-form report.",
-        secret: false,
-        default_value: None,
-        global: false,
-    },
-    FlagSchema {
-        name: "--in",
-        kind: FlagKind::Path {
-            stdio_sentinel: false,
-        },
-        required: false,
-        repeating: false,
-        help: "Read md1 strings from FILE, one per line, instead of the \
-               positional.",
-        secret: false,
-        default_value: None,
-        global: false,
-    },
-];
-
-const REPAIR_POSITIONALS: &[PositionalArgSchema] = &[PositionalArgSchema {
-    name: "md1-strings",
-    required: false,
-    repeating: true,
-    help: "One or more md1 strings to repair (BCH error-correction). `-` reads one per line \
-           from stdin. Chunked-form md1 only.",
     secret: false,
 }];
 
@@ -743,8 +708,9 @@ const GEN_MAN_POSITIONALS: &[PositionalArgSchema] = &[];
 // ─── compose (DESIGN secret channels Part B, B1) ────────────────────────────
 
 // `md compose` (md-cli v0.20.3): the Wallet Policy composer's CLI. No secret
-// input. `--wrapper` is clap-required; `--path` (repeating, ORDER MEANINGFUL)
-// XOR `--preset`; `--unspendable` only with `--wrapper tr`. Conditional fn at
+// input. `--wrapper` is clap-required; `--spend-path` (repeating, was `--path` before md-cli v0.23.0, ORDER MEANINGFUL)
+// XOR `--scheme` (`--preset` before the 2026-11-26 rename, now a hidden
+// alias); `--unspendable` only with `--wrapper tr`. Conditional fn at
 // `form::conditional::md_compose`.
 pub const COMPOSE_WRAPPERS: &[&str] = &["tr", "wsh", "sh-wsh", "sh"];
 /// `--unspendable`: the leading `""` is the GUI-side "(none)" sentinel (never
@@ -763,25 +729,25 @@ const COMPOSE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
-        name: "--path",
+        name: "--spend-path",
         kind: FlagKind::Text,
         required: false,
         repeating: true,
         help: "One spend path, in listed order (order is meaningful): \
                `<k>of<n>[,older=N|older=Nu|after=H|after=Tt][,<hash>=HEX][,unsorted]` \
                or `keyless,<hash>=HEX[,older=..|after=..]`. Repeatable. Mutually \
-               exclusive with --preset.",
+               exclusive with --scheme.",
         secret: false,
         default_value: None,
         global: false,
     },
     FlagSchema {
-        name: "--preset",
+        name: "--scheme",
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "One of the six named archetypes: `<name>[,<k>of<n>]*[,<param>=<value>]*`, \
-               e.g. `kofn-recovery,2of3,older=26280`. Mutually exclusive with --path.",
+        help: "One of the six named wallet schemes: `<name>[,<k>of<n>]*[,<param>=<value>]*`, \
+               e.g. `kofn-recovery,2of3,older=26280`. Mutually exclusive with --spend-path.",
         secret: false,
         default_value: None,
         global: false,
@@ -1046,7 +1012,8 @@ const DESCRIPTOR_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "SPEND-EQUAL comparison target: an md1 string or a FILE holding one or \
-               more. Exit 0 = spend-equal, 5 = NOT spend-equal. Any input mode.",
+               more. Exit 0 = spend-equal; NOT spend-equal is a no verdict (exit 1, \
+               or 5 from an md before the constellation exit codes). Any input mode.",
         secret: false,
         default_value: None,
         global: false,
@@ -1058,6 +1025,20 @@ const DESCRIPTOR_FLAGS: &[FlagSchema] = &[
         repeating: false,
         help: "Accept a template with a spend path that requires no signature, \
                mirroring `md encode --experimental`.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--allow-invalid-miniscript",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Render a card whose policy is not valid miniscript, which md refuses \
+               without this. md then warns: funds sent to such a wallet may be \
+               unspendable, or spendable without a signature. No effect on a valid \
+               policy or on --template. Ticking it asks you to confirm; it clears \
+               after each Run and is never saved.",
         secret: false,
         default_value: None,
         global: false,
@@ -1194,14 +1175,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         conditional: Some(crate::form::conditional::md_address),
     },
     SubcommandSchema {
-        name: "repair",
-        human_name: "Repair (BCH error-correction)",
-        flags: REPAIR_FLAGS,
-        positional_args: REPAIR_POSITIONALS,
-        allows_slots: false,
-        conditional: None,
-    },
-    SubcommandSchema {
         name: "gen-man",
         human_name: "Gen Man (emit roff man pages for the whole CLI tree)",
         flags: GEN_MAN_FLAGS,
@@ -1246,6 +1219,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 
 pub const SCHEMA: Schema = Schema {
     cli_name: "md",
-    pinned_version: "md 0.21.0",
+    pinned_version: "md 0.23.0",
     subcommands: SUBCOMMANDS,
 };

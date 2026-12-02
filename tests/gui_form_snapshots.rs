@@ -2,8 +2,8 @@
 //! `IMPLEMENTATION_PLAN_gui_visual_screenshot_track.md` P1, spec §4/§5;
 //! ratifications in `agent-reports/visual-track-p0-r0-review.md`).
 //!
-//! Renders every GUI subcommand form (mnemonic 32 + md 10 + ms 10 + mk 9 =
-//! 61) over the canonical blank fixture `render_fixture(tab, sub)` through
+//! Renders every GUI subcommand form (mnemonic 34 + md 12 + ms 11 + mk 8 =
+//! 66) over the canonical blank fixture `render_fixture(tab, sub)` through
 //! the SHARED extended render path (`ui_harness::render_whole_form` +
 //! `render_positionals` + `render_action_bar` — the same composition the
 //! faithfulness gate anchors) and compares each against the committed corpus
@@ -149,7 +149,7 @@ fn gui_form_snapshots_all_61() {
     assert_eq!(
         all.len(),
         66,
-        "expected exactly 66 GUI subcommand forms (mnemonic 32 + md 14 + ms 11 + mk 9)"
+        "expected exactly 66 GUI subcommand forms (mnemonic 34 + md 12 + ms 11 + mk 8)"
     );
 
     // Default threshold 0.6 (kittest's dify default — the fleet-proven gate).

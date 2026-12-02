@@ -2,7 +2,7 @@ name: schema-mirror
 
 on:
   push:
-    branches: [master]
+    branches: [master, 'ci/**']
     # Audit I7 (2026-06-10): also fire the full drift/pin/secret gate
     # suite on release tags — build.yml alone fires on a tag (clippy +
     # build + publish), so a re-tag / hotfix-branch tag / force-push
@@ -119,7 +119,7 @@ jobs:
       # SHA256SUMS; T4 then checks each binary's sha256 against the cache.
       - name: install-pinned-release-binaries
         env:
-          INSTALLER_SHA: 5da5c7806bf872966d82b92d18c542df3bab5e4f
+          INSTALLER_SHA: 6182e9001911a79a1a0ae21ad9fc20dbe775150c
         run: |
           curl -fsSL --proto '=https' --tlsv1.2 \
             "https://raw.githubusercontent.com/bg002h/mnemonic-toolkit/$INSTALLER_SHA/scripts/install.sh" \

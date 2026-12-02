@@ -4,6 +4,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--share -`": "OK",
    "`--share @env:VAR`": "OK",
@@ -14,32 +15,26 @@
  },
  {
   "label": "mnemonic verify-bundle --slot @0.phrase=",
-  "base_exit": 4,
-  "base_err": "",
+  "base_exit": 2,
+  "base_err": "Use a private channel next time:",
   "depends": false,
-  "channels": {
-   "stdin `@0.phrase=-`": "OK",
-   "`@0.phrase=@env:VAR`": "OK"
-  }
+  "base_has_output": true,
+  "channels": {}
  },
  {
   "label": "mnemonic verify-bundle --passphrase",
-  "base_exit": 4,
-  "base_err": "",
+  "base_exit": 2,
+  "base_err": "Use a private channel next time:",
   "depends": false,
-  "channels": {
-   "stdin `--passphrase -`": "OK",
-   "`--passphrase @env:VAR`": "OK",
-   "`--passphrase-stdin`": "OK",
-   "`--passphrase-file F`": "no (exit 64: error: unexpected argument '--passphrase-file' found)",
-   "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
-  }
+  "base_has_output": true,
+  "channels": {}
  },
  {
   "label": "mnemonic xpub-search path-of-xpub --passphrase",
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--passphrase -`": "OK",
    "`--passphrase @env:VAR`": "OK",
@@ -53,6 +48,7 @@
   "base_exit": 0,
   "base_err": "",
   "depends": true,
+  "base_has_output": true,
   "channels": {
    "stdin `--passphrase -`": "OK",
    "`--passphrase @env:VAR`": "OK",

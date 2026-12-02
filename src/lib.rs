@@ -5,11 +5,14 @@
 //! calls into this library. Modules below mirror SPEC §B.2 source tree.
 
 pub mod app;
+pub mod cli_version;
 // P0 spike (gui_example_tutorial SPEC §3.1(a)): the real application shell,
 // relocated verbatim from `src/main.rs`. Gated like the egui form-widget
 // modules — `--no-default-features` builds must not pull the egui stack.
 #[cfg(feature = "gui")]
 pub mod app_window;
+pub mod exit_badge;
+pub mod exit_code;
 pub mod form;
 pub mod help;
 pub mod path_detect;
