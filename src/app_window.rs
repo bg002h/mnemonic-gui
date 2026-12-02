@@ -69,6 +69,10 @@ pub struct MnemonicGuiApp {
     /// activity then. The confirm is dropped when a load starts or applies
     /// there, or when the form's plan changes (whole-diff review I1).
     pending_confirm_origin: Option<ConfirmOrigin>,
+    /// The "Replace?" questions of the Run in flight (Brian 2026-11-23 Q4):
+    /// asked before the secret-bearing confirm, then the run. The plan rides
+    /// in a `PendingConfirm` so its secrets scrub on drop.
+    pending_replace: Option<PendingReplace>,
     /// The form whose confirm a load closed: it shows
     /// `secret_file::CONFIRM_CLOSED_NOTE` until Run is pressed again or the
     /// form is left.
@@ -306,6 +310,7 @@ impl MnemonicGuiApp {
             show_stderr,
             pending_confirm_argv: None,
             pending_confirm_origin: None,
+            pending_replace: None,
             confirm_closed_by_load: None,
             pending_paste_warn: false,
             last_template: BTreeMap::new(),
@@ -315,6 +320,22 @@ impl MnemonicGuiApp {
             window_size: loaded.window_size,
             window_position: loaded.window_position,
             load_registry: crate::form::secret_file::LoadRegistry::new(),
+        }
+    }
+
+    /// The step after the "Replace?" questions: the secret-bearing confirm
+    /// when one is due, else the run.
+    fn proceed_run(
+        &mut self,
+        plan: crate::form::channels::RunPlan,
+        needs_confirm: bool,
+        origin: ConfirmOrigin,
+    ) {
+        if needs_confirm {
+            self.pending_confirm_argv = Some(PendingConfirm { plan });
+            self.pending_confirm_origin = Some(origin);
+        } else {
+            spawn_and_capture(self, plan);
         }
     }
 
@@ -1225,6 +1246,25 @@ impl MnemonicGuiApp {
                 Some(_) => self.confirm_closed_by_load = None,
                 None => {}
             }
+            // A "Replace?" question is stale once the plan it was taken on
+            // changed (an edit typed while the window is open).
+            if let Some(p) = &self.pending_replace {
+                if p.origin.bin == sch.cli_name
+                    && p.origin.sub == sub.name
+                    && !matches!(&run_plan, Ok(now) if {
+                        // Run clears a confirm-gated flag, so compare without it.
+                        let ungated = |a: &[String]| -> Vec<String> {
+                            a.iter()
+                                .filter(|t| !crate::form::invocation::is_confirm_gated_flag(t))
+                                .cloned()
+                                .collect()
+                        };
+                        ungated(&p.plan.plan.argv) == ungated(&now.argv)
+                    })
+                {
+                    self.pending_replace = None;
+                }
+            }
             if run_clicked {
                 // v0.57.0 reveal auto-hide §4.5-1: a secret is about to be passed
                 // to the child (the confirm modal opens masked) — force-mask any
@@ -1246,16 +1286,26 @@ impl MnemonicGuiApp {
                     }
                 }
                 if let Ok(plan) = run_plan {
-                    if needs_confirm {
-                        self.pending_confirm_argv = Some(PendingConfirm { plan });
-                        self.pending_confirm_origin = Some(ConfirmOrigin {
-                            bin: sch.cli_name,
-                            sub: sub.name,
-                            activity: crate::form::secret_file::registry(ctx)
-                                .activity(sch.cli_name, sub.name),
-                        });
+                    let origin = ConfirmOrigin {
+                        bin: sch.cli_name,
+                        sub: sub.name,
+                        activity: crate::form::secret_file::registry(ctx)
+                            .activity(sch.cli_name, sub.name),
+                    };
+                    let existing =
+                        crate::form::replace_question::existing_save_paths(sub.flags, &plan.argv);
+                    if existing.is_empty() {
+                        self.pending_replace = None;
+                        self.proceed_run(plan, needs_confirm, origin);
                     } else {
-                        spawn_and_capture(self, plan);
+                        self.pending_replace = Some(PendingReplace {
+                            plan: PendingConfirm { plan },
+                            questions: crate::form::replace_question::ReplaceQuestions::new(
+                                existing,
+                            ),
+                            needs_confirm,
+                            origin,
+                        });
                     }
                 }
             }
@@ -1270,6 +1320,42 @@ impl MnemonicGuiApp {
                 .unwrap_or(false)
         }) {
             self.pending_paste_warn = true;
+        }
+
+        // ── "Replace?" questions (Brian 2026-11-23 Q4) ───────────────────
+        // One window per question, in form order. Replace goes on to the next
+        // question, then to the Run; Go back drops the Run.
+        if let Some(path) = self
+            .pending_replace
+            .as_ref()
+            .and_then(|p| p.questions.current().map(str::to_string))
+        {
+            let mut replace = false;
+            let mut go_back = false;
+            egui::Window::new("Replace file?")
+                .collapsible(false)
+                .resizable(false)
+                .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+                .show(ctx, |ui| {
+                    ui.label(crate::form::replace_question::question(&path));
+                    ui.horizontal(|ui| {
+                        replace = ui.button(crate::form::replace_question::REPLACE).clicked();
+                        go_back = ui.button(crate::form::replace_question::GO_BACK).clicked();
+                    });
+                });
+            if go_back {
+                self.pending_replace = None;
+            } else if replace {
+                let done = self
+                    .pending_replace
+                    .as_mut()
+                    .is_some_and(|p| p.questions.replace());
+                if done {
+                    if let Some(p) = self.pending_replace.take() {
+                        self.proceed_run(p.plan.plan.clone(), p.needs_confirm, p.origin.clone());
+                    }
+                }
+            }
         }
 
         // ── Run-confirm modal ────────────────────────────────────────────
@@ -1422,6 +1508,7 @@ impl eframe::App for MnemonicGuiApp {
         // These holders are NOT serialized (no Serialize on RunResult/
         // PendingConfirm) → order vs the state.json save is moot.
         secrets::scrub_app_run_holders(&mut self.last_run, &mut self.pending_confirm_argv);
+        drop(self.pending_replace.take()); // its PendingConfirm scrubs on drop
         // SPEC_gui_secret_from_file §4.7: cancel every pending load and
         // zeroize every answer not yet applied.
         self.load_registry.drain();
@@ -1469,6 +1556,14 @@ fn render_exit_badge(ui: &mut egui::Ui, result: &runner::RunResult) {
             ui.colored_label(egui::Color32::from_rgb(220, 60, 60), badge.text);
         }
     }
+}
+
+/// A Run waiting on its "Replace?" questions (`form::replace_question`).
+struct PendingReplace {
+    plan: PendingConfirm,
+    questions: crate::form::replace_question::ReplaceQuestions,
+    needs_confirm: bool,
+    origin: ConfirmOrigin,
 }
 
 /// Where a pending Run confirm was taken (whole-diff review I1).

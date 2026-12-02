@@ -18,6 +18,7 @@ pub mod flag_defaults;
 pub mod invocation;
 pub mod mode_predicates;
 pub mod render_emit;
+pub mod replace_question;
 pub mod secret_file_read;
 pub mod secret_model;
 pub mod slot_model;
