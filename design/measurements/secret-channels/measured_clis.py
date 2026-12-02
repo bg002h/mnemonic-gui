@@ -1,7 +1,7 @@
 """The explicit measured-CLIs list (GUI tabs spec section 5 item 2). channel_policy.json decides
 `measured_clis` (measured by table_build.py, regen_check.py, test_plan.py) and `unmeasured_clis`
 (pinned, no secret source, named in regen_check's output). Every pinned CLI is in exactly one."""
-import json, tomllib
+import glob, json, os, re, tomllib
 
 
 def load_policy(path):
@@ -16,6 +16,24 @@ def load_pins(path):
 def secret_clis(secret_sources_text):
     """The CLIs that have at least one secret source (first token of each secret_sources.txt line)."""
     return {l.split()[0] for l in secret_sources_text.splitlines() if l.strip()}
+
+
+def schema_secret_clis(schema_dir):
+    """CLIs whose src/schema/<cli>.rs declares a secret flag or positional (`secret: true`) or a
+    secret stdin subcommand (`stdin_secret: true`; spec section 6-7). Independent of the four-schema
+    enumerator behind secret_sources.txt, so a new pinned CLI's schema is seen at once."""
+    skip = {"mod", "nodes", "archetypes"}
+    out = set()
+    for p in glob.glob(os.path.join(schema_dir, "*.rs")):
+        cli = os.path.basename(p)[:-3]
+        if cli not in skip and re.search(r"\b(?:stdin_)?secret:\s*true\b", open(p).read()):
+            out.add(cli)
+    return out
+
+
+def identity_clis(pins, measured):
+    """The pinned CLIs whose pin/sha256 identity is checked: those that are measured."""
+    return [c for c in pins if c in measured]
 
 
 def check(pins, measured, unmeasured, secret):
@@ -36,6 +54,6 @@ def check(pins, measured, unmeasured, secret):
     return fails
 
 
-def unmeasured_note(pins, unmeasured):
-    names = [c for c in unmeasured if c in pins]
+def unmeasured_note(pins, unmeasured, secret):
+    names = [c for c in unmeasured if c in pins and c not in secret]
     return f"note: pinned but not measured (no secret source): {', '.join(names)}" if names else None

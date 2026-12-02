@@ -253,9 +253,8 @@ pins = {sec: v["tag"] for sec, v in tomllib.load(open(os.path.join(HERE, "..", "
 mw = json.load(open(os.path.join(HERE, "measured_with.json")))
 import measured_clis
 MEASURED, _UNMEASURED = measured_clis.load_policy(os.path.join(HERE, "channel_policy.json"))
-for cli, tag in pins.items():
-    if cli not in MEASURED:
-        continue
+for cli in measured_clis.identity_clis(pins, MEASURED):
+    tag = pins[cli]
     check(f"pin: {cli} measured under {mw.get(cli, {}).get('pinned_tag')}, pinned {tag}", mw.get(cli, {}).get("pinned_tag") == tag)
     check(f"pin: {cli} sha256 recorded", len(mw.get(cli, {}).get("sha256", "")) == 64)
 
