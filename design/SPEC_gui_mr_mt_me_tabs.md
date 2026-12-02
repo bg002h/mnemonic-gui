@@ -104,7 +104,7 @@ Two more things every new tab inherits and must not reuse blindly:
 - `repair` (mt #36) follows the repair-move ruling (thread "Add mt repair
   verb"): if per-format repair becomes a hidden pointer to `mnemonic repair`,
   the tab does not show it.
-- `--bitcoin-cli PATH` is a path widget on `decode` and `inspect` only: they ask a local node by themselves when `bitcoin-cli` answers, with no timeout, so the window freezes while they run, and a desktop-launched GUI's short PATH may not find `bitcoin-cli`, so a node-less run goes offline silently. Naming the flag makes the node required (a failure adds 32). `--offline` (in mt 0.3.0) is mirrored on `decode` and `inspect` only; it conflicts with `--bitcoin-cli`. `verify` never asks a node and refuses both (64), so its form omits them. `--transaction PATH` is mirrored on `verify` only (compare by full txid); `decode` and `inspect` refuse it (64). The form says all of this.
+- `--bitcoin-cli PATH` is a path widget on `encode`, `decode` and `inspect` (not `verify`): they ask a local node by themselves when `bitcoin-cli` answers, with no timeout, so the window freezes while they run, and a desktop-launched GUI's short PATH may not find `bitcoin-cli`, so a node-less run goes offline silently. Naming the flag makes the node required (a failure adds 32). `--offline` (in mt 0.3.0) is mirrored on `encode`, `decode` and `inspect`; it conflicts with `--bitcoin-cli`. `verify` never asks a node and refuses both (64), so its form omits them. `--transaction PATH` is mirrored on `verify` only (compare by full txid); `decode` and `inspect` refuse it (64). The form says all of this.
 
 ### 3.2 `me` — `ndef`, `bundle`, `seal`, `sysw-pack`, `sysw-show`, `sysw-wipe`
 
@@ -323,9 +323,10 @@ Per repo, in its own process:
   old to have `gui-schema`. Applied to all seven tabs.
 - **Version gate:** extend `cli_version::pinned_version_for` with `mr`, `mt`,
   `me` (their `pinned_version` strings); the existing gate refuses a
-  secret-bearing run of an older or differently named binary. Whether to add a
-  non-secret-run banner (the tab's forms are otherwise unchecked) is an open
-  choice for the builder's spec round. The numeric triple only is compared
+  secret-bearing run of an older or differently named binary. There is no
+  banner (Brian 2026-12-01): a non-secret run is not version-gated (as for md,
+  ms and mk), and an older binary's own clap error is what the user sees. The
+  numeric triple only is compared
   (`parse_version` drops `-alpha.N`), so `mr 0.1.0-alpha.1` and `-alpha.2` are
   not told apart.
 - `src/schema/{mr,mt,me}.rs`, scoped as §3.
@@ -363,7 +364,8 @@ Per repo, in its own process:
 - secret drift gate over the three, flags + positionals + `stdin_secret`.
 - identity probe: a fake `mt` on PATH that is not ours disables the tab; a
   binary that fails `gui-schema` disables it.
-- version gate with and without a commit suffix, and on a mismatch, and
+- version gate with and without a commit suffix, and on a mismatch (a
+  secret run is refused; a non-secret run proceeds with no banner), and
   `pinned_version_for` returns Some for the three new names.
 - channel plans: `mt` and `me` stdin sources; the trailing-newline rule;
   off Linux the secret fields disabled (B1) with their text.
