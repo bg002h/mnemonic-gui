@@ -138,7 +138,7 @@ planner work (§4.3), so it comes in steps.
 - **Step 1 (this spec):** `decode`, `units`, `current`, `procedure`,
   `verify`, `member`, `address`, `export`, `lost-or-stolen`, and `repair` only
   if per-format repair stays visible. In step 1 the typed and prompted
-  seed-bearing flags (`--seeds`, `--seed-language`, `--accept-seed-language`,
+  seed-bearing flags (`--seeds`,
   `--passphrase-stdin`, the refused `--passphrase`, and on `verify` the
   parentage form's `--hot-record`, `--hot-key`, `--hot-parent-fp` and
   `--hot-parent-passphrase` (the form needs seed L's seed, and
@@ -149,8 +149,11 @@ planner work (§4.3), so it comes in steps.
   passphrases from files the holder picks are in step 1: `--seeds-file` and
   `--passphrase-file N=PATH` (on `verify`, `member`, `address` and `export`)
   are Browse… path rows: an Open dialog, and for `--passphrase-file` a
-  repeating row of seed position and path, sent as `N=PATH`. The GUI passes
-  the path and never opens the file; `mr` reads and checks it (§4.3). They
+  repeating row of seed position and path, sent as `N=PATH`. `--seed-language N=LANG` (a repeating row of seed position and a dropdown of `mr`'s ten list names, sent as
+  `N=LANG`) and `--accept-seed-language N` (a repeating seed-position row) are ordinary rows on the same four verbs,
+  not secret: a seed in a seeds file that is not English needs `--accept-seed-language N`, and a `0x00` ms1 plate of
+  one also `--seed-language N=LANG`; without them `mr` refuses it (exit 8) naming the flag. The GUI passes
+  the path and never opens the file; `mr` reads and checks it (§4.3). The paths in these rows are remembered between runs like any other path row (the file contents never are) (Brian 2026-12-02). They
   are `SECRET_FILE_FLAGS` in `mr gui-schema` (each `secret: false`), so there
   is no GUI-held secret, no channel row, no release archive and no planner
   change, and the rows work on every OS. The parentage form stays CLI-only.
@@ -364,6 +367,11 @@ Per repo, in its own process:
   (`parse_version` drops `-alpha.N`), so `mr 0.1.0-alpha.1` and `-alpha.2` are
   not told apart.
 - `src/schema/{mr,mt,me}.rs`, scoped as §3.
+- A new `FlagKind` for `mr --passphrase-file`: a repeating row of a seed position (an integer from 1) and a path
+  with a Browse… Open dialog, emitted as ONE token `N=PATH` after the flag (`--passphrase-file 2=/home/u/p2.txt`),
+  one flag per row in row order; `gui-render` depicts it with the Open tag; it persists like a Path value.
+  `--seeds-file` is a repeating `FlagKind::Path` (Open), one `--seeds-file PATH` per row in row order (`mr` reads
+  the files in seed order).
 - Path rows declare their dialog: Save for `--out`, `--manifest` and `mr
   export --heir-file`; Open for `--in`, `--keys-file`, `--transaction`, `--seeds-file` and
   `--passphrase-file`. The
@@ -409,7 +417,12 @@ Per repo, in its own process:
   off Linux the secret fields and their "Load from file…" disabled (B1) with
   the text naming the field's <flag>, and the `--in` path rows enabled; the
   §4.2 question on the new tabs' Save rows (the cases themselves are tested in
-  §5 item 4a's PR).
+  §5 item 4a's PR). On `mr verify`, `member`, `address` and `export`, a run with a
+  seeds file holding a non-English seed and the `--accept-seed-language N` row set reaches `mr`'s consent warning,
+  and without it shows `mr`'s exit-8 refusal (real binary). For `mr` step 1: `--seeds-file` rows emit `--seeds-file A
+  --seeds-file B` in row order; a `--passphrase-file` row of 2 and a path emits the one token `2=<path>`; both rows
+  are enabled off Linux (forced non-Linux platform in the test); a run never opens the chosen files (a path to a
+  mode-000 file still reaches `mr`, whose own refusal shows).
 - output: masked stdout for the §4.2 forms; stderr cannot be hidden on
   `seal`/`sysw-pack`; nothing from the pane persists.
 - exit badges: each of mt, me and mr is classified Bits; `mr repair` 16 is
