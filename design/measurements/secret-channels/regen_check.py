@@ -17,6 +17,8 @@ Also (R4 Nm15) SCHEMA COVERAGE: the GUI's secret sources are re-enumerated from 
                   value the binaries re-read shows up there as OTHER's wallet.
 Exit 1 on any difference."""
 import argparse, hashlib, json, os, re, shutil, subprocess, sys, tempfile, tomllib
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import measured_clis
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 REL = os.path.relpath(HERE, REPO)
@@ -66,7 +68,20 @@ if "measured_with.json" in missing:
 mw = json.load(open(os.path.join(data_dir, "measured_with.json")))
 pins = {k: v["tag"] for k, v in tomllib.load(open(os.path.join(REPO, "pinned-upstream.toml"), "rb")).items()
         if isinstance(v, dict) and "tag" in v}
+measured, unmeasured = measured_clis.load_policy(os.path.join(HERE, "channel_policy.json"))
+# 0b. the measured-CLIs list is explicit (spec section 5 item 2): every pinned CLI is measured or named unmeasured
+if "secret_sources.txt" not in missing:
+    secret = measured_clis.secret_clis(open(os.path.join(data_dir, "secret_sources.txt")).read())
+    fails += measured_clis.check(pins, measured, unmeasured, secret)
+tm = subprocess.run([sys.executable, "test_measured_clis.py"], cwd=HERE, capture_output=True, text=True)
+if tm.returncode:
+    fails.append("measured_clis: test_measured_clis.py: " + (tm.stderr.strip().splitlines() or ["?"])[-1])
+note = measured_clis.unmeasured_note(pins, unmeasured)
+if note:
+    print(note)
 for cli, tag in pins.items():
+    if cli not in measured:
+        continue
     sha = hashlib.sha256(open(B + cli, "rb").read()).hexdigest()
     if mw[cli]["pinned_tag"] != tag:
         fails.append(f"identity: {cli} data measured under {mw[cli]['pinned_tag']}, pinned {tag}")

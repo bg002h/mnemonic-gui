@@ -61,11 +61,13 @@ def record_versions():
     sha256 (R3: a same-version rebuild with different behaviour must not pass). regen_check.py
     compares the sha256 of the binaries CI installs for the pinned tags with these."""
     import os, subprocess, hashlib, tomllib
+    import measured_clis
     b=os.environ["BIN_DIR"].rstrip("/")+"/"
     here=os.path.dirname(os.path.abspath(__file__))
     pins=tomllib.load(open(os.path.join(here,"..","..","..","pinned-upstream.toml"),"rb"))
     v={}
-    for c in ("mnemonic","md","ms","mk"):
+    measured,_=measured_clis.load_policy(os.path.join(here,"channel_policy.json"))
+    for c in measured:
         v[c]={"pinned_tag": pins[c]["tag"],
               "version": subprocess.run([b+c,"--version"],capture_output=True,text=True,stdin=subprocess.DEVNULL).stdout.split()[1],
               "sha256": hashlib.sha256(open(b+c,"rb").read()).hexdigest()}

@@ -1,0 +1,41 @@
+"""The explicit measured-CLIs list (GUI tabs spec section 5 item 2). channel_policy.json decides
+`measured_clis` (measured by table_build.py, regen_check.py, test_plan.py) and `unmeasured_clis`
+(pinned, no secret source, named in regen_check's output). Every pinned CLI is in exactly one."""
+import json, tomllib
+
+
+def load_policy(path):
+    p = json.load(open(path))
+    return list(p["measured_clis"]), list(p["unmeasured_clis"])
+
+
+def load_pins(path):
+    return {k: v["tag"] for k, v in tomllib.load(open(path, "rb")).items() if isinstance(v, dict) and "tag" in v}
+
+
+def secret_clis(secret_sources_text):
+    """The CLIs that have at least one secret source (first token of each secret_sources.txt line)."""
+    return {l.split()[0] for l in secret_sources_text.splitlines() if l.strip()}
+
+
+def check(pins, measured, unmeasured, secret):
+    fails = []
+    for cli in sorted(set(measured) & set(unmeasured)):
+        fails.append(f"measured: CLI {cli} is in both measured_clis and unmeasured_clis")
+    for cli in measured:
+        if cli not in pins:
+            fails.append(f"measured: CLI {cli} is in measured_clis but not pinned")
+    for cli in unmeasured:
+        if cli not in pins:
+            fails.append(f"measured: CLI {cli} is in unmeasured_clis but not pinned")
+        elif cli in secret:
+            fails.append(f"measured: pinned CLI {cli} has a secret source but is not in measured_clis")
+    for cli in pins:
+        if cli not in measured and cli not in unmeasured:
+            fails.append(f"measured: pinned CLI {cli} is in neither measured_clis nor unmeasured_clis")
+    return fails
+
+
+def unmeasured_note(pins, unmeasured):
+    names = [c for c in unmeasured if c in pins]
+    return f"note: pinned but not measured (no secret source): {', '.join(names)}" if names else None

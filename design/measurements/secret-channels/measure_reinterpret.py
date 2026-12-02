@@ -10,6 +10,7 @@ the planner's safety does not read it.
 Writes reinterpret.json; channel_policy.json's `argv_reinterprets` must equal its aggregate
 (test_plan.py), and both carry the CLI version they were measured with."""
 import json, os, subprocess
+import measured_clis
 from concurrent.futures import ThreadPoolExecutor
 from cases3 import C, C2, C3
 from corpus import CHANNEL_VARIANTS
@@ -54,7 +55,7 @@ labels = [l for l in cases if l in rows and rows[l].get("base_has_output", True)
 with ThreadPoolExecutor(20) as ex:
     res = list(ex.map(measure, labels))
 ver = {}
-for cli in ("mnemonic", "md", "ms", "mk"):
+for cli in measured_clis.load_policy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "channel_policy.json"))[0]:
     ver[cli] = subprocess.run([B + cli, "--version"], capture_output=True, text=True, stdin=subprocess.DEVNULL).stdout.split()[1]
 agg = {}
 for r in res:

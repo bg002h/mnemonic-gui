@@ -1,0 +1,64 @@
+"""Pure tests of measured_clis.py (no binaries): the explicit measured-CLIs list (GUI tabs spec
+section 5 item 2). Fixtures stand in for mr/mt/me, which are not pinned. Run: python3 test_measured_clis.py"""
+import json, os, unittest
+import measured_clis as M
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+FOUR = ["mnemonic", "md", "ms", "mk"]
+PINS4 = {c: "t" for c in FOUR}
+SECRET4 = {"mnemonic", "ms"}
+
+
+class MeasuredClis(unittest.TestCase):
+    def test_committed_policy_keeps_todays_measured_set(self):
+        measured, unmeasured = M.load_policy(os.path.join(HERE, "channel_policy.json"))
+        self.assertEqual(measured, FOUR)
+        self.assertEqual(unmeasured, [])
+
+    def test_committed_pins_pass(self):
+        measured, unmeasured = M.load_policy(os.path.join(HERE, "channel_policy.json"))
+        pins = M.load_pins(os.path.join(HERE, "..", "..", "..", "pinned-upstream.toml"))
+        secret = M.secret_clis(open(os.path.join(HERE, "secret_sources.txt")).read())
+        self.assertEqual(M.check(pins, measured, unmeasured, secret), [])
+
+    def test_secret_clis_first_token(self):
+        self.assertEqual(M.secret_clis("mnemonic addresses --from phrase=\nms combine <shares>\n\n"), {"mnemonic", "ms"})
+
+    def test_unmeasured_without_secret_source_passes_and_is_named(self):
+        pins = dict(PINS4, mr="t")
+        self.assertEqual(M.check(pins, FOUR, ["mr"], SECRET4), [])
+        self.assertEqual(M.unmeasured_note(pins, ["mr"]), "note: pinned but not measured (no secret source): mr")
+
+    def test_no_note_when_nothing_unmeasured(self):
+        self.assertIsNone(M.unmeasured_note(PINS4, []))
+
+    def test_unmeasured_with_secret_source_fails_naming_it(self):
+        pins = dict(PINS4, mt="t")
+        fails = M.check(pins, FOUR, ["mt"], SECRET4 | {"mt"})
+        self.assertEqual(fails, ["measured: pinned CLI mt has a secret source but is not in measured_clis"])
+
+    def test_pinned_in_neither_list_fails_naming_it(self):
+        pins = dict(PINS4, mr="t")
+        self.assertEqual(M.check(pins, FOUR, [], SECRET4),
+                         ["measured: pinned CLI mr is in neither measured_clis nor unmeasured_clis"])
+
+    def test_measured_but_not_pinned_fails(self):
+        pins = {c: "t" for c in FOUR[:3]}
+        self.assertEqual(M.check(pins, FOUR, [], SECRET4),
+                         ["measured: CLI mk is in measured_clis but not pinned"])
+
+    def test_listed_in_both_fails(self):
+        self.assertEqual(M.check(PINS4, FOUR, ["md"], SECRET4),
+                         ["measured: CLI md is in both measured_clis and unmeasured_clis"])
+
+    def test_unmeasured_but_not_pinned_fails(self):
+        self.assertEqual(M.check(PINS4, FOUR, ["mr"], SECRET4),
+                         ["measured: CLI mr is in unmeasured_clis but not pinned"])
+
+    def test_pinned_secret_cli_measured_passes(self):
+        pins = dict(PINS4, mt="t")
+        self.assertEqual(M.check(pins, FOUR + ["mt"], [], SECRET4 | {"mt"}), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
