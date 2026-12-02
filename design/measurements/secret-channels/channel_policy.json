@@ -28,6 +28,14 @@
  "env_name_rule": "^[A-Z_][A-Z0-9_]*$",
  "_env_name_rule_doc": "The GUI's own rule for a name after @env: (it resolves the name itself). Chosen to equal the toolkit's documented rule; a mismatch can only over-refuse.",
  "pipe_payload_max": 4096,
+ "measured_clis": [
+  "mnemonic",
+  "md",
+  "ms",
+  "mk"
+ ],
+ "unmeasured_clis": [],
+ "_measured_clis_doc": "A DECISION (GUI tabs spec section 5 item 2): the CLIs the measurement scripts run (table_build.py, measure_reinterpret.py, regen_check.py, test_plan.py). Every pinned CLI is in exactly one list. A pinned CLI whose schema has no secret source may be listed in unmeasured_clis; regen_check names it in its output. A pinned CLI with a secret source must be in measured_clis, or regen_check fails naming it. A CLI joins measured_clis only with a release archive (a cargo-install build's sha256 moves with the floating CI toolchain).",
  "real_binary_test_targets": [
   "secret_channels_t2",
   "secret_channels_t3prime",
