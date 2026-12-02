@@ -121,7 +121,10 @@ const FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--my-path",
-        kind: FlagKind::Path { stdio_sentinel: true },
+        kind: FlagKind::Path {
+            stdio_sentinel: true,
+            dialog: mnemonic_gui::schema::PathDialog::Save,
+        },
         required: false,
         repeating: false,
         help: "Path variant under test.",

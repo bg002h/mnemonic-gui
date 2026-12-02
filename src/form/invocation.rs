@@ -687,7 +687,7 @@ fn emit_one(
             });
             mask.push(false);
         }
-        (FlagKind::Path { stdio_sentinel }, FlagValue::Path(p)) => {
+        (FlagKind::Path { stdio_sentinel, .. }, FlagValue::Path(p)) => {
             if p.is_empty() {
                 return;
             }

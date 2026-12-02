@@ -30,7 +30,7 @@ use crate::form::fixtures::render_fixture;
 use crate::form::flag_defaults::default_flag_value_for_flag;
 use crate::form::mode_predicates;
 use crate::schema::{
-    FlagKind, FlagSchema, FlagValue, FormState, PositionalArgSchema, Schema,
+    FlagKind, FlagSchema, FlagValue, FormState, PathDialog, PositionalArgSchema, Schema,
     SubcommandSchema, TaggedOrIndexedValue, TimestampValue, Visibility,
 };
 use crate::secrets::flag_is_secret;
@@ -99,7 +99,7 @@ pub fn render_form(tab: CliTab, sub: &SubcommandSchema) -> String {
 ///
 /// `state.values` only GROWS (monotone — a flag that a later pass hides keeps its
 /// already-stored value), so the loop converges in ≤ `sub.flags.len()` passes.
-fn seeded_fixture(tab: CliTab, sub: &SubcommandSchema) -> FormState {
+pub fn seeded_fixture(tab: CliTab, sub: &SubcommandSchema) -> FormState {
     let mut state = render_fixture(tab, sub.name);
     loop {
         let vis_map = sub.conditional.map(|f| f(&state)).unwrap_or_default();
@@ -227,7 +227,7 @@ enum FormElement {
 /// harness `render_whole_form`): the `--slot` / mode `continue`s, the
 /// `Hidden → skip`, and the per-flag `Visibility`. The bespoke sub-surfaces
 /// are single placeholder lines.
-fn form_elements(sub: &SubcommandSchema, state: &FormState) -> Vec<FormElement> {
+fn form_elements(tab: CliTab, sub: &SubcommandSchema, state: &FormState) -> Vec<FormElement> {
     let tree_mode =
         sub.name == "build-descriptor" && mode_predicates::tree_enabled(state);
     let archetype_mode = sub.name == "build-descriptor"
@@ -285,6 +285,15 @@ fn form_elements(sub: &SubcommandSchema, state: &FormState) -> Vec<FormElement> 
         )));
     }
 
+    // "Cards (any kind)" intake (SPEC_gui_positional_intake §4), between the
+    // slot editor and the positionals, as in `app_window`.
+    if crate::form::card_intake::targets_for(tab.bin_name(), sub.name).is_some() {
+        els.push(FormElement::Raw(format!(
+            "[ card intake: {} rows ]",
+            crate::form::card_intake::unsorted_count(tab.bin_name(), sub.name, state)
+        )));
+    }
+
     // Positionals (main.rs:832), after the slot editor.
     for pos in sub.positional_args {
         let required = positional_required(pos, &visibility_of);
@@ -312,7 +321,7 @@ pub fn render_form_from_state(
 
     // ASCII rows from the structured elements (the SAME pass the P3
     // faithfulness projection reads via `project_form`).
-    let items: Vec<Item> = form_elements(sub, state)
+    let items: Vec<Item> = form_elements(tab, sub, state)
         .iter()
         .map(|el| match el {
             FormElement::Flag { flag, vis } => Item::Row(Row {
@@ -413,6 +422,8 @@ pub struct FlagProjection {
     pub disabled: bool,
     /// Meaningful only when `Present`.
     pub control: ControlClass,
+    /// The scalar field carries "Load from file…" ([`flag_has_load_control`]).
+    pub load: bool,
 }
 
 /// The tree-observable projection of one positional argument (always rendered).
@@ -422,6 +433,9 @@ pub struct PositionalProjection {
     /// Secret positionals render as a masked `PasswordInput`; non-secret as a
     /// plain `TextInput`.
     pub secret: bool,
+    /// The row carries "Load from file…" (`SPEC_gui_secret_from_file` §5):
+    /// every secret positional row.
+    pub load: bool,
 }
 
 /// The full tree-observable projection of a form: every schema flag (with its
@@ -431,6 +445,9 @@ pub struct FormProjection {
     pub flags: Vec<FlagProjection>,
     pub positionals: Vec<PositionalProjection>,
     pub has_run: bool,
+    /// The "Cards (any kind)" intake renders (inspect / repair /
+    /// verify-bundle; SPEC_gui_positional_intake §4).
+    pub has_card_intake: bool,
 }
 
 /// Predict a flag's [`ControlClass`] under the canonical fixture, mirroring
@@ -476,12 +493,57 @@ pub fn flag_has_reveal_eye(flag: &FlagSchema) -> bool {
     matches!(control_class(flag), ControlClass::Secret)
 }
 
+/// Does `flag`'s scalar widget render the "Load from file…" control
+/// (`SPEC_gui_secret_from_file` §5)? Exactly the scalar secret `Text` fields,
+/// like [`flag_has_reveal_eye`]. Repeating rows, slot rows and secret
+/// composite values carry it too, but per row or per chosen node; the
+/// kittest cells cover those (`secret_file_widget`).
+pub fn flag_has_load_control(flag: &FlagSchema) -> bool {
+    matches!(control_class(flag), ControlClass::Secret)
+}
+
+/// Do `flag`'s rows render "Load from file…" (`SPEC_gui_secret_from_file`
+/// §1.1, §5)? Every secret `Text` flag, scalar or repeating (each row has
+/// one); not a secret `*-stdin` checkbox. The emit's ` [load]` marker comes
+/// from this rule, apart from the ` [reveal]` marker's.
+pub fn flag_rows_have_load_control(flag: &FlagSchema) -> bool {
+    flag_is_secret(flag) && matches!(flag.kind, FlagKind::Text)
+}
+
+/// Does positional `pos` render "Load from file…" (§1.1)? Every secret
+/// positional (each row, when repeating).
+pub fn positional_has_load_control(pos: &PositionalArgSchema) -> bool {
+    pos.secret
+}
+
+/// Which dialog the "Browse…" button beside `flag`'s field opens, or `None`
+/// when the field renders no such button (FOLLOWUP
+/// `gui-path-flag-no-file-picker`). Every scalar `FlagKind::Path` field
+/// carries one, ALWAYS (not value-conditional), so the faithfulness gate
+/// models it on both sides: the emit predicts it here, the real isolated
+/// render must expose the `Browse…` button, and a click must ask the
+/// installed picker for exactly this dialog. A repeating Path flag
+/// (`import-wallet --bsms-round1`, `mk encode --from-md1-set`) renders its
+/// button per ROW, and an
+/// optional repeating flag has no rows on load, so it is out of this
+/// projection (its rows are covered by a dedicated kittest cell).
+pub fn flag_browse_dialog(flag: &FlagSchema) -> Option<PathDialog> {
+    match flag.kind {
+        FlagKind::Path { dialog, .. }
+            if matches!(control_class(flag), ControlClass::TextInput) =>
+        {
+            Some(dialog)
+        }
+        _ => None,
+    }
+}
+
 /// The emit-side [`FormProjection`] for `(tab, sub)` under the shared canonical
 /// [`render_fixture`] — the projection the P3 faithfulness gate compares the
 /// real egui render against.
 pub fn project_form(tab: CliTab, sub: &SubcommandSchema) -> FormProjection {
     let state = seeded_fixture(tab, sub);
-    let elements = form_elements(sub, &state);
+    let elements = form_elements(tab, sub, &state);
 
     // The flags the single pass actually RENDERS, with their per-frame
     // visibility (present-vs-absent is decided ONLY here, the one core).
@@ -505,6 +567,7 @@ pub fn project_form(tab: CliTab, sub: &SubcommandSchema) -> FormProjection {
                     presence: Presence::Present,
                     disabled: matches!(vis, Visibility::Disabled) || is_secret_bool,
                     control: control_class(flag),
+                    load: flag_has_load_control(flag),
                 }
             }
             None => FlagProjection {
@@ -512,6 +575,7 @@ pub fn project_form(tab: CliTab, sub: &SubcommandSchema) -> FormProjection {
                 presence: Presence::Absent,
                 disabled: false,
                 control: control_class(flag),
+                load: false,
             },
         })
         .collect();
@@ -522,15 +586,20 @@ pub fn project_form(tab: CliTab, sub: &SubcommandSchema) -> FormProjection {
         .map(|pos| PositionalProjection {
             name: pos.name,
             secret: pos.secret,
+            load: pos.secret,
         })
         .collect();
 
     let has_run = elements.iter().any(|el| matches!(el, FormElement::Run));
+    let has_card_intake = elements
+        .iter()
+        .any(|el| matches!(el, FormElement::Raw(s) if s.starts_with("[ card intake:")));
 
     FormProjection {
         flags,
         positionals,
         has_run,
+        has_card_intake,
     }
 }
 
@@ -599,6 +668,19 @@ fn flag_body(flag: &FlagSchema, vis: &Visibility) -> String {
     } else {
         ""
     };
+    // SPEC_gui_secret_from_file §5: the "Load from file…" control, depicted
+    // as ` [load]` after ` [reveal]`, from its own rule.
+    let load_marker = if flag_rows_have_load_control(flag) {
+        " [load]"
+    } else {
+        ""
+    };
+
+    // The "Browse…" file-picker button beside a scalar Path field, depicted
+    // as the ASCII ` [browse:<open|save|dir>]` marker (the dialog it opens).
+    let browse_marker = flag_browse_dialog(flag)
+        .map(|d| format!(" [browse:{}]", d.tag()))
+        .unwrap_or_default();
 
     let mut state_suffix = String::new();
     if matches!(vis, Visibility::Disabled) || is_secret_bool {
@@ -610,7 +692,9 @@ fn flag_body(flag: &FlagSchema, vis: &Visibility) -> String {
         state_suffix.push_str(&format!(" [disabled-options: {}]", v.join(", ")));
     }
 
-    format!("{kind}  {markers_str}-> {value}{reveal_marker}{state_suffix}")
+    format!(
+        "{kind}  {markers_str}-> {value}{reveal_marker}{load_marker}{browse_marker}{state_suffix}"
+    )
 }
 
 /// The rendered value for a flag under the canonical fixture. Secrets are
@@ -711,7 +795,13 @@ fn positional_body(pos: &PositionalArgSchema, required: bool) -> String {
     // v0.57.0: a secret positional renders via `SecretLineEdit::show` → carries
     // the reveal (👁) eye; depicted as ` [reveal]` (same ASCII marker as flags).
     let reveal_marker = if pos.secret { " [reveal]" } else { "" };
-    format!("{kind}  {markers_str}-> {value}{reveal_marker}")
+    // SPEC_gui_secret_from_file §5: and the "Load from file…" control.
+    let load_marker = if positional_has_load_control(pos) {
+        " [load]"
+    } else {
+        ""
+    };
+    format!("{kind}  {markers_str}-> {value}{reveal_marker}{load_marker}")
 }
 
 /// ASCII kind label per `FlagKind`. Booleans render as `checkbox` (the
@@ -731,7 +821,7 @@ fn kind_label(kind: &FlagKind) -> String {
         FlagKind::TaggedOrIndexed(opts) => {
             format!("tagged-or-indexed[{}]", join_opts(opts))
         }
-        FlagKind::Path { stdio_sentinel } => {
+        FlagKind::Path { stdio_sentinel, .. } => {
             if *stdio_sentinel {
                 "path(stdio)".to_string()
             } else {

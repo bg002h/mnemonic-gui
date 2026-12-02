@@ -7,7 +7,9 @@
 //! `design/agent-reports/v0_2-phase-D1-help-audit-r1.md` for the original
 //! per-flag provenance.
 
-use super::{FlagKind, FlagSchema, NumberMax, PositionalArgSchema, Schema, SubcommandSchema};
+use super::{
+    FlagKind, FlagSchema, NumberMax, PathDialog, PositionalArgSchema, Schema, SubcommandSchema,
+};
 
 // mstring display-grouping (mk-cli v0.9.0): `--separator` keyword values.
 // SPEC §I7 — keyword dropdown; the toolkit reports `--separator` as kind
@@ -26,6 +28,7 @@ const INSPECT_FLAGS: &[FlagSchema] = &[
         name: "--in",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,
@@ -137,6 +140,7 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         name: "--in",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,
@@ -152,6 +156,7 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         name: "--out",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Save,
         },
         required: false,
         repeating: false,
@@ -185,6 +190,7 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         name: "--from-md1-set",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: true,
@@ -245,6 +251,7 @@ const DECODE_FLAGS: &[FlagSchema] = &[
         name: "--in",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,
@@ -287,6 +294,7 @@ const VERIFY_FLAGS: &[FlagSchema] = &[
         name: "--in",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,
@@ -388,10 +396,12 @@ const VECTORS_FLAGS: &[FlagSchema] = &[
         name: "--out",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Directory,
         },
         required: false,
         repeating: false,
-        help: "Write vectors to PATH instead of stdout.",
+        help: "Optional output directory. When set, writes one `<name>.json` file per fixture \
+               in the corpus's `vectors` array instead of emitting to stdout.",
         secret: false,
         default_value: None,
         global: false,
@@ -409,6 +419,7 @@ const ADDRESS_FLAGS: &[FlagSchema] = &[
         name: "--in",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,
@@ -498,6 +509,7 @@ const DERIVE_FLAGS: &[FlagSchema] = &[
         name: "--in",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,
@@ -556,7 +568,10 @@ const DERIVE_POSITIONALS: &[PositionalArgSchema] = &[PositionalArgSchema {
 // positionals, no global flags.
 const GEN_MAN_FLAGS: &[FlagSchema] = &[FlagSchema {
     name: "--out",
-    kind: FlagKind::Path { stdio_sentinel: false },
+    kind: FlagKind::Path {
+            stdio_sentinel: false,
+            dialog: PathDialog::Directory,
+        },
     required: true,
     repeating: false,
     help: "Directory to write the `*.1` man pages into (created if absent). \

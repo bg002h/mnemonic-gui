@@ -93,7 +93,13 @@ fn build_descriptor_flag_set_matches_v0_52_0_surface() {
 fn build_descriptor_spec_is_path_with_stdio_sentinel() {
     let spec = flag("--spec");
     assert!(
-        matches!(spec.kind, FlagKind::Path { stdio_sentinel: true }),
+        matches!(
+            spec.kind,
+            FlagKind::Path {
+                stdio_sentinel: true,
+                ..
+            }
+        ),
         "--spec must be Path{{stdio_sentinel:true}} so the form emits a valid \
          path/`-`, not raw JSON"
     );

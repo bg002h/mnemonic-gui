@@ -184,8 +184,40 @@ pub enum FlagKind {
     /// The static list names the tagged variants; `@N` is the indexed mode.
     TaggedOrIndexed(&'static [&'static str]),
     /// File path. When `stdio_sentinel == true`, the value `"-"` represents
-    /// stdin/stdout and is emitted verbatim.
-    Path { stdio_sentinel: bool },
+    /// stdin/stdout and is emitted verbatim. `dialog` is which native dialog
+    /// the field's "Browse…" button opens (FOLLOWUP
+    /// `gui-path-flag-no-file-picker`): declared per flag, never guessed from
+    /// the flag's name at render time.
+    Path {
+        stdio_sentinel: bool,
+        dialog: PathDialog,
+    },
+}
+
+/// Which native dialog a [`FlagKind::Path`] field's "Browse…" button opens.
+/// The dialog only CHOOSES a path and writes it into the (still editable)
+/// field; it never opens, reads or creates the file. Egui-free, so the
+/// headless form model and `gui-render` can depict it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PathDialog {
+    /// The CLI reads an existing file: an open-file dialog.
+    Open,
+    /// The CLI writes the file: a save-file dialog (it may name a file that
+    /// does not exist yet).
+    Save,
+    /// The CLI reads or writes a directory: a folder dialog.
+    Directory,
+}
+
+impl PathDialog {
+    /// The ASCII tag `gui-render` depicts the Browse button with.
+    pub fn tag(self) -> &'static str {
+        match self {
+            PathDialog::Open => "open",
+            PathDialog::Save => "save",
+            PathDialog::Directory => "dir",
+        }
+    }
 }
 
 /// Resolved-at-render-time upper bound for a `FlagKind::Number`. SPEC §6.6

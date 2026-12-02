@@ -172,11 +172,38 @@ impl SecretLineEdit {
     /// The `label` is the field label (rendered to the left, like the
     /// non-secret renderer). `help` becomes hover text.
     pub fn show(&mut self, ui: &mut egui::Ui, label: &str, help: &str) {
+        self.show_inner(ui, label, help, None);
+    }
+
+    /// [`Self::show`] with an explicit field `Id` (the reveal-latch key and
+    /// the `TextEdit` id). A caller that must later drop egui's per-Id
+    /// `TextEditState` (its undo ring holds typed text) for this field uses
+    /// this, so it knows the Id: the "Cards (any kind)" intake
+    /// (`SPEC_gui_positional_intake` §2, R0-r2 N2).
+    /// Returns whether the field's text changed this frame.
+    pub fn show_with_id(
+        &mut self,
+        ui: &mut egui::Ui,
+        label: &str,
+        help: &str,
+        id: egui::Id,
+    ) -> bool {
+        self.show_inner(ui, label, help, Some(id))
+    }
+
+    fn show_inner(
+        &mut self,
+        ui: &mut egui::Ui,
+        label: &str,
+        help: &str,
+        id: Option<egui::Id>,
+    ) -> bool {
         // v0.57.0: wrap in a single row so the label + the reveal (👁) eye +
         // the masked field share one horizontal band (reveal-R0 M-6). Existing
         // call sites already wrap `show` in their own `ui.horizontal`; the inner
         // horizontal keeps the eye adjacent regardless of caller layout.
         let ctx = ui.ctx().clone();
+        let mut changed = false;
         ui.horizontal(|ui| {
             ui.label(label).on_hover_text(help);
             // Per-field id: `ui.unique_id()` is globally unique per Ui instance
@@ -184,7 +211,7 @@ impl SecretLineEdit {
             // sibling `horizontal`s — two secret fields would share it). Used as
             // BOTH the latch key and the `TextEdit`'s explicit id, so
             // `response.id == field_id` (reveal-R0 M-6).
-            let field_id = ui.unique_id().with("secret_reveal_field");
+            let field_id = id.unwrap_or_else(|| ui.unique_id().with("secret_reveal_field"));
             // The eye is rendered by `reveal_toggle` BEFORE the field so the
             // pointer-hold arm resolves in-frame. The default (unactuated) render
             // is masked (SPEC §4.1); reveal flips ONLY this frame's `.password`.
@@ -210,6 +237,7 @@ impl SecretLineEdit {
                 })
             });
             if response.changed() {
+                changed = true;
                 // Overwrite the primary buffer with the new bytes; the old
                 // buffer contents are zeroed via Zeroize when we reassign.
                 self.buf.zeroize();
@@ -228,6 +256,7 @@ impl SecretLineEdit {
             // remains (one-frame scope; not a guarantee, just best-effort).
             transient.zeroize();
         });
+        changed
     }
 }
 

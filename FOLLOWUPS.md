@@ -252,8 +252,82 @@ mirrors it.
 
 - **Surfaced:** 2026-06-10, v0.34.0 R0-r1 I1 (the "toolkit has zero positionals" doc claim was FALSE — measured against the pinned v0.53.1 binary).
 - **What:** `mnemonic gui-schema` emits non-empty `positionals` for 7 subcommands: `decode-address` (`address`, required — the only one mirrored, and the only NON-secret one), `inspect`/`repair`/`verify-bundle` (`extra_strings`, repeating, HRP-autodetect — routes ms1 = master secret), and the 3 xpub-search modes (`[MS1]...` positional ms1 cards). **6 of 7 are secret-capable.** The hand schema deliberately mirrors only decode-address (30× `NO_POSITIONALS`) so GUI users simply lack those intake fields today — no leak, a capability gap. If ever mirrored: HRP-autodetect positionals are VALUE-dependent secret → the schema-level `secret: bool` must be conservatively `true`; note gui-schema's positional objects carry only `{name, required, repeating}` (no `secret` field) — a toolkit companion to project one would be the principled source of truth.
-- **Status:** open.
+- **Status:** **resolved for `inspect` / `repair` / `verify-bundle`** (Unreleased, branch `claude/project-thread-xmm60t`; SPEC `design/SPEC_gui_positional_intake.md`, R0 GREEN after 2 rounds). Measured at toolkit v0.107.1: no positional has a private channel (`-` and `@env:` are refused as an unknown HRP), so mirroring `extra_strings` as a positional would put an ms1 on argv. Instead a masked "Cards (any kind)" intake sorts each pasted card into the existing `--ms1`/`--mk1`/`--md1` field (flags first, then the sorted cards: the toolkit's merge order); the schema keeps `NO_POSITIONALS`, so no positional is ever emitted. The three xpub-search modes are proposed WONTFIX in `xpub-search-gui-positional-intake` (owner to confirm). `word-card` (public) was mirrored later; `decode-address` was already. **Companion owed (not filed from here; toolkit repo not edited):** mnemonic-toolkit `docs/manual-gui` owes (a) a form-widgets line on the "Cards (any kind)" rows (paste one card per row, "Sort into fields", where each kind goes, Run waits until sorted) and the `?` anchor for it, and (b) a re-render of the `inspect`/`repair`/`verify-bundle` `.gui` transcripts (they gain `[ card intake: 0 rows ]`) and form figures at its next mnemonic-gui pin bump past this change. File it as `gui-card-intake` in `docs/manual-gui/FOLLOWUPS.md` with a `Companion:` line back to this entry.
 - **Tier:** cross-repo (capability gap + future toolkit `gui-schema` positional-secret projection).
+
+### `card-intake-public-field-ms1-belt` — add the intake's public fields to `PRIVATE_KEY_CONTENT_FIELDS` once PR #61 is in
+
+- **Surfaced:** 2026-11-28, SPEC `design/SPEC_gui_positional_intake.md` §3 (R0 round 1, C1 fix 2).
+- **What:** the card intake's primary defence against an ms1 riding into a public `--mk1`/`--md1` value is its one-card rule. A row is refused for a line break, for no `1` or more than one, or for `ms1` anywhere but the start. A public (mk1/md1) row is also refused if it is not pure ASCII, if a later whitespace/comma/hyphen group starts with `ms`, or if it is longer than the longest card of its kind (mk1 111 characters, md1 96). The belt is to list `("mnemonic inspect"|"mnemonic repair"|"mnemonic verify-bundle", "--mk1"|"--md1")` (six rows) in `PRIVATE_KEY_CONTENT_FIELDS` (`src/secrets.rs`). It needs PR #61's machinery: on #61, `text_holds_private_key` flags a word (split on non-alphanumerics) whose first three characters are `ms1`, and `refuse_private_key_in_public_field` refuses Run, masks the value and blocks persistence. On master, `text_holds_private_key` detects only `?prv`. The belt catches a space- or line-separated ms1 hand-pasted straight into `--mk1`. **It does not catch** a glued `mk1…ms1…` (one word starting `mk1`) or an ms1 whose `1` is damaged (`msl…`, `MSI…`, fullwidth `１`, superscript `¹`; whole-diff review I2 and M6). The intake's own rules refuse those shapes before they reach a field; a value typed straight into `--mk1` gets no such check. When the belt is added, consider giving it the intake's rule-5 probe (`card_intake::public_row_checks`) as well.
+- **Owner of the step:** whichever of PR #61 (`claude/address-of-seed`) and the card-intake PR (`claude/project-thread-xmm60t`) merges SECOND adds the six rows, with a test that an ms1 typed into `inspect --mk1` refuses Run.
+- **Status:** open (owed by the second of the two merges).
+
+### `card-intake-glued-short-public-ms1-residual` — a short md1 or a short final mk1 chunk, glued to a damaged-separator ms1, is not caught by the intake
+
+- **Surfaced:** 2026-11-28, card-intake whole-diff review I2 (`design/agent-reports/card-intake-whole-diff-review.md`).
+- **What:** rule 5 refuses a public row in three cases: it is not ASCII; a later group (split on any non-alphanumeric character, so `;`, `(` and quoted lists are covered) starts with `ms`; or it is longer than the longest card of its kind. Two shapes still pass all three, when glued with nothing between them to an ms1 whose `1` became `l` or `I`:
+  - a short md1, for example 24 characters plus a 50-character ms1 = 74 ≤ 96;
+  - a short FINAL mk1 chunk. mk-codec 0.4.1 cuts fixed 53-byte fragments, so the last chunk can be about 26 characters; plus a 48-character `msl0…` that makes 74 ≤ 111 (round-2 review N1). It is sorted into the cleartext `--md1`. A substring test for `ms` cannot help: `m` and `s` are both in the bech32 data charset, so about 10% of valid cards would be refused. That shape needs two independent mistakes (cards glued together AND a damaged `1`). The toolkit then rejects the md1.
+- **Possible fix:** check the md1/mk1 BCH checksum before the sort (the md-codec/mk-codec string layer is already linked), and refuse a row that is neither a valid card nor a correctable one.
+- **Status:** open (low).
+
+### `card-intake-form-snapshots-rerender` — re-render the three card-intake form PNGs before merge (MERGE BLOCKER)
+
+- **Surfaced:** 2026-11-28, card-intake whole-diff review M7.
+- **What:** the snapshot harness now renders the "Cards (any kind)" rows, but `tests/snapshots/forms/mnemonic-inspect.png`, `mnemonic-repair.png` and `mnemonic-verify-bundle.png` were not regenerated (this machine has no wgpu adapter). CI's `snapshots` job (`GUI_SNAPSHOTS=1`) will diff on them. Regenerate on a wgpu-capable runner: `UPDATE_SNAPSHOTS=1 GUI_SNAPSHOTS=1 cargo test --locked --test gui_form_snapshots`. Commit only those three files.
+- **Status:** open. **Must close before branch `claude/project-thread-xmm60t` merges.**
+
+### `card-intake-t2-t3prime-sorted-cases` — why T2/T3' gain no sorted-field cases (spec §5 deviation)
+
+- **Surfaced:** 2026-11-28, card-intake whole-diff review M5.
+- **What:** spec §5 said T2/T3' gain cases where `--ms1` is filled BY a sort and `--mk1` rows are appended by it. They were not added. `tests/card_intake.rs::sorted_state_plans_exactly_like_the_typed_state` shows a sorted form's `RunPlan` equals the same form typed by hand on linux, macos and windows. A sort leaves the same keys, values and order as typing, so the T2/T3' corpus over typed fields covers the sorted path. `tests/card_intake_realcli.rs` (spec test 18) checks the sorted plans against the pinned binary, including both verify-bundle orders and a pre-filled `--ms1`. Spec §6 test 16 is now driven through kittest too (`card_intake_widget::pasted_public_first_block_never_reaches_a_public_field`).
+- **Status:** resolved by record (no T2/T3' change). Reopen if a sort ever writes state that typing cannot.
+- **Correction to commit `94c090b`'s message (round-2 review N4; not amended):** it says test 16 and the kittest paste test "fail with rules 1-3 removed". That was measured before rule 5 existed. With rule 5 in place they fail only when rules 1-3 AND rule 5 are both removed. Rules 1-3 on their own are pinned by `sort_refuses_multi_card_row_without_echo`, and rule 5 on its own by `sort_refuses_public_row_hiding_a_damaged_ms1`.
+
+### `secret-file-form-snapshots-rerender` — re-render the "Load from file…" forms before merge (MERGE BLOCKER)
+
+- **Surfaced:** 2026-11-28, `SPEC_gui_secret_from_file` R13.
+- **What:** 34 forms gain a "Load from file…" button on their secret rows, so their PNGs under `tests/snapshots/forms/` change, and so do the tutorial shots of those forms. Not regenerated here (no wgpu adapter). The forms: `mnemonic` addresses, bundle, convert, derive-child, electrum-decrypt, export-wallet, final-word, import-wallet, inspect, ms-shares-combine, ms-shares-split, nostr, repair, restore, seed-xor-combine, seed-xor-split, seedqr-decode, seedqr-encode, silent-payment, slip39-combine, slip39-split, verify-bundle, xpub-search-account-of-descriptor, xpub-search-passphrase-of-xpub, xpub-search-path-of-xpub; `ms` combine, decode, derive, encode, hashlock, inspect, repair, split, verify. Regenerate on a wgpu runner: `UPDATE_SNAPSHOTS=1 GUI_SNAPSHOTS=1 cargo test --locked --test gui_form_snapshots --test gui_tutorial_snapshots`, and commit only changed PNGs and transcripts. Overlaps `card-intake-form-snapshots-rerender` (inspect, repair, verify-bundle); one re-render closes both.
+- **Status:** open. **Must close before branch `claude/project-thread-xmm60t` merges.**
+
+### `secret-file-manual-gui-companion` — manual-gui pages for "Load from file…"
+
+- **Surfaced:** 2026-11-28, `SPEC_gui_secret_from_file` §10.
+- **What:** the toolkit's `docs/manual-gui` (mnemonic-toolkit) owes: the control and its file rules (one trailing line end, single line, 4096/4094-byte caps, no BOM/NUL, channel lookalikes refused), the post-load note, the Run/Copy wait, the macOS/Windows argv line and the 13 sibling file flags with how each reads the file (spec §2.1; `nostr` and `silent-payment` trim every channel, measured in `tests/secret_file_realcli.rs`), plus the ` [load]` marker in its `.gui` renders and the re-rendered figures.
+- **Companion:** owed in mnemonic-toolkit `design/FOLLOWUPS.md` (not filed from here).
+- **Status:** open.
+
+### `secret-file-dialog-recent-files` — keep a loaded secret file out of the OS recent-files lists
+
+- **Surfaced:** 2026-11-28, `SPEC_gui_secret_from_file` R4.
+- **What:** the portal (GTK `recently-used.xbel`) and the Windows dialog (MRU, Quick Access) may list the chosen file. This discloses the path, not the contents; the post-load note says so. Ask rfd for a no-recent option; as a bounded alternative on Windows, open an `IFileOpenDialog` directly with `FOS_DONTADDTORECENT` (the GUI already links `windows-rs`). macOS is unmeasured.
+- **Status:** open.
+
+### `secret-file-zbus-logging` — measure whether zbus logs the chosen file's URI
+
+- **Surfaced:** 2026-11-28, `SPEC_gui_secret_from_file` R15.
+- **What:** with `RUST_LOG` raised, zbus (the portal's D-Bus client) may log the portal's reply, which carries the chosen file's URI. Unverified; applies equally to Browse…. Measure it, and if it does, filter that target in `main.rs`'s subscriber.
+- **Status:** open.
+
+### `secret-file-windows-ci-test-step` — run `secret_file_read` on Windows in CI
+
+- **Surfaced:** 2026-11-28, `SPEC_gui_secret_from_file` test 7d (R0 round 2 N4).
+- **What:** build.yml's windows row only builds. The Windows `open_regular_nofollow` (`FILE_FLAG_OPEN_REPARSE_POINT`, name-surrogate refusal, `\\.\NUL`) is tested by the `cfg(windows)` case 7d, `windows_refuses_reparse_points_and_devices` in `tests/secret_file_read.rs` (a file symlink, skipped without the privilege; a junction gives `Symlink`; `\\.\NUL` gives `NotRegular` or `ReadFailed`, and the run prints which). It is cross-compiled and clippy-clean for `x86_64-pc-windows-gnu`, but has never been run. Add `cargo test --locked --test secret_file_read` to that row, and record which refusal `NUL` gives.
+- **Status:** open. Until then 7d is run by hand.
+
+### `secret-file-onedrive-placeholder` — measure a OneDrive placeholder that is not downloaded yet
+
+- **Surfaced:** 2026-11-28, `SPEC_gui_secret_from_file` §3.4.
+- **What:** a cloud-file reparse point is read normally. Whether a not-yet-hydrated placeholder blocks the reader or fails is unmeasured. Cancel covers a block (the UI never waits). Measure on Windows and say which in the manual.
+- **Status:** open.
+
+### `toolkit-f352-positional-ms1-scope` — companion to toolkit F-352: a positional ms1 skips the argv-secret gate on more commands than F-352 says
+
+- **Surfaced:** 2026-11-28, measured for SPEC `design/SPEC_gui_positional_intake.md` §1.1 against the pinned `mnemonic-toolkit-v0.107.1` release binary.
+- **What:** toolkit F-352 (`argv_guard.rs`, "A positional `ms1` (`inspect`, `repair`) … deliberately outside") records that a positional ms1 is outside the argv-secret gate on `inspect`/`repair`, where it still gets an advisory. Measured, the scope is wider: `verify-bundle -- <ms1>` and the xpub-search positional ms1 run with NO advisory at all (`emit_secret_in_argv_advisories` in `verify_bundle.rs` covers only `--slot` and the passphrase). This is a CLI-user exposure only: the GUI never emits a positional (the card intake sorts into the flag fields).
+- **Ask upstream:** widen F-352 to name verify-bundle and xpub-search, and at least emit the advisory there. Not filed as a new item.
+- **Status:** open (upstream).
+- **Companion:** `bg002h/mnemonic-toolkit` `design/FOLLOWUPS.md` F-352 (owed: a line there citing this entry; this repo does not edit the toolkit).
 
 ### `gui-build-descriptor-presets-pending-pin-bump` — bump toolkit pin → v0.52.0 + add the 12 build-descriptor flags to the SubcommandSchema
 
@@ -297,9 +371,9 @@ mirrors it.
 - **Where:** `src/form/invocation.rs::assemble_argv`; `src/schema/mnemonic.rs` `positional_args: NO_POSITIONALS` on the 4 xpub-search entries.
 - **What:** Add a "drop any card" textarea/file-drop affordance that auto-routes via HRP detection (`ms1` → positional, `mk1`/`md1` → future modes' surfaces). v0.12.0 polish.
 - **Why deferred:** v0.11.0 keeps GUI argv assembly simple; positional intake is a polish item.
-- **Status:** open
+- **Status:** **WONTFIX — proposed, owner to confirm** (2026-11-28, SPEC `design/SPEC_gui_positional_intake.md` §2.2, OQ-2). Measured at toolkit v0.107.1: the xpub-search positional is exactly one ms1, mutually exclusive with `--phrase`/`--phrase-stdin`/`--ms1`/`--ms1-stdin`, and has no channel of its own (`-` and `@env:` are refused). The mirrored `--ms1` field (channel `--ms1-stdin`) is the same input over a private channel, so an intake there would only move an ms1 into `--ms1`. Proposed follow-on: one help line on `--ms1` saying it is also where a positional ms1 goes.
 - **Tier:** `cross-repo`
-- **Companion:** `bg002h/mnemonic-toolkit` `design/FOLLOWUPS.md` entry `xpub-search-gui-positional-intake`.
+- **Companion:** `bg002h/mnemonic-toolkit` `design/FOLLOWUPS.md` entry `xpub-search-gui-positional-intake` (owed: the same status there).
 
 ### `xpub-search-gui-flag-mutex-visibility` — cross-flag conditional visibility for `xpub-search` mutex groups
 
@@ -1157,8 +1231,12 @@ Consequences on this repo:
 - **Surfaced:** 2026-07-05, gui_example tutorial-workaround audit (`mnemonic-toolkit/docs/manual-gui/design/agent-reports/tutorial-workaround-audit.md`, finding B1). The tutorial routes around it by typing exact paths / feeding `--descriptor` as TEXT.
 - **Where:** `src/form/widget.rs:672-688` — Path flags render as a bare `TextEdit`; no `rfd`/native-dialog dependency. Affects `--descriptor-file`, `--spec`, `--output`, `--passphrase-candidates-file`.
 - **What:** Path/file flags have no "Browse…" file-picker; the user must type an exact filesystem path. Real UX friction, but plausibly intentional — the GUI is a deliberately thin, dialog-free, headless-testable argv builder (a native file dialog pulls in `rfd` and is hard to drive in the kittest harness).
-- **Status:** open — **DEFERRED (user 2026-07-05: file as LOW, do NOT batch with the tutorial-surfaced fixes).** Decide on its own merits: add `rfd` + a Browse button (with a headless-test story) vs accept the thin-argv-builder posture as intentional (→ WONTFIX-doc).
+- **Status:** **resolved on branch `claude/project-thread-xmm60t` (unreleased; CHANGELOG `## Unreleased`)** — owner asked 2026-11-28 for the picker. A "Browse…" button beside every `FlagKind::Path` field (`src/form/path_picker.rs`, wired in the `widget.rs` Path arm) opens the flag's DECLARED dialog (`FlagKind::Path { dialog: PathDialog::{Open,Save,Directory} }` — 41 open / 17 save / 5 folder, pinned for all 63 flags by `tests/path_picker_browse.rs::every_path_flag_declares_its_dialog`; `output_flags_never_get_an_open_dialog` checks the name rule and `pinned_help_agrees_with_every_path_dialog` checks the folder/file split against the pinned binaries' `--help` (whole-diff review I1: `mk vectors --out` had been classed Save) and writes the chosen path into the same editable field; it never reads the file. `rfd =0.17.2` (`default-features = false`, `xdg-portal`, as refugium-wallet's mr-gui) is optional under `gui`. Headless-test story: the picker is a `PathPicker` trait object in the egui Context (`install_path_picker`); kittest cells inject a stub. The sync `rfd::FileDialog` runs on a worker thread (mr-gui's pattern; on macOS rfd runs the panel app-modal on the main thread), the answer lands in a per-field slot polled each frame, the button is disabled while open, and a repeating flag's "+ add"/✕ are disabled while any of its rows waits (review I2); an answer applies only if the field still holds the text it had at the click and is enabled (review M2). Review report: `design/agent-reports/file-picker-whole-diff-review.md` (0C/2I/8M, folded). `gui-render` depicts ` [browse:<open|save|dir>]`; the faithfulness gate models the button and the dialog a click asks for.
 - **Tier:** `ux` / `gui`.
+- **Known limits (review M4, M8; open, low):**
+  - *A backend failure looks like a cancel (M4).* On Linux, with no FileChooser portal backend (e.g. a bare window manager, or a compositor with only its own portal) and no `zenity`, rfd logs and answers `None`: Browse does nothing. A static musl build cannot `dlopen` libdbus, so it always uses rfd's `zenity` fallback, which spawns `zenity` from `PATH` (a new external process beside the pinned CLIs), ignores the start folder and `trim()`s the chosen path. Mitigated only by the hover text ("If no dialog opens, type the path."). Possible fix: time the request and show a note when `None` comes back at once; document in the GUI manual.
+  - *`ms gen-man --out` has no Browse button (M8).* It is `FlagKind::Text` in `src/schema/ms.rs`, while the other three `gen-man --out` flags are `Path { Directory }`. Known exception; making it a Path is a separate one-line schema change (argv is unchanged for a non-`-` value).
+- **Companion owed (not filed from here; toolkit repo not edited):** mnemonic-toolkit `docs/manual-gui` owes (a) a line in the form-widgets / path-field prose about the Browse… button (open / save / folder dialog; the field stays editable; only the path is filled in), and (b) a re-render of the `.gui` transcripts (`docs/manual-gui/transcripts/gui/*.gui`) and form figures at its next mnemonic-gui pin bump past this change: every scalar Path row gains ` [browse:<open|save|dir>]`, and the form PNGs gain the button. File it as `gui-path-flag-browse-button` in `docs/manual-gui/FOLLOWUPS.md` with a `Companion:` line back to this entry.
 
 ## `gui-secret-reveal-toggle` — secret-field reveal (👁) toggle (cycle tracking)
 

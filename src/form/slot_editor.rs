@@ -26,14 +26,61 @@ pub use crate::form::slot_model::{
 /// from `descriptor_non_canonical_default_path_notice`'s underlying
 /// machinery and threads it through here.
 pub fn render(ui: &mut egui::Ui, state: &mut SlotState, path_hint: Option<&str>) {
+    render_inner(ui, state, path_hint, None);
+}
+
+/// [`render`] on form `bin sub`, with a "Load from file…" control on every
+/// secret-bearing row (`SPEC_gui_secret_from_file` §3.2). While a load is
+/// pending on the form, ✕, "+ Add slot" and the `@N` value are disabled.
+pub fn render_keyed(
+    ui: &mut egui::Ui,
+    state: &mut SlotState,
+    path_hint: Option<&str>,
+    bin: &str,
+    sub: &str,
+) {
+    render_inner(ui, state, path_hint, Some((bin, sub)));
+}
+
+/// The fingerprint extra of a slot row: its `@N` and subkey (§3.7).
+fn slot_extra(row: &SlotRow) -> String {
+    format!("@{}.{}", row.index, row.subkey.as_str())
+}
+
+fn render_inner(
+    ui: &mut egui::Ui,
+    state: &mut SlotState,
+    path_hint: Option<&str>,
+    form: Option<(&str, &str)>,
+) {
+    let load_busy = form.is_some_and(|(bin, sub)| {
+        crate::form::secret_file::pending_on_form(ui.ctx(), bin, sub)
+    });
     egui::ScrollArea::vertical()
         .max_height(320.0) // ~10 rows at default row-height before scroll
         .show(ui, |ui| {
             let mut remove_idx: Option<usize> = None;
+            let n = state.rows.len();
             for (i, row) in state.rows.iter_mut().enumerate() {
+                let load_key =
+                    form.map(|(bin, sub)| crate::form::secret_file::LoadKey::new(bin, sub, "slot", i));
+                if let Some(key) = &load_key {
+                    let extra = slot_extra(row);
+                    let bearing = row.subkey.is_secret_bearing();
+                    crate::form::secret_file::poll_into_string(
+                        ui,
+                        key,
+                        &extra,
+                        &mut row.value,
+                        bearing,
+                    );
+                }
                 ui.horizontal(|ui| {
                     ui.label("@");
-                    ui.add(egui::DragValue::new(&mut row.index).range(0u8..=15));
+                    ui.add_enabled(
+                        !load_busy,
+                        egui::DragValue::new(&mut row.index).range(0u8..=15),
+                    );
                     ui.label(".");
                     egui::ComboBox::from_id_salt(("slot_subkey", i))
                         .selected_text(row.subkey.as_str())
@@ -54,7 +101,10 @@ pub fn render(ui: &mut egui::Ui, state: &mut SlotState, path_hint: Option<&str>)
                         // below stays eye-free). Per-row stable id via this
                         // row's `ui.id()`.
                         let ctx = ui.ctx().clone();
-                        let field_id = ui.unique_id().with("slot_secret_reveal");
+                        let field_id = match &load_key {
+                            Some(key) => key.field_id(),
+                            None => ui.unique_id().with("slot_secret_reveal"),
+                        };
                         let reveal =
                             crate::form::secret_widget::reveal_toggle(ui, &ctx, field_id);
                         let resp = ui.add(
@@ -85,6 +135,16 @@ pub fn render(ui: &mut egui::Ui, state: &mut SlotState, path_hint: Option<&str>)
                                 }
                             }
                         }
+                        if let Some(key) = &load_key {
+                            let extra = slot_extra(row);
+                            crate::form::secret_file::button(
+                                ui,
+                                key,
+                                "--slot",
+                                &extra,
+                                row.value.as_bytes(),
+                            );
+                        }
                     } else {
                         match (row.subkey, path_hint) {
                             (SlotSubkey::Path, Some(hint)) if row.value.is_empty() => {
@@ -97,16 +157,38 @@ pub fn render(ui: &mut egui::Ui, state: &mut SlotState, path_hint: Option<&str>)
                             }
                         }
                     }
-                    if ui.button("✕").clicked() {
+                    if ui.add_enabled(!load_busy, egui::Button::new("✕")).clicked() {
                         remove_idx = Some(i);
                     }
                 });
+                if let (Some(key), true) = (&load_key, row.subkey.is_secret_bearing()) {
+                    let extra = slot_extra(row);
+                    crate::form::secret_file::note(ui, key, &extra, row.value.as_bytes());
+                }
             }
             if let Some(i) = remove_idx {
                 remove_row(state, i);
+                if let Some((bin, sub)) = form {
+                    // Every row from `i` on moved up one position.
+                    for r in i..n {
+                        crate::form::secret_file::forget(
+                            ui.ctx(),
+                            &crate::form::secret_file::LoadKey::new(bin, sub, "slot", r),
+                        );
+                    }
+                }
             }
-            if ui.button("+ Add slot").clicked() {
+            if ui
+                .add_enabled(!load_busy, egui::Button::new("+ Add slot"))
+                .clicked()
+            {
                 state.rows.push(SlotRow::default());
+                if let Some((bin, sub)) = form {
+                    crate::form::secret_file::forget(
+                        ui.ctx(),
+                        &crate::form::secret_file::LoadKey::new(bin, sub, "slot", n),
+                    );
+                }
             }
             // v0.7.1 SPEC §6.6 row 8 — inline contiguity warning. Pre-checks
             // the CLI's mode-violation row 8 (`error: slot indices must be

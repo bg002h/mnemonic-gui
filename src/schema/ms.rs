@@ -8,7 +8,9 @@
 //! `design/agent-reports/v0_2-phase-D1-help-audit-r1.md` for the original
 //! per-flag provenance.
 
-use super::{FlagKind, FlagSchema, NumberMax, PositionalArgSchema, Schema, SubcommandSchema};
+use super::{
+    FlagKind, FlagSchema, NumberMax, PathDialog, PositionalArgSchema, Schema, SubcommandSchema,
+};
 
 /// BIP-39 wordlist tokens accepted by the `ms` CLI. Hyphenated
 /// Chinese variants (NOT the fused tokens used by mnemonic.rs:
@@ -68,6 +70,7 @@ const INSPECT_FLAGS: &[FlagSchema] = &[
         name: "--in",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,
@@ -177,6 +180,7 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         name: "--in",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,
@@ -190,6 +194,7 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         name: "--out",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Save,
         },
         required: false,
         repeating: false,
@@ -232,6 +237,7 @@ const DECODE_FLAGS: &[FlagSchema] = &[
         name: "--in",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,
@@ -292,6 +298,7 @@ const VERIFY_FLAGS: &[FlagSchema] = &[
         name: "--in",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,
@@ -450,6 +457,7 @@ const DERIVE_FLAGS: &[FlagSchema] = &[
         name: "--in",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,
@@ -504,6 +512,7 @@ const REPAIR_FLAGS: &[FlagSchema] = &[
         name: "--in",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,
@@ -517,6 +526,7 @@ const REPAIR_FLAGS: &[FlagSchema] = &[
         name: "--out",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Save,
         },
         required: false,
         repeating: false,
@@ -630,6 +640,7 @@ const SPLIT_FLAGS: &[FlagSchema] = &[
         name: "--in",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,
@@ -643,6 +654,7 @@ const SPLIT_FLAGS: &[FlagSchema] = &[
         name: "--out",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Save,
         },
         required: false,
         repeating: false,
@@ -688,6 +700,7 @@ const COMBINE_FLAGS: &[FlagSchema] = &[
         name: "--in",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,
@@ -809,6 +822,7 @@ const HASHLOCK_FLAGS: &[FlagSchema] = &[
         name: "--in",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Open,
         },
         required: false,
         repeating: false,
@@ -841,6 +855,7 @@ const HASHLOCK_FLAGS: &[FlagSchema] = &[
         name: "--out",
         kind: FlagKind::Path {
             stdio_sentinel: false,
+            dialog: PathDialog::Save,
         },
         required: false,
         repeating: false,

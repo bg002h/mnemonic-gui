@@ -99,7 +99,10 @@ fn default_flag_value_for_text_kind_returns_empty_string_not_unset() {
         FlagValue::Boolean(false),
     );
     assert_eq!(
-        default_flag_value_for(&FlagKind::Path { stdio_sentinel: false }),
+        default_flag_value_for(&FlagKind::Path {
+            stdio_sentinel: false,
+            dialog: mnemonic_gui::schema::PathDialog::Open,
+        }),
         FlagValue::Path(String::new()),
     );
 }

@@ -14,6 +14,7 @@
 //! exhaustive parity test (`tests/secret_channels_t1.rs`) checks the whole
 //! predicate against the Python reference over every code point.
 
+use zeroize::Zeroizing;
 use unicode_normalization::UnicodeNormalization;
 
 use super::data::Policy;
@@ -356,23 +357,54 @@ const CASEFOLD_NOT_LOWER: &[(char, &str)] = &[
     ('\u{FB17}', "\u{0574}\u{056D}"),
 ];
 
+/// Append `piece` to a zeroizing buffer. When it does not fit, the content
+/// moves to a bigger zeroizing buffer and the old one is zeroized as it
+/// drops, so growing never frees an unscrubbed copy (whole-diff review I2).
+fn push_zeroizing(buf: &mut Zeroizing<String>, piece: &str) {
+    if buf.len() + piece.len() > buf.capacity() {
+        let mut bigger = Zeroizing::new(String::with_capacity((buf.len() + piece.len()) * 2));
+        bigger.push_str(buf);
+        *buf = bigger;
+    }
+    buf.push_str(piece);
+}
+
+fn push_char(buf: &mut Zeroizing<String>, c: char) {
+    push_zeroizing(buf, c.encode_utf8(&mut [0u8; 4]));
+}
+
 /// Full case folding, as `str.casefold()`: the table above, else the full
 /// lowercase mapping.
-fn casefold(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
+fn casefold(s: &str) -> Zeroizing<String> {
+    // Room for the usual expansion up front; `push_zeroizing` covers more.
+    let mut out = Zeroizing::new(String::with_capacity(s.len() * 3));
     for c in s.chars() {
         match CASEFOLD_NOT_LOWER.binary_search_by(|(k, _)| k.cmp(&c)) {
-            Ok(i) => out.push_str(CASEFOLD_NOT_LOWER[i].1),
-            Err(_) => out.extend(c.to_lowercase()),
+            Ok(i) => push_zeroizing(&mut out, CASEFOLD_NOT_LOWER[i].1),
+            Err(_) => {
+                for l in c.to_lowercase() {
+                    push_char(&mut out, l);
+                }
+            }
         }
     }
     out
 }
 
-/// `channel_policy.json` `channel_lookalike.normalize`.
-pub fn normalize_for_lookalike(v: &str) -> String {
-    let nfkc: String = v.nfkc().collect();
-    let kept: String = nfkc.chars().filter(|&c| !is_cc(c) && !is_cf(c)).collect();
+/// `channel_policy.json` `channel_lookalike.normalize`. The value may be a
+/// secret, so every intermediate is a zeroizing buffer sized up front and
+/// grown only through [`push_zeroizing`]: no copy of the value is freed
+/// unscrubbed (`SPEC_gui_secret_from_file` §3.5, I3; whole-diff review I2,
+/// pinned by `tests/lookalike_residue.rs`).
+pub fn normalize_for_lookalike(v: &str) -> Zeroizing<String> {
+    let mut nfkc = Zeroizing::new(String::with_capacity(v.len() * 3));
+    for c in v.nfkc() {
+        push_char(&mut nfkc, c);
+    }
+    let mut kept = Zeroizing::new(String::with_capacity(nfkc.len()));
+    for c in nfkc.chars().filter(|&c| !is_cc(c) && !is_cf(c)) {
+        push_char(&mut kept, c);
+    }
     casefold(kept.trim())
 }
 
@@ -381,7 +413,9 @@ pub fn normalize_for_lookalike(v: &str) -> String {
 pub fn looks_like_channel(policy: &Policy, v: &str) -> bool {
     let n = normalize_for_lookalike(v);
     let rule = &policy.channel_lookalike;
-    rule.refuse_if_equals.contains(&n)
+    rule.refuse_if_equals
+        .iter()
+        .any(|e| e.as_str() == n.as_str())
         || rule
             .refuse_if_startswith
             .iter()

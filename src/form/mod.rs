@@ -10,6 +10,7 @@
 //! build WITHOUT egui. `fixtures` is the shared canonical-fixture source.
 
 // ── Unconditional (egui-free) form model + helpers ──────────────────────────
+pub mod card_intake;
 pub mod channels;
 pub mod conditional;
 pub mod fixtures;
@@ -17,6 +18,7 @@ pub mod flag_defaults;
 pub mod invocation;
 pub mod mode_predicates;
 pub mod render_emit;
+pub mod secret_file_read;
 pub mod secret_model;
 pub mod slot_model;
 pub mod tree_model;
@@ -24,6 +26,12 @@ pub mod tree_model;
 // ── egui-gated form-widget renderers (default-on `gui` feature) ─────────────
 #[cfg(feature = "gui")]
 pub mod archetype_form;
+#[cfg(feature = "gui")]
+pub mod card_intake_widget;
+#[cfg(feature = "gui")]
+pub mod path_picker;
+#[cfg(feature = "gui")]
+pub mod secret_file;
 #[cfg(feature = "gui")]
 pub mod secret_widget;
 #[cfg(feature = "gui")]

@@ -65,6 +65,14 @@ pub struct MnemonicGuiApp {
     /// is the `Zeroize + Drop` `runner::PendingConfirm` struct so the held
     /// secrets scrub on drop.
     pending_confirm_argv: Option<PendingConfirm>,
+    /// The form the pending confirm was taken on, and that form's load
+    /// activity then. The confirm is dropped when a load starts or applies
+    /// there, or when the form's plan changes (whole-diff review I1).
+    pending_confirm_origin: Option<ConfirmOrigin>,
+    /// The form whose confirm a load closed: it shows
+    /// `secret_file::CONFIRM_CLOSED_NOTE` until Run is pressed again or the
+    /// form is left.
+    confirm_closed_by_load: Option<(&'static str, &'static str)>,
     /// v0.40.0 (Item 3) — set when a secret widget reported an over-threshold
     /// paste this frame (via the `secret_widget::paste_warn_id()` ctx-data
     /// bus); drives the informational paste-warn modal. Cleared on Dismiss.
@@ -98,6 +106,9 @@ pub struct MnemonicGuiApp {
     /// Wayland) re-persists the prior values instead of dropping them.
     window_size: Option<[f32; 2]>,
     window_position: Option<[f32; 2]>,
+    /// SPEC_gui_secret_from_file §3.1: every pending "Load from file…",
+    /// shared through the ctx each frame; `on_exit` drains it.
+    load_registry: crate::form::secret_file::LoadRegistry,
 }
 
 impl MnemonicGuiApp {
@@ -294,6 +305,8 @@ impl MnemonicGuiApp {
             show_stdout,
             show_stderr,
             pending_confirm_argv: None,
+            pending_confirm_origin: None,
+            confirm_closed_by_load: None,
             pending_paste_warn: false,
             last_template: BTreeMap::new(),
             state_path,
@@ -301,6 +314,7 @@ impl MnemonicGuiApp {
             last_saved_snapshot: None,
             window_size: loaded.window_size,
             window_position: loaded.window_position,
+            load_registry: crate::form::secret_file::LoadRegistry::new(),
         }
     }
 
@@ -356,6 +370,7 @@ impl MnemonicGuiApp {
     /// harness drives this directly via
     /// `Harness::builder().build_state(|ctx, app| app.ui(ctx), app)`.
     pub fn ui(&mut self, ctx: &egui::Context) {
+        crate::form::secret_file::install_load_registry(ctx, self.load_registry.clone());
         // ── Per-frame geometry snapshot (v0.35.0 Phase-8 wiring) ────────
         // on_exit has no egui::Context, so window geometry is snapshotted
         // here every frame (cheap). Some-GUARDED (SPEC R0-r1 I3): while
@@ -554,6 +569,9 @@ impl MnemonicGuiApp {
             // the field context — force-mask any latched secret reveal on the
             // form we just left (before the new form's widgets render).
             crate::form::secret_widget::clear_reveal_on_form_change(ctx, &key);
+            // SPEC_gui_secret_from_file §3.8: a post-load note ends when the
+            // form is left.
+            crate::form::secret_file::note_form(ctx, &key);
             // v0.6.0 P4: snapshot last-frame's --scheme BEFORE the
             // `form_state` mutable borrow, so the post-render hook can
             // compare without a second `self.last_template` borrow conflict.
@@ -767,10 +785,12 @@ impl MnemonicGuiApp {
                         _ => None,
                     };
                     let path_hint = path_hint_string.as_deref();
-                    crate::form::slot_editor::render(
+                    crate::form::slot_editor::render_keyed(
                         ui,
                         &mut state.slots,
                         path_hint,
+                        sch.cli_name,
+                        sub.name,
                     );
                     // v0.8.1 F3 — non-canonical descriptor banner. Closes
                     // the v0.19.0 I2 perceptibility gap; mirrors toolkit's
@@ -810,6 +830,10 @@ impl MnemonicGuiApp {
                         );
                     }
                 }
+                // SPEC_gui_positional_intake: the "Cards (any kind)" intake
+                // on inspect / repair / verify-bundle (the toolkit's
+                // positional, sorted into the flag fields; never on argv).
+                crate::form::card_intake_widget::render(ui, sch.cli_name, sub, state);
                 // Positional args. v0.34.0 (audit I5): SECRET positionals
                 // render as per-row SecretLineEdits stored under the
                 // "positional:<name>" reserved key (type-level
@@ -822,38 +846,20 @@ impl MnemonicGuiApp {
                     let pos_required =
                         crate::form::render_emit::positional_required(pos, &visibility_of);
                     if pos.secret {
-                        let key = format!("positional:{}", pos.name);
-                        let rows = state
-                            .secret_widgets
-                            .entry(key)
-                            .or_insert_with(|| {
-                                vec![crate::form::secret_widget::SecretLineEdit::new()]
-                            });
                         let label = format!(
                             "{} {}{}",
                             pos.name,
                             if pos_required { "*" } else { "" },
                             if pos.repeating { "..." } else { "" }
                         );
-                        let mut remove: Option<usize> = None;
-                        let n = rows.len();
-                        for (ri, row) in rows.iter_mut().enumerate() {
-                            ui.horizontal(|ui| {
-                                row.show(ui, &label, pos.help);
-                                if pos.repeating && n > 1 && ui.button("✕").clicked() {
-                                    remove = Some(ri);
-                                }
-                            });
-                        }
-                        if let Some(ri) = remove {
-                            let mut removed = rows.remove(ri);
-                            removed.zeroize();
-                        }
-                        if pos.repeating && ui.button(format!("+ add {}", pos.name)).clicked() {
-                            rows.push(
-                                crate::form::secret_widget::SecretLineEdit::new(),
-                            );
-                        }
+                        crate::form::widget::render_secret_positional(
+                            ui,
+                            sch.cli_name,
+                            sub.name,
+                            pos,
+                            &label,
+                            state,
+                        );
                         continue;
                     }
                     ui.horizontal(|ui| {
@@ -1042,8 +1048,15 @@ impl MnemonicGuiApp {
             };
             // DESIGN §B5: a form may block Run until a choice is made (ms
             // hashlock's --kind), and carry notices beside its result.
-            let run_block = crate::form::conditional::run_blocker(sch.cli_name, sub.name, state);
+            // SPEC_gui_secret_from_file §3.6: a pending load blocks Run and
+            // both Copy buttons (the run would use the field's OLD value).
+            let load_block =
+                crate::form::secret_file::pending_load_block(ctx, sch.cli_name, sub.name);
+            let run_block = load_block
+                .or_else(|| crate::form::conditional::run_blocker(sch.cli_name, sub.name, state));
             let notices = crate::form::conditional::form_notices(sch.cli_name, sub.name, state);
+            let unsorted_cards =
+                crate::form::card_intake::unsorted_count(sch.cli_name, sub.name, state);
             let _ = state; // explicit end-of-life for clarity
             // v0.6.0 P4 — update last_template AFTER state borrow ends.
             // `template_changed` was computed inside the state-borrow scope;
@@ -1062,31 +1075,33 @@ impl MnemonicGuiApp {
                 // button's tooltip says why (a refusal, a multi-line typed
                 // value, or a Windows copy that would need a pipe).
                 let posix = ui.add_enabled(
-                    copy_posix_text.is_some(),
+                    copy_posix_text.is_some() && load_block.is_none(),
                     egui::Button::new(if copy_reveals {
                         "Copy command (POSIX) — reveals secret"
                     } else {
                         "Copy command (POSIX)"
                     }),
                 );
-                let posix = match &copy_posix_tip {
-                    Some(t) => posix.on_disabled_hover_text(t),
-                    None => posix,
+                let posix = match (load_block, &copy_posix_tip) {
+                    (Some(b), _) => posix.on_disabled_hover_text(b),
+                    (None, Some(t)) => posix.on_disabled_hover_text(t),
+                    (None, None) => posix,
                 };
                 if posix.clicked() {
                     copy_posix = true;
                 }
                 let windows = ui.add_enabled(
-                    copy_windows_text.is_some(),
+                    copy_windows_text.is_some() && load_block.is_none(),
                     egui::Button::new(if copy_reveals {
                         "Copy command (Windows) — reveals secret"
                     } else {
                         "Copy command (Windows)"
                     }),
                 );
-                let windows = match &copy_windows_tip {
-                    Some(t) => windows.on_disabled_hover_text(t),
-                    None => windows,
+                let windows = match (load_block, &copy_windows_tip) {
+                    (Some(b), _) => windows.on_disabled_hover_text(b),
+                    (None, Some(t)) => windows.on_disabled_hover_text(t),
+                    (None, None) => windows,
                 };
                 if windows.clicked() {
                     copy_windows = true;
@@ -1128,6 +1143,12 @@ impl MnemonicGuiApp {
                 }
             });
             ui.label(format!("Preview: {preview}"));
+            if unsorted_cards > 0 {
+                ui.weak(format!(
+                    "{unsorted_cards} unsorted card{} not part of this command",
+                    if unsorted_cards == 1 { " is" } else { "s are" }
+                ));
+            }
             for line in &binding_lines {
                 ui.monospace(format!("  {line}"));
             }
@@ -1135,7 +1156,20 @@ impl MnemonicGuiApp {
                 ui.colored_label(egui::Color32::from_rgb(200, 60, 60), format!("Run refused — {r}"));
             }
             if let Some(b) = run_block {
-                ui.colored_label(egui::Color32::from_rgb(220, 165, 0), format!("Run disabled — {b}"));
+                ui.horizontal(|ui| {
+                    ui.colored_label(
+                        egui::Color32::from_rgb(220, 165, 0),
+                        format!("Run disabled — {b}"),
+                    );
+                    // Whole-diff review M6: a load block offers its way out.
+                    if load_block.is_some()
+                        && ui
+                            .button(crate::form::secret_file::CANCEL_ALL_LABEL)
+                            .clicked()
+                    {
+                        crate::form::secret_file::cancel_on_form(ctx, sch.cli_name, sub.name);
+                    }
+                });
             }
             for n in &notices {
                 ui.colored_label(egui::Color32::from_rgb(220, 165, 0), format!("Note: {n}"));
@@ -1155,6 +1189,41 @@ impl MnemonicGuiApp {
                 if let Some(spec) = &spec_copy {
                     ctx.copy_text(spec.clone());
                 }
+            }
+            // Whole-diff review I1: a confirm taken on this form is stale once
+            // a load starts or applies here, or the plan it shows changed
+            // (an edit typed while the window is open).
+            if self
+                .pending_confirm_origin
+                .as_ref()
+                .is_some_and(|o| o.bin == sch.cli_name && o.sub == sub.name)
+            {
+                let activity =
+                    crate::form::secret_file::registry(ctx).activity(sch.cli_name, sub.name);
+                let same = match (&self.pending_confirm_argv, &run_plan) {
+                    (Some(p), Ok(now)) => p.plan == *now,
+                    _ => false,
+                };
+                let origin_activity = self.pending_confirm_origin.as_ref().map(|o| o.activity);
+                let by_load = load_block.is_some() || origin_activity != Some(activity);
+                if by_load || !same {
+                    self.pending_confirm_argv = None; // old struct drops → scrub
+                    self.pending_confirm_origin = None;
+                }
+                if by_load {
+                    self.confirm_closed_by_load = Some((sch.cli_name, sub.name));
+                }
+            }
+            match self.confirm_closed_by_load {
+                Some((b, s)) if b == sch.cli_name && s == sub.name && !run_clicked => {
+                    ui.colored_label(
+                        egui::Color32::from_rgb(220, 165, 0),
+                        crate::form::secret_file::CONFIRM_CLOSED_NOTE,
+                    );
+                }
+                // Run pressed again, or another form is shown.
+                Some(_) => self.confirm_closed_by_load = None,
+                None => {}
             }
             if run_clicked {
                 // v0.57.0 reveal auto-hide §4.5-1: a secret is about to be passed
@@ -1179,6 +1248,12 @@ impl MnemonicGuiApp {
                 if let Ok(plan) = run_plan {
                     if needs_confirm {
                         self.pending_confirm_argv = Some(PendingConfirm { plan });
+                        self.pending_confirm_origin = Some(ConfirmOrigin {
+                            bin: sch.cli_name,
+                            sub: sub.name,
+                            activity: crate::form::secret_file::registry(ctx)
+                                .activity(sch.cli_name, sub.name),
+                        });
                     } else {
                         spawn_and_capture(self, plan);
                     }
@@ -1251,13 +1326,35 @@ impl MnemonicGuiApp {
                         }
                     }
                     ui.separator();
+                    // Whole-diff review I1: a load pending on the confirm's
+                    // form would change the value after this plan was taken.
+                    let origin = self.pending_confirm_origin.clone();
+                    let loading = origin.as_ref().is_some_and(|o| {
+                        crate::form::secret_file::pending_on_form(ctx, o.bin, o.sub)
+                    });
+                    if loading {
+                        ui.colored_label(
+                            egui::Color32::from_rgb(220, 165, 0),
+                            format!("Run disabled — {}", crate::form::secret_file::PENDING_BLOCK),
+                        );
+                    }
                     ui.horizontal(|ui| {
-                        if ui.button("Run").clicked() {
+                        let run = ui.add_enabled(!loading, egui::Button::new("Run"));
+                        let run = run
+                            .on_disabled_hover_text(crate::form::secret_file::PENDING_BLOCK);
+                        if run.clicked() {
                             self.pending_confirm_argv = None; // old struct drops → scrub
+                            self.pending_confirm_origin = None;
                             spawn_and_capture(self, pending.plan.clone());
                         }
                         if ui.button("Cancel").clicked() {
                             self.pending_confirm_argv = None; // old struct drops → scrub
+                            self.pending_confirm_origin = None;
+                        }
+                        if let Some(o) = origin.as_ref().filter(|_| loading) {
+                            if ui.button(crate::form::secret_file::CANCEL_ALL_LABEL).clicked() {
+                                crate::form::secret_file::cancel_on_form(ctx, o.bin, o.sub);
+                            }
                         }
                     });
                 });
@@ -1325,6 +1422,16 @@ impl eframe::App for MnemonicGuiApp {
         // These holders are NOT serialized (no Serialize on RunResult/
         // PendingConfirm) → order vs the state.json save is moot.
         secrets::scrub_app_run_holders(&mut self.last_run, &mut self.pending_confirm_argv);
+        // SPEC_gui_secret_from_file §4.7: cancel every pending load and
+        // zeroize every answer not yet applied.
+        self.load_registry.drain();
+    }
+}
+
+impl MnemonicGuiApp {
+    /// The app's pending-load registry (test 24 checks `on_exit` drains it).
+    pub fn load_registry(&self) -> &crate::form::secret_file::LoadRegistry {
+        &self.load_registry
     }
 }
 
@@ -1362,6 +1469,15 @@ fn render_exit_badge(ui: &mut egui::Ui, result: &runner::RunResult) {
             ui.colored_label(egui::Color32::from_rgb(220, 60, 60), badge.text);
         }
     }
+}
+
+/// Where a pending Run confirm was taken (whole-diff review I1).
+#[derive(Clone, Debug)]
+struct ConfirmOrigin {
+    bin: &'static str,
+    sub: &'static str,
+    /// [`crate::form::secret_file::LoadRegistry::activity`] at the click.
+    activity: u64,
 }
 
 /// Run a planned invocation (DESIGN secret channels §A4.2): the plan's argv,

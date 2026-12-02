@@ -34,14 +34,17 @@ fn exact_render_secret_bearing_form_masks_secret() {
     // secret value is the fixed `<masked>` sentinel — NEVER cleartext.
     // v0.57.0: the masked secret row carries the reveal (👁) eye — depicted as
     // the strictly-ASCII ` [reveal]` marker appended after `<masked>` (OQ-3).
+    // The "Cards (any kind)" intake is one placeholder line before `[ Run ]`
+    // (SPEC_gui_positional_intake §4).
     let expected = "\
 [ mnemonic > inspect ]
-  --ms1             text  (required, secret) -> <masked> [reveal]
+  --ms1             text  (required, secret) -> <masked> [reveal] [load]
   --mk1             text  (required, repeating) -> <empty>
   --md1             text  (required, repeating) -> <empty>
   --json            checkbox  -> [ ] off
   --reveal-secret   checkbox  -> [ ] off
   --no-auto-repair  checkbox  -> [ ] off
+  [ card intake: 0 rows ]
   [ Run ]
 ";
     assert_eq!(render(CliTab::Mnemonic, "inspect"), expected);
@@ -55,7 +58,7 @@ fn exact_render_mode_form_shows_subsurface_placeholder() {
     let expected = "\
 [ mnemonic > build-descriptor ]
   [ build-descriptor mode selector: generic ]
-  --spec                path(stdio)  -> <empty>
+  --spec                path(stdio)  -> <empty> [browse:open]
   --spec-schema         checkbox  -> [ ] off
   --scheme              dropdown[(none),decaying-multisig,hashlock-gated,kofn-recovery,simple-timelocked-inheritance,tiered-recovery]  -> <empty>
   --key                 text  (repeating) -> <empty>
@@ -114,14 +117,14 @@ fn exact_render_seeded_conditional_form_disables_multisig_only_flags() {
   --format                  dropdown[bitcoin-core,bitcoin-core-addresses,bip388,coldcard,coldcard-multisig,jade,sparrow,specter,electrum,green,bsms,descriptor,coldcard-edge]  -> bitcoin-core
   --allow                   dropdown[malleable,mixed-timelock,repeated-keys,resource-limit,sigless-branch]  (repeating) -> malleable
   --count                   number  -> <unset>
-  --output                  path(stdio)  -> <hint:->
+  --output                  path(stdio)  -> <hint:-> [browse:save]
   --range                   range  -> <unset>
   --timestamp               timestamp  -> <unset>
   --bitcoin-core-version    number  -> <unset>
   --taproot-internal-key    tagged-or-indexed[nums]  -> <unset> [disabled]
   --wallet-name             text  -> <empty>
   --bsms-form               dropdown[2-line,4-line]  -> 4-line
-  --from-import-json        path(stdio)  -> <empty>
+  --from-import-json        path(stdio)  -> <empty> [browse:open]
   --from-import-json-index  number  -> <unset>
   --no-auto-repair          checkbox  -> [ ] off
   [ slot editor: 0 rows ]
@@ -153,11 +156,12 @@ fn exact_render_defaulted_text_flag_ghosts_hint() {
 
 #[test]
 fn exact_render_plain_form() {
-    // `mk inspect`: a plain form — a path picker (`--in`), one checkbox flag
+    // `mk inspect`: a plain form — a path picker (`--in`, with its Browse…
+    // button depicted as ` [browse:open]`), one checkbox flag
     // + one positional.
     let expected = "\
 [ mk > inspect ]
-  --in         path  -> <empty>
+  --in         path  -> <empty> [browse:open]
   --json       checkbox  -> [ ] off
   mk1-strings  positional...  -> <empty>
   [ Run ]
@@ -179,7 +183,7 @@ fn slot_form_renders_slot_editor_placeholder() {
     // A secret Text flag masks + carries the reveal (👁) ` [reveal]` marker; a
     // secret `*-stdin` Boolean stays a disabled checkbox (no secret payload, no
     // eye), NOT masked.
-    assert!(out.contains("--passphrase            text  (secret) -> <masked> [reveal]"), "{out}");
+    assert!(out.contains("--passphrase            text  (secret) -> <masked> [reveal] [load]"), "{out}");
     assert!(
         out.contains("--passphrase-stdin      checkbox  (secret) -> [ ] off [disabled]"),
         "{out}"
@@ -201,7 +205,66 @@ fn secret_positional_is_masked() {
     // `ms inspect`'s positional `ms1` is secret → `<masked>`, never a value, and
     // carries the reveal (👁) ` [reveal]` marker (renders via SecretLineEdit::show).
     let out = render(CliTab::Ms, "inspect");
-    assert!(out.contains("ms1     positional  (secret) -> <masked> [reveal]"), "{out}");
+    assert!(out.contains("ms1     positional  (secret) -> <masked> [reveal] [load]"), "{out}");
+}
+
+/// SPEC_gui_secret_from_file §7 test 21: a secret row carries the
+/// "Load from file…" control, depicted as ` [load]` after ` [reveal]`; a
+/// public row carries neither.
+#[test]
+fn secret_row_carries_load_marker() {
+    let out = render(CliTab::Ms, "encode");
+    let phrase = out
+        .lines()
+        .find(|l| l.trim_start().starts_with("--phrase "))
+        .expect("ms encode renders --phrase");
+    assert!(phrase.ends_with("-> <masked> [reveal] [load]"), "{phrase}");
+    for line in out.lines().filter(|l| !l.contains("<masked>")) {
+        assert!(!line.contains("[load]"), "a public row carries [load]: {line}");
+    }
+    // On every form, each row's two markers follow their own rules, read
+    // from the schema here rather than from the emit (whole-diff review M4):
+    // ` [reveal]` on a value-bearing secret, ` [load]` on a secret Text flag
+    // or a secret positional.
+    use mnemonic_gui::schema::FlagKind;
+    use mnemonic_gui::secrets::flag_is_secret;
+    let mut checked = 0;
+    for (tab, sub) in render_emit::all_forms() {
+        let out = render_emit::render_form(tab, sub);
+        let row = |name: &str| {
+            out.lines()
+                .find(|l| l.trim_start().starts_with(&format!("{name} ")))
+                .map(str::to_string)
+        };
+        let mut rows: Vec<(String, bool, bool)> = sub
+            .flags
+            .iter()
+            .map(|f| {
+                let secret = flag_is_secret(f);
+                (
+                    f.name.to_string(),
+                    secret && !matches!(f.kind, FlagKind::Boolean),
+                    secret && matches!(f.kind, FlagKind::Text),
+                )
+            })
+            .collect();
+        rows.extend(
+            sub.positional_args
+                .iter()
+                .map(|p| (p.name.to_string(), p.secret, p.secret)),
+        );
+        for (name, reveal, load) in rows {
+            let Some(line) = row(&name) else { continue };
+            let what = format!("{} {} {name}", tab.bin_name(), sub.name);
+            assert_eq!(line.contains(" [reveal]"), reveal, "{what}: {line}");
+            assert_eq!(line.contains(" [load]"), load, "{what}: {line}");
+            checked += usize::from(load);
+        }
+    }
+    assert!(
+        checked > 20,
+        "only {checked} rows carry [load]: the census is vacuous"
+    );
 }
 
 #[test]

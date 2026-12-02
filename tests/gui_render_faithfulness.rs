@@ -62,10 +62,30 @@ use egui_kittest::Harness;
 use mnemonic_gui::app::CliTab;
 use mnemonic_gui::form::fixtures::render_fixture;
 use mnemonic_gui::form::render_emit::{self, ControlClass, Presence};
+use mnemonic_gui::form::card_intake_widget::HEADER as CARD_INTAKE_HEADER;
+use mnemonic_gui::form::secret_file::LOAD_LABEL;
 use mnemonic_gui::form::secret_widget::REVEAL_EYE_GLYPH;
-use mnemonic_gui::schema::{FormState, PositionalArgSchema};
+use mnemonic_gui::form::path_picker::{
+    install_path_picker, PathPicker, PickReply, PickRequest, BROWSE_LABEL,
+};
+use mnemonic_gui::schema::{FormState, PathDialog, PositionalArgSchema};
+use std::sync::{Arc, Mutex};
 
 mod ui_harness;
+
+/// Records the dialog each Browse click asks for and answers "cancelled", so
+/// the gate never opens a native dialog and never changes the fixture value.
+#[derive(Default)]
+struct RecordingPicker {
+    asked: Mutex<Vec<PathDialog>>,
+}
+
+impl PathPicker for RecordingPicker {
+    fn pick(&self, req: PickRequest, reply: PickReply) {
+        self.asked.lock().expect("recorder poisoned").push(req.dialog);
+        reply(None);
+    }
+}
 
 /// Single-positional harness (the ISOLATED production render — exactly one
 /// input control, so its `Role` is unambiguously targetable).
@@ -187,6 +207,16 @@ fn gui_render_emit_is_faithful_to_real_form_for_all_61_forms() {
             ));
         }
 
+        // The "Cards (any kind)" intake (SPEC_gui_positional_intake §4): its
+        // header renders exactly where the emit's placeholder line says.
+        let real_intake = has_label(&wf, CARD_INTAKE_HEADER);
+        if real_intake != proj.has_card_intake {
+            divergences.push(format!(
+                "{bin}/{}: card intake — real present={real_intake}, emit={}",
+                sub.name, proj.has_card_intake
+            ));
+        }
+
         // Per-flag PRESENCE + DISABLED (both gated). A flag is `Present` in the
         // rendered grid iff its name-label node exists; `Absent` covers BOTH a
         // mode-suppressed flag (behind a sub-surface) and a conditional-`Hidden`
@@ -266,12 +296,90 @@ fn gui_render_emit_is_faithful_to_real_form_for_all_61_forms() {
             //    ruling 4); they are covered by the dedicated kittest cell
             //    `secret_reveal_toggle::cell8b`. The non-vacuity negative for the
             //    modelled case lives in a dedicated test below.
+            // ── SPEC_gui_secret_from_file §5: the "Load from file…" control,
+            //    both directions, on every present non-repeating flag that is
+            //    not a composite (a composite's control follows its chosen
+            //    node, and repeating rows are per row: both are covered by
+            //    `secret_file_widget`). Present exactly on the scalar secret
+            //    Text fields; absent on every public field, the §1.2
+            //    content-masked ones included.
+            if !matches!(fp.control, ControlClass::Repeating | ControlClass::Composite) {
+                let real_load = has_label(&h, LOAD_LABEL);
+                if real_load != fp.load {
+                    divergences.push(format!(
+                        "{bin}/{}: flag {} — real load={real_load}, emit load={}",
+                        sub.name, fp.name, fp.load
+                    ));
+                }
+            }
             if matches!(fp.control, ControlClass::Secret) {
                 let real_eye = observe_reveal_eye(&h);
                 let emit_eye = render_emit::flag_has_reveal_eye(flag);
                 if real_eye != emit_eye {
                     divergences.push(format!(
                         "{bin}/{}: flag {} — real reveal-eye={real_eye}, emit reveal-eye={emit_eye}",
+                        sub.name, fp.name
+                    ));
+                }
+            }
+        }
+
+        // ── the "Browse…" file-picker button (FOLLOWUP
+        //    `gui-path-flag-no-file-picker`) — modelled on BOTH sides for every
+        //    present flag. The emit predicts `flag_browse_dialog` (Some iff a
+        //    scalar Path field); the real isolated render must expose the
+        //    button labelled `BROWSE_LABEL` exactly then, and a click must ask
+        //    the installed (recording, never-native) picker for exactly the
+        //    predicted dialog. Repeating Path rows are covered in
+        //    `path_picker_browse` (an optional repeating flag has no rows on
+        //    load, so no button to model here).
+        for fp in &proj.flags {
+            if !matches!(fp.presence, Presence::Present) {
+                continue;
+            }
+            let flag = sub
+                .flags
+                .iter()
+                .find(|f| f.name == fp.name)
+                .expect("projected flag must exist in schema");
+            let emit = render_emit::flag_browse_dialog(flag);
+            // The seeded on-load state, not the blank one: a flag the blank
+            // form greys (`convert --phrase-out-dir` until `--to` holds
+            // `phrase`) is enabled once the GUI has seeded its defaults,
+            // which is what the emit depicts.
+            let mut h = ui_harness::render_flag_harness(
+                tab,
+                sub,
+                flag,
+                render_emit::seeded_fixture(tab, sub),
+            );
+            let real = has_label(&h, BROWSE_LABEL);
+            if real != emit.is_some() {
+                divergences.push(format!(
+                    "{bin}/{}: flag {} — real browse={real}, emit browse={emit:?}",
+                    sub.name, fp.name
+                ));
+                continue;
+            }
+            if let (Some(_), true) = (emit, fp.disabled) {
+                // A disabled row's button is greyed with it: it must not ask.
+                if !h.get_by_label(BROWSE_LABEL).is_disabled() {
+                    divergences.push(format!(
+                        "{bin}/{}: flag {} — disabled row, but its Browse… is enabled",
+                        sub.name, fp.name
+                    ));
+                }
+                continue;
+            }
+            if let Some(predicted) = emit {
+                let rec = Arc::new(RecordingPicker::default());
+                install_path_picker(&h.ctx, rec.clone());
+                h.get_by_label(BROWSE_LABEL).click();
+                h.run();
+                let asked = rec.asked.lock().expect("recorder poisoned").clone();
+                if asked != vec![predicted] {
+                    divergences.push(format!(
+                        "{bin}/{}: flag {} — Browse asked {asked:?}, emit predicted {predicted:?}",
                         sub.name, fp.name
                     ));
                 }
@@ -294,6 +402,13 @@ fn gui_render_emit_is_faithful_to_real_form_for_all_61_forms() {
                 divergences.push(format!(
                     "{bin}/{}: positional {} — real masked={masked}, emit secret={}",
                     sub.name, pp.name, pp.secret
+                ));
+            }
+            let real_load = has_label(&h, LOAD_LABEL);
+            if real_load != pp.load {
+                divergences.push(format!(
+                    "{bin}/{}: positional {} — real load={real_load}, emit load={}",
+                    sub.name, pp.name, pp.load
                 ));
             }
         }
@@ -351,4 +466,94 @@ fn reveal_eye_faithfulness_is_non_vacuous() {
         !render_emit::flag_has_reveal_eye(json),
         "emit must NOT predict the eye for a non-secret flag"
     );
+}
+
+/// SPEC_gui_secret_from_file §7 test 21: the `[load]` axis has teeth. A
+/// scalar secret Text field's real render carries the control and the emit
+/// predicts it; a public flag, and the content-masked `restore --from`,
+/// carry it on neither side; a secret positional carries it on both.
+#[test]
+fn load_control_faithfulness_is_non_vacuous() {
+    let tab = CliTab::Mnemonic;
+    let sub = ui_harness::sub_of(tab, "inspect");
+    let ms1 = ui_harness::flag_of(sub, "--ms1");
+    let h = ui_harness::render_flag_harness(tab, sub, ms1, render_fixture(tab, sub.name));
+    assert!(has_label(&h, LOAD_LABEL), "a scalar secret field MUST render Load");
+    assert!(render_emit::flag_has_load_control(ms1));
+    let json = ui_harness::flag_of(sub, "--json");
+    let hj = ui_harness::render_flag_harness(tab, sub, json, render_fixture(tab, sub.name));
+    assert!(!has_label(&hj, LOAD_LABEL), "a public flag must NOT render Load");
+    assert!(!render_emit::flag_has_load_control(json));
+
+    let restore = ui_harness::sub_of(tab, "restore");
+    let from = ui_harness::flag_of(restore, "--from");
+    let mut st = render_fixture(tab, "restore");
+    st.values.retain(|(k, _)| k != "--from");
+    st.values.push((
+        "--from".into(),
+        mnemonic_gui::schema::FlagValue::Text(
+            "ms1=ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f".into(),
+        ),
+    ));
+    let hr = ui_harness::render_flag_harness(tab, restore, from, st);
+    assert!(has_role(&hr, Role::PasswordInput), "restore --from ms1= is masked");
+    assert!(!has_label(&hr, LOAD_LABEL), "§1.2: restore --from must NOT render Load");
+    assert!(!render_emit::flag_has_load_control(from));
+
+    let ms_inspect = ui_harness::sub_of(CliTab::Ms, "inspect");
+    let pos = &ms_inspect.positional_args[0];
+    let hp = render_one_positional_harness(pos, render_fixture(CliTab::Ms, "inspect"));
+    assert!(has_label(&hp, LOAD_LABEL), "a secret positional MUST render Load");
+    let proj = render_emit::project_form(CliTab::Ms, ms_inspect);
+    assert!(proj.positionals[0].load, "emit must predict Load on a secret positional");
+}
+
+/// The Browse-button faithfulness NON-VACUITY negative: a scalar Path field's
+/// real render carries the button and asks for its declared dialog, and a
+/// non-Path flag carries no button on either side — so the gate's browse axis
+/// above is neither vacuously true nor vacuously false.
+#[test]
+fn browse_button_faithfulness_is_non_vacuous() {
+    let tab = CliTab::Md;
+    let sub = ui_harness::sub_of(tab, "encode");
+
+    let out = ui_harness::flag_of(sub, "--out");
+    assert_eq!(render_emit::flag_browse_dialog(out), Some(PathDialog::Save));
+    let mut h = ui_harness::render_flag_harness(tab, sub, out, render_fixture(tab, sub.name));
+    assert!(has_label(&h, BROWSE_LABEL), "a Path field MUST render Browse…");
+    let rec = Arc::new(RecordingPicker::default());
+    install_path_picker(&h.ctx, rec.clone());
+    h.get_by_label(BROWSE_LABEL).click();
+    h.run();
+    assert_eq!(*rec.asked.lock().unwrap(), vec![PathDialog::Save]);
+
+    let json = ui_harness::flag_of(sub, "--json");
+    let hj = ui_harness::render_flag_harness(tab, sub, json, render_fixture(tab, sub.name));
+    assert!(!has_label(&hj, BROWSE_LABEL), "a non-Path flag must NOT render Browse…");
+    assert_eq!(render_emit::flag_browse_dialog(json), None);
+}
+
+/// Non-vacuity for the card-intake axis: the gate's model names exactly the
+/// three forms with an intake, and the real render of one of them shows the
+/// header while a form without one does not.
+#[test]
+fn card_intake_faithfulness_is_non_vacuous() {
+    let mut with: Vec<String> = render_emit::all_forms()
+        .into_iter()
+        .filter(|(tab, sub)| render_emit::project_form(*tab, sub).has_card_intake)
+        .map(|(tab, sub)| format!("{} {}", tab.bin_name(), sub.name))
+        .collect();
+    with.sort();
+    assert_eq!(
+        with,
+        ["mnemonic inspect", "mnemonic repair", "mnemonic verify-bundle"]
+    );
+    for (tab, name, want) in [
+        (CliTab::Mnemonic, "inspect", true),
+        (CliTab::Mnemonic, "bundle", false),
+    ] {
+        let sub = ui_harness::sub_of(tab, name);
+        let wf = ui_harness::render_extended_form_harness(tab, sub, render_fixture(tab, name));
+        assert_eq!(has_label(&wf, CARD_INTAKE_HEADER), want, "{name}");
+    }
 }

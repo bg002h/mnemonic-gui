@@ -57,7 +57,6 @@ use egui_kittest::kittest::Queryable;
 use egui_kittest::Harness;
 
 use mnemonic_gui::app::CliTab;
-use mnemonic_gui::form::secret_widget::SecretLineEdit;
 use mnemonic_gui::form::widget::render_with_dispatch;
 use mnemonic_gui::schema::{
     FlagKind, FlagSchema, FlagValue, FormState, PositionalArgSchema, Schema, SubcommandSchema,
@@ -506,16 +505,17 @@ pub fn render_one_positional(
         if pos.repeating { "..." } else { "" }
     );
     if pos.secret {
-        let key = format!("positional:{}", pos.name);
-        let rows = state
-            .secret_widgets
-            .entry(key)
-            .or_insert_with(|| vec![SecretLineEdit::new()]);
-        for row in rows.iter_mut() {
-            ui.horizontal(|ui| {
-                row.show(ui, &label, pos.help);
-            });
-        }
+        // The production renderer (the app window calls the same function).
+        // The positional faithfulness gate has no form context, so the load
+        // keys use a placeholder form.
+        mnemonic_gui::form::widget::render_secret_positional(
+            ui,
+            "harness",
+            "positional",
+            pos,
+            &label,
+            state,
+        );
         return;
     }
     ui.horizontal(|ui| {
@@ -564,11 +564,25 @@ pub fn render_extended_form_harness(
     Harness::new_ui_state(
         move |ui, state: &mut FormState| {
             render_whole_form(ui, tab, sub, state);
+            render_card_intake(ui, tab, sub, state);
             render_positionals(ui, sub, state);
             render_action_bar(ui);
         },
         base,
     )
+}
+
+/// The "Cards (any kind)" intake through the production widget, placed
+/// between the flag grid (and slot editor) and the positionals, as in
+/// `app_window` (SPEC_gui_positional_intake §4). Renders nothing on a form
+/// without an intake.
+pub fn render_card_intake(
+    ui: &mut egui::Ui,
+    tab: CliTab,
+    sub: &'static SubcommandSchema,
+    state: &mut FormState,
+) {
+    mnemonic_gui::form::card_intake_widget::render(ui, tab.bin_name(), sub, state);
 }
 
 /// The conditional EFFECT for `flag_name` under `state` (first-rule-wins via

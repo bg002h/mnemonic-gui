@@ -1308,6 +1308,12 @@ pub fn run_blocker(cli: &str, sub: &str, state: &FormState) -> Option<&'static s
             );
         }
     }
+    // SPEC_gui_positional_intake §4: cards pasted into the "Cards (any kind)"
+    // rows are not part of the command until sorted into their fields. Never
+    // auto-sort: the user sees where each card went before it is used.
+    if crate::form::card_intake::unsorted_count(cli, sub, state) > 0 {
+        return Some(crate::form::card_intake::UNSORTED_BLOCK);
+    }
     None
 }
 
