@@ -70,9 +70,9 @@ pins = {k: v["tag"] for k, v in tomllib.load(open(os.path.join(REPO, "pinned-ups
         if isinstance(v, dict) and "tag" in v}
 measured, unmeasured = measured_clis.load_policy(os.path.join(HERE, "channel_policy.json"))
 # 0b. the measured-CLIs list is explicit (spec section 5 item 2): every pinned CLI is measured or named unmeasured
-secret = measured_clis.schema_secret_clis(os.path.join(REPO, "src", "schema"))
+secret = measured_clis.all_secret_clis(os.path.join(REPO, "src", "schema"),
+    open(os.path.join(data_dir, "secret_sources.txt")).read() if "secret_sources.txt" not in missing else "")
 if "secret_sources.txt" not in missing:
-    secret |= measured_clis.secret_clis(open(os.path.join(data_dir, "secret_sources.txt")).read())
     fails += measured_clis.check(pins, measured, unmeasured, secret)
 tm = subprocess.run([sys.executable, "test_measured_clis.py"], cwd=HERE, capture_output=True, text=True)
 if tm.returncode:

@@ -93,6 +93,12 @@ class MeasuredClis(unittest.TestCase):
         measured, _ = M.load_policy(os.path.join(HERE, "channel_policy.json"))
         self.assertLessEqual(M.schema_secret_clis(os.path.join(HERE, "..", "..", "..", "src", "schema")), set(measured))
 
+    def test_all_secret_clis_unions_schema_and_sources(self):
+        d = self._schema_dir({"mt.rs": "secret: true,"})
+        self.assertEqual(M.all_secret_clis(d, "ms x\nmd y\n"), {"mt", "ms", "md"})
+        self.assertEqual(M.all_secret_clis(d, ""), {"mt"})
+        self.assertIn("measured_clis.all_secret_clis(", open(os.path.join(HERE, "regen_check.py")).read())
+
     def test_identity_clis_are_the_pinned_measured_ones(self):
         self.assertEqual(M.identity_clis({"a": "t", "b": "t", "mr": "t"}, ["a", "b"]), ["a", "b"])
         self.assertEqual(M.identity_clis({"a": "t"}, ["a", "zz"]), ["a"])

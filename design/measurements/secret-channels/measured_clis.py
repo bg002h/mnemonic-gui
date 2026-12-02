@@ -31,6 +31,11 @@ def schema_secret_clis(schema_dir):
     return out
 
 
+def all_secret_clis(schema_dir, secret_sources_text):
+    """Schema-derived secret CLIs plus those named in secret_sources.txt (text may be '')."""
+    return schema_secret_clis(schema_dir) | secret_clis(secret_sources_text)
+
+
 def identity_clis(pins, measured):
     """The pinned CLIs whose pin/sha256 identity is checked: those that are measured."""
     return [c for c in pins if c in measured]
