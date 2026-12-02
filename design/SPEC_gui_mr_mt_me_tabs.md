@@ -319,12 +319,15 @@ every visible verb appears and `gui-schema` does not.
 
 Secret sources are value flags with `secret: true`, plus positionals with a
 new per-positional `secret` (toolkit positionals have none; the GUI's gate
-learns to read it, §7). The GUI-fed stdin input is the hidden positional `-` that
-`mt`'s four verbs already declare (the builders must emit hidden
-positionals; md's does). `me ndef`, `me seal` and `me sysw pack` read stdin
-by default with no such positional (`sysw pack` splices a `-` inside
-`[RECORDS]` in code, not in clap), so for those three the schema adds a
-`stdin_secret: true` field on the subcommand. The GUI's readers ignore
+learns to read it, §7). A verb that reads a secret from stdin by default carries `stdin_secret: true`
+on its subcommand: `mt`'s `encode`, `decode`, `verify` and `inspect`, and
+`me`'s `ndef`, `seal` and `sysw-pack`. The GUI sends that input on stdin with
+no argv token. Every builder skips hidden args, as md's does (its test
+`gui_schema_skips_hidden_args_and_subcommands`), so `mt`'s hidden `-`
+positional (it admits only `-`, and stdin is already the default) is not in
+the schema, and `sysw pack`'s `-` is spliced inside `[RECORDS]` in code, not
+in clap. A schema's secret sources are its `secret: true` flags and
+positionals and its `stdin_secret` verbs; `mr` step 1 has none. The GUI's readers ignore
 unknown fields, so older GUIs are unaffected.
 
 **Visible or hidden.** Recommended: **hidden** (`#[command(hide = true)]`),
@@ -389,6 +392,10 @@ Per repo, in its own process:
 - Planner: the multi-line field's one-trailing-newline rule (§4.1); `mt` and
   `me` stdin sources measured and in `channel_table.json` (per prerequisite
   2); T-tests that each secret reaches exactly its input as the exact bytes.
+  On a `stdin_secret` verb the secret field and `--in` are one input source
+  (`ms_one_input_source`, order field then `--in`, required group): a filled
+  field disables `--in`, because `mt` and `me` read `--in` and ignore stdin
+  when given both (a persisted `--in` would otherwise win silently).
 - Output pane: `secret_output` masking, forced stderr for `seal`/`sysw-pack`,
   Copy with a bearer warning (§4.2).
 - **Exit badge:** no per-CLI table is needed. mt, me and mr print the shared
@@ -414,6 +421,7 @@ Per repo, in its own process:
   secret run is refused; a non-secret run proceeds with no banner), and
   `pinned_version_for` returns Some for the three new names.
 - channel plans: `mt` and `me` stdin sources; the trailing-newline rule;
+  on each `stdin_secret` form a filled secret field disables `--in` and the run's argv has no `--in`;
   off Linux the secret fields and their "Load from file…" disabled (B1) with
   the text naming the field's <flag>, and the `--in` path rows enabled; the
   §4.2 question on the new tabs' Save rows (the cases themselves are tested in
