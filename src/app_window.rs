@@ -1251,7 +1251,16 @@ impl MnemonicGuiApp {
             if let Some(p) = &self.pending_replace {
                 if p.origin.bin == sch.cli_name
                     && p.origin.sub == sub.name
-                    && !matches!(&run_plan, Ok(now) if p.plan.plan == *now)
+                    && !matches!(&run_plan, Ok(now) if {
+                        // Run clears a confirm-gated flag, so compare without it.
+                        let ungated = |a: &[String]| -> Vec<String> {
+                            a.iter()
+                                .filter(|t| !crate::form::invocation::is_confirm_gated_flag(t))
+                                .cloned()
+                                .collect()
+                        };
+                        ungated(&p.plan.plan.argv) == ungated(&now.argv)
+                    })
                 {
                     self.pending_replace = None;
                 }

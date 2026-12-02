@@ -228,3 +228,66 @@ fn stdout_sentinel_not_asked() {
     std::env::set_current_dir(d.path()).unwrap();
     assert!(existing_save_paths(&[f], &argv(&[("--output", "-")])).is_empty());
 }
+
+#[test]
+fn probe_confirm_gated_flag_with_existing_out() {
+    let d = tempfile::tempdir().unwrap();
+    let p = existing_file(&d);
+    let mut app = MnemonicGuiApp::new_headless(found(), None, None);
+    app.app_state.active_tab = CliTab::Md;
+    app.active_subcommand
+        .insert(CliTab::Md, "descriptor".to_string());
+    app.form_state.insert(
+        "md:descriptor".to_string(),
+        FormState::from_pairs(vec![
+            ("--out", FlagValue::Path(p.clone())),
+            ("--emit", FlagValue::Dropdown("md1".into())),
+            ("--allow-invalid-miniscript", FlagValue::Boolean(true)),
+        ]),
+    );
+    let mut h = Harness::builder()
+        .with_size(egui::Vec2::new(1400.0, 2400.0))
+        .with_max_steps(64)
+        .build_state(|ctx, app: &mut MnemonicGuiApp| app.ui(ctx), app);
+    press_run(&mut h);
+    assert!(asked(&h, &p), "question must stay open");
+    assert!(!ran(&h), "nothing runs while the question is open");
+    h.get_by_label("Replace").click();
+    h.run();
+    assert!(!asked(&h, &p), "the question closes");
+    assert!(ran(&h), "Replace goes on to run");
+}
+
+#[test]
+fn replace_then_secret_confirm_then_run() {
+    let d = tempfile::tempdir().unwrap();
+    let p = existing_file(&d);
+    let mut app = MnemonicGuiApp::new_headless(found(), None, None);
+    app.app_state.active_tab = CliTab::Ms;
+    app.active_subcommand
+        .insert(CliTab::Ms, "encode".to_string());
+    app.form_state.insert(
+        "ms:encode".to_string(),
+        FormState::from_pairs(vec![
+            ("--out", FlagValue::Path(p.clone())),
+            (
+                "--hex",
+                FlagValue::Text("00112233445566778899aabbccddeeff".into()),
+            ),
+        ]),
+    );
+    let mut h = Harness::builder()
+        .with_size(egui::Vec2::new(1400.0, 2400.0))
+        .with_max_steps(64)
+        .build_state(|ctx, app: &mut MnemonicGuiApp| app.ui(ctx), app);
+    press_run(&mut h);
+    assert!(asked(&h, &p), "Replace is asked before the secret confirm");
+    assert!(h.query_by_label("Confirm secret-bearing run").is_none());
+    h.get_by_label("Replace").click();
+    h.run();
+    assert!(!ran(&h), "not yet run");
+    assert!(
+        h.query_by_label("Confirm secret-bearing run").is_some(),
+        "then the confirm"
+    );
+}
