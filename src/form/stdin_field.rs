@@ -5,7 +5,9 @@
 //! field is disabled and names `--in`. There is no "Load from file..." on it:
 //! the one-line loader refuses multi-line text, and `--in` is the file route.
 
+#[cfg(feature = "gui")]
 use crate::form::conditional::STDIN_FIELD_KEY;
+#[cfg(feature = "gui")]
 use crate::schema::{FormState, SubcommandSchema};
 
 /// B1's text, with `<flag>` = `--in` (mt, me).
