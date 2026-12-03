@@ -554,7 +554,7 @@ The `*-stdin` toggles stay rendered disabled; only the planner emits them. `buil
 
 `gen_plans.py` applies `plan.py` to every shape in `shapes.py`, using `channel_table.json` and `channel_policy.json`. `check_design_tables.py` regenerates this block on every run (R1 Nm3). The Rust planner must produce these on every shape and OS (T8). The last column shows what macOS and Windows get the day their `private_channels_on` entry flips; fd stays Linux-only.
 
-Policy (decided): private channels on ['linux'], fd channel on ['linux']. Derived (measured, CI-regenerated): per-input CLI `@env:` rule None ×27, strip-one-trailing-newline ×18, verbatim ×51; measured argv re-reads (informational; safety is the broad predicate) mnemonic 0.110.0: `-` `@env:{V}`, ms 0.23.0: `-` `@env:{V}`.
+Policy (decided): private channels on ['linux'], fd channel on ['linux']. Derived (measured, CI-regenerated): per-input CLI `@env:` rule None ×34, strip-one-trailing-newline ×18, verbatim ×51; measured argv re-reads (informational; safety is the broad predicate) mnemonic 0.110.0: `-` `@env:{V}`, ms 0.23.0: `-` `@env:{V}`.
 
 | shape | Linux plan | macOS | Windows | macOS/Windows once their flag flips |
 |---|---|---|---|---|

@@ -149,8 +149,8 @@ fn gui_form_snapshots_all_61() {
     let all = render_emit::all_forms();
     assert_eq!(
         all.len(),
-        66,
-        "expected exactly 66 GUI subcommand forms (mnemonic 34 + md 12 + ms 11 + mk 8)"
+        86,
+        "expected exactly 86 GUI subcommand forms (mnemonic 34 + md 12 + ms 11 + mk 8 + mr 10 + mt 4 + me 6)"
     );
 
     // Default threshold 0.6 (kittest's dify default — the fleet-proven gate).
@@ -177,10 +177,10 @@ fn gui_form_snapshots_all_61() {
         }
         rendered += 1;
     }
-    assert_eq!(rendered, 66, "census: every one of the 66 forms must render");
+    assert_eq!(rendered, 86, "census: every one of the 86 forms must render");
     assert!(
         failures.is_empty(),
-        "form-snapshot failures ({} of 66):\n{}",
+        "form-snapshot failures ({} of 86):\n{}",
         failures.len(),
         failures.join("\n")
     );

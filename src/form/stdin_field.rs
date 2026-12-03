@@ -24,6 +24,7 @@ pub fn enabled_on(os: &str) -> bool {
 }
 
 /// Draw the field for `sub` (nothing when the verb has none).
+#[cfg(feature = "gui")]
 pub fn render(ui: &mut egui::Ui, bin: &str, sub: &SubcommandSchema, state: &mut FormState) {
     if !sub.stdin_secret {
         return;
