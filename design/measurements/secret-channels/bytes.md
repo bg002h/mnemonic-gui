@@ -1,8 +1,8 @@
-Value variants (corpus.py, shared): suffixes '', '\n', '\r\n', '\r', '\n\n', '\r\n\r\n', '\n\r\n', '\r\r\n', '\n\r', '\r\r', '\n\n\n', '  ', ' \n', '  \r\n', '\t\n', '\t', '\nX'; prefixes '\n', '\r\n', ' ', '\t'; 193 channel cells.
+Value variants (corpus.py, shared): suffixes '', '\n', '\r\n', '\r', '\n\n', '\r\n\r\n', '\n\r\n', '\r\r\n', '\n\r', '\r\r', '\n\n\n', '  ', ' \n', '  \r\n', '\t\n', '\t', '\nX'; prefixes '\n', '\r\n', ' ', '\t'; 194 channel cells.
 
 | channel kind | measured terminator | cells |
 |---|---|---|
-| DashValue | '\r\n' | 67 |
+| DashValue | '\r\n' | 68 |
 | DashValue | lenient (null) | 10 |
 | EnvRef | '' | 50 |
 | EnvRef | lenient (null) | 19 |

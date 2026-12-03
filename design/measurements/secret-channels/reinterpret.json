@@ -148,7 +148,7 @@
   }
  },
  "ms": {
-  "version": "0.22.0",
+  "version": "0.23.0",
   "spellings": [
    "-",
    "@env:{V}"
@@ -162,6 +162,7 @@
     "ms derive <ms1>",
     "ms encode --hex",
     "ms encode --phrase",
+    "ms hashlock --hashlock-phrase",
     "ms hashlock --hex",
     "ms hashlock <ms1>",
     "ms inspect <ms1>",
