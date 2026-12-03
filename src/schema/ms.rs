@@ -751,9 +751,10 @@ const GEN_MAN_POSITIONALS: &[PositionalArgSchema] = &[];
 // v1 gui-schema carries no secret bit; the phrase, `--hex` and the `<ms1>`
 // positional are HAND-MARKED secret here (DESIGN §A4.1, §B6).
 //
-// - The phrase's only private channel is `--hashlock-phrase-stdin` (measured:
-//   `ms hashlock --hashlock-phrase` has no `-`/`@env:` cell), which the
-//   planner emits; the toggle itself stays rendered disabled (§A4.5). The
+// - The planner sends the phrase over `--hashlock-phrase-stdin` (measured:
+//   `ms hashlock --hashlock-phrase` has a `-` cell since ms 0.23.0 but no
+//   `@env:` cell; the planner still prefers `--hashlock-phrase-stdin`); the
+//   toggle itself stays rendered disabled (§A4.5). The
 //   phrase is BYTE-VERBATIM: no trim (T9).
 // - `--kind` starts at "(choose)" and Run is disabled until a kind is chosen:
 //   omitting --kind puts a sha256 record on stdout (F-553). "all kinds —
