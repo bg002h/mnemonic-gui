@@ -658,7 +658,7 @@ fn pinned_help_agrees_with_every_path_dialog() {
         }
     }
     assert_eq!(
-        checked, 65,
+        checked, 96,
         "every Path flag checked against its pinned help"
     );
     assert!(
