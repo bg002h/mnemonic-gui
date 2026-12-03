@@ -1372,6 +1372,10 @@
  "ms hashlock --hashlock-phrase": {
   "channels": [
    {
+    "kind": "DashValue",
+    "terminator": "\r\n"
+   },
+   {
     "kind": "StdinToggle",
     "flag": "--hashlock-phrase-stdin",
     "terminator": "\r\n"

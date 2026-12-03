@@ -77,7 +77,7 @@
 | `mnemonic ms-shares combine --share` | NOT refused (exit 0) | OK | OK | fails closed | fails closed/fails closed | yes |
 | `ms split --phrase` | refused | OK | fails closed | — | OK (`--in`) | yes |
 | `ms split --hex` | refused | OK | fails closed | — | —/fails closed | yes |
-| `ms hashlock --hashlock-phrase` | refused | fails closed | fails closed | OK | —/fails closed | yes |
+| `ms hashlock --hashlock-phrase` | refused | OK | fails closed | OK | —/fails closed | yes |
 | `ms hashlock --hex` | refused | OK | fails closed | — | —/fails closed | yes |
 | `mnemonic convert --from bip38=` | refused | OK | OK | n/a | n/a | yes |
 | `mnemonic slip39 split --from entropy=` | refused | OK | OK | n/a | n/a | yes |

@@ -5094,6 +5094,19 @@
   "label": "ms hashlock --hashlock-phrase",
   "channels": [
    {
+    "kind": "DashValue",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok",
+     "('suffix', ' \\n'):argv-fails/channel-ok",
+     "('suffix', '  \\r\\n'):argv-fails/channel-ok"
+    ]
+   },
+   {
     "kind": "StdinToggle",
     "flag": "--hashlock-phrase-stdin",
     "terminator": "\r\n",

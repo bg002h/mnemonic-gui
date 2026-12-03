@@ -119,7 +119,7 @@ jobs:
       # SHA256SUMS; T4 then checks each binary's sha256 against the cache.
       - name: install-pinned-release-binaries
         env:
-          INSTALLER_SHA: 6182e9001911a79a1a0ae21ad9fc20dbe775150c
+          INSTALLER_SHA: 77ba678f34cf3ea33698ad55e3fdbec3952b0052
         run: |
           curl -fsSL --proto '=https' --tlsv1.2 \
             "https://raw.githubusercontent.com/bg002h/mnemonic-toolkit/$INSTALLER_SHA/scripts/install.sh" \
