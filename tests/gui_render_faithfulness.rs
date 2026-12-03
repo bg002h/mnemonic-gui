@@ -166,8 +166,8 @@ fn gui_render_emit_is_faithful_to_real_form_for_all_61_forms() {
     let all = render_emit::all_forms();
     assert_eq!(
         all.len(),
-        66,
-        "expected exactly 66 GUI subcommand forms (mnemonic 34 + md 12 + ms 11 + mk 8)"
+        86,
+        "expected exactly 86 GUI subcommand forms (mnemonic 34 + md 12 + ms 11 + mk 8 + mr 10 + mt 4 + me 6)"
     );
 
     // Coordinate-only divergence accumulator (NEVER the tree / form state).
@@ -414,7 +414,7 @@ fn gui_render_emit_is_faithful_to_real_form_for_all_61_forms() {
         }
     }
 
-    assert_eq!(covered, 66, "census: every one of the 66 forms must be checked");
+    assert_eq!(covered, 86, "census: every one of the 86 forms must be checked");
     assert!(
         divergences.is_empty(),
         "GUI-render faithfulness divergences ({} — emit depiction != real render):\n{}",

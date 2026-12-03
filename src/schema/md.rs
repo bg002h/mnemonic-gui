@@ -1132,6 +1132,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         flags: INSPECT_FLAGS,
         positional_args: INSPECT_POSITIONALS,
         allows_slots: false,
+        stdin_secret: false,
         conditional: None,
     },
     SubcommandSchema {
@@ -1140,6 +1141,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         flags: ENCODE_FLAGS,
         positional_args: ENCODE_POSITIONALS,
         allows_slots: false,
+        stdin_secret: false,
         conditional: Some(crate::form::conditional::md_encode),
     },
     SubcommandSchema {
@@ -1148,6 +1150,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         flags: DECODE_FLAGS,
         positional_args: DECODE_POSITIONALS,
         allows_slots: false,
+        stdin_secret: false,
         conditional: None,
     },
     SubcommandSchema {
@@ -1156,6 +1159,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         flags: VERIFY_FLAGS,
         positional_args: VERIFY_POSITIONALS,
         allows_slots: false,
+        stdin_secret: false,
         conditional: None,
     },
     SubcommandSchema {
@@ -1164,6 +1168,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         flags: BYTECODE_FLAGS,
         positional_args: BYTECODE_POSITIONALS,
         allows_slots: false,
+        stdin_secret: false,
         conditional: None,
     },
     SubcommandSchema {
@@ -1172,6 +1177,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         flags: VECTORS_FLAGS,
         positional_args: VECTORS_POSITIONALS,
         allows_slots: false,
+        stdin_secret: false,
         conditional: None,
     },
     SubcommandSchema {
@@ -1180,6 +1186,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         flags: COMPILE_FLAGS,
         positional_args: COMPILE_POSITIONALS,
         allows_slots: false,
+        stdin_secret: false,
         conditional: Some(crate::form::conditional::md_compile),
     },
     SubcommandSchema {
@@ -1188,6 +1195,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         flags: ADDRESS_FLAGS,
         positional_args: ADDRESS_POSITIONALS,
         allows_slots: false,
+        stdin_secret: false,
         conditional: Some(crate::form::conditional::md_address),
     },
     SubcommandSchema {
@@ -1196,6 +1204,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         flags: GEN_MAN_FLAGS,
         positional_args: GEN_MAN_POSITIONALS,
         allows_slots: false,
+        stdin_secret: false,
         conditional: None,
     },
     // DESIGN secret channels Part B (B1–B4): the four md verbs surfaced.
@@ -1205,6 +1214,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         flags: COMPOSE_FLAGS,
         positional_args: COMPOSE_POSITIONALS,
         allows_slots: false,
+        stdin_secret: false,
         conditional: Some(crate::form::conditional::md_compose),
     },
     SubcommandSchema {
@@ -1213,6 +1223,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         flags: SHAPE_KEY_FLAGS,
         positional_args: SHAPE_KEY_POSITIONALS,
         allows_slots: false,
+        stdin_secret: false,
         conditional: Some(crate::form::conditional::md_shape_key),
     },
     SubcommandSchema {
@@ -1221,6 +1232,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         flags: DESCRIPTOR_FLAGS,
         positional_args: DESCRIPTOR_POSITIONALS,
         allows_slots: false,
+        stdin_secret: false,
         conditional: Some(crate::form::conditional::md_descriptor),
     },
     SubcommandSchema {
@@ -1229,6 +1241,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         flags: DECOMPOSE_FLAGS,
         positional_args: DECOMPOSE_POSITIONALS,
         allows_slots: false,
+        stdin_secret: false,
         conditional: Some(crate::form::conditional::md_decompose),
     },
 ];

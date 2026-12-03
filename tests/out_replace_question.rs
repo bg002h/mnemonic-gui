@@ -23,6 +23,9 @@ fn found() -> AppState {
         md_detect: f("/nonexistent-replq-1202/md"),
         ms_detect: f("/nonexistent-replq-1202/ms"),
         mk_detect: f("/nonexistent-replq-1202/mk"),
+        mr_detect: f("/nonexistent-replq-1202/mr"),
+        mt_detect: f("/nonexistent-replq-1202/mt"),
+        me_detect: f("/nonexistent-replq-1202/me"),
         active_tab: CliTab::Ms,
     }
 }

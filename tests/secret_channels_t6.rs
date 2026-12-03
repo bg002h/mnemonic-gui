@@ -668,6 +668,9 @@ fn app_with(sub: &str, st: FormState) -> Harness<'static, MnemonicGuiApp> {
         md_detect: found("/pinned/md"),
         ms_detect: found("/pinned/ms"),
         mk_detect: found("/pinned/mk"),
+        mr_detect: found("/pinned/mr"),
+        mt_detect: found("/pinned/mt"),
+        me_detect: found("/pinned/me"),
         active_tab: CliTab::Mnemonic,
     };
     let mut app = MnemonicGuiApp::new_headless(app_state, None, None);

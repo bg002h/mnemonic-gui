@@ -1330,3 +1330,101 @@ pub fn form_notices(cli: &str, sub: &str, state: &FormState) -> Vec<&'static str
     }
     out
 }
+
+// ─── mt / me tabs (SPEC_gui_mr_mt_me_tabs.md §3, §4.1) ──────────────────────
+
+/// The reserved `secret_widgets` key of a `stdin_secret` verb's one
+/// multi-line secret field. A flag name always starts with `--`, so the key
+/// cannot collide with one; `FormState::has_value` reads it.
+pub const STDIN_FIELD_KEY: &str = "stdin";
+
+/// Flags the GUI never offers on the new tabs, whatever the verb: `--allow-argv-secret`
+/// would put a secret on argv, which Decision B1 forbids (mt accepts it and
+/// "changes nothing"; me's guard needs it only for argv records, which the
+/// forms never send).
+const NEVER_OFFERED: &str = "--allow-argv-secret";
+
+fn stdin_vs_in(state: &FormState, vis: &mut FlagVisibility) {
+    // A filled stdin field disables `--in` (the CLIs refuse both).
+    if state.has_value(STDIN_FIELD_KEY) {
+        vis.push(("--in", Visibility::Disabled));
+    }
+}
+
+/// `--offline` and `--bitcoin-cli` conflict (64); naming either disables the other.
+fn node_pair(state: &FormState, vis: &mut FlagVisibility) {
+    if state.has_value("--offline") {
+        vis.push(("--bitcoin-cli", Visibility::Disabled));
+    }
+    if state.has_value("--bitcoin-cli") {
+        vis.push(("--offline", Visibility::Disabled));
+    }
+}
+
+/// `mt encode`: `--qr` is refused with `--group-size` and `--elide-prefix`.
+pub fn mt_encode(state: &FormState) -> FlagVisibility {
+    let mut vis = vec![(NEVER_OFFERED, Visibility::Hidden)];
+    stdin_vs_in(state, &mut vis);
+    node_pair(state, &mut vis);
+    if state.has_value("--qr") {
+        vis.push(("--group-size", Visibility::Disabled));
+        vis.push(("--elide-prefix", Visibility::Disabled));
+    }
+    if state.has_value("--group-size") || state.has_value("--elide-prefix") {
+        vis.push(("--qr", Visibility::Disabled));
+    }
+    vis
+}
+
+/// `mt decode` / `mt inspect`: ask a node by themselves; `--transaction` is
+/// `verify`'s (decode and inspect refuse it, 64), so the form hides it.
+pub fn mt_decode(state: &FormState) -> FlagVisibility {
+    let mut vis = vec![
+        (NEVER_OFFERED, Visibility::Hidden),
+        ("--transaction", Visibility::Hidden),
+    ];
+    stdin_vs_in(state, &mut vis);
+    node_pair(state, &mut vis);
+    vis
+}
+
+/// See [`mt_decode`].
+pub fn mt_inspect(state: &FormState) -> FlagVisibility {
+    mt_decode(state)
+}
+
+/// `mt verify` never asks a node and refuses `--bitcoin-cli` and `--offline` (64).
+pub fn mt_verify(state: &FormState) -> FlagVisibility {
+    let mut vis = vec![
+        (NEVER_OFFERED, Visibility::Hidden),
+        ("--bitcoin-cli", Visibility::Hidden),
+        ("--offline", Visibility::Hidden),
+    ];
+    stdin_vs_in(state, &mut vis);
+    vis
+}
+
+/// `me ndef`: `--stdout` would write raw NDEF bytes into the output pane, so it is hidden;
+/// `--out` is required unless `--hex` or `--base64` prints text.
+pub fn me_ndef(state: &FormState) -> FlagVisibility {
+    let mut vis = vec![("--stdout", Visibility::Hidden)];
+    stdin_vs_in(state, &mut vis);
+    if !state.has_value("--hex") && !state.has_value("--base64") {
+        vis.push(("--out", Visibility::Required));
+    }
+    vis
+}
+
+/// `me seal`.
+pub fn me_seal(state: &FormState) -> FlagVisibility {
+    let mut vis = vec![(NEVER_OFFERED, Visibility::Hidden)];
+    stdin_vs_in(state, &mut vis);
+    vis
+}
+
+/// `me sysw pack`.
+pub fn me_sysw_pack(state: &FormState) -> FlagVisibility {
+    let mut vis = vec![(NEVER_OFFERED, Visibility::Hidden)];
+    stdin_vs_in(state, &mut vis);
+    vis
+}

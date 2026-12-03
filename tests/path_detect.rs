@@ -192,6 +192,9 @@ fn cell_8_app_state_tab_available_reflects_detected() {
         md_detect: Detected::NotFound,
         ms_detect: Detected::NotFound,
         mk_detect: Detected::Found(PathBuf::from("/usr/bin/mk")),
+        mr_detect: Detected::Found(PathBuf::from("/usr/bin/mr")),
+        mt_detect: Detected::Found(PathBuf::from("/usr/bin/mt")),
+        me_detect: Detected::Found(PathBuf::from("/usr/bin/me")),
         active_tab: CliTab::Mnemonic,
     };
     assert!(state.tab_available(CliTab::Mnemonic));

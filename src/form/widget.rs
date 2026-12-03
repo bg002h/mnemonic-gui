@@ -47,7 +47,10 @@ pub fn display_or(label: &str, value: &str) -> String {
 fn needs_help_icon(flag: &FlagSchema) -> bool {
     matches!(
         flag.kind,
-        FlagKind::Dropdown(_) | FlagKind::NodeValueComposite(_) | FlagKind::TaggedOrIndexed(_)
+        FlagKind::Dropdown(_)
+            | FlagKind::NodeValueComposite(_)
+            | FlagKind::TaggedOrIndexed(_)
+            | FlagKind::SeatRow(_)
     ) || flag.repeating
 }
 
@@ -411,7 +414,10 @@ pub(crate) fn render_repeating(
     // under a pending answer (an answer for row 1 must never land in the row
     // that slid into position 1). Removal/addition also forgets the moved
     // positions' Browse state, so nothing stale is inherited.
-    let is_path = matches!(flag.kind, FlagKind::Path { .. });
+    let is_path = matches!(
+        flag.kind,
+        FlagKind::Path { .. } | FlagKind::SeatRow(crate::schema::SeatValue::Path)
+    );
     let n_rows = state.values.iter().filter(|(k, _)| k == flag.name).count();
     let browse_busy = (is_path
         && crate::form::path_picker::flag_has_waiting_dialog(
@@ -919,6 +925,55 @@ fn render_row(
                 );
                 if *stdio_sentinel && ui.button("stdio").clicked() {
                     *p = "-".to_string();
+                }
+            }
+            // Seat row (`mr --passphrase-file N=PATH`, `--seed-language N=LANG`,
+            // `--accept-seed-language N`): the seat position, then — by kind —
+            // a path with Browse…, a word-list dropdown, or nothing.
+            (FlagKind::SeatRow(kind), FlagValue::NodeValueComposite { node, value }) => {
+                ui.label("seed #");
+                ui.add(
+                    egui::TextEdit::singleline(node)
+                        .desired_width(36.0)
+                        .hint_text("N"),
+                );
+                match kind {
+                    crate::schema::SeatValue::None => {}
+                    crate::schema::SeatValue::Path => {
+                        ui.label("=");
+                        ui.add(egui::TextEdit::singleline(value).hint_text("path"));
+                        crate::form::path_picker::browse_button(
+                            ui,
+                            crate::form::path_picker::field_id(
+                                tab.bin_name(),
+                                subcommand,
+                                flag.name,
+                                row,
+                            ),
+                            flag.name,
+                            crate::schema::PathDialog::Open,
+                            value,
+                        );
+                    }
+                    crate::schema::SeatValue::Lang(langs) => {
+                        ui.label("=");
+                        let salt = (
+                            "flag_seat_lang",
+                            flag.name,
+                            row.unwrap_or(usize::MAX),
+                        );
+                        egui::ComboBox::from_id_salt(salt)
+                            .selected_text(if value.is_empty() {
+                                "(choose)"
+                            } else {
+                                value.as_str()
+                            })
+                            .show_ui(ui, |ui| {
+                                for l in *langs {
+                                    ui.selectable_value(value, (*l).to_string(), *l);
+                                }
+                            });
+                    }
                 }
             }
             // FlagKind/FlagValue type mismatch — defensively render the

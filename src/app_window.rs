@@ -345,6 +345,9 @@ impl MnemonicGuiApp {
             CliTab::Md => &schema::md::SCHEMA,
             CliTab::Ms => &schema::ms::SCHEMA,
             CliTab::Mk => &schema::mk::SCHEMA,
+            CliTab::Mr => &schema::mr::SCHEMA,
+            CliTab::Mt => &schema::mt::SCHEMA,
+            CliTab::Me => &schema::me::SCHEMA,
         }
     }
 
@@ -855,6 +858,8 @@ impl MnemonicGuiApp {
                 // on inspect / repair / verify-bundle (the toolkit's
                 // positional, sorted into the flag fields; never on argv).
                 crate::form::card_intake_widget::render(ui, sch.cli_name, sub, state);
+                // A `stdin_secret` verb's one multi-line secret field (§4.1).
+                crate::form::stdin_field::render(ui, sch.cli_name, sub, state);
                 // Positional args. v0.34.0 (audit I5): SECRET positionals
                 // render as per-row SecretLineEdits stored under the
                 // "positional:<name>" reserved key (type-level

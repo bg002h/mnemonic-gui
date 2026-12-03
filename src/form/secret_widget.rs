@@ -172,7 +172,25 @@ impl SecretLineEdit {
     /// The `label` is the field label (rendered to the left, like the
     /// non-secret renderer). `help` becomes hover text.
     pub fn show(&mut self, ui: &mut egui::Ui, label: &str, help: &str) {
-        self.show_inner(ui, label, help, None);
+        self.show_inner(ui, label, help, None, false);
+    }
+
+    /// [`Self::show_with_id`] for a MULTI-line field (a `stdin_secret` verb's
+    /// one input, SPEC_gui_mr_mt_me_tabs §4.1): the same masking, reveal eye,
+    /// blur-clear and paste warning; the buffer keeps its newlines. `enabled`
+    /// false draws it read-only and greyed.
+    pub fn show_multiline_with_id(
+        &mut self,
+        ui: &mut egui::Ui,
+        label: &str,
+        help: &str,
+        id: egui::Id,
+        enabled: bool,
+    ) -> bool {
+        ui.add_enabled_ui(enabled, |ui| {
+            self.show_inner(ui, label, help, Some(id), true)
+        })
+        .inner
     }
 
     /// [`Self::show`] with an explicit field `Id` (the reveal-latch key and
@@ -188,7 +206,7 @@ impl SecretLineEdit {
         help: &str,
         id: egui::Id,
     ) -> bool {
-        self.show_inner(ui, label, help, Some(id))
+        self.show_inner(ui, label, help, Some(id), false)
     }
 
     fn show_inner(
@@ -197,6 +215,7 @@ impl SecretLineEdit {
         label: &str,
         help: &str,
         id: Option<egui::Id>,
+        multiline: bool,
     ) -> bool {
         // v0.57.0: wrap in a single row so the label + the reveal (👁) eye +
         // the masked field share one horizontal band (reveal-R0 M-6). Existing
@@ -220,11 +239,12 @@ impl SecretLineEdit {
             // buf contents with the freshly-typed bytes happens at end of
             // frame; `Zeroizing` re-engages there.
             let mut transient = String::from_utf8(self.buf.to_vec()).unwrap_or_default();
-            let response = ui.add(
+            let edit = if multiline {
+                egui::TextEdit::multiline(&mut transient).desired_rows(4)
+            } else {
                 egui::TextEdit::singleline(&mut transient)
-                    .id(field_id)
-                    .password(!reveal),
-            );
+            };
+            let response = ui.add(edit.id(field_id).password(!reveal));
             // §4.5-2: a latched reveal on THIS field clears when it loses focus.
             clear_reveal_on_blur(&ctx, field_id, &response);
             // v0.40.0 (Item 3): an `Event::Paste` stays in `input.events` after

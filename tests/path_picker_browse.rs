@@ -110,6 +110,37 @@ const EXPECTED: &[(&str, &str, &str, PathDialog)] = &[
     ("mk", "address", "--in", O),
     ("mk", "derive", "--in", O),
     ("mk", "gen-man", "--out", D),
+    ("mr", "verify", "--keys-file", O),
+    ("mr", "verify", "--seeds-file", O),
+    ("mr", "member", "--keys-file", O),
+    ("mr", "member", "--seeds-file", O),
+    ("mr", "address", "--keys-file", O),
+    ("mr", "address", "--seeds-file", O),
+    ("mr", "export", "--keys-file", O),
+    ("mr", "export", "--seeds-file", O),
+    ("mr", "export", "--heir-file", S),
+    ("mt", "encode", "--bitcoin-cli", O),
+    ("mt", "encode", "--in", O),
+    ("mt", "encode", "--out", S),
+    ("mt", "decode", "--bitcoin-cli", O),
+    ("mt", "decode", "--in", O),
+    ("mt", "decode", "--transaction", O),
+    ("mt", "verify", "--bitcoin-cli", O),
+    ("mt", "verify", "--in", O),
+    ("mt", "verify", "--transaction", O),
+    ("mt", "inspect", "--bitcoin-cli", O),
+    ("mt", "inspect", "--in", O),
+    ("mt", "inspect", "--transaction", O),
+    ("me", "ndef", "--in", O),
+    ("me", "ndef", "--out", S),
+    ("me", "bundle", "--in", O),
+    ("me", "bundle", "--manifest", S),
+    ("me", "bundle", "--preview", D),
+    ("me", "seal", "--in", O),
+    ("me", "seal", "--out", S),
+    ("me", "sysw-pack", "--in", O),
+    ("me", "sysw-pack", "--out", S),
+    ("me", "sysw-wipe", "--out", S),
 ];
 
 #[test]
@@ -148,7 +179,7 @@ fn every_path_flag_declares_its_dialog() {
     for k in expected.keys() {
         assert!(actual.contains_key(k), "EXPECTED row {k:?} is no Path flag");
     }
-    assert_eq!(actual.len(), 65, "the Path-flag census moved");
+    assert_eq!(actual.len(), 96, "the Path-flag census moved");
 }
 
 /// Every flag the CLI writes to is a Save or Directory dialog, never Open:
@@ -160,7 +191,13 @@ fn output_flags_never_get_an_open_dialog() {
             if let FlagKind::Path { dialog, .. } = flag.kind {
                 let writes = matches!(
                     flag.name,
-                    "--out" | "--output" | "--json-out" | "--phrase-out-dir"
+                    "--out"
+                        | "--output"
+                        | "--json-out"
+                        | "--phrase-out-dir"
+                        | "--manifest"
+                        | "--heir-file"
+                        | "--preview"
                 );
                 assert_eq!(
                     writes,

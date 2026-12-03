@@ -160,6 +160,7 @@ const SUBCOMMAND: SubcommandSchema = SubcommandSchema {
     flags: FLAGS,
     positional_args: &[],
     allows_slots: false,
+    stdin_secret: false,
     conditional: Some(mark_all_disabled),
 };
 

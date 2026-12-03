@@ -216,7 +216,7 @@ fn secret_flags_never_carry_a_default_value() {
             }
         }
     }
-    assert_eq!(subs, 66, "census: the hygiene sweep must cover all 66 subcommands");
+    assert_eq!(subs, 86, "census: the hygiene sweep must cover all 86 subcommands");
     assert!(
         secret_flags > 0,
         "vacuous sweep: no secret flags found in any schema table — schema drift?"

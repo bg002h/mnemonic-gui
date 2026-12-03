@@ -78,3 +78,27 @@ url = "https://github.com/bg002h/mnemonic-key"
 tag = "mk-cli-v0.19.0"
 bin = "mk"
 workspace-member-path = "crates/mk-cli"
+
+[mr]
+# mr-cli v0.1.0-alpha.3 (mr 0.1.0-alpha.3). Step 1 of the mr tab: public verbs
+# only. There is no mr release archive yet, so mr is in
+# channel_policy.json `unmeasured_clis` and has no secret channel.
+url = "https://github.com/bg002h/mnemonic-refugium"
+tag = "mr-cli-v0.1.0-alpha.3"
+bin = "mr"
+workspace-member-path = "crates/mr-cli"
+
+[mt]
+# mt-cli v0.4.0 (mt 0.4.0).
+url = "https://github.com/bg002h/mnemonic-transaction"
+tag = "mt-cli-v0.4.0"
+bin = "mt"
+workspace-member-path = "crates/mt-cli"
+
+[me]
+# mnemonic-engrave v0.15.0 (me 0.15.0; the release archive also carries the
+# me-preview sidecar). The tag has no `-v`: a bare `v<x.y.z>`.
+url = "https://github.com/bg002h/mnemonic-engrave"
+tag = "v0.15.0"
+bin = "me"
+workspace-member-path = "crates/me-cli"

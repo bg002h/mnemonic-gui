@@ -481,6 +481,9 @@ fn appstate_all_found() -> AppState {
         md_detect: Detected::Found(PathBuf::from("/pinned/md")),
         ms_detect: Detected::Found(PathBuf::from("/pinned/ms")),
         mk_detect: Detected::Found(PathBuf::from("/pinned/mk")),
+        mr_detect: Detected::Found(PathBuf::from("/pinned/mr")),
+        mt_detect: Detected::Found(PathBuf::from("/pinned/mt")),
+        me_detect: Detected::Found(PathBuf::from("/pinned/me")),
         active_tab: CliTab::Mnemonic,
     }
 }

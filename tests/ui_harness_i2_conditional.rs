@@ -651,6 +651,7 @@ const DISOPT_SUB: SubcommandSchema = SubcommandSchema {
     flags: DISOPT_FLAGS,
     positional_args: &[],
     allows_slots: false,
+    stdin_secret: false,
     conditional: Some(disopt_conditional),
 };
 const DISOPT_SUBS: &[SubcommandSchema] = &[DISOPT_SUB];
@@ -1118,16 +1119,23 @@ fn the_17_conditional_subcommands_are_enumerated() {
     // F-679 fold 1: ms gains 6 (inspect/decode/verify/derive/repair/combine
     // — the `--in` input-source exclusivity), 17 -> 23. DESIGN secret
     // channels Part B: md compose/shape-key/descriptor/decompose and ms
-    // hashlock, 23 -> 28.
+    // hashlock, 23 -> 28. The mt (4) and me (3: ndef, seal, sysw-pack) tabs:
+    // the stdin-vs-`--in` exclusivity and the hidden flags, 28 -> 35.
     assert_eq!(
         found.len(),
-        28,
-        "expected exactly 28 conditional subcommands (mnemonic 12 + md 7 + ms 8 + mk 1); got {found:?}"
+        35,
+        "expected exactly 35 conditional subcommands (mnemonic 12 + md 7 + ms 8 + mk 1 + mt 4 + me 3); got {found:?}"
     );
     // Spot-pin the per-CLI counts.
     let mn = found.iter().filter(|s| s.starts_with("mnemonic/")).count();
     let md = found.iter().filter(|s| s.starts_with("md/")).count();
     let ms = found.iter().filter(|s| s.starts_with("ms/")).count();
     let mk = found.iter().filter(|s| s.starts_with("mk/")).count();
-    assert_eq!((mn, md, ms, mk), (12, 7, 8, 1), "per-CLI conditional counts drifted: {found:?}");
+    let mt = found.iter().filter(|s| s.starts_with("mt/")).count();
+    let me = found.iter().filter(|s| s.starts_with("me/")).count();
+    assert_eq!(
+        (mn, md, ms, mk, mt, me),
+        (12, 7, 8, 1, 4, 3),
+        "per-CLI conditional counts drifted: {found:?}"
+    );
 }

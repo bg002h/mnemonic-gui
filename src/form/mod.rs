@@ -21,6 +21,7 @@ pub mod render_emit;
 pub mod replace_question;
 pub mod secret_file_read;
 pub mod secret_model;
+pub mod stdin_field;
 pub mod slot_model;
 pub mod tree_model;
 

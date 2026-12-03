@@ -7,7 +7,10 @@
 pub mod archetypes;
 pub mod md;
 pub mod mk;
+pub mod me;
 pub mod mnemonic;
+pub mod mr;
+pub mod mt;
 pub mod ms;
 pub mod nodes;
 
@@ -71,6 +74,12 @@ pub struct SubcommandSchema {
     /// True for `bundle` / `verify-bundle` / `export-wallet` — subcommands
     /// that accept the `--slot @N.<subkey>=<value>` repeating grammar.
     pub allows_slots: bool,
+    /// True when the verb reads its main input on stdin and that input is
+    /// secret or bearer (`mt` all verbs, `me ndef`/`seal`/`sysw-pack`;
+    /// the CLI's own `gui-schema` says so as `stdin_secret`). Such a verb
+    /// gets ONE multi-line secret field, planned onto the child's stdin
+    /// (spec SPEC_gui_mr_mt_me_tabs.md §4.1). Never argv.
+    pub stdin_secret: bool,
     /// Optional conditional-visibility function. Phase 5 fills these in;
     /// Phase 1 leaves them all `None`.
     pub conditional: Option<fn(&FormState) -> FlagVisibility>,
@@ -192,6 +201,23 @@ pub enum FlagKind {
         stdio_sentinel: bool,
         dialog: PathDialog,
     },
+    /// A repeating row of `<seat position>` plus an optional value, emitted as
+    /// ONE token after the flag: `N=VALUE`, or `N` alone for
+    /// [`SeatValue::None`] (`mr --passphrase-file N=PATH`,
+    /// `--seed-language N=LANG`, `--accept-seed-language N`). Stored as
+    /// `FlagValue::NodeValueComposite { node: position, value }`.
+    SeatRow(SeatValue),
+}
+
+/// What follows the seat position in a [`FlagKind::SeatRow`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SeatValue {
+    /// Position only (`--accept-seed-language N`).
+    None,
+    /// A file path, chosen with an Open dialog (`--passphrase-file N=PATH`).
+    Path,
+    /// One of a fixed list of names (`--seed-language N=LANG`).
+    Lang(&'static [&'static str]),
 }
 
 /// Which native dialog a [`FlagKind::Path`] field's "Browse…" button opens.
