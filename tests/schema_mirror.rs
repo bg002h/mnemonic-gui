@@ -73,6 +73,16 @@ fn mk_schema_flag_names_match_help_text() {
     assert_schema_matches_help(&schema::mk::SCHEMA);
 }
 
+#[test]
+fn mt_schema_flag_names_match_help_text() {
+    assert_schema_matches_help(&schema::mt::SCHEMA);
+}
+
+#[test]
+fn me_schema_flag_names_match_help_text() {
+    assert_schema_matches_help(&schema::me::SCHEMA);
+}
+
 // TRACE G6-1
 #[cfg(unix)]
 #[test]
@@ -144,6 +154,9 @@ fn ci_workflow_snapshot() {
         "install-md-cli",
         "install-ms-cli",
         "install-mk-cli",
+        "install-mt-cli",
+        "install-me-cli",
+        "install-mr-cli",
         "cargo-test-schema-mirror",
         // Phase C.3 v0.2: per-CLI gui-schema smoke steps assert that
         // each installed binary exposes a SPEC §7 `gui-schema` subcommand
@@ -155,6 +168,9 @@ fn ci_workflow_snapshot() {
         "smoke-gui-schema-md",
         "smoke-gui-schema-ms",
         "smoke-gui-schema-mk",
+        "smoke-gui-schema-mt",
+        "smoke-gui-schema-me",
+        "smoke-gui-schema-mr",
     ];
     for step in &required_steps {
         assert!(
@@ -189,6 +205,9 @@ fn ci_workflow_snapshot() {
         "steps.pins.outputs.md_tag",
         "steps.pins.outputs.ms_tag",
         "steps.pins.outputs.mk_tag",
+        "steps.pins.outputs.mr_tag",
+        "steps.pins.outputs.mt_tag",
+        "steps.pins.outputs.me_tag",
     ];
     for r in &required_pinned_upstream_refs {
         assert!(

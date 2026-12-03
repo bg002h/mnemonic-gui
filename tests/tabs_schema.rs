@@ -1,0 +1,91 @@
+//! Choices the generated mr, mt and me schemas make (their file headers point
+//! here): seat-row emission, `sysw` un-flattening, and the version gate on the
+//! new CLIs' secret runs.
+
+use mnemonic_gui::cli_version::{check_reported, gate_secret_run, pinned_version_for};
+use mnemonic_gui::form::channels::plan;
+use mnemonic_gui::form::conditional::STDIN_FIELD_KEY;
+use mnemonic_gui::form::invocation::{assemble_argv, subcommand_tokens};
+use mnemonic_gui::form::secret_model::SecretLineEdit;
+use mnemonic_gui::schema::{self, FlagValue, FormState, Schema, SubcommandSchema};
+
+fn sub<'a>(s: &'a Schema, name: &str) -> &'a SubcommandSchema {
+    s.subcommands.iter().find(|x| x.name == name).expect(name)
+}
+
+fn row(node: &str, value: &str) -> FlagValue {
+    FlagValue::NodeValueComposite { node: node.into(), value: value.into() }
+}
+
+fn mr_argv(verb: &str, vals: Vec<(&str, FlagValue)>) -> Vec<String> {
+    let st = FormState::from_pairs(vals);
+    assemble_argv(&schema::mr::SCHEMA, sub(&schema::mr::SCHEMA, verb), &st)
+}
+
+#[test]
+fn seat_rows_emit_one_n_equals_value_token_each() {
+    let a = mr_argv("verify", vec![("--passphrase-file", row("2", "/p/pp.txt"))]);
+    assert!(a.windows(2).any(|w| w == ["--passphrase-file", "2=/p/pp.txt"]), "{a:?}");
+    let a = mr_argv("verify", vec![("--seed-language", row("1", "french"))]);
+    assert!(a.windows(2).any(|w| w == ["--seed-language", "1=french"]), "{a:?}");
+}
+
+#[test]
+fn a_position_only_seat_row_emits_just_n() {
+    let a = mr_argv("verify", vec![("--accept-seed-language", row("3", ""))]);
+    assert!(a.windows(2).any(|w| w == ["--accept-seed-language", "3"]), "{a:?}");
+}
+
+#[test]
+fn an_incomplete_seat_row_emits_nothing() {
+    let a = mr_argv("verify", vec![("--passphrase-file", row("2", ""))]);
+    assert!(!a.iter().any(|t| t == "--passphrase-file"), "{a:?}");
+    let a = mr_argv("verify", vec![("--seed-language", row("", "french"))]);
+    assert!(!a.iter().any(|t| t == "--seed-language"), "{a:?}");
+}
+
+#[test]
+fn me_sysw_verbs_un_flatten_to_two_tokens() {
+    for (name, child) in [("sysw-pack", "pack"), ("sysw-show", "show"), ("sysw-wipe", "wipe")] {
+        assert_eq!(subcommand_tokens(name), vec!["sysw", child]);
+        let a = assemble_argv(&schema::me::SCHEMA, sub(&schema::me::SCHEMA, name), &FormState::default());
+        assert_eq!(&a[..3], ["me", "sysw", child], "{a:?}");
+    }
+}
+
+fn mt_secret_plan() -> mnemonic_gui::form::channels::RunPlan {
+    let mut st = FormState::default();
+    st.secret_widgets
+        .insert(STDIN_FIELD_KEY.to_string(), vec![SecretLineEdit::from_text("0200")]);
+    plan(&schema::mt::SCHEMA, sub(&schema::mt::SCHEMA, "decode"), &st, &|_| None, "linux")
+        .expect("planned")
+}
+
+#[test]
+fn version_gate_on_the_new_clis_with_and_without_a_commit_suffix_and_on_a_mismatch() {
+    for n in ["mr", "mt", "me"] {
+        assert!(pinned_version_for(n).is_some(), "{n}");
+    }
+    let p = mt_secret_plan();
+    assert!(p.has_secrets());
+    // the pinned version, bare and with a commit suffix, passes
+    assert_eq!(gate_secret_run(&p, |_| Ok("mt 0.4.0\n".into())), Ok(()));
+    assert_eq!(gate_secret_run(&p, |_| Ok("mt 0.4.0 (abc1234 2026-11-30)\n".into())), Ok(()));
+    // older, or another program: a secret run is refused
+    assert!(gate_secret_run(&p, |_| Ok("mt 0.3.0\n".into())).is_err());
+    assert!(gate_secret_run(&p, |_| Ok("mt-st 1.7\n".into())).is_err());
+    assert!(gate_secret_run(&p, |_| Err("exit 2".into())).is_err());
+    // a non-secret run proceeds without a probe
+    let plain = plan(
+        &schema::mt::SCHEMA,
+        sub(&schema::mt::SCHEMA, "decode"),
+        &FormState::default(),
+        &|_| None,
+        "linux",
+    )
+    .expect("planned");
+    assert!(!plain.has_secrets());
+    assert_eq!(gate_secret_run(&plain, |_| panic!("no probe for a non-secret run")), Ok(()));
+    // mr pre-release suffix compares equal to its pinned alpha (see FOLLOWUP)
+    assert!(check_reported("mr 0.1.0-alpha.3", "mr 0.1.0-alpha.3").is_ok());
+}
