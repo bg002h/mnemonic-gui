@@ -22,8 +22,8 @@ import measured_clis
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 REL = os.path.relpath(HERE, REPO)
-DERIVED = ["channel_table.json", "reinterpret.json", "measured_with.json", "groups.json", "bytes.json"]
-PIPELINE = [["run_all.py"], ["run2.py"], ["run3.py"], ["measure_groups.py"], ["run_bytes.py"],
+DERIVED = ["channel_table.json", "reinterpret.json", "measured_with.json", "groups.json", "bytes.json", "stdin_default.json"]
+PIPELINE = [["run_all.py"], ["run2.py"], ["run3.py"], ["measure_groups.py"], ["measure_stdin_default.py"], ["run_bytes.py"],
             ["table_build.py"], ["measure_reinterpret.py"]]
 ap = argparse.ArgumentParser()
 ap.add_argument("--data-from")

@@ -44,6 +44,9 @@ pub enum ChannelKind {
     DashValue,
     /// A positional `-`.
     PosDash,
+    /// A `stdin_secret` verb's default input: the CLI reads stdin when no
+    /// `--in` is given, and the GUI names no argv token for it.
+    StdinDefault,
     /// `@env:NAME` in place of the value.
     EnvRef,
     /// `--X-file /dev/fd/N`.
@@ -56,11 +59,12 @@ pub enum ChannelKind {
 
 impl ChannelKind {
     /// The stdin channel kinds, in preference order (DESIGN §A4.3).
-    pub const STDIN: [ChannelKind; 4] = [
+    pub const STDIN: [ChannelKind; 5] = [
         ChannelKind::StdinMulti,
         ChannelKind::StdinToggle,
         ChannelKind::DashValue,
         ChannelKind::PosDash,
+        ChannelKind::StdinDefault,
     ];
     /// The pipe-fd channel kinds, in preference order.
     pub const FD: [ChannelKind; 2] = [ChannelKind::FileFlag, ChannelKind::InFile];

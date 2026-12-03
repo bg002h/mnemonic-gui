@@ -1,4 +1,37 @@
 {
+ "me ndef <stdin>": {
+  "channels": [
+   {
+    "kind": "StdinDefault",
+    "terminator": "\n"
+   }
+  ],
+  "measured_in": "measure_stdin_default.py",
+  "cli_env_rule": null,
+  "argv_eq_exact": null
+ },
+ "me seal <stdin>": {
+  "channels": [
+   {
+    "kind": "StdinDefault",
+    "terminator": "\n"
+   }
+  ],
+  "measured_in": "measure_stdin_default.py",
+  "cli_env_rule": null,
+  "argv_eq_exact": null
+ },
+ "me sysw pack <stdin>": {
+  "channels": [
+   {
+    "kind": "StdinDefault",
+    "terminator": "\n"
+   }
+  ],
+  "measured_in": "measure_stdin_default.py",
+  "cli_env_rule": null,
+  "argv_eq_exact": null
+ },
  "mnemonic addresses --from electrum-phrase=": {
   "channels": [
    {
@@ -1495,6 +1528,50 @@
    }
   ],
   "measured_in": "single-input harness",
+  "cli_env_rule": null,
+  "argv_eq_exact": null
+ },
+ "mt decode <stdin>": {
+  "channels": [
+   {
+    "kind": "StdinDefault",
+    "terminator": "\n"
+   }
+  ],
+  "measured_in": "measure_stdin_default.py",
+  "cli_env_rule": null,
+  "argv_eq_exact": null
+ },
+ "mt encode <stdin>": {
+  "channels": [
+   {
+    "kind": "StdinDefault",
+    "terminator": "\n"
+   }
+  ],
+  "measured_in": "measure_stdin_default.py",
+  "cli_env_rule": null,
+  "argv_eq_exact": null
+ },
+ "mt inspect <stdin>": {
+  "channels": [
+   {
+    "kind": "StdinDefault",
+    "terminator": "\n"
+   }
+  ],
+  "measured_in": "measure_stdin_default.py",
+  "cli_env_rule": null,
+  "argv_eq_exact": null
+ },
+ "mt verify <stdin>": {
+  "channels": [
+   {
+    "kind": "StdinDefault",
+    "terminator": "\n"
+   }
+  ],
+  "measured_in": "measure_stdin_default.py",
   "cli_env_rule": null,
   "argv_eq_exact": null
  }

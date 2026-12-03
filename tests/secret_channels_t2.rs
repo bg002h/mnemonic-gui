@@ -278,6 +278,7 @@ fn assembled(case: &Case, value: &str) -> Assembled {
             value_at: vec![i],
         }],
         declares_allow_argv_secret: false,
+        stdin_text: None,
     }
 }
 
@@ -458,6 +459,7 @@ fn t2_ms_combine_share_group_cells_equal_the_baseline() {
                 value_at: vec![3, 4],
             }],
             declares_allow_argv_secret: true,
+            stdin_text: None,
         };
         let planned = Planned {
             bindings: vec![Binding {

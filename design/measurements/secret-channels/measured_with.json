@@ -18,5 +18,15 @@
   "pinned_tag": "mk-cli-v0.19.0",
   "version": "0.19.0",
   "sha256": "2b478510f71414f0e1a0363a244311440f8be154e682b5b8cccd4cd4f81937e2"
+ },
+ "mt": {
+  "pinned_tag": "mt-cli-v0.4.0",
+  "version": "0.4.0",
+  "sha256": "64218610e49f61d373d00e16447028380f9ada228fb26c184bb973b65638fbc1"
+ },
+ "me": {
+  "pinned_tag": "v0.15.0",
+  "version": "0.15.0",
+  "sha256": "59c5fbb541320540843ae1e008e2ca3a1573d9252c5266b07d0054a2013f22a6"
  }
 }

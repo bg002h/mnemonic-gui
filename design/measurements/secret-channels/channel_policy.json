@@ -32,9 +32,13 @@
   "mnemonic",
   "md",
   "ms",
-  "mk"
+  "mk",
+  "mt",
+  "me"
  ],
- "unmeasured_clis": [],
+ "unmeasured_clis": [
+  "mr"
+ ],
  "_measured_clis_doc": "A DECISION (GUI tabs spec section 5 item 2): the CLIs the measurement scripts run (table_build.py, measure_reinterpret.py, regen_check.py, test_plan.py). Every pinned CLI is in exactly one list. A pinned CLI whose schema has no secret source may be listed in unmeasured_clis; regen_check names it in its output. A pinned CLI with a secret source must be in measured_clis, or regen_check fails naming it. A CLI joins measured_clis only with a release archive (a cargo-install build's sha256 moves with the floating CI toolchain).",
  "real_binary_test_targets": [
   "secret_channels_t2",

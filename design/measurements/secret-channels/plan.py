@@ -13,7 +13,7 @@ Inputs are DATA, in two kinds (R3: the shape change):
 
 A source is one secret input the user filled:
   {"key":   channel-table key, e.g. "mnemonic restore --passphrase",
-   "form":  "node" | "value" | "pos" | "group",
+   "form":  "node" | "value" | "pos" | "group" | "stdin",
    "flag":  "--from" / "--passphrase" / … (None for pos/group),
    "prefix":"phrase=" / "@0.phrase=" / "" (node form only),
    "value": the text in the field (str; a list of str for a group)}
@@ -25,7 +25,7 @@ POLICY = json.load(open(os.path.join(HERE, "channel_policy.json")))
 # reinterpret.json is a MEASUREMENT (regen-checked, used by the oracle legs and a consistency test);
 # the planner's safety does not read it (R4 NI8).
 
-STDIN_KINDS = ("StdinMulti", "StdinToggle", "DashValue", "PosDash")   # preference order
+STDIN_KINDS = ("StdinMulti", "StdinToggle", "DashValue", "PosDash", "StdinDefault")   # preference order
 FD_KINDS = ("FileFlag", "InFile")                                       # preference order
 ENV_PREFIX = POLICY["reserved_env_prefix"] + "S"                        # MNEMONIC_GUI_S<i>
 
@@ -142,6 +142,11 @@ def plan(sources, table, platform="linux", user_env=None, rule=None):
                               "the value ends in a newline or CR (check how the variable was set); "
                               "CLIs differ in how many they strip, so the GUI does not send it")
     if platform not in POLICY["private_channels_on"]:
+        for s in res:
+            if s["form"] == "stdin":     # a `stdin_secret` verb's field has no argv spelling (spec section 4.1)
+                raise Refusal("stdin-field-linux-only", s["key"],
+                              "secret input over a private channel is Linux-only in this release; "
+                              "on this system, give the file in --in instead")
         # INTERIM path: resolved bytes on argv. A value a CLI could re-read as a channel was already
         # refused above, on every path, by the broad predicate (R4 NI8; fold 3's measured
         # `value-is-a-channel-spelling` check is subsumed and removed).
@@ -248,7 +253,7 @@ def describe(bindings, prov=None):
     for b in bindings:
         k = b["kind"]
         where = {"EnvRef": f"env {b.get('env')}", "StdinToggle": f"stdin via {b.get('flag')}",
-                 "DashValue": "stdin via `-`", "PosDash": "stdin via positional `-`",
+                 "DashValue": "stdin via `-`", "PosDash": "stdin via positional `-`", "StdinDefault": "stdin (the verb's default input)",
                  "StdinMulti": "stdin via one `-` (all, one per line)", "Argv": "argv + --allow-argv-secret (interim)",
                  "FileFlag": f"pipe fd via {b.get('flag')}", "InFile": "pipe fd via --in"}[k]
         if b.get("terminator") and k != "StdinMulti":

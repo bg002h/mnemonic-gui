@@ -51,6 +51,9 @@ pub enum SourceForm {
     /// A repeating secret positional carried as ONE source (`ms combine`'s
     /// shares).
     Group,
+    /// A `stdin_secret` verb's multi-line secret field: no argv token, the
+    /// text goes on the child's stdin ([`Assembled::stdin_text`]).
+    Stdin,
 }
 
 impl SourceForm {
@@ -227,6 +230,7 @@ impl Binding {
             }
             ChannelKind::DashValue => "stdin via `-`".to_string(),
             ChannelKind::PosDash => "stdin via positional `-`".to_string(),
+            ChannelKind::StdinDefault => "stdin (the verb's default input)".to_string(),
             ChannelKind::StdinMulti => "stdin via one `-` (all, one per line)".to_string(),
             ChannelKind::Argv => "argv + --allow-argv-secret (interim)".to_string(),
             ChannelKind::FileFlag => {
@@ -486,6 +490,14 @@ pub fn plan_sources(
         }
     }
     if !policy.private_channels_on.iter().any(|o| o == os) {
+        if let Some(s) = res.iter().find(|s| s.form == SourceForm::Stdin) {
+            return Err(Refusal::new(
+                "stdin-field-linux-only",
+                &s.key,
+                "secret input over a private channel is Linux-only in this release; on this \
+                 system, give the file in --in instead",
+            ));
+        }
         // INTERIM path (§A6): resolved bytes on argv. R3 Nm13: a value
         // starting with `-` goes as `--flag=VALUE` where that form MEASURED
         // byte-exact for this input; otherwise it refuses.
@@ -722,6 +734,9 @@ pub struct Assembled {
     pub sites: Vec<SourceSite>,
     /// Whether the subcommand declares `--allow-argv-secret`.
     pub declares_allow_argv_secret: bool,
+    /// A `stdin_secret` verb's multi-line field, after the ONE trailing
+    /// newline is stripped (`SourceForm::Stdin` site, no argv token).
+    pub stdin_text: Option<Zeroizing<String>>,
 }
 
 impl Assembled {
@@ -739,7 +754,9 @@ impl Assembled {
                         _ => t.clone(),
                     }
                 };
-                let value = if s.form.is_group() {
+                let value = if s.form == SourceForm::Stdin {
+                    SourceValue::One(self.stdin_text.clone().unwrap_or_default())
+                } else if s.form.is_group() {
                     SourceValue::Group(
                         s.value_at
                             .iter()
@@ -762,6 +779,9 @@ impl Assembled {
 impl Drop for Assembled {
     fn drop(&mut self) {
         self.argv.zeroize();
+        if let Some(t) = self.stdin_text.as_mut() {
+            t.zeroize();
+        }
     }
 }
 
@@ -885,6 +905,11 @@ pub fn materialize(assembled: &Assembled, planned: &Planned) -> RunPlan {
             SourceForm::Node { prefix } => prefix.as_str(),
             _ => "",
         };
+        if b.kind == ChannelKind::StdinDefault {
+            // No argv token: the text is the child's stdin.
+            stdin = Some(Zeroizing::new(data.as_bytes().to_vec()));
+            continue;
+        }
         let first = site.value_at[0];
         let set = |replace: &mut Vec<Option<Vec<(String, bool)>>>,
                    at: usize,
@@ -959,6 +984,7 @@ pub fn materialize(assembled: &Assembled, planned: &Planned) -> RunPlan {
                 }
                 fds.push((fd, Zeroizing::new(payload)));
             }
+            ChannelKind::StdinDefault => unreachable!("handled before the token lookup"),
             ChannelKind::Argv => match (&site.form, b.argv_form, val) {
                 (SourceForm::Value, Some(ArgvForm::Eq), SourceValue::One(v)) => {
                     let flag_at = site.flag_at.expect("value form has a flag");
@@ -1086,17 +1112,48 @@ pub fn text_value_names_secret_node(value: &str) -> Option<(&str, &str)> {
     crate::secrets::node_type_is_argv_secret(node).then_some((node, v))
 }
 
+/// A `stdin_secret` verb's multi-line field (§4.1): `None` when the verb has
+/// none or the field is empty. ONE trailing newline (`\r\n` or `\n`) is
+/// stripped here, because a pasted block ends in one; any further trailing
+/// CR/LF stays and `plan_sources` refuses it.
+fn stdin_field_text(sub: &SubcommandSchema, state: &FormState) -> Option<Zeroizing<String>> {
+    if !sub.stdin_secret {
+        return None;
+    }
+    let rows = state
+        .secret_widgets
+        .get(crate::form::conditional::STDIN_FIELD_KEY)?;
+    let w = rows.iter().find(|w| !w.is_empty())?;
+    let raw = w.as_string();
+    let t = raw
+        .strip_suffix("\r\n")
+        .or_else(|| raw.strip_suffix('\n'))
+        .unwrap_or(raw.as_str());
+    Some(Zeroizing::new(t.to_string()))
+}
+
 /// The form's argv and secret sources (§A4.1).
 pub fn assemble(schema: &Schema, sub: &SubcommandSchema, state: &FormState) -> Assembled {
     let (argv, mask, sites, eoo_at) =
         crate::form::invocation::assemble_argv_with_sources(schema, sub, state);
     let sub_tokens = crate::form::invocation::subcommand_tokens(sub.name).len();
+    let mut sites = sites;
+    let stdin_text = stdin_field_text(sub, state);
+    if stdin_text.is_some() {
+        sites.push(SourceSite {
+            key: format!("{} <stdin>", key_base(schema, sub)),
+            form: SourceForm::Stdin,
+            flag_at: None,
+            value_at: Vec::new(),
+        });
+    }
     Assembled {
         argv,
         mask,
         sub_tokens,
         eoo_at,
         sites,
+        stdin_text,
         declares_allow_argv_secret: sub
             .flags
             .iter()

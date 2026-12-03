@@ -315,5 +315,6 @@ pub fn shape_assembled(sh: &Shape, values: &[Vec<String>]) -> Assembled {
         eoo_at,
         sites,
         declares_allow_argv_secret: true,
+        stdin_text: None,
     }
 }

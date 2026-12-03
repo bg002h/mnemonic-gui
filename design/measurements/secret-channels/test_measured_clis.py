@@ -10,10 +10,10 @@ SECRET4 = {"mnemonic", "ms"}
 
 
 class MeasuredClis(unittest.TestCase):
-    def test_committed_policy_keeps_todays_measured_set(self):
+    def test_committed_policy_measures_the_four_plus_mt_and_me(self):
         measured, unmeasured = M.load_policy(os.path.join(HERE, "channel_policy.json"))
-        self.assertEqual(measured, FOUR)
-        self.assertEqual(unmeasured, [])
+        self.assertEqual(measured, FOUR + ["mt", "me"])
+        self.assertEqual(unmeasured, ["mr"])
 
     def test_committed_pins_pass(self):
         measured, unmeasured = M.load_policy(os.path.join(HERE, "channel_policy.json"))
