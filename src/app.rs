@@ -97,14 +97,26 @@ impl AppState {
     /// the GUI is ready to render.
     pub fn detect_all() -> Self {
         Self {
-            mnemonic_detect: path_detect::detect("mnemonic"),
-            md_detect: path_detect::detect("md"),
-            ms_detect: path_detect::detect("ms"),
-            mk_detect: path_detect::detect("mk"),
-            mr_detect: path_detect::detect("mr"),
-            mt_detect: path_detect::detect("mt"),
-            me_detect: path_detect::detect("me"),
+            mnemonic_detect: Self::probe_found("mnemonic", path_detect::detect("mnemonic")),
+            md_detect: Self::probe_found("md", path_detect::detect("md")),
+            ms_detect: Self::probe_found("ms", path_detect::detect("ms")),
+            mk_detect: Self::probe_found("mk", path_detect::detect("mk")),
+            mr_detect: Self::probe_found("mr", path_detect::detect("mr")),
+            mt_detect: Self::probe_found("mt", path_detect::detect("mt")),
+            me_detect: Self::probe_found("me", path_detect::detect("me")),
             active_tab: CliTab::Mnemonic,
+        }
+    }
+
+    /// The identity probe (spec §7) on a `$PATH` hit: a binary that is not
+    /// this project's CLI becomes `Rejected`; a miss stays a miss.
+    pub fn probe_found(name: &str, found: Detected) -> Detected {
+        match found {
+            Detected::Found(p) => match crate::identity::probe(name, &p) {
+                Ok(()) => Detected::Found(p),
+                Err(_) => Detected::Rejected(p),
+            },
+            other => other,
         }
     }
 
@@ -125,6 +137,38 @@ impl AppState {
     /// renders disabled-state for this iff `false`.
     pub fn tab_available(&self, tab: CliTab) -> bool {
         matches!(self.detect_for(tab), Detected::Found(_))
+    }
+}
+
+/// The repository a tab's CLI comes from, for the identity tooltip.
+fn repo_name(tab: CliTab) -> &'static str {
+    match tab {
+        CliTab::Mnemonic => "mnemonic-toolkit",
+        CliTab::Md => "descriptor-mnemonic",
+        CliTab::Ms => "mnemonic-secret",
+        CliTab::Mk => "mnemonic-key",
+        CliTab::Mr => "mnemonic-refugium",
+        CliTab::Mt => "mnemonic-transaction",
+        CliTab::Me => "mnemonic-engrave",
+    }
+}
+
+/// Tooltip for a tab whose `$PATH` binary failed the identity probe.
+pub fn rejected_binary_tooltip(tab: CliTab, found: &std::path::Path) -> String {
+    format!(
+        "`{}` is not {}'s `{}`.\n{}",
+        found.display(),
+        repo_name(tab),
+        tab.bin_name(),
+        missing_binary_tooltip(tab)
+    )
+}
+
+/// The tooltip of a greyed-out tab, by why it is greyed out.
+pub fn tab_unavailable_tooltip(detected: &Detected, tab: CliTab) -> String {
+    match detected {
+        Detected::Rejected(p) => rejected_binary_tooltip(tab, p),
+        _ => missing_binary_tooltip(tab),
     }
 }
 

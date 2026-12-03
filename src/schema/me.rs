@@ -491,6 +491,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: NDEF_POSITIONALS,
         allows_slots: false,
         stdin_secret: true,
+        secret_output: crate::schema::SecretOutput::StdoutWith(&["--hex", "--base64"]),
         conditional: Some(crate::form::conditional::me_ndef),
     },
     SubcommandSchema {
@@ -500,6 +501,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: BUNDLE_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: None,
     },
     SubcommandSchema {
@@ -509,6 +511,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: &[], // secret positional (argv): not mirrored, spec 4.1
         allows_slots: false,
         stdin_secret: true,
+        secret_output: crate::schema::SecretOutput::StderrPassphrase,
         conditional: Some(crate::form::conditional::me_seal),
     },
     SubcommandSchema {
@@ -518,6 +521,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: &[], // secret positional (argv): not mirrored, spec 4.1
         allows_slots: false,
         stdin_secret: true,
+        secret_output: crate::schema::SecretOutput::StderrPassphrase,
         conditional: Some(crate::form::conditional::me_sysw_pack),
     },
     SubcommandSchema {
@@ -527,6 +531,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: SYSW_SHOW_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::Stdout,
         conditional: None,
     },
     SubcommandSchema {
@@ -536,6 +541,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: SYSW_WIPE_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: None,
     },
 ];

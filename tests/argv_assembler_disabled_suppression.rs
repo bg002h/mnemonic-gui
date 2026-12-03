@@ -161,6 +161,7 @@ const SUBCOMMAND: SubcommandSchema = SubcommandSchema {
     positional_args: &[],
     allows_slots: false,
     stdin_secret: false,
+    secret_output: mnemonic_gui::schema::SecretOutput::None,
     conditional: Some(mark_all_disabled),
 };
 

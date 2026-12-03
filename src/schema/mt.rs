@@ -4,6 +4,17 @@
 //! are fine. `tests/schema_mirror.rs` is the drift gate (flag names), and
 //! `tests/tabs_schema.rs` pins the choices made here.
 
+/// NAMED EXCEPTION to "the mirror's default equals the CLI's": `mt`'s `--bitcoin-cli`
+/// is `default: bitcoin-cli` in its `gui-schema`, and the three verbs that take it
+/// (`encode`, `decode`, `inspect`) mirror it with `default_value: None`. Why: the CLI
+/// treats NAMING the flag, even as `bitcoin-cli`, as "the node is required" (a missing
+/// or silent node adds 32 to the exit status), while omitting it only warns. The GUI's
+/// default-suppression would drop an explicit `bitcoin-cli` from argv, silently turning
+/// "required" into "optional". With `None` the field is empty by default (flag not named)
+/// and any non-empty text, this value included, is emitted. `tests/tabs_bitcoin_cli.rs`
+/// pins both halves, including that the live CLI default is still this value.
+pub const BITCOIN_CLI_GUI_EMPTY_DEFAULT: &str = "bitcoin-cli";
+
 use super::{FlagKind, FlagSchema, NumberMax, PathDialog, PositionalArgSchema, Schema, SubcommandSchema};
 
 // `mt encode`
@@ -38,7 +49,10 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         },
         required: false,
         repeating: false,
-        help: "Path to `bitcoin-cli`, for a binary not on `PATH`.",
+        help: "Path to `bitcoin-cli`, for a binary not on `PATH`. Leave it empty for the CLI's \
+               default (`bitcoin-cli`: used if it answers, a warning if not). Naming it, even \
+               as `bitcoin-cli`, makes the node required: a path that is missing, fails or \
+               does not answer adds 32 to the exit status. To run offline use --offline.",
         secret: false,
         default_value: None,
         global: false,
@@ -217,8 +231,10 @@ const DECODE_FLAGS: &[FlagSchema] = &[
         },
         required: false,
         repeating: false,
-        help: "Path to `bitcoin-cli`, for a binary not on `PATH` (`decode` \
-               and `inspect`; `verify` never asks a node and refuses it, 64).",
+        help: "Path to `bitcoin-cli`, for a binary not on `PATH`. Leave it empty for the CLI's \
+               default (`bitcoin-cli`: used if it answers, a warning if not). Naming it, even \
+               as `bitcoin-cli`, makes the node required: a path that is missing, fails or \
+               does not answer adds 32 to the exit status. To run offline use --offline.",
         secret: false,
         default_value: None,
         global: false,
@@ -310,8 +326,10 @@ const VERIFY_FLAGS: &[FlagSchema] = &[
         },
         required: false,
         repeating: false,
-        help: "Path to `bitcoin-cli`, for a binary not on `PATH` (`decode` \
-               and `inspect`; `verify` never asks a node and refuses it, 64).",
+        help: "Path to `bitcoin-cli`, for a binary not on `PATH`. Leave it empty for the CLI's \
+               default (`bitcoin-cli`: used if it answers, a warning if not). Naming it, even \
+               as `bitcoin-cli`, makes the node required: a path that is missing, fails or \
+               does not answer adds 32 to the exit status. To run offline use --offline.",
         secret: false,
         default_value: None,
         global: false,
@@ -482,6 +500,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: ENCODE_POSITIONALS,
         allows_slots: false,
         stdin_secret: true,
+        secret_output: crate::schema::SecretOutput::Stdout,
         conditional: Some(crate::form::conditional::mt_encode),
     },
     SubcommandSchema {
@@ -491,6 +510,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: DECODE_POSITIONALS,
         allows_slots: false,
         stdin_secret: true,
+        secret_output: crate::schema::SecretOutput::Stdout,
         conditional: Some(crate::form::conditional::mt_decode),
     },
     SubcommandSchema {
@@ -500,6 +520,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: VERIFY_POSITIONALS,
         allows_slots: false,
         stdin_secret: true,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: Some(crate::form::conditional::mt_verify),
     },
     SubcommandSchema {
@@ -509,6 +530,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: INSPECT_POSITIONALS,
         allows_slots: false,
         stdin_secret: true,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: Some(crate::form::conditional::mt_inspect),
     },
 ];

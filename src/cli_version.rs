@@ -265,7 +265,7 @@ fn resolve(bin: &str) -> Option<std::path::PathBuf> {
     }
     match crate::path_detect::detect(bin) {
         crate::path_detect::Detected::Found(found) => Some(found),
-        crate::path_detect::Detected::NotFound => None,
+        crate::path_detect::Detected::NotFound | crate::path_detect::Detected::Rejected(_) => None,
     }
 }
 

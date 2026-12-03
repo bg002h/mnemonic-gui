@@ -1133,6 +1133,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: INSPECT_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: None,
     },
     SubcommandSchema {
@@ -1142,6 +1143,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: ENCODE_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: Some(crate::form::conditional::md_encode),
     },
     SubcommandSchema {
@@ -1151,6 +1153,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: DECODE_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: None,
     },
     SubcommandSchema {
@@ -1160,6 +1163,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: VERIFY_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: None,
     },
     SubcommandSchema {
@@ -1169,6 +1173,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: BYTECODE_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: None,
     },
     SubcommandSchema {
@@ -1178,6 +1183,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: VECTORS_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: None,
     },
     SubcommandSchema {
@@ -1187,6 +1193,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: COMPILE_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: Some(crate::form::conditional::md_compile),
     },
     SubcommandSchema {
@@ -1196,6 +1203,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: ADDRESS_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: Some(crate::form::conditional::md_address),
     },
     SubcommandSchema {
@@ -1205,6 +1213,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: GEN_MAN_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: None,
     },
     // DESIGN secret channels Part B (B1–B4): the four md verbs surfaced.
@@ -1215,6 +1224,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: COMPOSE_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: Some(crate::form::conditional::md_compose),
     },
     SubcommandSchema {
@@ -1224,6 +1234,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: SHAPE_KEY_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: Some(crate::form::conditional::md_shape_key),
     },
     SubcommandSchema {
@@ -1233,6 +1244,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: DESCRIPTOR_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: Some(crate::form::conditional::md_descriptor),
     },
     SubcommandSchema {
@@ -1242,6 +1254,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: DECOMPOSE_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: Some(crate::form::conditional::md_decompose),
     },
 ];

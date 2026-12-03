@@ -593,6 +593,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: INSPECT_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: None,
     },
     SubcommandSchema {
@@ -602,6 +603,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: ENCODE_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: Some(crate::form::conditional::mk_encode),
     },
     SubcommandSchema {
@@ -611,6 +613,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: DECODE_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: None,
     },
     SubcommandSchema {
@@ -620,6 +623,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: VERIFY_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: None,
     },
     SubcommandSchema {
@@ -629,6 +633,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: VECTORS_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: None,
     },
     SubcommandSchema {
@@ -638,6 +643,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: ADDRESS_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: None,
     },
     SubcommandSchema {
@@ -647,6 +653,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: DERIVE_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: None,
     },
     SubcommandSchema {
@@ -656,6 +663,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: GEN_MAN_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: None,
     },
 ];

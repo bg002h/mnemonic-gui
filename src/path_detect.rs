@@ -11,6 +11,10 @@ use std::path::{Path, PathBuf};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Detected {
     Found(PathBuf),
+    /// A binary of this name is on `$PATH` but failed the identity probe
+    /// (`identity::probe`): not this project's CLI. The tab is disabled and
+    /// its tooltip names the path.
+    Rejected(PathBuf),
     NotFound,
 }
 

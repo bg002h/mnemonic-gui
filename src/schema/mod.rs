@@ -80,9 +80,27 @@ pub struct SubcommandSchema {
     /// gets ONE multi-line secret field, planned onto the child's stdin
     /// (spec SPEC_gui_mr_mt_me_tabs.md §4.1). Never argv.
     pub stdin_secret: bool,
+    /// What the output pane hides for this verb (spec §4.2): bearer stdout
+    /// masked with a reveal, or a generated passphrase on stderr forced
+    /// visible and masked. Never persisted; `output_secrecy::classify`.
+    pub secret_output: SecretOutput,
     /// Optional conditional-visibility function. Phase 5 fills these in;
     /// Phase 1 leaves them all `None`.
     pub conditional: Option<fn(&FormState) -> FlagVisibility>,
+}
+
+/// A verb's secret output (SPEC_gui_mr_mt_me_tabs §4.2).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SecretOutput {
+    /// Nothing the pane must hide.
+    None,
+    /// stdout is bearer text (`mt encode`/`decode`, `me sysw-show`).
+    Stdout,
+    /// stdout is bearer text when ANY of these flags is given (`me ndef`
+    /// `--hex`/`--base64`: the GUI does not classify the input).
+    StdoutWith(&'static [&'static str]),
+    /// stderr carries a generated passphrase, once (`me seal`, `sysw-pack`).
+    StderrPassphrase,
 }
 
 /// Positional argument schema (no `--name` prefix). Phase 6.

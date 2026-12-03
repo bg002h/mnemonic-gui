@@ -6,6 +6,9 @@
 
 pub mod app;
 pub mod cli_version;
+pub mod identity;
+pub mod output_secrecy;
+pub mod run_note;
 // P0 spike (gui_example_tutorial SPEC §3.1(a)): the real application shell,
 // relocated verbatim from `src/main.rs`. Gated like the egui form-widget
 // modules — `--no-default-features` builds must not pull the egui stack.

@@ -652,6 +652,7 @@ const DISOPT_SUB: SubcommandSchema = SubcommandSchema {
     positional_args: &[],
     allows_slots: false,
     stdin_secret: false,
+    secret_output: mnemonic_gui::schema::SecretOutput::None,
     conditional: Some(disopt_conditional),
 };
 const DISOPT_SUBS: &[SubcommandSchema] = &[DISOPT_SUB];

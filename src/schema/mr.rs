@@ -1627,6 +1627,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: DECODE_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: None,
     },
     SubcommandSchema {
@@ -1636,6 +1637,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: UNITS_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: None,
     },
     SubcommandSchema {
@@ -1645,6 +1647,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: CURRENT_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: None,
     },
     SubcommandSchema {
@@ -1654,6 +1657,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: PROCEDURE_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: None,
     },
     SubcommandSchema {
@@ -1663,6 +1667,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: VERIFY_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: None,
     },
     SubcommandSchema {
@@ -1672,6 +1677,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: MEMBER_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: None,
     },
     SubcommandSchema {
@@ -1681,6 +1687,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: ADDRESS_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: None,
     },
     SubcommandSchema {
@@ -1690,6 +1697,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: EXPORT_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: None,
     },
     SubcommandSchema {
@@ -1699,6 +1707,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: LOST_OR_STOLEN_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: None,
     },
     SubcommandSchema {
@@ -1708,6 +1717,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: REPAIR_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: None,
     },
 ];
