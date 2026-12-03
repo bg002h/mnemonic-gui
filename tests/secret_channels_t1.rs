@@ -713,10 +713,21 @@ fn t1_pin_identity_and_copy_gate() {
         &std::fs::read_to_string(measurement_dir().join("measured_with.json")).unwrap(),
     )
     .unwrap();
+    let cp: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(measurement_dir().join("channel_policy.json")).unwrap(),
+    )
+    .unwrap();
+    let unmeasured = cp["unmeasured_clis"].as_array().cloned().unwrap_or_default();
     for (cli, v) in &pins {
         let Some(tag) = v.get("tag").and_then(|t| t.as_str()) else {
             continue;
         };
+        // A CLI the policy lists as unmeasured (no release archive) has no
+        // measured_with entry; it joins when it has one.
+        if unmeasured.iter().any(|u| u.as_str() == Some(cli.as_str())) {
+            assert!(mw.get(cli).is_none(), "{cli} is unmeasured but has a measured_with entry");
+            continue;
+        }
         assert_eq!(
             mw[cli]["pinned_tag"], tag,
             "pin: {cli} measured under {}, pinned {tag}",

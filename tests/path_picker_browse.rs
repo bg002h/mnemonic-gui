@@ -592,7 +592,7 @@ fn help_entry(help: &str, flag: &str) -> Option<String> {
 #[test]
 fn pinned_help_agrees_with_every_path_dialog() {
     let mut bins = BTreeMap::new();
-    for cli in ["mnemonic", "md", "ms", "mk"] {
+    for cli in ["mnemonic", "md", "ms", "mk", "mr", "mt", "me"] {
         match std::env::var(format!("{}_BIN", cli.to_uppercase())) {
             Ok(b) if !b.trim().is_empty() => {
                 bins.insert(cli, b);

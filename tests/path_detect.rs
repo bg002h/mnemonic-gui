@@ -62,7 +62,7 @@ fn cell_1_all_four_binaries_present() {
         let result = detect_in(name, Some(path_env.clone()), None);
         match result {
             Detected::Found(p) => assert_eq!(p, dir.path().join(name)),
-            Detected::NotFound => panic!("expected {} to be Found", name),
+            _ => panic!("expected {} to be Found", name),
         }
     }
 }
@@ -135,7 +135,7 @@ fn cell_4_windows_pathext_exe_suffix() {
     let result = detect_in("md", Some(path_env), Some(pathext));
     match result {
         Detected::Found(p) => assert_eq!(p, dir.path().join("md.exe")),
-        Detected::NotFound => panic!("expected md.exe to be Found via PATHEXT"),
+        _ => panic!("expected md.exe to be Found via PATHEXT"),
     }
 }
 
@@ -166,7 +166,7 @@ fn cell_6_first_path_entry_wins() {
     let result = detect_in("mnemonic", Some(path_env), None);
     match result {
         Detected::Found(p) => assert_eq!(p, bin_a, "first PATH entry must win"),
-        Detected::NotFound => panic!("expected Found"),
+        _ => panic!("expected Found"),
     }
 }
 
