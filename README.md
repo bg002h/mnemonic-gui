@@ -14,7 +14,7 @@ beyond display. The CLI remains the byte-exact source of truth.
 
 ## Status
 
-Latest release: `mnemonic-gui-v0.65.0` (2026-12-01), tracking
+Latest release: `mnemonic-gui-v0.66.0` (2026-12-03), tracking
 `mnemonic-toolkit-v0.110.0`. The GUI is a mature cross-platform overlay for
 all four constellation CLIs (`mnemonic` / `md` / `ms` / `mk`): every
 subcommand is form-driven from a hand-maintained `gui-schema` mirror, guarded
@@ -25,6 +25,12 @@ merge.
 
 Recent releases:
 
+- **v0.66.0** — re-pinned to ms `v0.23.0` (toolkit `v0.110.0`, md `v0.23.0`
+  and mk `v0.19.0` stay), so a secret-bearing Run now refuses an `ms` older
+  than 0.23.0; a "Replace?" question at Run when an output file already
+  exists; "Load from file…" beside every secret field; a "Browse…" button
+  beside every path field; "Cards (any kind)" on `inspect`, `repair` and
+  `verify-bundle`.
 - **v0.65.0** — re-pinned to toolkit `v0.110.0`, md `v0.23.0`, ms `v0.22.0`,
   mk `v0.19.0`; the `md repair`, `mk repair` forms and the `mk encode`
   `--force-chunked` / `--force-long-code`, `md encode --force-long-code` and
@@ -106,7 +112,7 @@ rather than failing the whole install.
 To install just the GUI from source at the latest release:
 
 ```sh
-cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.65.0 mnemonic-gui
+cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.66.0 mnemonic-gui
 ```
 
 The GUI subprocess-runs the four sibling CLIs. If you skip the
