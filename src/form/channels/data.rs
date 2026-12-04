@@ -32,8 +32,8 @@ pub const CHANNEL_POLICY_JSON: &str =
 pub const REINTERPRET_JSON: &str =
     include_str!("../../../design/measurements/secret-channels/reinterpret.json");
 
-/// How a secret reaches the CLI. `Argv` is the interim path's only kind
-/// (DESIGN §A6); the others are measured channel cells.
+/// How a secret reaches the CLI: each kind is a measured channel cell. There
+/// is no argv kind (policy P1, DESIGN §A6): a secret never rides argv.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ChannelKind {
     /// `ms combine -- -`: every share on stdin, one per line.
@@ -53,8 +53,6 @@ pub enum ChannelKind {
     FileFlag,
     /// `--in /dev/fd/N`.
     InFile,
-    /// Interim path: the resolved bytes on argv with `--allow-argv-secret`.
-    Argv,
 }
 
 impl ChannelKind {
@@ -169,6 +167,10 @@ pub struct Policy {
     pub env_name_rule: String,
     pub pipe_payload_max: usize,
     pub real_binary_test_targets: Vec<String>,
+    /// Step 3 tries the environment entry first (the pre-P2 order). Set only
+    /// by [`Policy::for_windows_copy`]; never read from the policy file.
+    #[serde(skip)]
+    pub env_first: bool,
 }
 
 impl Policy {
@@ -184,6 +186,18 @@ impl Policy {
         let mut p = self.clone();
         p.private_channels_on = vec![COPY_OS.to_string()];
         p.fd_channel_on = vec![COPY_OS.to_string()];
+        p
+    }
+}
+
+impl Policy {
+    /// The policy the Windows Copy is generated under: [`Policy::for_copy`]
+    /// with step 3 trying the environment before a pipe. cmd.exe has no pipe
+    /// fd, so a form whose secrets can all ride the environment keeps a
+    /// Windows command to paste (Run has none off Linux, policy P3).
+    pub fn for_windows_copy(&self) -> Policy {
+        let mut p = self.for_copy();
+        p.env_first = true;
         p
     }
 }

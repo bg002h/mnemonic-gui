@@ -450,15 +450,14 @@ fn cell8b_composite_eye_tracks_is_secret_node_and_clears_stale_latch() {
 
     // Switch the node to a non-secret (xpub) — the eye must disappear AND the
     // stale latch must clear (composite gating, spec §8 test #8).
-    {
-        let st = h.state_mut();
-        if let Some((_, FlagValue::NodeValueComposite { node, .. })) =
-            st.values.iter_mut().find(|(k, _)| k == "--from")
-        {
-            *node = "xpub".to_string();
-        }
-    }
+    h.get_by_role(Role::ComboBox).click();
     h.run();
+    h.get_by_label("xpub").click();
+    h.run();
+    assert!(h.state().values.iter().any(|(name, v)| {
+        name == "--from" && matches!(v, FlagValue::NodeValueComposite { node, value }
+            if node == "xpub" && value.is_empty())
+    }));
     assert_eq!(eye_count(&h), 0, "a non-secret (xpub) node has NO reveal eye");
     assert_eq!(
         count_role(&h, Role::PasswordInput),
@@ -581,4 +580,20 @@ fn unsorted_intake_card_disables_run_and_copy_and_notes_preview() {
         h.query_by_label("1 unsorted card is not part of this command").is_some(),
         "the Preview note shows"
     );
+}
+
+#[test]
+fn codex_gui_slot_persist_changing_private_slot_to_public_discards_value() {
+    let mut h = slot_harness(vec![SlotRow {
+        index: 0,
+        subkey: SlotSubkey::Phrase,
+        value: "synthetic private slot".into(),
+    }]);
+    h.run();
+    h.get_by_role(Role::ComboBox).click();
+    h.run();
+    h.get_by_label("xpub").click();
+    h.run();
+    assert_eq!(h.state().rows[0].subkey, SlotSubkey::Xpub);
+    assert!(h.state().rows[0].value.is_empty());
 }

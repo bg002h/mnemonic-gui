@@ -314,7 +314,6 @@ pub fn shape_assembled(sh: &Shape, values: &[Vec<String>]) -> Assembled {
         sub_tokens: sh.sub.len(),
         eoo_at,
         sites,
-        declares_allow_argv_secret: true,
         stdin_text: None,
     }
 }

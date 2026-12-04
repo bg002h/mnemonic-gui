@@ -15,7 +15,6 @@ use tracing::{debug, warn};
 use zeroize::Zeroize;
 
 /// Capture from one subprocess run.
-#[derive(Debug)]
 pub struct RunResult {
     /// The exact argv passed to spawn (including `argv[0]` = binary name).
     pub argv: Vec<String>,
@@ -38,6 +37,17 @@ pub struct RunResult {
     pub exit_scheme: crate::exit_badge::CodeScheme,
     pub stdout: Vec<u8>,
     pub stderr: Vec<u8>,
+}
+
+/// The capture holds argv, stdout and stderr, any of which may carry a
+/// secret: Debug prints the exit status only (codex-gui-child-argv-env).
+impl std::fmt::Debug for RunResult {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RunResult")
+            .field("exit_code", &self.exit_code)
+            .field("signal", &self.signal)
+            .finish_non_exhaustive()
+    }
 }
 
 // cycle-15 Lane G (slug `gui-last-run-result-argv-stdout-not-zeroized`):
@@ -268,7 +278,7 @@ where
     Ok(result)
 }
 
-/// DESIGN §A4.4 / §A6 — run a private-channel (or interim) plan.
+/// DESIGN §A4.4 / §A6 — run a private-channel plan.
 ///
 /// - **Env hygiene (§A4.4):** every inherited `MNEMONIC_GUI_*` variable is
 ///   removed, then exactly the plan's variables are set.
@@ -315,6 +325,14 @@ fn run_plan_program(
             "runner::run_plan: argv must contain at least the binary name",
         ));
     }
+    // Policy P1: no secret value rides a child's argv, on any OS. A masked token
+    // here is a planner bug; refuse, never spawn (the message names no token).
+    if plan.mask.iter().any(|m| *m) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "runner::run_plan: refused, a secret-masked token is on the command line",
+        ));
+    }
     debug!(
         target: "mnemonic_gui::runner",
         program = %argv[0],
@@ -329,6 +347,15 @@ fn run_plan_program(
     for (k, _) in std::env::vars_os() {
         if k.as_encoded_bytes().starts_with(reserved_prefix.as_bytes()) {
             cmd.env_remove(&k);
+        }
+    }
+    // A variable the user pointed an `@env:NAME` reference at is read by the
+    // GUI and delivered on a channel; the child does not inherit it too.
+    for b in &plan.bindings {
+        for p in &b.provenance {
+            if let crate::form::channels::Provenance::Env(name) = p {
+                cmd.env_remove(name);
+            }
         }
     }
     for (k, v) in &plan.env {

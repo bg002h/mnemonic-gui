@@ -166,13 +166,16 @@ fn m2_window_labels_copy_and_confirms_run_without_claiming_privacy() {
         h.state().last_run.is_none(),
         "Run must stop at the confirm dialog"
     );
+    // codex-gui-child-argv-env (P1): a private key in an md public field has no
+    // Run path on any OS (the planner refuses it; it would have to ride argv),
+    // so Run opens no confirm dialog and runs nothing.
     let all = texts(&h);
     assert!(
-        all.contains("This invocation passes secret-bearing arguments to md:"),
+        !all.contains("This invocation passes secret-bearing arguments"),
         "{all}"
     );
-    assert!(!all.contains("privately"), "{all}");
-    assert!(!all.contains(XPRV), "the key stays masked in the dialog");
+    assert!(all.contains("private-key-in-public-field"), "{all}");
+    assert!(!all.contains(XPRV), "the key stays masked on screen");
     // a public descriptor: no reveal label, no dialog
     let mut h = app(
         CliTab::Md,
@@ -201,7 +204,7 @@ fn n1_binding_lines_drop_a_nested_subcommands_child_word() {
     );
     let p = channels::plan(m, sub(m, "slip39-combine"), &st, &none, "linux").unwrap();
     let line = p.bindings[0].line();
-    assert!(line.starts_with("--share ← env MNEMONIC_GUI_S0"), "{line}");
+    assert!(line.starts_with("--share ← stdin"), "{line}");
     // §A5 / T8 keep plan.describe's spelling
     assert_eq!(p.bindings[0].binding.source_label(), "combine --share");
     let (posix, _) = copy_commands(m, sub(m, "slip39-combine"), &st, &none);

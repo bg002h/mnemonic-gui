@@ -132,9 +132,24 @@ pub fn copy_commands_with(
             return (CopyState::Disabled(t.clone()), CopyState::Disabled(t));
         }
     };
+    // cmd.exe has no pipe fd: the Windows Copy plans with the environment
+    // before a pipe (policy P2 puts stdin and fds first for Run and for the
+    // POSIX Copy), so a holder with no Run path off Linux keeps the env-bound
+    // lines. A form with no env-only plan keeps its pipe binding, which
+    // disables the Windows Copy as before.
+    let windows_plan = plan_with(
+        schema,
+        sub,
+        state,
+        user_env,
+        super::data::COPY_OS,
+        table,
+        &policy.for_windows_copy(),
+    )
+    .unwrap_or_else(|_| plan.clone());
     (
         render(&plan, table, ShellFlavor::Posix),
-        render(&plan, table, ShellFlavor::WindowsCmd),
+        render(&windows_plan, table, ShellFlavor::WindowsCmd),
     )
 }
 
@@ -327,10 +342,6 @@ fn render(plan: &RunPlan, table: &ChannelTable, flavor: ShellFlavor) -> CopyStat
                     "{c} {}: a file holding {what}",
                     ph.trim_start_matches('<').trim_end_matches('>')
                 ));
-            }
-            ChannelKind::Argv => {
-                // The Copy plan is private by construction (Policy::for_copy).
-                return CopyState::Disabled("Copy has no private plan here".into());
             }
         }
     }

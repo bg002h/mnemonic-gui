@@ -31,7 +31,7 @@ use mnemonic_gui::secrets::{should_confirm_run, SECRET_NODE_TYPES_ARGV};
 /// A real (valid-checksum) all-zero-entropy codex32 secret.
 const MS1: &str = "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f";
 /// A watch-only xpub (negative control).
-const XPUB: &str = "xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet";
+const XPUB: &str = "xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8";
 
 fn restore() -> &'static SubcommandSchema {
     schema::mnemonic::SCHEMA
@@ -127,15 +127,15 @@ fn site1_c1_a_channel_spelling_is_a_source_that_c1_resolves_or_refuses() {
     let env = |k: &str| (k == "SEED").then(|| MS1.to_string());
     let p = mnemonic_gui::form::channels::plan(&schema::mnemonic::SCHEMA, restore(), &from_text("ms1=@env:SEED"), &env, "linux")
         .expect("resolved");
-    assert!(p.argv.iter().any(|t| t == "ms1=@env:MNEMONIC_GUI_S0"), "{:?}", p.argv);
+    // policy P2: the one secret takes stdin before the environment
+    assert!(p.argv.iter().any(|t| t == "ms1=-"), "{:?}", p.argv);
     assert!(!p.argv.iter().any(|t| t.contains(MS1) || t.contains("SEED")));
-    assert_eq!(p.env[0].1.as_str(), MS1);
-    // interim: the RESOLVED card on argv, masked, never the typed `@env:` text
-    let p = mnemonic_gui::form::channels::plan(&schema::mnemonic::SCHEMA, restore(), &from_text("ms1=@env:SEED"), &env, "macos")
-        .expect("resolved");
-    let at = p.argv.iter().position(|t| *t == format!("ms1={MS1}")).expect("resolved card on interim argv");
-    assert!(p.mask[at]);
-    assert!(!p.argv.iter().any(|t| t.contains("@env:")));
+    assert!(p.env.is_empty());
+    assert_eq!(String::from_utf8_lossy(p.stdin.as_ref().unwrap()).trim_end(), MS1);
+    // off Linux: no plan at all (codex-gui-child-argv-env, P3); the resolved card never reaches argv
+    let e = mnemonic_gui::form::channels::plan(&schema::mnemonic::SCHEMA, restore(), &from_text("ms1=@env:SEED"), &env, "macos")
+        .expect_err("a secret source has no Run path off Linux");
+    assert_eq!(e.code, "secret-field-linux-only");
 }
 
 // ── site 2: run-confirm ──────────────────────────────────────────────────────

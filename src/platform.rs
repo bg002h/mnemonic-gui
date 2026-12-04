@@ -111,3 +111,32 @@ fn apply_for_raw(_raw: RawWindowHandle) {
          (Linux/BSD/other); see FOLLOWUPS gui-os-snapshot-secret-occlusion"
     );
 }
+
+/// Reduce crash-report exposure before any saved form or secret input is read
+/// (codex-gui-output-private; adapted from Astra's platform.rs, Codex
+/// workspace): no core file (RLIMIT_CORE 0), not dumpable on Linux
+/// (PR_SET_DUMPABLE 0), and no heap in a Windows error report (WER no-heap).
+pub fn protect_process_memory() -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        let limit = libc::rlimit { rlim_cur: 0, rlim_max: 0 };
+        // SAFETY: limit is initialized and setrlimit reads it synchronously.
+        if unsafe { libc::setrlimit(libc::RLIMIT_CORE, &limit) } != 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        #[cfg(target_os = "linux")]
+        // SAFETY: PR_SET_DUMPABLE takes a numeric argument, no pointers.
+        if unsafe { libc::prctl(libc::PR_SET_DUMPABLE, 0, 0, 0, 0) } != 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+    }
+    #[cfg(windows)]
+    {
+        use windows::Win32::System::ErrorReporting::{
+            WerSetFlags, WER_FAULT_REPORTING_FLAG_NOHEAP,
+        };
+        // SAFETY: the flag applies to this process and takes no pointers.
+        unsafe { WerSetFlags(WER_FAULT_REPORTING_FLAG_NOHEAP) }.map_err(std::io::Error::other)?;
+    }
+    Ok(())
+}

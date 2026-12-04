@@ -480,6 +480,12 @@ impl MnemonicGuiApp {
                 ui.checkbox(&mut self.show_cmdline, "show command-line");
                 ui.checkbox(&mut self.show_stdout, "show stdout");
                 ui.checkbox(&mut self.show_stderr, "show stderr");
+                // codex-gui-output-private: drop the captured result on
+                // demand (RunResult's Drop zeroizes both streams); the reveal
+                // box and any pending Copy buffer reset with it.
+                if self.last_run.is_some() && ui.button("Clear result").clicked() {
+                    self.clear_result();
+                }
                 // v0.10.0 B.3 (D33): the v0.9.0 R7 action-bar
                 // `--no-auto-repair` checkbox has been DROPPED in lockstep
                 // with toolkit v5 schema emission. `--no-auto-repair` is
@@ -1023,7 +1029,8 @@ impl MnemonicGuiApp {
             //
             // DESIGN (secret channels) Part A: every secret source goes over a
             // private channel (`form::channels::plan`) on an OS in
-            // `private_channels_on`; elsewhere the interim argv path runs. The
+            // `private_channels_on`; elsewhere a secret source has no Run path
+            // (policy P3, `secret-field-linux-only`). The
             // plan also resolves C1 (`-` / `@env:VAR` in a secret field) and
             // applies every refusal — a refused plan disables Run, and the
             // GUI never falls back to argv.
@@ -1093,14 +1100,18 @@ impl MnemonicGuiApp {
                     .as_ref()
                     .is_ok_and(|p| p.has_secrets() || p.mask.iter().any(|&m| m));
             // The on-screen Preview is the PLANNED argv: on the private path
-            // it carries no secret byte (channel references only); the
-            // interim path's resolved values stay masked (v0.39.0). A refused
+            // it carries no secret byte (channel references only). A refused
             // plan previews the masked form argv beside the refusal.
             let (preview, binding_lines, refusal) = match &run_plan {
                 Ok(p) => (
                     render_copy_command_masked(&p.argv, &p.mask, ShellFlavor::Posix),
                     p.bindings.iter().map(|b| b.line()).collect::<Vec<_>>(),
                     None,
+                ),
+                Err(r) if r.code == "invalid-public-input" => (
+                    "Hidden until the public field is valid".to_string(),
+                    Vec::new(),
+                    Some(r.to_string()),
                 ),
                 Err(r) => (
                     render_copy_command_masked(&masked_argv, &masked_mask, ShellFlavor::Posix),
@@ -1451,15 +1462,15 @@ impl MnemonicGuiApp {
                 .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
                 .show(ctx, |ui| {
                     let plan = &pending.plan;
-                    // DESIGN §A7 (Q1): the dialog stays; on the private path
-                    // its first sentence says the secrets go privately.
-                    // Review M2: a masked token on the private path is a
-                    // pasted private key in a public md field — it rides
-                    // argv, so the dialog must not say "privately".
-                    let prefix = if plan.interim || plan.mask.iter().any(|&m| m) {
-                        secrets::RUN_CONFIRM_MODAL_PREFIX
-                    } else {
+                    // DESIGN §A7 (Q1): the dialog stays; when the plan sends a
+                    // secret over a private channel its first sentence says
+                    // so. No plan carries a secret on argv (policy P1: the
+                    // runner refuses a masked token), so a confirm with no
+                    // channel-bound secret keeps SPEC §9's plain wording.
+                    let prefix = if plan.has_secrets() {
                         secrets::RUN_CONFIRM_PRIVATE_PREFIX
+                    } else {
+                        secrets::RUN_CONFIRM_MODAL_PREFIX
                     };
                     ui.label(format!(
                         "{prefix}{}:",
@@ -1467,8 +1478,8 @@ impl MnemonicGuiApp {
                     ));
                     ui.separator();
                     ui.label("Argv:");
-                    // v0.39.0 (Item 1): an interim-path secret value is
-                    // masked; the private path's argv carries none.
+                    // No plan's argv carries a secret (policy P1); the mask
+                    // is all false and any set bit shows as masked.
                     // A mask shorter than argv fails CLOSED (masked), in
                     // release as in debug (gui-mask-failopen-release).
                     for (i, tok) in plan.argv.iter().enumerate() {
@@ -1583,6 +1594,10 @@ impl eframe::App for MnemonicGuiApp {
         // These holders are NOT serialized (no Serialize on RunResult/
         // PendingConfirm) → order vs the state.json save is moot.
         secrets::scrub_app_run_holders(&mut self.last_run, &mut self.pending_confirm_argv);
+        // codex-gui-output-private: the captured streams are gone; so is the
+        // reveal state and any pending Copy buffer (Zeroizing drops it).
+        self.reveal_output = false;
+        self.copy_warn = None;
         drop(self.pending_replace.take()); // its PendingConfirm scrubs on drop
         // SPEC_gui_secret_from_file §4.7: cancel every pending load and
         // zeroize every answer not yet applied.
@@ -1591,6 +1606,36 @@ impl eframe::App for MnemonicGuiApp {
 }
 
 impl MnemonicGuiApp {
+    /// Install a finished run's result (codex-gui-output-private): the old
+    /// result drops (its `Drop` zeroizes argv, stdout and stderr), the reveal
+    /// box and any pending Copy buffer reset, so a new result never opens
+    /// already revealed.
+    pub fn set_last_run(&mut self, result: runner::RunResult) {
+        self.last_run = Some(result);
+        self.last_run_error = None;
+        self.reveal_output = false;
+        self.copy_warn = None;
+    }
+
+    /// The "Clear result" action (codex-gui-output-private): drops the captured
+    /// result (both streams are zeroized by `RunResult`'s `Drop`), the
+    /// pending Copy buffer, and the reveal state.
+    pub fn clear_result(&mut self) {
+        self.last_run = None;
+        self.reveal_output = false;
+        self.copy_warn = None;
+    }
+
+    /// Whether the output pane's "reveal" box is ticked (tests).
+    pub fn output_revealed(&self) -> bool {
+        self.reveal_output
+    }
+
+    /// Whether a Copy-bearer-text buffer is pending (tests).
+    pub fn copy_warn_pending(&self) -> bool {
+        self.copy_warn.is_some()
+    }
+
     /// The app's pending-load registry (test 24 checks `on_exit` drains it).
     pub fn load_registry(&self) -> &crate::form::secret_file::LoadRegistry {
         &self.load_registry
@@ -1706,14 +1751,9 @@ fn spawn_and_capture(app: &mut MnemonicGuiApp, plan: crate::form::channels::RunP
     // speaks (its `--help` ends with the R11 legend, or not), probed once per
     // binary, so the badge never reads an old code as a new sum.
     match runner::run_plan_decoded(&plan, &program) {
-        Ok(result) => {
-            app.last_run = Some(result);
-            app.last_run_error = None;
-            app.reveal_output = false;
-            app.copy_warn = None;
-        }
+        Ok(result) => app.set_last_run(result),
         Err(e) => {
-            app.last_run = None;
+            app.clear_result();
             app.last_run_error = Some(e.to_string());
         }
     }

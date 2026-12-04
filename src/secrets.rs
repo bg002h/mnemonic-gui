@@ -302,6 +302,98 @@ fn is_bech32_shaped(word: &str) -> bool {
     }
 }
 
+/// SLIP-0132 version prefixes the toolkit's `convert --from xpub=` accepts
+/// beside the BIP-32 `xpub` / `tpub` (toolkit `slip0132::normalize_xpub_prefix`:
+/// ypub Ypub zpub Zpub map to xpub, upub Upub vpub Vpub map to tpub).
+const SLIP0132_TO_XPUB: [[u8; 4]; 4] =
+    [[0x04, 0x9D, 0x7C, 0xB2], [0x02, 0x95, 0xB4, 0x3F], [0x04, 0xB2, 0x47, 0x46], [0x02, 0xAA, 0x7E, 0xD3]];
+const SLIP0132_TO_TPUB: [[u8; 4]; 4] =
+    [[0x04, 0x4A, 0x52, 0x62], [0x02, 0x42, 0x89, 0xEF], [0x04, 0x5F, 0x1C, 0xF6], [0x02, 0x57, 0x54, 0x83]];
+
+/// An extended public key as the toolkit reads one: BIP-32 `xpub` / `tpub`,
+/// or a SLIP-0132 prefix variant (swapped to the neutral prefix first).
+fn parses_as_extended_public_key(value: &str) -> bool {
+    if value.parse::<bitcoin::bip32::Xpub>().is_ok() {
+        return true;
+    }
+    let Ok(mut raw) = bitcoin::base58::decode_check(value).map(zeroize::Zeroizing::new) else {
+        return false;
+    };
+    if raw.len() != 78 {
+        return false;
+    }
+    let prefix: [u8; 4] = [raw[0], raw[1], raw[2], raw[3]];
+    let neutral = if SLIP0132_TO_XPUB.contains(&prefix) {
+        [0x04, 0x88, 0xB2, 0x1E]
+    } else if SLIP0132_TO_TPUB.contains(&prefix) {
+        [0x04, 0x35, 0x87, 0xCF]
+    } else {
+        return false;
+    };
+    raw[0..4].copy_from_slice(&neutral);
+    let swapped = zeroize::Zeroizing::new(bitcoin::base58::encode_check(&raw));
+    swapped.parse::<bitcoin::bip32::Xpub>().is_ok()
+}
+
+/// codex-gui-conv-persist: does a node-labelled value parse as the PUBLIC node
+/// type its label names? An older editor kept the typed text when the holder
+/// changed the node selector, so a private phrase could sit under a public
+/// label. A value that does not parse is never saved, never put on argv and
+/// never shown in the Copy preview. An argv-secret node is never public.
+pub fn public_composite_value(node: &str, value: &str) -> bool {
+    if SECRET_NODE_TYPES_ARGV.contains(&node) {
+        return false;
+    }
+    if value.is_empty() {
+        return true;
+    }
+    match node {
+        "xpub" => parses_as_extended_public_key(value),
+        "fingerprint" => value.parse::<bitcoin::bip32::Fingerprint>().is_ok(),
+        "path" => value.parse::<bitcoin::bip32::DerivationPath>().is_ok(),
+        "address" => value
+            .parse::<bitcoin::Address<bitcoin::address::NetworkUnchecked>>()
+            .is_ok(),
+        "mk1" => {
+            // Same cleaning as the toolkit's convert: strip the `-` and `,`
+            // grouping marks; whitespace separates chunks.
+            let cleaned = zeroize::Zeroizing::new(value.replace(['-', ','], ""));
+            mk_codec::decode(&cleaned.split_whitespace().collect::<Vec<_>>()).is_ok()
+        }
+        // Not a conversion node type at all: the mr/mt/me tabs' seat rows use the
+        // seat number as the "node" and hold a path or a public value, never
+        // a node-labelled secret. `public_node_vocabulary_covers_every_schema_node`
+        // pins that every named node in a schema is a secret node or one of the
+        // five above.
+        _ => true,
+    }
+}
+
+/// A plain-Text `<node>=<value>` (`restore --from xpub=...`) whose node is one of
+/// the five judged public nodes and whose value does not parse as that node:
+/// the plain-text twin of [`public_composite_value`] (a phrase typed under a
+/// public label is not saved and does not run). An `@env:NAME` reference (the
+/// toolkit reads the variable itself) passes when `NAME` is a plain variable
+/// name; a value with surrounding spaces does not (the toolkit refuses it too).
+pub fn text_public_node_value_invalid(s: &str) -> bool {
+    match s.split_once('=') {
+        Some((n, v)) if ["xpub", "fingerprint", "path", "mk1", "address"].contains(&n) => {
+            !(is_env_reference(v) || public_composite_value(n, v))
+        }
+        _ => false,
+    }
+}
+
+/// `@env:NAME` with a plain variable name (`[A-Za-z_][A-Za-z0-9_]*`): a pointer,
+/// never the value, so it carries no secret text.
+fn is_env_reference(v: &str) -> bool {
+    v.strip_prefix("@env:").is_some_and(|name| {
+        let mut c = name.chars();
+        c.next().is_some_and(|f| f.is_ascii_alphabetic() || f == '_')
+            && c.all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
+    })
+}
+
 /// The shared tail of both paste-warn texts.
 macro_rules! paste_warn_tail {
     () => {
@@ -312,31 +404,33 @@ this window. Linux remains unmitigated; see FOLLOWUPS
 
 The GUI holds the primary secret buffer in `Zeroizing<Vec<u8>>`, zeroed on drop.
 Transient `String` copies used for argv assembly are also wrapped in `Zeroizing`
-per call. egui's internal undo ring retains `String` snapshots that this scheme
-does not cover — a second-tier residue documented in FOLLOWUPS
-`gui-secret-buffer-allocator-residue`."
+per call. egui's undo ring is cleared every frame for secret fields; the cleared
+`String` snapshots are dropped, not zeroed, a second-tier allocator residue
+documented in FOLLOWUPS `gui-secret-buffer-allocator-residue`."
     };
 }
 
 /// Paste-warn modal copy text (SPEC §9 — one-shot per session, per
-/// secret-class flag) for the INTERIM path (an OS outside the channel
-/// policy's `private_channels_on`: the secret goes on argv). The `(v0.2
-/// deferred per FOLLOWUPS ...)` lines name the explicit non-mitigations.
-/// Pick the text with [`paste_warn_modal_text`].
+/// secret-class flag) for an OS outside the channel policy's
+/// `private_channels_on` (macOS, Windows): Run does not send a secret there
+/// (codex-gui-child-argv-env, policy P1/P3; DESIGN §A6), so the text says the
+/// value is not sent anywhere and names B1's remedy. Pick the text with
+/// [`paste_warn_modal_text`].
 pub const PASTE_WARN_MODAL_TEXT: &str = concat!(
     "\
 You are pasting potentially secret material (BIP-39 phrase, entropy hex, WIF, xprv,
 ms1 share, BIP-38 ciphertext, or Electrum native seed).
 
-This GUI runs the binary with the value you pasted as a command-line argument.
-The OS may log this argument in process tables and shell history files. ",
+On this system Run does not send this value to the binary: secret input over a
+private channel is Linux-only in this release. Use a file flag such as --in, or
+the CLI directly. ",
     paste_warn_tail!()
 );
 
 /// G4 (bug hunt 2026-11-25): the paste-warn text on the PRIVATE-channel path
 /// (an OS in `private_channels_on`, e.g. Linux), where Run sends a secret
-/// over an environment variable, stdin or a pipe and never on argv (a plan
-/// that cannot is refused, DESIGN §A8). Same tail as
+/// over stdin, a pipe or (as a fallback) the child's own environment and never
+/// on argv (a plan that cannot is refused, DESIGN §A8). Same tail as
 /// [`PASTE_WARN_MODAL_TEXT`].
 pub const PASTE_WARN_MODAL_TEXT_PRIVATE: &str = concat!(
     "\
@@ -344,16 +438,15 @@ You are pasting potentially secret material (BIP-39 phrase, entropy hex, WIF, xp
 ms1 share, BIP-38 ciphertext, or Electrum native seed).
 
 On this OS the GUI sends the value you pasted to the binary over a private
-channel (an environment variable, stdin or a pipe), not as a command-line
-argument, so it is not shown in process tables. ",
+channel (stdin, a pipe or, as a fallback, an environment variable of the child
+only), not as a command-line argument, so it is not shown in process tables. ",
     paste_warn_tail!()
 );
 
 
 /// The paste-warn text for `os` (`channels::current_os()`): the private-path
 /// text on an OS in the channel policy's `private_channels_on`, else the
-/// interim (argv) text — the same test the planner and the run-confirm
-/// dialog use.
+/// no-Run text — the same test the planner and the run-confirm dialog use.
 pub fn paste_warn_modal_text(os: &str) -> &'static str {
     if crate::form::channels::policy()
         .private_channels_on
@@ -366,8 +459,11 @@ pub fn paste_warn_modal_text(os: &str) -> &'static str {
     }
 }
 
-/// Run-confirm modal prefix for the INTERIM path (secrets on argv; DESIGN
-/// §A6). The full argv preview follows in body rendering at the call site.
+/// Run-confirm modal prefix for a run that holds secret-bearing input but
+/// sends no secret on a private channel (a private key typed into a public
+/// field is refused outright since P1, so this is the confirm for secret-class
+/// flags whose value the planner does not own; DESIGN §A6). The full command
+/// preview follows in body rendering at the call site.
 pub const RUN_CONFIRM_MODAL_PREFIX: &str = "\
 This invocation passes secret-bearing arguments to ";
 
@@ -438,8 +534,14 @@ pub fn should_confirm_run(
 /// `Zeroize` overwrites the bytes with 0; the heap allocator may still
 /// hold residue (v0.2 deferred per FOLLOWUPS
 /// `gui-secret-buffer-allocator-residue`).
-#[derive(Default, Debug)]
+#[derive(Default)]
 pub struct SecretBuffer(pub String);
+
+impl std::fmt::Debug for SecretBuffer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SecretBuffer").finish_non_exhaustive()
+    }
+}
 
 impl SecretBuffer {
     pub fn new() -> Self {

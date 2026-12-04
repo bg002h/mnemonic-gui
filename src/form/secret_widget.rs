@@ -16,10 +16,11 @@
 //! (and zeroed by `Zeroizing::Drop`).
 //!
 //! # Security
-//! - egui undo ring: NOT addressed. egui's `TextEditState` holds `String`
-//!   snapshots in the undo buffer. This is a second-tier gap documented
-//!   in Section A R-1 / FOLLOWUPS `gui-secret-buffer-allocator-residue`
-//!   and deferred beyond v0.2.
+//! - egui undo ring: cleared every frame (`clear_private_undo`, called after
+//!   the `TextEdit` is added). egui's `TextEditState` holds `String`
+//!   snapshots in the undo buffer; they are dropped, not zeroed, a
+//!   second-tier allocator residue documented in Section A R-1 / FOLLOWUPS
+//!   `gui-secret-buffer-allocator-residue`.
 //! - Transient-frame `String`: heap-allocated for the scope of one egui
 //!   `update()` call; dropped at end of frame. Allocator-residue caveat
 //!   remains; the transient is wrapped in `Zeroizing::new(...)` only
@@ -108,6 +109,24 @@ pub fn clear_reveal_on_form_change(ctx: &egui::Context, current_form_key: &str) 
     if changed {
         clear_revealed_field(ctx);
         ctx.data_mut(|d| d.insert_temp(reveal_last_form_key(), current_form_key.to_string()));
+    }
+}
+
+/// Forget the previous field contents and reveal choice across a type transition.
+pub fn discard_editor_state(ctx: &egui::Context, field: egui::Id) {
+    ctx.data_mut(|d| d.remove::<egui::text_edit::TextEditState>(field));
+    if revealed_field(ctx) == Some(field) {
+        clear_revealed_field(ctx);
+    }
+}
+
+/// egui keeps ordinary Strings in its undo history. Drop those snapshots
+/// before another row or a public field can reuse this editor's ID.
+pub fn clear_private_undo(ctx: &egui::Context, field: egui::Id) {
+    // `load_state` returns a COPY: the cleared state must be stored back.
+    if let Some(mut state) = egui::TextEdit::load_state(ctx, field) {
+        state.clear_undoer();
+        state.store(ctx, field);
     }
 }
 
@@ -238,13 +257,20 @@ impl SecretLineEdit {
             // Take buffer contents into a transient String. Replacement of
             // buf contents with the freshly-typed bytes happens at end of
             // frame; `Zeroizing` re-engages there.
+            // Policy P3 (B1 on every tab): off Linux the field is read-only and
+            // anything held is dropped (nothing typed before can ride along).
+            let off = !crate::form::secret_file::secrets_enabled(&ctx);
+            if off {
+                self.buf.zeroize();
+            }
             let mut transient = String::from_utf8(self.buf.to_vec()).unwrap_or_default();
             let edit = if multiline {
                 egui::TextEdit::multiline(&mut transient).desired_rows(4)
             } else {
                 egui::TextEdit::singleline(&mut transient)
             };
-            let response = ui.add(edit.id(field_id).password(!reveal));
+            let response = ui.add_enabled(!off, edit.id(field_id).password(!reveal));
+            clear_private_undo(&ctx, field_id);
             // §4.5-2: a latched reveal on THIS field clears when it loses focus.
             clear_reveal_on_blur(&ctx, field_id, &response);
             // v0.40.0 (Item 3): an `Event::Paste` stays in `input.events` after

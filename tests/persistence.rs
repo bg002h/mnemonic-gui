@@ -716,3 +716,142 @@ fn legacy_flag_rename_leaves_md_bip388_template_alone() {
     assert!(form.values.iter().any(|(k, _)| k == "--template"));
     assert!(!form.values.iter().any(|(k, _)| k == "--scheme"));
 }
+
+#[test]
+fn codex_gui_slot_persist_unparsed_public_slot_never_serialized() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let path = dir.path().join("state.json");
+    let mut form = watch_only_form();
+    for row in &mut form.slots.rows {
+        row.value = "private canary words".into();
+    }
+    // gui92-s2 I3: the Path and MasterXpub subkeys have their own parse arms.
+    for (i, subkey) in [SlotSubkey::Path, SlotSubkey::MasterXpub].into_iter().enumerate() {
+        form.slots.rows.push(SlotRow {
+            index: 1 + i as u8,
+            subkey,
+            value: "abandon ability able".into(),
+        });
+    }
+    save(&populated_persisted_state(form), &path).unwrap();
+    let saved = fs::read_to_string(path).unwrap();
+    assert!(!saved.contains("private canary words"));
+    assert!(!saved.contains("abandon ability able"), "a phrase under a Path/MasterXpub slot was saved");
+}
+
+#[test]
+fn codex_gui_slot_persist_legacy_draft_scrubbed_on_open() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let path = dir.path().join("state.json");
+    let mut form = watch_only_form();
+    form.slots.rows[0].value = "private draft marker".into();
+    // gui92-s2 I3: a legacy draft holding a phrase under a Path / MasterXpub slot.
+    for (i, subkey) in [SlotSubkey::Path, SlotSubkey::MasterXpub].into_iter().enumerate() {
+        form.slots.rows.push(SlotRow {
+            index: 1 + i as u8,
+            subkey,
+            value: "abandon ability able".into(),
+        });
+    }
+    fs::write(&path, serde_json::to_vec(&populated_persisted_state(form)).unwrap()).unwrap();
+    let state = load(&path).unwrap();
+    let rows = &state.form_state_per_subcommand["mnemonic:bundle"].slots.rows;
+    assert!(rows[0].value.is_empty());
+    assert!(rows.iter().all(|r| r.value != "abandon ability able"), "Path/MasterXpub phrase survived load: {rows:?}");
+    let on_disk = fs::read_to_string(&path).unwrap();
+    assert!(!on_disk.contains("private draft marker"));
+    assert!(!on_disk.contains("abandon ability able"));
+}
+
+#[test]
+fn codex_gui_conv_persist_legacy_conversion_draft_scrubbed_and_refused() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let path = dir.path().join("state.json");
+    let marker = "private conversion draft marker";
+    let form = FormState::from_pairs(vec![("--from", FlagValue::NodeValueComposite {
+        node: "xpub".into(),
+        value: marker.into(),
+    })]);
+    assert!(redact_for_persistence(&form).values.is_empty());
+    let schema = &mnemonic_gui::schema::mnemonic::SCHEMA;
+    let sub = schema.subcommands.iter().find(|s| s.name == "convert").unwrap();
+    let reason = mnemonic_gui::form::channels::plan(schema, sub, &form, &|_| None, "linux").unwrap_err();
+    assert_eq!(reason.code, "invalid-public-input");
+    assert!(!reason.to_string().contains(marker));
+    let mut draft = PersistedState { schema_version: SCHEMA_VERSION, ..Default::default() };
+    draft.form_state_per_subcommand.insert("mnemonic:convert".into(), form);
+    fs::write(&path, serde_json::to_vec(&draft).unwrap()).unwrap();
+    let scrubbed = load(&path).unwrap();
+    assert!(scrubbed.form_state_per_subcommand["mnemonic:convert"].values.is_empty());
+    assert!(!fs::read_to_string(path).unwrap().contains(marker));
+}
+
+const FROM_XPUB: &str = "xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8";
+
+#[test]
+fn codex_gui_conv_persist_text_from_phrase_under_a_public_node_is_never_saved_or_run() {
+    // gui92-s1 F4: `restore --from xpub=<phrase>` is a plain-Text value (not a
+    // node composite): the label says public, the text is a seed. Every
+    // mnemonic verb with a Text `--from` drops it from the draft, scrubs it on
+    // open and refuses it at plan (`invalid-public-input`).
+    use mnemonic_gui::schema::FlagKind;
+    let schema = &mnemonic_gui::schema::mnemonic::SCHEMA;
+    let marker = "abandon ability able";
+    let mut verbs = 0;
+    for sub in schema.subcommands {
+        if !sub.flags.iter().any(|f| f.name == "--from" && matches!(f.kind, FlagKind::Text)) {
+            continue;
+        }
+        verbs += 1;
+        for node in ["xpub", "fingerprint", "path", "mk1", "address"] {
+            let form = FormState::from_pairs(vec![("--from", FlagValue::Text(format!("{node}={marker}")))]);
+            let saved = redact_for_persistence(&form);
+            assert!(saved.values.is_empty(), "{} {node}: saved {:?}", sub.name, saved.values);
+            for os in ["linux", "macos"] {
+                let e = mnemonic_gui::form::channels::plan(schema, sub, &form, &|_| None, os)
+                    .expect_err("a phrase under a public node label does not run");
+                assert_eq!(e.code, "invalid-public-input", "{} {node} {os}: {e}", sub.name);
+                assert!(!e.to_string().contains(marker), "{} {node} {os}: {e}", sub.name);
+            }
+        }
+    }
+    assert!(verbs >= 5, "the mirror still has the Text --from verbs: {verbs}");
+    // load() scrubs a legacy draft that already holds one.
+    let dir = tempfile::TempDir::new().unwrap();
+    let path = dir.path().join("state.json");
+    let form = FormState::from_pairs(vec![("--from", FlagValue::Text(format!("xpub={marker}")))]);
+    let mut draft = PersistedState { schema_version: SCHEMA_VERSION, ..Default::default() };
+    draft.form_state_per_subcommand.insert("mnemonic:restore".into(), form);
+    fs::write(&path, serde_json::to_vec(&draft).unwrap()).unwrap();
+    let loaded = load(&path).unwrap();
+    assert!(loaded.form_state_per_subcommand["mnemonic:restore"].values.is_empty());
+    assert!(!fs::read_to_string(path).unwrap().contains(marker));
+}
+
+#[test]
+fn codex_gui_conv_persist_text_from_public_values_and_env_references_still_run() {
+    // The check judges the text under a public label, not the label alone: a
+    // real xpub and an `@env:NAME` reference (the toolkit reads the variable
+    // itself) keep saving and planning; a value with surrounding spaces is
+    // refused (the toolkit refuses it too); the mt tab's `--from` is a free-text
+    // wallet id and is not judged at plan.
+    let schema = &mnemonic_gui::schema::mnemonic::SCHEMA;
+    let sub = schema.subcommands.iter().find(|s| s.name == "addresses").unwrap();
+    for ok in [format!("xpub={FROM_XPUB}"), "xpub=@env:MY_XPUB_1".to_string(), "fingerprint=@env:_FP".to_string()] {
+        let form = FormState::from_pairs(vec![("--from", FlagValue::Text(ok.clone()))]);
+        assert_eq!(redact_for_persistence(&form).values.len(), 1, "{ok} was dropped from the draft");
+        let r = mnemonic_gui::form::channels::plan(schema, sub, &form, &|_| None, "linux");
+        assert!(r.is_ok(), "{ok}: {:?}", r.err().map(|e| e.code));
+    }
+    for bad in [format!("xpub= {FROM_XPUB}"), format!("xpub={FROM_XPUB} "), "xpub=@env:abandon ability able".to_string(), "xpub=@env:".to_string(), "xpub=@env:1X".to_string()] {
+        let form = FormState::from_pairs(vec![("--from", FlagValue::Text(bad.clone()))]);
+        assert!(redact_for_persistence(&form).values.is_empty(), "{bad} was saved");
+        let e = mnemonic_gui::form::channels::plan(schema, sub, &form, &|_| None, "linux").expect_err("refused");
+        assert_eq!(e.code, "invalid-public-input", "{bad}");
+    }
+    let mt = &mnemonic_gui::schema::mt::SCHEMA;
+    let enc = mt.subcommands.iter().find(|s| s.name == "encode").unwrap();
+    let form = FormState::from_pairs(vec![("--from", FlagValue::Text("path=wallet-a".into()))]);
+    let r = mnemonic_gui::form::channels::plan(mt, enc, &form, &|_| None, "linux");
+    assert!(r.is_ok(), "mt encode --from is a free-text wallet id: {:?}", r.err().map(|e| e.code));
+}

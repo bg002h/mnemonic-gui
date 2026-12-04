@@ -49,8 +49,10 @@ fn me_seal_and_sysw_pack_force_and_mask_stderr() {
 }
 
 #[test]
-fn other_tabs_are_not_masked() {
-    for v in ["mnemonic inspect", "mr decode", "ms decode", "md decode", "mk decode"] {
+fn public_tab_verbs_are_not_masked() {
+    // codex-gui-output-private: `ms decode` moved out of this list (its entropy
+    // and phrase are private; tests/codex_gui_output_private.rs).
+    for v in ["mnemonic inspect", "mr decode", "ms verify", "md decode", "mk decode"] {
         assert_eq!(classify(&argv(v)), OutputSecrecy::default(), "{v}");
     }
 }

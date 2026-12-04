@@ -23,8 +23,8 @@ use mnemonic_gui::form::path_picker::{
     dialog_title, install_path_picker, PathPicker, PickPurpose, PickReply, PickRequest,
 };
 use mnemonic_gui::form::secret_file::{
-    argv_line, install_os_override, install_reader_start_hook, install_secret_reader, is_pending,
-    shown_note, LoadKey, ARGV_LINE, CANCEL_ALL_LABEL, CANCEL_LABEL, CONFIRM_CLOSED_NOTE,
+    off_linux_line, install_os_override, install_reader_start_hook, install_secret_reader, is_pending,
+    shown_note, LoadKey, CANCEL_ALL_LABEL, CANCEL_LABEL, CONFIRM_CLOSED_NOTE,
     LOADED_NOTE, LOAD_LABEL, PARKED_CAP, PENDING_BLOCK, STALE_NOTE,
 };
 use mnemonic_gui::form::secret_file_read::LoadError;
@@ -1560,16 +1560,23 @@ fn removing_a_parked_row_frees_its_index() {
     );
 }
 
-/// §4.9 (whole-diff review M9): on an OS without private channels the field
-/// says the value goes on the command line, naming the sibling file flag
-/// where there is one.
+/// §4.9 (whole-diff review M9; policy P3): on an OS without private channels
+/// the field is disabled with its Load control and says B1's text, naming the
+/// sibling file flag where there is one and the CLI otherwise.
 #[test]
-fn argv_line_names_the_sibling_file_flag() {
-    let with = argv_line(&LoadKey::new("mnemonic", "nostr", "--secret", 0));
-    assert!(with.starts_with(ARGV_LINE), "{with}");
-    assert!(with.contains("use --secret-file instead"), "{with}");
-    let without = argv_line(&LoadKey::new("mnemonic", "inspect", "--ms1", 0));
-    assert_eq!(without, format!("{ARGV_LINE}."));
+fn off_linux_line_names_the_sibling_file_flag() {
+    let with = off_linux_line(&LoadKey::new("mnemonic", "nostr", "--secret", 0));
+    assert_eq!(
+        with,
+        "secret input over a private channel is Linux-only in this release; on this system, \
+         give the file in --secret-file instead"
+    );
+    let without = off_linux_line(&LoadKey::new("mnemonic", "inspect", "--ms1", 0));
+    assert_eq!(
+        without,
+        "secret input over a private channel is Linux-only in this release; on this system, \
+         use the CLI directly"
+    );
 
     let shown = |os: &'static str, tab, sub_name, flag| {
         let mut h = flag_harness(tab, sub_name, flag, FormState::default());
@@ -1579,12 +1586,69 @@ fn argv_line_names_the_sibling_file_flag() {
     };
     for os in ["macos", "windows"] {
         let t = shown(os, CliTab::Mnemonic, "inspect", "--ms1");
-        assert!(t.contains(&without), "{os}: the argv line is not shown");
+        assert!(t.contains(&without), "{os}: the off-Linux line is not shown");
         let t = shown(os, CliTab::Mnemonic, "nostr", "--secret");
         assert!(t.contains(&with), "{os}: the sibling flag is not named");
     }
     let t = shown("linux", CliTab::Mnemonic, "inspect", "--ms1");
-    assert!(!t.contains(ARGV_LINE), "linux shows the argv line");
+    assert!(!t.contains("Linux-only in this release"), "linux shows the off-Linux line");
+}
+
+/// codex-gui-child-argv-env (policy P3, Brian Q1 2026-12-03): off Linux every
+/// secret field of every tab (a masked widget, a secret slot row, a secret
+/// composite node) is disabled with its Load control and drops anything it
+/// held, as B1 does for the stdin field. On Linux the same fields are live.
+#[test]
+fn codex_gui_child_argv_env_off_linux_every_secret_field_is_disabled_with_its_load() {
+    let all_disabled = |h: &Harness<'_, FormState>, what: &str, os: &str| {
+        assert!(h.get_all_by_label(LOAD_LABEL).count() > 0, "{what}/{os}: no Load control");
+        assert!(
+            h.get_all_by_label(LOAD_LABEL).all(|n| n.is_disabled()),
+            "{what}/{os}: Load enabled"
+        );
+        assert!(masked_count(h) > 0, "{what}/{os}: no masked field");
+        assert!(
+            h.query_all_by_role(Role::PasswordInput).all(|n| n.is_disabled()),
+            "{what}/{os}: a secret field is enabled"
+        );
+    };
+    for os in ["macos", "windows", "linux"] {
+        let off = os != "linux";
+        // a masked widget with something already typed
+        let mut st = FormState::default();
+        st.secret_widgets
+            .insert("--secret".into(), vec![SecretLineEdit::from_text(PHRASE)]);
+        let mut h = flag_harness(CliTab::Mnemonic, "nostr", "--secret", st);
+        install_os_override(&h.ctx, os);
+        h.run();
+        if off {
+            all_disabled(&h, "widget", os);
+            assert!(rows_of(h.state(), "--secret").iter().all(|r| r.is_empty()), "{os}: kept");
+        } else {
+            assert!(h.get_all_by_label(LOAD_LABEL).all(|n| !n.is_disabled()));
+            assert!(h.query_all_by_role(Role::PasswordInput).all(|n| !n.is_disabled()));
+        }
+        // a secret slot row
+        let mut h = slot_harness("bundle", slots(&[(0, SlotSubkey::Phrase, PHRASE)]));
+        install_os_override(&h.ctx, os);
+        h.run();
+        if off {
+            all_disabled(&h, "slot", os);
+            assert!(h.state().slots.rows[0].value.is_empty(), "{os}: slot kept");
+        } else {
+            assert!(h.query_all_by_role(Role::PasswordInput).all(|n| !n.is_disabled()));
+        }
+        // a secret composite node
+        let mut h = flag_harness(CliTab::Mnemonic, "convert", "--from", convert_from("phrase", PHRASE));
+        install_os_override(&h.ctx, os);
+        h.run();
+        if off {
+            all_disabled(&h, "composite", os);
+            assert!(composite(h.state(), "--from").1.is_empty(), "{os}: composite kept");
+        } else {
+            assert!(h.query_all_by_role(Role::PasswordInput).all(|n| !n.is_disabled()));
+        }
+    }
 }
 
 /// Whole-diff review round 2, R2-m2: load, Cancel, ✕ on a stalled mount

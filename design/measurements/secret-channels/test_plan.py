@@ -75,15 +75,18 @@ fake = [{"key": "mnemonic verify-bundle --from phrase=", "form": "node", "flag":
 for p in PLATFORMS:
     check(f"no-table-entry {p}", refusal(lambda: P.plan(fake, TABLE, p)) == "no-table-entry")
 
-# NI2: an OS outside private_channels_on gets the interim plan (Argv) and nothing else.
+# P1/P3 (codex-gui-child-argv-env): an OS outside private_channels_on gets NO plan for a secret
+# source (the interim argv path is deleted); no plan on any OS ever binds a secret to argv.
 for sh in SHAPES:
     for p in PLATFORMS:
         try:
             b, _, _ = P.plan(sh["sources"], TABLE, p)
-        except P.Refusal:
+        except P.Refusal as e:
+            if p not in P.POLICY["private_channels_on"]:
+                check(f"P3 {sh['name']} {p}: refusal code {e.code}", e.code in ("stdin-field-linux-only", "secret-field-linux-only"))
             continue
-        interim = p not in P.POLICY["private_channels_on"]
-        check(f"interim {sh['name']} {p}", all(x["kind"] == "Argv" for x in b) == interim)
+        check(f"P3 {sh['name']} {p}: planned off the private OSes", p in P.POLICY["private_channels_on"])
+        check(f"P1 {sh['name']} {p}: no argv binding", all(x["kind"] != "Argv" for x in b))
 
 # M5: permuting the sources never changes plan-vs-refuse (Linux, and macOS once enabled).
 saved = list(P.POLICY["private_channels_on"])
@@ -130,8 +133,8 @@ for f, want in GATE_FIXTURES:
 REPO_GATE = {o: os_gate.gate(os_gate.repo_workflows(HERE), o, TARGETS) for o in P.POLICY["private_channels_on"]}
 print("os gate on this repo (pending until the implementing change):", REPO_GATE)
 
-# NI3 (R2): the INTERIM path must carry the RESOLVED target, never the typed text — pure leg,
-# every shape, every source, macOS and Windows, both rules.
+# NI3 (R2) under P3: C1 still resolves `@env:VAR` on EVERY OS (the resolved TARGET, never the typed
+# text), and then macOS and Windows refuse the plan: nothing resolved reaches argv.
 for sh in SHAPES:
     for i, s in enumerate(sh["sources"]):
         if s["form"] == "group":
@@ -139,14 +142,13 @@ for sh in SHAPES:
         for rule in ("verbatim", "strip-one-trailing-newline"):
             # a raw value the rule maps to a target the NI9 decision still admits
             raw = s["value"] + ("  " if rule == "verbatim" else "\n")
+            res, prov = P.resolve(with_value(sh, i, "@env:USER_SECRET"), {"USER_SECRET": raw}, TABLE, rule)
+            check(f"NI3 {sh['name']} src{i} {rule}: resolved target",
+                  res[i]["value"] == P.env_value_rule(raw, rule) and prov[i] == "$USER_SECRET")
             for plat in ("macos", "windows"):
-                try:
-                    b, prov, res = P.plan(with_value(sh, i, "@env:USER_SECRET"), TABLE, plat, {"USER_SECRET": raw}, rule)
-                except P.Refusal as e:
-                    check(f"NI3 {sh['name']} src{i} {plat} {rule}: refused {e.code}", False)
-                    continue
-                check(f"NI3 {sh['name']} src{i} {plat} {rule}: interim value",
-                      res[i]["value"] == P.env_value_rule(raw, rule) and b[i]["kind"] == "Argv" and prov[i] == "$USER_SECRET")
+                got = refusal(lambda: P.plan(with_value(sh, i, "@env:USER_SECRET"), TABLE, plat, {"USER_SECRET": raw}, rule))
+                check(f"NI3 {sh['name']} src{i} {plat} {rule}: refused, got {got}",
+                      got in ("stdin-field-linux-only", "secret-field-linux-only"))
 
 # NC1 / R4 NI8: every channel-lookalike spelling in the shared corpus, held by the user's variable,
 # is refused on EVERY path (the broad predicate is a decision, independent of any CLI).
@@ -181,60 +183,21 @@ for plat in PLATFORMS:
         got = refusal(lambda: P.plan(src, TABLE, plat, {"MY_PW": raw}, rule))
         check(f"NI9 {raw!r} {rule} {plat}: got {got}", got == "value-ends-in-newline")
     got = refusal(lambda: P.plan(src, TABLE, plat, {"MY_PW": "pw\n"}, "strip-one-trailing-newline"))
-    check(f"NI9 'pw\\n' under strip-one plans ({plat}): got {got}", got is None)
+    check(f"NI9 'pw\\n' under strip-one plans ({plat}): got {got}",
+          got is None if plat in P.POLICY["private_channels_on"] else got == "secret-field-linux-only")
 print(f"NI8 channel-lookalike legs: {nc1}")
 
-# R3 Nm13: on the interim path a leading-dash value uses `--flag=VALUE` only where that form
-# measured byte-exact for the input; elsewhere it refuses. Every value-form source of every shape.
+# R3 Nm13 under P1: the leading-dash argv rule is gone with the interim path. A leading-dash value on
+# macOS and Windows refuses (P3) like any secret, and on Linux it plans on a private channel (the
+# value never becomes an argv word, so a leading `-` cannot be read as a flag).
 for sh in SHAPES:
     for i, s in enumerate(sh["sources"]):
         if s["form"] != "value":
             continue
         for plat in ("macos", "windows"):
             got = refusal(lambda: P.plan(with_value(sh, i, "-lead  "), TABLE, plat))
-            if TABLE[s["key"]]["argv_eq_exact"]:
-                form = refusal(lambda: (_ for _ in ()).throw(P.Refusal(
-                    P.plan(with_value(sh, i, "-lead  "), TABLE, plat)[0][i].get("argv_form", "none"), "", ""))) if got is None else got
-                check(f"Nm13 {sh['name']} src{i} {plat}: eq form, got {form}", form == "eq")
-            else:
-                check(f"Nm13 {sh['name']} src{i} {plat}: refuse, got {got}", got == "value-starts-with-dash")
-# Nm13 on EVERY measured value-form input (argv_eq_exact not None), single-source: the shapes skip
-# single-source inputs such as `ms hashlock --hashlock-phrase`. The planned form follows the data:
-# `=` where exact, the refusal where not.
-def nm13_leg(table, key, flag, plat):
-    srcs = [{"key": key, "form": "value", "flag": flag, "value": "-lead  "}]
-    got = refusal(lambda: P.plan(srcs, table, plat))
-    if got is not None:
-        return got
-    return "eq" if P.plan(srcs, table, plat)[0][0].get("argv_form") == "eq" else "not-eq"
-nm13_real = {True: 0, False: 0}
-for key, v in TABLE.items():
-    if v["argv_eq_exact"] is None:
-        continue
-    nm13_real[v["argv_eq_exact"]] += 1
-    for plat in ("macos", "windows"):
-        got = nm13_leg(TABLE, key, key.split()[-1], plat)
-        want = "eq" if v["argv_eq_exact"] else "value-starts-with-dash"
-        check(f"Nm13 {key} {plat}: want {want}, got {got}", got == want)
-print(f"Nm13 measured value-form inputs: {nm13_real[True]} exact, {nm13_real[False]} not exact")
-# ms 0.21.0 made the last not-exact input (`ms hashlock --hashlock-phrase`) exact, so the measured
-# data no longer reaches the refusal. Pin it on TEST-ONLY rows, never written to channel_table.json:
-# each copies the real hashlock row and changes only argv_eq_exact, to False (measured not exact)
-# or absent (unmeasured; plan.py reads it as not exact). On macOS and Windows both must refuse,
-# on Linux both must plan, and the real row (above) takes `=`, so the flag alone decides.
-NM13_BASE = "ms hashlock --hashlock-phrase"
-syn = copy.deepcopy(TABLE)
-syn["TEST-ONLY argv_eq_exact=False"] = dict(copy.deepcopy(TABLE[NM13_BASE]), argv_eq_exact=False)
-syn["TEST-ONLY argv_eq_exact absent"] = {k: w for k, w in copy.deepcopy(TABLE[NM13_BASE]).items()
-                                          if k != "argv_eq_exact"}
-for key in ("TEST-ONLY argv_eq_exact=False", "TEST-ONLY argv_eq_exact absent"):
-    for plat in ("macos", "windows"):
-        got = nm13_leg(syn, key, "--hashlock-phrase", plat)
-        check(f"Nm13 {key} {plat}: refuse, got {got}", got == "value-starts-with-dash")
-    got = refusal(lambda: P.plan([{"key": key, "form": "value", "flag": "--hashlock-phrase",
-                                   "value": "-lead  "}], syn, "linux"))
-    check(f"Nm13 {key} linux: plans (private path), got {got}", got is None)
-check("Nm13 test-only rows stay out of the measured table", not any(k.startswith("TEST-ONLY") for k in TABLE))
+            check(f"Nm13 {sh['name']} src{i} {plat}: refused, got {got}",
+                  got in ("stdin-field-linux-only", "secret-field-linux-only"))
 
 # R2 Nit 1: C1-env-empty is judged on the TARGET; NUL refuses on every OS.
 check("env-empty after rule", refusal(lambda: P.resolve(src, {"MY_PW": "\n"}, None, "strip-one-trailing-newline")) == "C1-env-empty")

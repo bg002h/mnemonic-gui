@@ -67,8 +67,10 @@ Four pieces exist for each of `mnemonic`, `md`, `ms`, `mk`.
    `design/measurements/secret-channels/channel_table.json`; the planner
    (`src/form/channels/`, executable spec `plan.py`) sends it over `@env:`,
    stdin or an fd pipe (`pipe_payload_max` 4096 bytes). Only on Linux
-   (`private_channels_on: ["linux"]`). Elsewhere the interim plan puts the
-   value on argv with `--allow-argv-secret`. An OS joins
+   (`private_channels_on: ["linux"]`). Elsewhere no plan carries a secret:
+   the GUI never puts a secret on a child's argv, on any OS (codex-gui-child-argv-env,
+   policy P1/P3, Brian Q1 2026-12-03; the interim argv path is deleted) and
+   every secret field of every tab is disabled, as B1 below does. An OS joins
    `private_channels_on` only when CI runs the real-binary channel tests
    there. A `Group` source (one stdin payload, values joined by `\n`) exists
    only for a repeating secret **positional** (`ms combine`), measured by
@@ -208,6 +210,14 @@ rows, not assumed. This is a planner change and gets a test.
 | `me ndef --hex`/`--base64` | an encoded mt1 when the input was mt1 | masked with reveal (always, since the GUI does not classify the input) |
 | `me sysw-show` | records, incl. `tx:`/`mt1` in clear | masked with reveal |
 | `me seal`, `me sysw-pack` | the generated passphrase, **on stderr, once** | stderr forced visible for these forms (the "show stderr" box cannot hide it), masked with reveal, the form says "write it down now" |
+| `ms encode`, `ms decode`, `ms inspect`, `ms repair`, `ms split`, `ms combine` | ms1 strings, the recovered phrase and entropy, the decoded payload (private) | stdout masked with reveal (codex-gui-output-private, 2026-12-03) |
+| `ms hashlock` | the preimage card on stderr (text mode) and `preimage_hex` / `preimage_ms1` on stdout (`--json`) | stdout and stderr both masked with reveal (`SecretOutput::StdoutAndStderr`) |
+| `mnemonic bundle`, `derive-child`, `electrum-decrypt`, `nostr`, `silent-payment`, `final-word`, `seed-xor split`/`combine`, `seedqr encode`/`decode`, `slip39 split`/`combine`, `ms-shares split`/`combine` | the toolkit's own `PrivateKeyMaterial` class (cards, shares, WIF, spend keys, a decrypted wallet) | stdout masked with reveal (`bundle` and `nostr` also when their output is watch-only: the GUI does not classify the input) |
+| `mnemonic convert` | private when a `--to` target is a secret node type (`phrase`, `entropy`, `xprv`, `wif`, `ms1`, `bip38`, `electrum-phrase`, `seedqr`, `minikey`: the toolkit's `SECRET_NODE_TYPES_ARGV`) | stdout masked with reveal when any `--to VALUE` or `--to=VALUE` names one; a public target (`xpub`, `fingerprint`, `path`, `address`) shows at once |
+| `mnemonic inspect`, `repair` | a decoded or repaired ms1 card | masked with reveal when `--ms1` is given |
+| `mnemonic import-wallet` | entropy when a seed overlay is supplied | masked with reveal when `--ms1` or `--slot` is given |
+| `mnemonic verify-nonce` | the nonce | masked with reveal when `--show-nonce` is given |
+| every other `mnemonic`, `ms`, `md`, `mk`, `mr` verb | public keys, descriptors, addresses, verdicts, the manual | shown at once, no reveal box (Astra's blanket hide of every run is not taken) |
 | binary outputs | — | `--out` required (§3.2), never rendered |
 
 "Masked with reveal" is new output-pane work: a per-form `secret_output`
@@ -281,7 +291,38 @@ the only guard, and the measured channel row must say so.
 - **B2:** accept the interim argv path for `mt` and `me` as the existing
   tabs do, and B1 for `mr` only.
 
-**Ruled (Brian 2026-12-02):** B1.
+**Ruled (Brian 2026-12-02):** B1. **Extended (Brian 2026-12-03, Q1):** B1 holds on
+every tab, not only the three new ones: off Linux every secret field of every
+tab is disabled with its "Load from file…", with B1's text (naming the field's
+sibling file flag where it has one, "use the CLI directly" where not).
+
+### 4.2 per-verb output masking (master, kept; codex-gui-output-private)
+
+The result pane masks stdout and stderr per verb from the mirror's
+`secret_output` attribute (`src/output_secrecy.rs`); the §4.2 table above
+holds the rows, derived from the toolkit's `secret_advisory::OutputClass` per
+verb at the pinned tag (`PrivateKeyMaterial` masks; `WatchOnly` and
+`Template` do not). A secret-class result shows no stdout (and, for `me seal`
+and `me sysw pack`, stderr) until the holder ticks "reveal"; `me seal`'s
+one-time passphrase stays forced visible (masked) as before. A new result, a
+clear and the exit of the window reset the reveal. Copy stdout and Copy
+stderr keep the bearer warning.
+
+**Clear result** (button in the output panel, shown while a result is held):
+drops the captured result at once; `RunResult`'s `Drop` zeroizes argv, stdout
+and stderr, and the pane also drops any pending Copy buffer and the reveal
+state. Nothing in the pane is persisted. No printed text of any CLI changes.
+
+**Not classified.** No other verb's stderr is classified secret beyond the two
+passphrase cards and `ms hashlock`: no error path of the pinned CLIs
+(`mnemonic`, `ms`) was measured echoing private input (the toolkit refuses a
+secret on argv before parsing, and stdin errors name the problem, not the
+value). A verb found to echo gets a row and a `StderrBearer` variant.
+
+**Process memory.** At start the GUI sets RLIMIT_CORE to 0 and, on Linux,
+PR_SET_DUMPABLE to 0, and on Windows sets the WER no-heap flag, so a crash
+dump carries no heap. A failure prints one warning line and the GUI goes on;
+it never exits for it (adapted from Astra's platform.rs).
 
 ## 5. Prerequisites (order matters)
 

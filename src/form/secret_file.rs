@@ -64,8 +64,6 @@ pub const LOADED_NOTE: &str =
     "Loaded. The file is still on disk, and your system may list it under recent files.";
 /// The note when an answer arrived for a field that changed (§3.7).
 pub const STALE_NOTE: &str = "the field changed while the file was loading; load it again";
-/// The visible line on an OS without private channels (§4.9).
-pub const ARGV_LINE: &str = "On this system the value still goes on the command line";
 
 /// The raw-bytes reader behind the control (tests install a fake).
 pub type SecretReader = Arc<dyn Fn(PathBuf) -> Result<Zeroizing<Vec<u8>>, LoadError> + Send + Sync>;
@@ -609,6 +607,10 @@ pub fn button(ui: &mut egui::Ui, key: &LoadKey, flag: &'static str, extra: &str,
             ui.add_enabled(false, egui::Button::new(LOAD_LABEL).small())
                 .on_disabled_hover_text(PARKED_CAP_HOVER);
         }
+        None if !secrets_enabled(&ctx) => {
+            ui.add_enabled(false, egui::Button::new(LOAD_LABEL).small())
+                .on_disabled_hover_text(off_linux_line(key));
+        }
         None => {
             let resp = ui.add(egui::Button::new(LOAD_LABEL).small()).on_hover_text(
                 "Read this field's value from a file. The file holds the value on one \
@@ -642,10 +644,8 @@ pub fn note(ui: &mut egui::Ui, key: &LoadKey, extra: &str, value: &[u8]) {
             ctx.data_mut(|d| d.remove::<ShownNote>(key.note_id()));
         }
     }
-    let policy = crate::form::channels::policy();
-    let os = note_os(&ctx);
-    if !policy.private_channels_on.iter().any(|o| o == os) {
-        ui.weak(argv_line(key));
+    if !secrets_enabled(&ctx) {
+        ui.weak(off_linux_line(key));
     }
 }
 
@@ -677,15 +677,19 @@ fn note_os(_ctx: &egui::Context) -> &'static str {
     crate::form::channels::current_os()
 }
 
-/// The §4.9 line for `key`, naming its sibling file flag when it has one.
-pub fn argv_line(key: &LoadKey) -> String {
-    match crate::form::secret_file_read::sibling_file_flag(&key.bin, &key.sub, &key.field) {
-        Some(flag) => format!(
-            "{ARGV_LINE}; to keep it off, use {flag} instead (it reads the file \
-             differently: see the manual)."
-        ),
-        None => format!("{ARGV_LINE}."),
-    }
+/// The §4.9 line for `key` on an OS without private channels: B1's text,
+/// naming its sibling file flag when it has one (policy P3).
+pub fn off_linux_line(key: &LoadKey) -> String {
+    crate::form::stdin_field::off_linux_text(crate::form::secret_file_read::sibling_file_flag(
+        &key.bin, &key.sub, &key.field,
+    ))
+}
+
+/// Whether secret fields accept input on this (or the overridden) OS: an OS in
+/// `private_channels_on`. Off it every secret field is disabled with its Load
+/// control, as B1 does for the stdin field (policy P3).
+pub fn secrets_enabled(ctx: &egui::Context) -> bool {
+    crate::form::stdin_field::enabled_on(note_os(ctx))
 }
 
 fn start(ctx: &egui::Context, key: &LoadKey, flag: &'static str, asked: Fingerprint) {

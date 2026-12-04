@@ -2,11 +2,10 @@
 //!
 //! `mnemonic` (toolkit v0.104.0) and `ms` (v0.19.0) refuse secret material on
 //! argv unless `--allow-argv-secret` is present. The GUI mirrors the flag for
-//! schema parity but never renders it and never emits it from form state.
-//! Since the secret-channel design (Part A) the Linux Run path sends every
-//! secret over a private channel and never needs it; only the INTERIM path (an
-//! OS outside `private_channels_on`, forced here with `"macos"`) puts the
-//! resolved bytes on argv and adds the flag. The COPY path never carries it.
+//! schema parity but never renders it and never emits it: not from form state,
+//! not on the Run path (since codex-gui-child-argv-env, policy P1, the GUI
+//! never puts a secret on a child's argv, on any OS, so the opt-in has no
+//! use), and not in the Copy command.
 
 use mnemonic_gui::form::channels::{self, RunPlan};
 use mnemonic_gui::form::invocation::{
@@ -35,90 +34,100 @@ fn ms_decode_state() -> FormState {
     state
 }
 
-/// The INTERIM path's plan (an OS outside `private_channels_on`).
-fn interim(schema: &'static Schema, s: &'static SubcommandSchema, state: &FormState) -> RunPlan {
-    let plan = channels::plan(schema, s, state, &|_: &str| None, "macos").expect("plans");
-    assert!(plan.interim || !plan.has_secrets());
-    plan
+/// The Run plan on Linux (a secret source plans on a private channel).
+fn linux(schema: &'static Schema, s: &'static SubcommandSchema, state: &FormState) -> RunPlan {
+    channels::plan(schema, s, state, &|_: &str| None, "linux").expect("plans")
+}
+
+/// Off Linux a secret source has no Run path (policy P3).
+fn off_linux_code(
+    schema: &'static Schema,
+    s: &'static SubcommandSchema,
+    state: &FormState,
+) -> Vec<&'static str> {
+    ["macos", "windows"]
+        .into_iter()
+        .map(|os| {
+            channels::plan(schema, s, state, &|_: &str| None, os)
+                .expect_err("no Run path for a secret off Linux")
+                .code
+        })
+        .collect()
 }
 
 #[test]
-fn run_argv_admits_right_after_the_subcommand_with_a_false_mask_bit() {
+fn the_run_plan_never_carries_the_opt_in_or_a_masked_token() {
     let s = sub(&schema::ms::SCHEMA, "decode");
     let (argv, _mask) = assemble_argv_with_secret_mask(&schema::ms::SCHEMA, s, &ms_decode_state());
     assert!(
         !argv.iter().any(|t| t == ALLOW_ARGV_SECRET),
         "copy argv carries it: {argv:?}"
     );
-    let plan = interim(&schema::ms::SCHEMA, s, &ms_decode_state());
-    let (run, run_mask) = (plan.argv.clone(), plan.mask.clone());
-    assert_eq!(run[..2], ["ms", "decode"]);
-    assert_eq!(run[2], ALLOW_ARGV_SECRET);
-    assert!(!run_mask[2], "the opt-in token is not secret");
-    assert_eq!(run.len(), argv.len() + 1);
-    assert_eq!(run_mask.len(), run.len());
-    // Everything else is unchanged and in order.
-    let mut rest = run.clone();
-    rest.remove(2);
-    assert_eq!(rest, argv);
-    // The secret value is still masked at its (shifted) position.
-    let at = run.iter().position(|t| t == MS1).expect("ms1 in argv");
-    assert!(run_mask[at]);
+    let plan = linux(&schema::ms::SCHEMA, s, &ms_decode_state());
+    assert!(!plan.argv.iter().any(|t| t == ALLOW_ARGV_SECRET), "{:?}", plan.argv);
+    assert!(!plan.argv.iter().any(|t| t == MS1), "the card is not on argv");
+    assert_eq!(plan.mask.len(), plan.argv.len());
+    assert!(plan.mask.iter().all(|m| !m));
+    assert_eq!(off_linux_code(&schema::ms::SCHEMA, s, &ms_decode_state()), ["secret-field-linux-only"; 2]);
 }
 
 #[test]
-fn nested_subcommand_gets_the_flag_after_the_child_token() {
+fn nested_subcommand_never_gets_the_flag() {
     let s = sub(&schema::mnemonic::SCHEMA, "xpub-search-passphrase-of-xpub");
     let mut state = FormState::default();
     state
         .secret_widgets
         .insert("--passphrase".into(), vec![SecretLineEdit::from_text("p")]);
-    let run = interim(&schema::mnemonic::SCHEMA, s, &state).argv.clone();
-    assert_eq!(
-        run[..4],
-        [
-            "mnemonic",
-            "xpub-search",
-            "passphrase-of-xpub",
-            ALLOW_ARGV_SECRET
-        ]
-    );
+    let run = linux(&schema::mnemonic::SCHEMA, s, &state).argv.clone();
+    assert_eq!(run[..3], ["mnemonic", "xpub-search", "passphrase-of-xpub"]);
+    assert!(!run.iter().any(|t| t == ALLOW_ARGV_SECRET), "{run:?}");
 }
 
 #[test]
 fn no_secret_means_no_flag() {
     let s = sub(&schema::ms::SCHEMA, "decode");
     let state = FormState::default().with_positionals(["-"]);
-    let run = interim(&schema::ms::SCHEMA, s, &state).argv.clone();
-    assert!(!run.iter().any(|t| t == ALLOW_ARGV_SECRET), "{run:?}");
+    for os in ["linux", "macos", "windows"] {
+        let run = channels::plan(&schema::ms::SCHEMA, s, &state, &|_: &str| None, os)
+            .expect("plans")
+            .argv
+            .clone();
+        assert!(!run.iter().any(|t| t == ALLOW_ARGV_SECRET), "{os}: {run:?}");
+    }
 }
 
 #[test]
 fn a_cli_that_does_not_declare_it_never_gets_it() {
     // md has no secret surface and no --allow-argv-secret: its plan is the
-    // assembled argv, on every path.
+    // assembled argv, on every OS.
     let s = sub(&schema::md::SCHEMA, "decode");
     let state = FormState::default().with_positionals(["md1xyz"]);
     let argv = assemble_argv(&schema::md::SCHEMA, s, &state);
-    assert_eq!(interim(&schema::md::SCHEMA, s, &state).argv, argv);
+    for os in ["linux", "macos", "windows"] {
+        let p = channels::plan(&schema::md::SCHEMA, s, &state, &|_: &str| None, os).expect("plans");
+        assert_eq!(p.argv, argv, "{os}");
+    }
 }
 
 #[test]
-fn restore_from_a_secret_node_is_admitted_on_the_interim_path() {
+fn restore_from_a_secret_node_has_no_run_path_off_linux() {
     // `restore --from` is a plain Text flag (secret: false upstream AND here),
     // so the flag's secret bit never marks it; the node-value source
     // classifier must. (What `ms1=-` / `ms1=@env:VAR` mean is C1's business:
     // `secret_channels_t6.rs`.)
     let s = sub(&schema::mnemonic::SCHEMA, "restore");
-    let with = |v: &str| {
-        let state = FormState::from_pairs(vec![("--from", FlagValue::Text(v.into()))]);
-        interim(&schema::mnemonic::SCHEMA, s, &state).argv.clone()
-    };
-    assert!(with(&format!("ms1={MS1}"))
-        .iter()
-        .any(|t| t == ALLOW_ARGV_SECRET));
-    // Watch-only material is not refused by the toolkit and needs nothing.
-    assert!(!with("xpub=xpub6abc").iter().any(|t| t == ALLOW_ARGV_SECRET));
+    let state = FormState::from_pairs(vec![("--from", FlagValue::Text(format!("ms1={MS1}")))]);
+    assert_eq!(off_linux_code(&schema::mnemonic::SCHEMA, s, &state), ["secret-field-linux-only"; 2]);
+    let run = linux(&schema::mnemonic::SCHEMA, s, &state).argv.clone();
+    assert!(!run.iter().any(|t| t.contains(MS1) || t == ALLOW_ARGV_SECRET), "{run:?}");
+    // Watch-only material is not a secret source: it plans on every OS, on argv.
+    let xpub = FormState::from_pairs(vec![("--from", FlagValue::Text("xpub=xpub6abc".into()))]);
+    for os in ["linux", "macos", "windows"] {
+        let r = channels::plan(&schema::mnemonic::SCHEMA, s, &xpub, &|_: &str| None, os);
+        if let Ok(p) = r {
+            assert!(!p.argv.iter().any(|t| t == ALLOW_ARGV_SECRET), "{os}");
+        }
+    }
 }
 
 #[test]
@@ -129,13 +138,6 @@ fn form_state_cannot_emit_it_even_if_set() {
     let state = FormState::from_pairs(vec![(ALLOW_ARGV_SECRET, FlagValue::Boolean(true))]);
     let argv = assemble_argv(&schema::mnemonic::SCHEMA, s, &state);
     assert!(!argv.iter().any(|t| t == ALLOW_ARGV_SECRET), "{argv:?}");
-}
-
-#[test]
-fn the_interim_opt_in_appears_exactly_once() {
-    let s = sub(&schema::ms::SCHEMA, "decode");
-    let run = interim(&schema::ms::SCHEMA, s, &ms_decode_state()).argv.clone();
-    assert_eq!(run.iter().filter(|t| *t == ALLOW_ARGV_SECRET).count(), 1, "{run:?}");
 }
 
 #[test]
@@ -197,24 +199,11 @@ fn run_for(
     mnemonic_gui::runner::run_plan(&plan).expect("spawn")
 }
 
-/// The INTERIM invocation, executed here (the macOS/Windows path).
-fn run_interim(
-    schema: &'static Schema,
-    sub_name: &str,
-    bin: String,
-    state: &FormState,
-) -> mnemonic_gui::runner::RunResult {
-    let mut plan = interim(schema, sub(schema, sub_name), state);
-    plan.argv[0] = bin;
-    mnemonic_gui::runner::run_plan(&plan).expect("spawn")
-}
-
 /// `ms encode` with the phrase in the SECRET widget: on Linux the phrase goes
-/// over a private channel (no opt-in, nothing secret on argv); on the interim
-/// path it is admitted (without the opt-in ms refuses at exit 1). Both give
-/// the right card.
+/// over a private channel (no opt-in, nothing secret on argv) and gives the
+/// right card; off Linux the plan refuses (policy P3).
 #[test]
-fn real_ms_encode_phrase_widget_runs_on_both_paths() {
+fn real_ms_encode_phrase_widget_runs_on_a_private_channel() {
     let Some(bin) = pinned_bin("MS_BIN") else {
         return;
     };
@@ -225,15 +214,10 @@ fn real_ms_encode_phrase_widget_runs_on_both_paths() {
     state
         .secret_widgets
         .insert("--phrase".into(), vec![SecretLineEdit::from_text(ABANDON)]);
-    let r = run_interim(&schema::ms::SCHEMA, "encode", bin.clone(), &state);
-    assert!(r.argv.iter().any(|t| t == ALLOW_ARGV_SECRET));
     assert_eq!(
-        r.exit_code,
-        Some(0),
-        "stderr: {}",
-        String::from_utf8_lossy(&r.stderr)
+        off_linux_code(&schema::ms::SCHEMA, sub(&schema::ms::SCHEMA, "encode"), &state),
+        ["secret-field-linux-only"; 2]
     );
-    assert_eq!(String::from_utf8_lossy(&r.stdout).trim(), MS1_ALL_ZERO);
     if cfg!(target_os = "linux") {
         let r = run_for(&schema::ms::SCHEMA, "encode", bin, &state);
         assert!(!r.argv.iter().any(|t| t == ALLOW_ARGV_SECRET || t.contains("abandon")), "{:?}", r.argv);
@@ -425,26 +409,26 @@ fn real_md_address_from_mk1_with_the_policy_positional() {
     );
 }
 
-/// A passphrase that merely contains `=` is still material: the interim path
-/// admits it.
+/// A passphrase that merely contains `=` is still material: it has no Run
+/// path off Linux and rides a private channel on Linux.
 #[test]
-fn a_passphrase_containing_equals_is_admitted_on_the_interim_path() {
+fn a_passphrase_containing_equals_is_still_a_secret_source() {
     let x = sub(&schema::mnemonic::SCHEMA, "xpub-search-passphrase-of-xpub");
     let mut state = FormState::default();
     state.secret_widgets.insert(
         "--passphrase".into(),
         vec![SecretLineEdit::from_text("a=-")],
     );
-    let run = interim(&schema::mnemonic::SCHEMA, x, &state).argv.clone();
-    assert!(run.iter().any(|t| t == ALLOW_ARGV_SECRET), "{run:?}");
+    assert_eq!(off_linux_code(&schema::mnemonic::SCHEMA, x, &state), ["secret-field-linux-only"; 2]);
+    let run = linux(&schema::mnemonic::SCHEMA, x, &state).argv.clone();
+    assert!(!run.iter().any(|t| t.contains("a=-") || t == ALLOW_ARGV_SECRET), "{run:?}");
 }
 
 /// F-679 fold 2 (review I1): `ms verify <ms1> --phrase <P>` — both secrets in
 /// the GUI's secret widgets. ms 0.19.0 rewrote each admitted value to `-` and
 /// then refused "cannot read both ms1 and --phrase from stdin" (exit 1) with
-/// nothing on stdin; ms 0.19.1 fixes that. Pins the fix on the interim path,
-/// and the private plan (`--phrase -` on stdin, the ms1 over `--in` a pipe) on
-/// Linux.
+/// nothing on stdin; ms 0.19.1 fixes that. Pins the private plan (`--phrase -`
+/// on stdin, the ms1 over `--in` a pipe) on Linux.
 #[test]
 fn real_ms_verify_phrase_and_positional_ms1() {
     let Some(bin) = pinned_bin("MS_BIN") else {
@@ -458,17 +442,9 @@ fn real_ms_verify_phrase_and_positional_ms1() {
         "positional:ms1".into(),
         vec![SecretLineEdit::from_text(MS1_ALL_ZERO)],
     );
-    let r = run_interim(&schema::ms::SCHEMA, "verify", bin.clone(), &state);
-    assert!(
-        r.argv.iter().any(|t| t == ALLOW_ARGV_SECRET),
-        "{:?}",
-        r.argv.len()
-    );
     assert_eq!(
-        r.exit_code,
-        Some(0),
-        "stderr: {}",
-        String::from_utf8_lossy(&r.stderr)
+        off_linux_code(&schema::ms::SCHEMA, sub(&schema::ms::SCHEMA, "verify"), &state),
+        ["secret-field-linux-only"; 2]
     );
     if cfg!(target_os = "linux") {
         let r = run_for(&schema::ms::SCHEMA, "verify", bin, &state);

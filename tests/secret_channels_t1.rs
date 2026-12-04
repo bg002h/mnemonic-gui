@@ -336,20 +336,26 @@ fn t1_no_table_entry_on_every_os() {
     }
 }
 
+/// P1/P3 (codex-gui-child-argv-env): an OS outside `private_channels_on` gets
+/// no plan for a secret source (the interim argv path is deleted), and no plan
+/// on any OS binds a secret to argv.
 #[test]
-fn t1_interim_exactly_off_private_channels_on() {
+fn t1_p3_no_plan_off_private_channels_on_carries_a_secret() {
     for sh in shapes() {
         for os in PLATFORMS {
-            let Ok(p) = plan(&sh.plan_sources(), os, &[], None) else {
-                continue;
-            };
-            let interim = !policy().private_channels_on.iter().any(|o| o == os);
-            assert_eq!(
-                p.bindings.iter().all(|b| b.kind == ChannelKind::Argv),
-                interim,
-                "{} {os}",
-                sh.name
-            );
+            let private = policy().private_channels_on.iter().any(|o| o == os);
+            match plan(&sh.plan_sources(), os, &[], None) {
+                Ok(p) => {
+                    assert!(private, "{} {os}: planned off the private OSes", sh.name);
+                    assert_eq!(p.bindings.len(), sh.sources.len());
+                }
+                Err(e) if !private => assert!(
+                    matches!(e.code, "stdin-field-linux-only" | "secret-field-linux-only"),
+                    "{} {os}: {e}",
+                    sh.name
+                ),
+                Err(_) => {}
+            }
         }
     }
 }
@@ -434,8 +440,11 @@ fn t1_lenient_rule_and_payload_bound() {
     );
 }
 
+/// NI3 under P3: C1 still resolves `@env:VAR` on every OS (the resolved
+/// target, never the typed text); macOS and Windows then refuse the plan, so
+/// nothing resolved reaches argv.
 #[test]
-fn t1_ni3_interim_carries_the_resolved_target_never_the_typed_text() {
+fn t1_ni3_resolution_is_the_target_and_off_linux_the_plan_refuses() {
     for sh in shapes() {
         for (i, s) in sh.sources.iter().enumerate() {
             if s.is_group() {
@@ -451,24 +460,38 @@ fn t1_ni3_interim_carries_the_resolved_target_never_the_typed_text() {
                         "\n"
                     }
                 );
+                let (res, prov) = resolve(
+                    &sh.with_value(i, "@env:USER_SECRET"),
+                    &env_of(&[("USER_SECRET", &raw)]),
+                    Some(channel_table()),
+                    policy(),
+                    PlanOptions {
+                        rule_override: Some(rule),
+                    },
+                )
+                .unwrap_or_else(|e| panic!("NI3 {} src{i} {rule:?}: refused {e}", sh.name));
+                assert_eq!(
+                    res[i].value.values(),
+                    vec![rule.apply(&raw).as_str()],
+                    "NI3 {} src{i}",
+                    sh.name
+                );
+                assert_eq!(prov[i][0].to_string(), "$USER_SECRET");
                 for os in ["macos", "windows"] {
-                    let p = plan(
+                    let got = plan(
                         &sh.with_value(i, "@env:USER_SECRET"),
                         os,
                         &[("USER_SECRET", &raw)],
                         Some(rule),
-                    )
-                    .unwrap_or_else(|e| {
-                        panic!("NI3 {} src{i} {os} {rule:?}: refused {e}", sh.name)
-                    });
-                    assert_eq!(
-                        p.resolved[i].values(),
-                        vec![rule.apply(&raw).as_str()],
-                        "NI3 {} src{i} {os}",
+                    );
+                    assert!(
+                        matches!(
+                            code(got),
+                            Some("stdin-field-linux-only" | "secret-field-linux-only")
+                        ),
+                        "NI3 {} src{i} {os} {rule:?}",
                         sh.name
                     );
-                    assert_eq!(p.bindings[i].kind, ChannelKind::Argv);
-                    assert_eq!(p.provenance[i][0].to_string(), "$USER_SECRET");
                 }
             }
         }
@@ -570,7 +593,12 @@ fn t1_ni9_trailing_cr_lf_refused_on_every_path() {
                 &[("MY_PW", "pw\n")],
                 Some(EnvRule::StripOneTrailingNewline)
             )),
-            None
+            if os == "linux" {
+                None
+            } else {
+                Some("secret-field-linux-only")
+            },
+            "{os}"
         );
         // typed, too
         assert_eq!(
@@ -581,8 +609,11 @@ fn t1_ni9_trailing_cr_lf_refused_on_every_path() {
     }
 }
 
+/// Nm13 under P1: the leading-dash argv rule went with the interim path. A
+/// leading-dash value refuses on macOS and Windows like any secret (on Linux
+/// it never becomes an argv word, so a leading `-` cannot be read as a flag).
 #[test]
-fn t1_nm13_leading_dash_on_the_interim_path() {
+fn t1_nm13_leading_dash_refuses_off_linux() {
     for sh in shapes() {
         for (i, s) in sh.sources.iter().enumerate() {
             if s.form != "value" {
@@ -590,84 +621,16 @@ fn t1_nm13_leading_dash_on_the_interim_path() {
             }
             for os in ["macos", "windows"] {
                 let got = plan(&sh.with_value(i, "-lead  "), os, &[], None);
-                if channel_table()[&s.key].argv_eq_exact == Some(true) {
-                    let p = got.unwrap_or_else(|e| panic!("Nm13 {} src{i} {os}: {e}", sh.name));
-                    assert_eq!(
-                        p.bindings[i].argv_form,
-                        Some(mnemonic_gui::form::channels::ArgvForm::Eq),
-                        "Nm13 {} src{i}",
-                        sh.name
-                    );
-                } else {
-                    assert_eq!(
+                assert!(
+                    matches!(
                         code(got),
-                        Some("value-starts-with-dash"),
-                        "Nm13 {} src{i} {os}",
-                        sh.name
-                    );
-                }
+                        Some("stdin-field-linux-only" | "secret-field-linux-only")
+                    ),
+                    "Nm13 {} src{i} {os}",
+                    sh.name
+                );
             }
         }
-    }
-}
-
-/// Nm13's refusal branch. ms 0.21.0 made the last not-exact input
-/// (`ms hashlock --hashlock-phrase`) exact, so the committed table no longer
-/// reaches it. TEST-ONLY rows (never in `channel_table.json`) copy that real
-/// row and change only `argv_eq_exact`: `Some(false)` (measured not exact) and
-/// `None` (unmeasured). Both refuse on macOS and Windows and plan on Linux;
-/// the real row takes `=`, so the flag alone decides.
-#[test]
-fn t1_nm13_refusal_on_test_only_rows() {
-    const BASE: &str = "ms hashlock --hashlock-phrase";
-    let rows = [
-        ("TEST-ONLY argv_eq_exact=false", Some(false)),
-        ("TEST-ONLY argv_eq_exact absent", None),
-    ];
-    assert!(
-        !channel_table().keys().any(|k| k.starts_with("TEST-ONLY")),
-        "test-only rows stay out of the measured table"
-    );
-    let mut table = channel_table().clone();
-    for (key, flag) in rows {
-        let mut row = table[BASE].clone();
-        row.argv_eq_exact = flag;
-        table.insert(key.into(), row);
-    }
-    let leg = |key: &str, os: &str| {
-        let srcs = [PlanSource {
-            key: key.into(),
-            form: SourceForm::Value,
-            value: SourceValue::one("-lead  "),
-        }];
-        plan_sources(
-            &srcs,
-            &table,
-            policy(),
-            os,
-            &env_of(&[]),
-            PlanOptions {
-                rule_override: None,
-            },
-        )
-    };
-    for os in ["macos", "windows"] {
-        let p = leg(BASE, os).unwrap_or_else(|e| panic!("Nm13 {BASE} {os}: {e}"));
-        assert_eq!(
-            p.bindings[0].argv_form,
-            Some(mnemonic_gui::form::channels::ArgvForm::Eq),
-            "Nm13 {BASE} {os}"
-        );
-        for (key, _) in rows {
-            assert_eq!(
-                code(leg(key, os)),
-                Some("value-starts-with-dash"),
-                "Nm13 {key} {os}"
-            );
-        }
-    }
-    for (key, _) in rows {
-        assert!(leg(key, "linux").is_ok(), "Nm13 {key} linux: private path");
     }
 }
 

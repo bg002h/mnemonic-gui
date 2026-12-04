@@ -58,10 +58,33 @@ pub fn classify(argv: &[String]) -> OutputSecrecy {
             mask_stdout: rest.iter().any(|a| flags.contains(&a.as_str())),
             ..Default::default()
         },
+        SecretOutput::StdoutWhenValue(flag, values) => OutputSecrecy {
+            mask_stdout: flag_has_value(rest, flag, values),
+            ..Default::default()
+        },
+        SecretOutput::StdoutAndStderr => OutputSecrecy {
+            mask_stdout: true,
+            mask_stderr: true,
+            ..Default::default()
+        },
         SecretOutput::StderrPassphrase => OutputSecrecy {
             mask_stderr: true,
             force_stderr: true,
             ..Default::default()
         },
     }
+}
+
+/// True when `--flag VALUE` or `--flag=VALUE` appears with a value in `values`
+/// (the flag may repeat).
+fn flag_has_value(rest: &[String], flag: &str, values: &[&str]) -> bool {
+    rest.iter().enumerate().any(|(i, a)| {
+        if a == flag {
+            rest.get(i + 1).is_some_and(|v| values.contains(&v.as_str()))
+        } else {
+            a.strip_prefix(flag)
+                .and_then(|r| r.strip_prefix('='))
+                .is_some_and(|v| values.contains(&v))
+        }
+    })
 }

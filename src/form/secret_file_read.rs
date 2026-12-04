@@ -313,6 +313,19 @@ pub const SIBLING_FILE_FLAGS: &[(&str, &str, &str, &str)] = &[
     ("ms", "combine", "positional:shares", "--in"),
 ];
 
+/// The sibling file flag for a channel-table key (`mnemonic nostr --secret`,
+/// `ms decode <ms1>`: a positional is `<name>` there, `positional:<name>` in
+/// [`SIBLING_FILE_FLAGS`]), if it has one.
+pub fn sibling_file_flag_for_key(key: &str) -> Option<&'static str> {
+    SIBLING_FILE_FLAGS.iter().find_map(|(b, s, f, file)| {
+        let field = match f.strip_prefix("positional:") {
+            Some(name) => format!("<{name}>"),
+            None => (*f).to_string(),
+        };
+        (key == format!("{b} {s} {field}")).then_some(*file)
+    })
+}
+
 /// The sibling file flag for `(bin, sub, field)`, if it has one.
 pub fn sibling_file_flag(bin: &str, sub: &str, field: &str) -> Option<&'static str> {
     SIBLING_FILE_FLAGS

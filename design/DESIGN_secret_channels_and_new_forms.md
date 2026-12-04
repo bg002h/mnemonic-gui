@@ -36,7 +36,7 @@ Each time, a policy row described CLI behaviour, a human kept it in sync, and th
    - the CLI's **own `@env:VAR`** run, which by definition is what `@env:VAR` means;
    - where the input has no working CLI `@env:`, **known bytes**: argv-exact, or, for bytes argv would re-read, a non-lenient `--X-stdin` toggle.
 
-   The NC1 leg **executes** every interim plan it admits and requires "never `$OTHER`'s wallet". It no longer derives "should refuse" from the row.
+   The NC1 leg **executes** every Linux plan it admits and requires "never `$OTHER`'s wallet". It no longer derives "should refuse" from the row.
 
 **R3's NI5 scenario, re-run against the F-687 master builds** (`demo_ni5.sh`):
 - **(A)** the committed cache against the F-687 binaries: red on identity and on the diff;
@@ -151,7 +151,7 @@ python3 probe_missing.py                   # -> missing_sources.md (§A2b)
 ./c1_evidence.sh > c1_evidence.out         # -> §A3a
 bash combos.sh > combos.out; python3 refusals.py > refusals.txt   # fold-0 combos and refusal probe
 python3 copy_evidence.py                   # Copy recipes in bash, zsh, fish -> copy_evidence.md (§A7)
-python3 test_plan.py                       # PURE: refusal, interim-value, NC1, per-input rule, per-OS, pin, OS-gate legs
+python3 test_plan.py                       # PURE: refusal, off-Linux refusal, NC1, per-input rule, per-OS, pin, OS-gate legs
 python3 mutations.py                       # 20 planner mutations killed BY ASSERTION + a no-op control that must survive
 python3 regen_check.py [--plans]           # T4 (CI): identity by sha256, every derived file re-derived and diffed, schema coverage
 F687_BIN_DIR=... ./demo_ni5.sh             # §A0: the NI5 scenario against the F-687 master builds -> ni5_demo.out
@@ -423,7 +423,7 @@ A user whose real secret is literally `-` or begins with `@env:` cannot type it 
 
 **A resolved value that is itself a channel spelling (R2 NC1; broadened in fold 5, §A0.1).** `$MY_PW` may *contain* `@env:OTHER`, `-`, or a padded or case-varied form of either. Since fold 5 every such value is refused on **every** path (`value-looks-like-a-channel`), whatever any CLI does; the history below explains why.
 - **On the private path** these are just bytes. The CLI resolves the planner's `@env:MNEMONIC_GUI_S<i>` **once** and does not look inside, and stdin/fd content is never resolved. This is measured: Linux equals the CLI's own `@env:MY_PW` on every shape and never gives `$OTHER`'s wallet (§A9 NC1 column).
-- **On the interim argv path** the CLI would resolve them a second time. This is measured below: an unguarded interim run gives `$OTHER`'s wallet, `ca2c62d2`. Fold 3 refused them on the interim path from the measured data (`value-is-a-channel-spelling`). Fold 5 refuses them, and every padded or case-varied form, on **every** path, by decision (`value-looks-like-a-channel`, §A0.1).
+- **On the interim argv path** (deleted since: policy P1, §A6) the CLI would resolve them a second time. This is measured below: an unguarded interim run gives `$OTHER`'s wallet, `ca2c62d2`. Fold 3 refused them on the interim path from the measured data (`value-is-a-channel-spelling`). Fold 5 refuses them, and every padded or case-varied form, on **every** path, by decision (`value-looks-like-a-channel`, §A0.1).
 - Which spellings each CLI re-interprets is **derived** (`reinterpret.json`, by `measure_reinterpret.py`), not a policy row. Today (2026-12-03 re-pin): mnemonic 0.110.0 `-` and `@env:`; ms 0.23.0 `-` and `@env:`. On ms 0.19.1 it was `-` only; F-687 added `@env:`. CI re-derives the file and diffs it (§A0). The oracle leg catches a stale file independently, by executing the admitted plan.
 - The operator ruled that nobody wants these as passphrases.
 
@@ -533,12 +533,11 @@ RunPlan { argv:  Vec<String>,                       // no secret byte (private p
    - an unmeasured source refuses `no-table-entry`;
    - a value holding NUL refuses `nul-in-value`;
    - on **every** path, a value that looks like a channel refuses `value-looks-like-a-channel`, and a value ending in CR or LF refuses `value-ends-in-newline` (§A0.1);
-   - on an OS **not in `private_channels_on`**, return the **interim plan** (§A6), refusing:
-     - `value-starts-with-dash` for a leading-dash value where `--flag=VALUE` did not measure exact;
+   - on an OS **not in `private_channels_on`**, refuse `stdin-field-linux-only` for a `stdin_secret` verb's field and `secret-field-linux-only` for any other secret source: no plan carries a secret there (policy P1/P3, §A6). Public forms plan as always;
    - otherwise drop the channels this source cannot use exactly: fd outside `fd_channel_on`; lenient channels for a non-clean value (§A3c).
 1. **Forced stdin.** Sources whose every remaining channel is a stdin channel: two or more → refuse `two-stdin`; exactly one → it takes stdin.
 2. **Stdin toggle.** If stdin is free, the first source in argv order that has a `--X-stdin` toggle takes it.
-3. **The rest,** in argv order: `EnvRef` (a unique `MNEMONIC_GUI_S<i>`); else stdin, if free; else a pipe fd (payload ≤ `pipe_payload_max`, or refuse `payload-too-large`); else refuse `no-channel-left`.
+3. **The rest,** in argv order (policy P2): stdin, if free; else a pipe fd (payload ≤ `pipe_payload_max`, or refuse `payload-too-large`); else `EnvRef` (a unique `MNEMONIC_GUI_S<i>`, set in the child's environment only: a measured fallback); else refuse `no-channel-left`. An environment entry can be read by another process of the same user (`/proc/<pid>/environ`) and by a crash collector, so it is the last choice. The Windows Copy keeps the environment first (`Policy::for_windows_copy`): cmd.exe has no pipe fd, and Run has no path off Linux.
 
 Within a class the order is `StdinMulti > StdinToggle > DashValue > PosDash` and `FileFlag > InFile`. Every binding carries its channel's terminator. Step 1 runs regardless of source order: `test_plan.py` permutes every shape (M5).
 
@@ -558,40 +557,40 @@ Policy (decided): private channels on ['linux'], fd channel on ['linux']. Derive
 
 | shape | Linux plan | macOS | Windows | macOS/Windows once their flag flips |
 |---|---|---|---|---|
-| addresses phrase+passphrase | --from phrase= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' | --from phrase= ← argv + --allow-argv-secret (interim); --passphrase ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| restore phrase+passphrase | --from phrase= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' | --from phrase= ← argv + --allow-argv-secret (interim); --passphrase ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| restore ms1+passphrase | --from ms1= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' | --from ms1= ← argv + --allow-argv-secret (interim); --passphrase ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| derive-child phrase+passphrase | --from phrase= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' | --from phrase= ← argv + --allow-argv-secret (interim); --passphrase ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| bundle slot+passphrase | --passphrase ← stdin via --passphrase-stdin + '\r\n'; --slot @N.phrase= ← env MNEMONIC_GUI_S1 | --passphrase ← argv + --allow-argv-secret (interim); --slot @N.phrase= ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| bundle wsh-multi 2 slots | --slot @N.phrase= ← env MNEMONIC_GUI_S0; --slot @N.phrase= ← env MNEMONIC_GUI_S1 | --slot @N.phrase= ← argv + --allow-argv-secret (interim); --slot @N.phrase= ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| bundle wsh-multi 2 slots+passphrase | --passphrase ← stdin via --passphrase-stdin + '\r\n'; --slot @N.phrase= ← env MNEMONIC_GUI_S1; --slot @N.ms1= ← env MNEMONIC_GUI_S2 | --passphrase ← argv + --allow-argv-secret (interim); --slot @N.phrase= ← argv + --allow-argv-secret (interim); --slot @N.ms1= ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| convert phrase+passphrase | --from phrase= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' | --from phrase= ← argv + --allow-argv-secret (interim); --passphrase ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| convert wif+bip38-passphrase | --from wif= ← env MNEMONIC_GUI_S0; --bip38-passphrase ← stdin via --bip38-passphrase-stdin + '\r\n' | --from wif= ← argv + --allow-argv-secret (interim); --bip38-passphrase ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| convert bip38+bip38-passphrase | --from bip38= ← env MNEMONIC_GUI_S0; --bip38-passphrase ← stdin via --bip38-passphrase-stdin + '\r\n' | --from bip38= ← argv + --allow-argv-secret (interim); --bip38-passphrase ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| xpub-search path-of-xpub phrase+passphrase | path-of-xpub --phrase ← stdin via --phrase-stdin + '\r\n'; path-of-xpub --passphrase ← env MNEMONIC_GUI_S1 | path-of-xpub --phrase ← argv + --allow-argv-secret (interim); path-of-xpub --passphrase ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| xpub-search path-of-xpub ms1+passphrase | path-of-xpub --ms1 ← stdin via --ms1-stdin; path-of-xpub --passphrase ← env MNEMONIC_GUI_S1 | path-of-xpub --ms1 ← argv + --allow-argv-secret (interim); path-of-xpub --passphrase ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| xpub-search passphrase-of-xpub phrase+passphrase | passphrase-of-xpub --phrase ← stdin via --phrase-stdin + '\r\n'; passphrase-of-xpub --passphrase ← env MNEMONIC_GUI_S1 | passphrase-of-xpub --phrase ← argv + --allow-argv-secret (interim); passphrase-of-xpub --passphrase ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| xpub-search passphrase-of-xpub ms1+passphrase | passphrase-of-xpub --ms1 ← stdin via --ms1-stdin; passphrase-of-xpub --passphrase ← env MNEMONIC_GUI_S1 | passphrase-of-xpub --ms1 ← argv + --allow-argv-secret (interim); passphrase-of-xpub --passphrase ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| xpub-search account-of-descriptor phrase+passphrase | account-of-descriptor --phrase ← stdin via --phrase-stdin + '\r\n'; account-of-descriptor --passphrase ← env MNEMONIC_GUI_S1 | account-of-descriptor --phrase ← argv + --allow-argv-secret (interim); account-of-descriptor --passphrase ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| xpub-search account-of-descriptor ms1+passphrase | account-of-descriptor --ms1 ← stdin via --ms1-stdin; account-of-descriptor --passphrase ← env MNEMONIC_GUI_S1 | account-of-descriptor --ms1 ← argv + --allow-argv-secret (interim); account-of-descriptor --passphrase ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| xpub-search address-of-seed phrase+passphrase | address-of-seed --phrase ← stdin via --phrase-stdin + '\r\n'; address-of-seed --passphrase ← env MNEMONIC_GUI_S1 | address-of-seed --phrase ← argv + --allow-argv-secret (interim); address-of-seed --passphrase ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| xpub-search address-of-seed ms1+passphrase | address-of-seed --ms1 ← stdin via --ms1-stdin; address-of-seed --passphrase ← env MNEMONIC_GUI_S1 | address-of-seed --ms1 ← argv + --allow-argv-secret (interim); address-of-seed --passphrase ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| xpub-search address-of-seed 2 seeds wsh-sortedmulti | address-of-seed --from phrase= ← env MNEMONIC_GUI_S0; address-of-seed --from phrase= ← env MNEMONIC_GUI_S1 | address-of-seed --from phrase= ← argv + --allow-argv-secret (interim); address-of-seed --from phrase= ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| silent-payment secret+passphrase | --passphrase ← stdin via --passphrase-stdin + '\r\n'; --secret ← pipe fd via --secret-file + '\r\n' | --passphrase ← argv + --allow-argv-secret (interim); --secret ← argv + --allow-argv-secret (interim) | same as macOS | --passphrase ← env MNEMONIC_GUI_S0; --secret ← stdin via --secret-stdin + '\r\n' |
-| slip39 split phrase+passphrase | split --from phrase= ← env MNEMONIC_GUI_S0; split --passphrase ← stdin via --passphrase-stdin + '\r\n' | split --from phrase= ← argv + --allow-argv-secret (interim); split --passphrase ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| slip39 combine 2 shares+passphrase | combine --share ← env MNEMONIC_GUI_S0; combine --share ← env MNEMONIC_GUI_S1; combine --passphrase ← stdin via --passphrase-stdin + '\r\n' | combine --share ← argv + --allow-argv-secret (interim); combine --share ← argv + --allow-argv-secret (interim); combine --passphrase ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| slip39 combine 2 shares | combine --share ← env MNEMONIC_GUI_S0; combine --share ← env MNEMONIC_GUI_S1 | combine --share ← argv + --allow-argv-secret (interim); combine --share ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| seed-xor combine 2 shares | combine --share phrase= ← env MNEMONIC_GUI_S0; combine --share phrase= ← env MNEMONIC_GUI_S1 | combine --share phrase= ← argv + --allow-argv-secret (interim); combine --share phrase= ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| ms-shares combine 2 shares | combine --share ← env MNEMONIC_GUI_S0; combine --share ← env MNEMONIC_GUI_S1 | combine --share ← argv + --allow-argv-secret (interim); combine --share ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| import-wallet 2 cosigner ms1 | --ms1 ← env MNEMONIC_GUI_S0; --ms1 ← env MNEMONIC_GUI_S1 | --ms1 ← argv + --allow-argv-secret (interim); --ms1 ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| verify-bundle ms1+slot+passphrase | --passphrase ← stdin via --passphrase-stdin + '\r\n'; --ms1 ← env MNEMONIC_GUI_S1; --slot @N.phrase= ← env MNEMONIC_GUI_S2 | --passphrase ← argv + --allow-argv-secret (interim); --ms1 ← argv + --allow-argv-secret (interim); --slot @N.phrase= ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| ms combine share group | <shares> ← stdin via one `-` (all, one per line) | <shares> ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| ms verify phrase+ms1 | --phrase ← stdin via `-` + '\r\n'; <ms1> ← pipe fd via --in + '\r\n' | --phrase ← argv + --allow-argv-secret (interim); <ms1> ← argv + --allow-argv-secret (interim) | same as macOS | **refuse** (fd-not-on-platform) |
-| ms derive ms1+passphrase | --passphrase ← stdin via --passphrase-stdin + '\r\n'; <ms1> ← pipe fd via --in + '\r\n' | --passphrase ← argv + --allow-argv-secret (interim); <ms1> ← argv + --allow-argv-secret (interim) | same as macOS | --passphrase ← env MNEMONIC_GUI_S0; <ms1> ← stdin via positional `-` + '\r\n' |
-| ms derive phrase+passphrase | --phrase ← stdin via `-` + '\r\n'; --passphrase ← env MNEMONIC_GUI_S1 | --phrase ← argv + --allow-argv-secret (interim); --passphrase ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| ms derive hex+passphrase | --hex ← stdin via `-` + '\r\n'; --passphrase ← env MNEMONIC_GUI_S1 | --hex ← argv + --allow-argv-secret (interim); --passphrase ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| verify-nonce phrase+passphrase | --from phrase= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' | --from phrase= ← argv + --allow-argv-secret (interim); --passphrase ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
-| verify-nonce ms1+passphrase | --from ms1= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' | --from ms1= ← argv + --allow-argv-secret (interim); --passphrase ← argv + --allow-argv-secret (interim) | same as macOS | same as Linux |
+| addresses phrase+passphrase | --from phrase= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| restore phrase+passphrase | --from phrase= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| restore ms1+passphrase | --from ms1= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| derive-child phrase+passphrase | --from phrase= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| bundle slot+passphrase | --passphrase ← stdin via --passphrase-stdin + '\r\n'; --slot @N.phrase= ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| bundle wsh-multi 2 slots | --slot @N.phrase= ← stdin via `-` + '\r\n'; --slot @N.phrase= ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| bundle wsh-multi 2 slots+passphrase | --passphrase ← stdin via --passphrase-stdin + '\r\n'; --slot @N.phrase= ← env MNEMONIC_GUI_S1; --slot @N.ms1= ← env MNEMONIC_GUI_S2 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| convert phrase+passphrase | --from phrase= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| convert wif+bip38-passphrase | --from wif= ← env MNEMONIC_GUI_S0; --bip38-passphrase ← stdin via --bip38-passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| convert bip38+bip38-passphrase | --from bip38= ← env MNEMONIC_GUI_S0; --bip38-passphrase ← stdin via --bip38-passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| xpub-search path-of-xpub phrase+passphrase | path-of-xpub --phrase ← stdin via --phrase-stdin + '\r\n'; path-of-xpub --passphrase ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| xpub-search path-of-xpub ms1+passphrase | path-of-xpub --ms1 ← stdin via --ms1-stdin; path-of-xpub --passphrase ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| xpub-search passphrase-of-xpub phrase+passphrase | passphrase-of-xpub --phrase ← stdin via --phrase-stdin + '\r\n'; passphrase-of-xpub --passphrase ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| xpub-search passphrase-of-xpub ms1+passphrase | passphrase-of-xpub --ms1 ← stdin via --ms1-stdin; passphrase-of-xpub --passphrase ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| xpub-search account-of-descriptor phrase+passphrase | account-of-descriptor --phrase ← stdin via --phrase-stdin + '\r\n'; account-of-descriptor --passphrase ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| xpub-search account-of-descriptor ms1+passphrase | account-of-descriptor --ms1 ← stdin via --ms1-stdin; account-of-descriptor --passphrase ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| xpub-search address-of-seed phrase+passphrase | address-of-seed --phrase ← stdin via --phrase-stdin + '\r\n'; address-of-seed --passphrase ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| xpub-search address-of-seed ms1+passphrase | address-of-seed --ms1 ← stdin via --ms1-stdin; address-of-seed --passphrase ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| xpub-search address-of-seed 2 seeds wsh-sortedmulti | address-of-seed --from phrase= ← stdin via `-` + '\r\n'; address-of-seed --from phrase= ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| silent-payment secret+passphrase | --passphrase ← stdin via --passphrase-stdin + '\r\n'; --secret ← pipe fd via --secret-file + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | --passphrase ← env MNEMONIC_GUI_S0; --secret ← stdin via --secret-stdin + '\r\n' |
+| slip39 split phrase+passphrase | split --from phrase= ← env MNEMONIC_GUI_S0; split --passphrase ← stdin via --passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| slip39 combine 2 shares+passphrase | combine --share ← env MNEMONIC_GUI_S0; combine --share ← env MNEMONIC_GUI_S1; combine --passphrase ← stdin via --passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| slip39 combine 2 shares | combine --share ← stdin via `-` + '\r\n'; combine --share ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| seed-xor combine 2 shares | combine --share phrase= ← stdin via `-` + '\r\n'; combine --share phrase= ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| ms-shares combine 2 shares | combine --share ← stdin via `-` + '\r\n'; combine --share ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| import-wallet 2 cosigner ms1 | --ms1 ← env MNEMONIC_GUI_S0; --ms1 ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| verify-bundle ms1+slot+passphrase | --passphrase ← stdin via --passphrase-stdin + '\r\n'; --ms1 ← env MNEMONIC_GUI_S1; --slot @N.phrase= ← env MNEMONIC_GUI_S2 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| ms combine share group | <shares> ← stdin via one `-` (all, one per line) | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| ms verify phrase+ms1 | --phrase ← stdin via `-` + '\r\n'; <ms1> ← pipe fd via --in + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | **refuse** (fd-not-on-platform) |
+| ms derive ms1+passphrase | --passphrase ← stdin via --passphrase-stdin + '\r\n'; <ms1> ← pipe fd via --in + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | --passphrase ← env MNEMONIC_GUI_S0; <ms1> ← stdin via positional `-` + '\r\n' |
+| ms derive phrase+passphrase | --phrase ← stdin via `-` + '\r\n'; --passphrase ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| ms derive hex+passphrase | --hex ← stdin via `-` + '\r\n'; --passphrase ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| verify-nonce phrase+passphrase | --from phrase= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| verify-nonce ms1+passphrase | --from ms1= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
 
 The two Linux refusals are `ms derive` with `--phrase`/`--hex` plus `--passphrase`. ms has no second channel for a phrase or hex, so the refusal gives the CLI's own recipe: encode to an ms1 first, then derive from the card.
 
@@ -601,25 +600,11 @@ The two Linux refusals are `ms derive` with `--phrase`/`--hex` plus `--passphras
 
 **On an OS in the list**, the private-channel planner runs (§A4.3).
 
-**On every other OS, the interim path runs:**
-1. C1 resolution (§A3a);
-2. `no-table-entry` and `nul-in-value` refusals;
-3. the channel-lookalike and trailing-newline refusals (§A0.1), which apply on every path and subsume fold 3's `value-is-a-channel-spelling`. That check read the measured `reinterpret.json`; the broad predicate does not;
-4. a leading-dash value (R3 Nm13) goes as `--flag=VALUE` where that form measured byte-exact (`argv_eq_exact`); otherwise (measured not exact, or not measured) it refuses `value-starts-with-dash`. Measured on mnemonic 0.107.1 and ms 0.21.0: `--flag=VALUE` is exact on all 41 value-form inputs, so no measured input refuses today. ms 0.21.0 made `ms hashlock --hashlock-phrase` exact, the last input that was not (ms 0.20.5 trimmed its `=` form). (On ms 0.19.1 `ms derive --passphrase` was not exact either: `--passphrase=pw\n` derived `pw`'s wallet.) `test_plan.py` walks every measured value-form input against its own `argv_eq_exact`, and it and the Rust `t1_nm13_refusal_on_test_only_rows` keep the refusal covered on two test-only rows, never written to `channel_table.json`: a copy of the hashlock row with `argv_eq_exact` false, and one with it absent;
-5. the target bytes of every other source on argv as separate words, with `--allow-argv-secret`.
+**On every other OS, no secret runs (policy P1/P3; Brian Q1, 2026-12-03).** The GUI never puts a secret on a child's argv, on any OS, and the old interim path (`--allow-argv-secret`, resolved values on argv) is deleted. The planner, after C1 resolution (§A3a), the `no-table-entry` and `nul-in-value` refusals and the channel-lookalike and trailing-newline refusals (§A0.1, which apply on every path), refuses a `stdin_secret` verb's field with `stdin-field-linux-only` and any other secret source with `secret-field-linux-only`. Every secret field of every tab is disabled off Linux with its "Load from file...", exactly as Decision B1 does for the new tabs; the text is B1's: "secret input over a private channel is Linux-only in this release; on this system, give the file in <flag> instead" for a field with a sibling file flag (the 14 rows of `SIBLING_FILE_FLAGS`), "...use the CLI directly" for the rest. A field whose secrecy depends on what is typed (a node value, an `xprv` in an md key) stays editable and its Run refuses (`private-key-in-public-field` for an `xprv` in an md key). Public forms and path rows the CLI reads itself still run on every OS. The Copy command is planned under a private policy on every OS and is unaffected.
 
-That is today's admission path minus its pass-through of `-` and `@env:`, and minus its double resolution. Nothing typed as `-` or `@env:`, no unmeasured source, and no value the CLI would re-read reaches argv on any OS.
+The runner enforces the same rule a second time: a plan whose `mask` has any set bit never runs (`runner::run_plan`). The version probe (`--version`, `--help`) runs with an empty environment plus the search path, so an environment-backed secret never reaches a probe.
 
-argv is byte-transparent **only** for values the CLI does not re-interpret. That is why step 3 exists, and why fold 2's "the interim invocation *is* the argv baseline by construction" was wrong (R2 NC1).
-
-**Testing the interim path (R2 NI3; oracles per §A0):**
-- **Pure** (`test_plan.py`): for every source of every shape on macOS and Windows, typed as `@env:USER_SECRET`, the interim plan carries `env_value_rule(raw)` and never the typed text. Also covered: the NC1 refusal follows the derived data, and the leading-dash rule follows `argv_eq_exact`.
-- **Real runner** (`run_plans.py`), with the interim plan **executed on Linux by forcing the OS**:
-  - with endings `""`, `\n`, `\r\n` and trailing spaces, **compared with the oracle**: the CLI's own `@env:` run, or known bytes;
-  - with the variable holding `@env:OTHER` or `-`, executed whenever admitted: it must equal the oracle and **never** be `$OTHER`'s wallet;
-  - with typed `-leading`, `--help` and `-lead  ` values against the oracle.
-- **Mutations:** R2's mutation (the interim plan sends the typed text) and the NC1 refusal off are each killed **by assertion** in `run_plans.py` as well as in `test_plan.py`. The Nm13 refusal off, and an unmeasured row planned as exact, are killed in `test_plan.py` and in the Rust `t1` on the test-only rows; since ms 0.21.0 no measured input reaches the refusal, so `run_plans.py` cannot kill them.
-- **T8's** `plans_pure.json` pins **values**: the exact bytes each binding delivers, per OS.
+**Testing:** `test_plan.py` checks, for every shape on macOS and Windows, that no plan exists and that the Linux plan never carries the opt-in; the Rust `t1_p3_no_plan_off_private_channels_on_carries_a_secret` and `codex_gui_child_argv_env_*` cover the planner, the runner and the probe; `run_plans.py` runs the Linux plans only. **T8's** `plans_pure.json` pins **values**: the exact bytes each binding delivers (Linux).
 
 **Flipping an OS is one list edit, and it is gated (T10, hardened for R3 Nm10).** An OS may be in `private_channels_on` only if some workflow **triggered on `push` or `pull_request`** has a job that meets all of these (`os_gate.py`, parsed YAML):
 - **no guards:** it has no `if:` and no `continue-on-error`, on the job or the qualifying step;
@@ -650,7 +635,7 @@ It is pinned against `fixtures/ci/`:
 
 ### A7. What the user sees
 
-**Preview and the confirm dialog** show the planned argv and one line per binding, with its provenance. The interim path shows its resolved argv masked, as today. **Q1:** the dialog stays; its first sentence becomes "sends these secrets privately to".
+**Preview and the confirm dialog** show the planned argv and one line per binding, with its provenance. No plan has a masked argv token any more (policy P1). **Q1:** the dialog stays; its first sentence becomes "sends these secrets privately to".
 
 **Copy command** never contains a secret value and never synthesises an unmeasured spelling. It is generated from the **private-channel plan on every OS**, so a pasted command behaves like Linux's Run. One comment line accompanies each binding:
 
@@ -697,13 +682,16 @@ Multi-line typed values (R3 Nm11): `'mid\nline'`: argv-exact 74db797b, `read` re
 | `nul-in-value` | any value holding NUL, on every OS |
 | `value-looks-like-a-channel` | every path: under NFKC, Cc/Cf removal, whitespace strip and case-fold, the value equals `-` or starts with `@env` (R4 NI8; replaces fold 3's `value-is-a-channel-spelling`) |
 | `value-ends-in-newline` | every path: the target's last byte is CR or LF (R4 NI9) |
-| `value-starts-with-dash` | interim path only: a leading-dash value where `--flag=VALUE` did not measure exact (R3 Nm13) |
+| `secret-field-linux-only` | an OS outside `private_channels_on`, any secret source (policy P1/P3; replaces the deleted interim path and its `value-starts-with-dash`) |
+| `stdin-field-linux-only` | the same, for a `stdin_secret` verb's field (Decision B1) |
+| `private-key-in-public-field` | a private key or an ms1 card typed into a public field, on mnemonic and md alike (policy P1: it would have to ride argv) |
 | `C1-env-rule-unknown` | `@env:` on an input whose CLI rule matched no known rule (R3 NI7) |
 | `no-table-entry` | an unmeasured source (§A2b), on every OS |
 | `value-not-byte-exact` | a non-clean value on an input whose channels are all lenient (§A3c) |
 | `no-channel-on-platform` / `fd-not-on-platform` | §A6 |
 | `two-stdin`, `no-channel-left` | §A4.3 |
 | `pipe-failed`, `payload-too-large` | pipe creation fails; a pipe payload over 4096 bytes |
+| `invalid-public-input` | a public node field (`--from xpub=`, `fingerprint`, `path`, `mk1`, `address`) or a public slot row whose text does not parse as its declared type, on Run and on Copy. The text of a public field goes on argv, so a private phrase left under a public label must never reach it; the refusal names the field, never its text, and the Copy preview reads "Hidden until the public field is valid". The same test decides what `state.json` keeps (`secrets::public_composite_value`, `SlotRow::valid_public_value`): an unparsed public value is not saved, and a draft saved before this check is rewritten when it is opened. Accepted spellings follow the pinned toolkit's `convert --from` (SLIP-0132 `ypub`/`zpub`/`upub`/`vpub` and their capitals, `-` and `,` grouping in an mk1 card), pinned by `tests/codex_gui_public_composite_differential.rs`. `refusals.json`/`refusals.txt` record the CLIs' own measured refusals and carry no GUI planner code, so they do not change. |
 
 ### A9. Testing: every secret reaches exactly the flag the user filled, as the exact bytes
 
@@ -721,7 +709,7 @@ Multi-line typed values (R3 Nm11): `'mid\nline'`: argv-exact 74db797b, `read` re
   - **C1 legs:** all seven refusal spellings on every source on **all three OSes** (1470 legs). A crash under a mutation is an assertion failure here (`refusal()` catches it), never an uncaught exception.
   - **Resolution:** under both rules, and **per input** with the derived `cli_env_rule` (R3 NI7). No input may be `UNKNOWN`.
   - **Pass-through guard.**
-  - **Interim:** macOS and Windows plans are all `Argv`, carry the resolved target and never the typed text. A leading-dash value uses `--flag=` exactly where `argv_eq_exact` (R3 Nm13).
+  - **Off Linux:** no plan exists for any shape on macOS or Windows (`secret-field-linux-only`), and no Linux plan carries `--allow-argv-secret` (policy P1/P3).
   - **NI8 (R4):** every one of the 21 lookalike spellings, held by the user's variable, is refused on every path and every OS (4347 legs). Every re-read spelling in the measured `reinterpret.json` must be inside the predicate (consistency). Ordinary secrets (`--`, `-leading`, `pass@env:X`, …) are not refused.
   - **NI9 (R4):** a target ending in CR or LF is refused on every path under both rules. `pw\n` under strip-one plans.
   - **Refusals:** empty-after-rule, and `nul-in-value` on every OS.
@@ -736,9 +724,8 @@ Multi-line typed values (R3 Nm11): `'mid\nline'`: argv-exact 74db797b, `read` re
   - **Baseline:** every plannable shape through the real runner equals the argv baseline, with its effect line. A shape's `expect` field is informational; a plan must pass, and a refusal is always safe.
   - **Swap leg:** every source pair swapped must differ from the baseline, except the 4 symmetric pairs.
   - **NI1 leg:** each source typed as `@env:USER_SECRET`, run through the **whole shared corpus** (21 variants), must equal the oracle. Variants the decisions refuse are counted as refused, and a refusal is always safe.
-  - **Interim leg (R2 NI3):** the interim plan, executed on Linux over the same corpus, must equal the oracle.
-  - **NC1 leg (R2, R3 NI5, R4 NI8):** the variable holds each of the 21 lookalike spellings. **Both** paths are executed whenever they plan. Each must equal the oracle, must **never** be `$OTHER`'s wallet, and must be refused by the lookalike predicate; any other outcome is red.
-  - **Nm13 leg:** typed `-leading`, `--help` and `-lead  ` on both paths must equal the oracle. Where there is no oracle, the run must **fail closed or equal the `--flag=VALUE` argv run** (R4 N5).
+  - **NC1 leg (R2, R3 NI5, R4 NI8):** the variable holds each of the 21 lookalike spellings. The Linux plan is executed whenever it plans. Each must equal the oracle, must **never** be `$OTHER`'s wallet, and must be refused by the lookalike predicate; any other outcome is red.
+  - **Nm13 leg:** typed `-leading`, `--help` and `-lead  ` must equal the oracle. Where there is no oracle, the run must **fail closed or equal the `--flag=VALUE` argv run** (R4 N5).
 - **T4: derived-data gate** (`regen_check.py`, CI; R3 shape change):
   - the installed binaries for the pinned tags must match `measured_with.json` by **sha256**;
   - every derived file must equal a re-derivation against them (`channel_table.json`, `reinterpret.json`, `measured_with.json`, `groups.json`, `bytes.json`);
@@ -791,42 +778,42 @@ exit 1
 
 `run_plans.py` is T3′'s prototype. Its result:
 
-| shape | baseline exit | planned exit | planned == baseline | effect (baseline) | source values swapped (i↔j) vs baseline | T1 | NI1: `@env:` + endings == oracle | interim (NI3) == oracle | NI8 corpus in the variable: OTHER's wallet; == oracle; refused Linux/interim | Nm13 leading dash == oracle (Linux, interim) |
-|---|---|---|---|---|---|---|---|---|---|---|
-| addresses phrase+passphrase | 0 | 0 | **yes** | `0  bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 3/3, 3/3 |
-| restore phrase+passphrase | 0 | 0 | **yes** | `master fingerprint: 45fbfbe6  (passphrase: applied)` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 3/3, 3/3 |
-| restore ms1+passphrase | 0 | 0 | **yes** | `master fingerprint: 45fbfbe6  (passphrase: applied)` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 3/3, 3/3 |
-| derive-child phrase+passphrase | 0 | 0 | **yes** | `target biology midnight canal glass common include trophy glimpse north castle dove` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 3/3, 3/3 |
-| bundle slot+passphrase | 0 | 0 | **yes** | `mk1qpd2y2pqqsqk4z99gdzlh7lxqvzg3vs7vs57ls3u2nlnjvzn90ffnjpcsauf2eggmpdquu02l9k7dpjhxhs3yaa` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 3/3, 3/3 |
-| bundle wsh-multi 2 slots | 4 | 4 | **yes** | `mk1qpm6gzpqqspdayp9s00fqfvrw0za5zs8qjyty8kskx54hpzzjwjpds9j69su6hyzpkdq32t74e44wnhpg9dj4y5` | 0↔1: differs (exit 4) | ok | 16/16 (+26 refused) | 16/16 (+26 refused) | 0 OTHER; 0/0 eq; 42/42 refused | n/a |
-| bundle wsh-multi 2 slots+passphrase | 4 | 4 | **yes** | `mk1qpgaqcpqqspywsvg03r5rzrughalhes8qjyty83nr0wscquatny8cq3ctkcnc7w7lklfeq66dhl2ml4aacj89mq` | 0↔1: differs (exit 2); 0↔2: differs (exit 2); 1↔2: differs (exit 2) | ok | 29/29 (+34 refused) | 29/29 (+34 refused) | 0 OTHER; 0/0 eq; 63/63 refused | 3/3, 3/3 |
-| convert phrase+passphrase | 0 | 0 | **yes** | `xpub: xpub6CPUCVp94gpNs3bS1eGiwSWwZMLNmfr2Uo1t5v8YtY4XVoxhUraBH7sRyVfgwSNCxRVpX1bDREtc5Kri` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 3/3, 3/3 |
-| convert wif+bip38-passphrase | 0 | 0 | **yes** | `bip38: 6PYP8fdoVaE3ThLmEnYcGo3nJeBqd8PvB7CRvTz3TX5L9ojoPHKCg7QXG6` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 3/3, 3/3 |
-| convert bip38+bip38-passphrase | 0 | 0 | **yes** | `wif: KyZpNDKnfs94vbrwhJneDi77V6jF64PWPF8x5cdJb8ifgg2DUc9d` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 3/3, 3/3 |
-| xpub-search path-of-xpub phrase+passphrase | 0 | 0 | **yes** | `match: m/84'/0'/0'  (template=bip84, account=0)` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 6/6, 6/6 |
-| xpub-search path-of-xpub ms1+passphrase | 0 | 0 | **yes** | `match: m/84'/0'/0'  (template=bip84, account=0)` | 0↔1: differs (exit 2) | ok | 4/4 (+38 refused) | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 2/2 (+1 refused), 3/3 |
-| xpub-search passphrase-of-xpub phrase+passphrase | 0 | 0 | **yes** | `match: m/84'/0'/0'  (template=bip84, account=0)` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 6/6, 6/6 |
-| xpub-search passphrase-of-xpub ms1+passphrase | 0 | 0 | **yes** | `match: m/84'/0'/0'  (template=bip84, account=0)` | 0↔1: differs (exit 2) | ok | 4/4 (+38 refused) | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 2/2 (+1 refused), 3/3 |
-| xpub-search account-of-descriptor phrase+passphrase | 0 | 0 | **yes** | `match: cosigner @0  m/84'/0'/0'  (template=bip84, account=0)` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 6/6, 6/6 |
-| xpub-search account-of-descriptor ms1+passphrase | 0 | 0 | **yes** | `match: cosigner @0  m/84'/0'/0'  (template=bip84, account=0)` | 0↔1: differs (exit 2) | ok | 4/4 (+38 refused) | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 2/2 (+1 refused), 3/3 |
-| xpub-search address-of-seed phrase+passphrase | 0 | 0 | **yes** | `match: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 6/6, 6/6 |
-| xpub-search address-of-seed ms1+passphrase | 0 | 0 | **yes** | `match: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv` | 0↔1: differs (exit 2) | ok | 4/4 (+38 refused) | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 2/2 (+1 refused), 3/3 |
-| xpub-search address-of-seed 2 seeds wsh-sortedmulti | 0 | 0 | **yes** | `match: wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*))   script type: p2wsh` | 0↔1: differs (exit 0) | ok | 16/16 (+26 refused) | 16/16 (+26 refused) | 0 OTHER; 0/0 eq; 42/42 refused | n/a |
-| silent-payment secret+passphrase | 0 | 0 | **yes** | `address:      sp1qq2d73kpx36h7r08gmawe6slzxkntu2tw0as7pkqe0hvv3k38mkvckqsp6dmrwxvd6mumfqj9` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 6/6, 6/6 |
-| slip39 split phrase+passphrase | 0 | 0 | **yes** | `00000000000000000000000000000000` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 3/3, 3/3 |
-| slip39 combine 2 shares+passphrase | 0 | 0 | **yes** | `8ab7aa39cd427130e225ed43c34f5b5a` | 0↔1: **same** (symmetric); 0↔2: differs (exit 2); 1↔2: differs (exit 2) | ok | 29/29 (+34 refused) | 29/29 (+34 refused) | 0 OTHER; 0/0 eq; 63/63 refused | 9/9, 9/9 |
-| slip39 combine 2 shares | 0 | 0 | **yes** | `00000000000000000000000000000000` | 0↔1: **same** (symmetric) | ok | 16/16 (+26 refused) | 16/16 (+26 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 6/6, 6/6 |
-| seed-xor combine 2 shares | 0 | 0 | **yes** | `zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong` | 0↔1: **same** (symmetric) | ok | 16/16 (+26 refused) | 16/16 (+26 refused) | 0 OTHER; 0/0 eq; 42/42 refused | n/a |
-| ms-shares combine 2 shares | 0 | 0 | **yes** | `abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon ab` | 0↔1: **same** (symmetric) | ok | 16/16 (+26 refused) | 16/16 (+26 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 6/6, 6/6 |
-| import-wallet 2 cosigner ms1 | 0 | 0 | **yes** | `"descriptor": "wsh(sortedmulti(2,[5436d724/48'/0'/0'/2']xpub6E79FaRWLSJCAgA2jDHRvyrWKwT6aS` | 0↔1: differs (exit 1) | ok | 16/16 (+26 refused) | 16/16 (+26 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 6/6, 6/6 |
-| verify-bundle ms1+slot+passphrase | 0 | 0 | **yes** | `result: ok` | 0↔1: differs (exit 2); 0↔2: differs (exit 2); 1↔2: differs (exit 2) | ok | 29/29 (+34 refused) | 29/29 (+34 refused) | 0 OTHER; 0/0 eq; 63/63 refused | 6/6, 6/6 |
-| ms combine share group | 0 | 0 | **yes** | `entropy: 00000000000000000000000000000000` | n/a (one source) | ok | 0/0 (+0 refused) | 0/0 (+0 refused) | 0 OTHER; 0/0 eq; 0/0 refused | n/a |
-| ms verify phrase+ms1 | 0 | 0 | **yes** | `OK: round-trip valid (12 words, language=english)` | 0↔1: differs (exit 2) | ok | 16/16 (+26 refused) | 16/16 (+26 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 0/0, 0/0 |
-| ms derive ms1+passphrase | 0 | 0 | **yes** | `master_fingerprint:  45fbfbe6` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 3/3, 3/3 |
-| ms derive phrase+passphrase | 0 | 0 | **yes** | `master_fingerprint:  45fbfbe6` | 0↔1: differs (exit 2) | ok | 11/11 (+31 refused) | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 2/2 (+1 refused), 3/3 |
-| ms derive hex+passphrase | 0 | 0 | **yes** | `master_fingerprint:  45fbfbe6` | 0↔1: differs (exit 2) | ok | 11/11 (+31 refused) | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 2/2 (+1 refused), 3/3 |
-| verify-nonce phrase+passphrase | 4 | 4 | **yes** | `sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 3/3, 3/3 |
-| verify-nonce ms1+passphrase | 4 | 4 | **yes** | `sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42/42 refused | 3/3, 3/3 |
+| shape | baseline exit | planned exit | planned == baseline | effect (baseline) | source values swapped (i↔j) vs baseline | T1 | NI1: `@env:` + endings == oracle | NI8 corpus in the variable: OTHER's wallet; == oracle; refused | Nm13 leading dash == oracle (Linux) |
+|---|---|---|---|---|---|---|---|---|---|
+| addresses phrase+passphrase | 0 | 0 | **yes** | `0  bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42 refused | 3/3 |
+| restore phrase+passphrase | 0 | 0 | **yes** | `master fingerprint: 45fbfbe6  (passphrase: applied)` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42 refused | 3/3 |
+| restore ms1+passphrase | 0 | 0 | **yes** | `master fingerprint: 45fbfbe6  (passphrase: applied)` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42 refused | 3/3 |
+| derive-child phrase+passphrase | 0 | 0 | **yes** | `target biology midnight canal glass common include trophy glimpse north castle dove` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42 refused | 3/3 |
+| bundle slot+passphrase | 0 | 0 | **yes** | `mk1qpd2y2pqqsqk4z99gdzlh7lxqvzg3vs7vs57ls3u2nlnjvzn90ffnjpcsauf2eggmpdquu02l9k7dpjhxhs3yaa` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42 refused | 3/3 |
+| bundle wsh-multi 2 slots | 4 | 4 | **yes** | `mk1qpm6gzpqqspdayp9s00fqfvrw0za5zs8qjyty8kskx54hpzzjwjpds9j69su6hyzpkdq32t74e44wnhpg9dj4y5` | 0↔1: differs (exit 4) | ok | 16/16 (+26 refused) | 0 OTHER; 0/0 eq; 42 refused | n/a |
+| bundle wsh-multi 2 slots+passphrase | 4 | 4 | **yes** | `mk1qpgaqcpqqspywsvg03r5rzrughalhes8qjyty83nr0wscquatny8cq3ctkcnc7w7lklfeq66dhl2ml4aacj89mq` | 0↔1: differs (exit 2); 0↔2: differs (exit 2); 1↔2: differs (exit 2) | ok | 29/29 (+34 refused) | 0 OTHER; 0/0 eq; 63 refused | 3/3 |
+| convert phrase+passphrase | 0 | 0 | **yes** | `xpub: xpub6CPUCVp94gpNs3bS1eGiwSWwZMLNmfr2Uo1t5v8YtY4XVoxhUraBH7sRyVfgwSNCxRVpX1bDREtc5Kri` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42 refused | 3/3 |
+| convert wif+bip38-passphrase | 0 | 0 | **yes** | `bip38: 6PYP8fdoVaE3ThLmEnYcGo3nJeBqd8PvB7CRvTz3TX5L9ojoPHKCg7QXG6` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42 refused | 3/3 |
+| convert bip38+bip38-passphrase | 0 | 0 | **yes** | `wif: KyZpNDKnfs94vbrwhJneDi77V6jF64PWPF8x5cdJb8ifgg2DUc9d` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42 refused | 3/3 |
+| xpub-search path-of-xpub phrase+passphrase | 0 | 0 | **yes** | `match: m/84'/0'/0'  (template=bip84, account=0)` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42 refused | 6/6 |
+| xpub-search path-of-xpub ms1+passphrase | 0 | 0 | **yes** | `match: m/84'/0'/0'  (template=bip84, account=0)` | 0↔1: differs (exit 2) | ok | 4/4 (+38 refused) | 0 OTHER; 0/0 eq; 42 refused | 2/2 (+1 refused) |
+| xpub-search passphrase-of-xpub phrase+passphrase | 0 | 0 | **yes** | `match: m/84'/0'/0'  (template=bip84, account=0)` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42 refused | 6/6 |
+| xpub-search passphrase-of-xpub ms1+passphrase | 0 | 0 | **yes** | `match: m/84'/0'/0'  (template=bip84, account=0)` | 0↔1: differs (exit 2) | ok | 4/4 (+38 refused) | 0 OTHER; 0/0 eq; 42 refused | 2/2 (+1 refused) |
+| xpub-search account-of-descriptor phrase+passphrase | 0 | 0 | **yes** | `match: cosigner @0  m/84'/0'/0'  (template=bip84, account=0)` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42 refused | 6/6 |
+| xpub-search account-of-descriptor ms1+passphrase | 0 | 0 | **yes** | `match: cosigner @0  m/84'/0'/0'  (template=bip84, account=0)` | 0↔1: differs (exit 2) | ok | 4/4 (+38 refused) | 0 OTHER; 0/0 eq; 42 refused | 2/2 (+1 refused) |
+| xpub-search address-of-seed phrase+passphrase | 0 | 0 | **yes** | `match: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42 refused | 6/6 |
+| xpub-search address-of-seed ms1+passphrase | 0 | 0 | **yes** | `match: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv` | 0↔1: differs (exit 2) | ok | 4/4 (+38 refused) | 0 OTHER; 0/0 eq; 42 refused | 2/2 (+1 refused) |
+| xpub-search address-of-seed 2 seeds wsh-sortedmulti | 0 | 0 | **yes** | `match: wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*))   script type: p2wsh` | 0↔1: differs (exit 0) | ok | 16/16 (+26 refused) | 0 OTHER; 0/0 eq; 42 refused | n/a |
+| silent-payment secret+passphrase | 0 | 0 | **yes** | `address:      sp1qq2d73kpx36h7r08gmawe6slzxkntu2tw0as7pkqe0hvv3k38mkvckqsp6dmrwxvd6mumfqj9` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42 refused | 6/6 |
+| slip39 split phrase+passphrase | 0 | 0 | **yes** | `00000000000000000000000000000000` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42 refused | 3/3 |
+| slip39 combine 2 shares+passphrase | 0 | 0 | **yes** | `8ab7aa39cd427130e225ed43c34f5b5a` | 0↔1: **same** (symmetric); 0↔2: differs (exit 2); 1↔2: differs (exit 2) | ok | 29/29 (+34 refused) | 0 OTHER; 0/0 eq; 63 refused | 9/9 |
+| slip39 combine 2 shares | 0 | 0 | **yes** | `00000000000000000000000000000000` | 0↔1: **same** (symmetric) | ok | 16/16 (+26 refused) | 0 OTHER; 0/0 eq; 42 refused | 6/6 |
+| seed-xor combine 2 shares | 0 | 0 | **yes** | `zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong` | 0↔1: **same** (symmetric) | ok | 16/16 (+26 refused) | 0 OTHER; 0/0 eq; 42 refused | n/a |
+| ms-shares combine 2 shares | 0 | 0 | **yes** | `abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon ab` | 0↔1: **same** (symmetric) | ok | 16/16 (+26 refused) | 0 OTHER; 0/0 eq; 42 refused | 6/6 |
+| import-wallet 2 cosigner ms1 | 0 | 0 | **yes** | `"descriptor": "wsh(sortedmulti(2,[5436d724/48'/0'/0'/2']xpub6E79FaRWLSJCAgA2jDHRvyrWKwT6aS` | 0↔1: differs (exit 1) | ok | 16/16 (+26 refused) | 0 OTHER; 0/0 eq; 42 refused | 6/6 |
+| verify-bundle ms1+slot+passphrase | 0 | 0 | **yes** | `result: ok` | 0↔1: differs (exit 2); 0↔2: differs (exit 2); 1↔2: differs (exit 2) | ok | 29/29 (+34 refused) | 0 OTHER; 0/0 eq; 63 refused | 6/6 |
+| ms combine share group | 0 | 0 | **yes** | `entropy: 00000000000000000000000000000000` | n/a (one source) | ok | 0/0 (+0 refused) | 0 OTHER; 0/0 eq; 0 refused | n/a |
+| ms verify phrase+ms1 | 0 | 0 | **yes** | `OK: round-trip valid (12 words, language=english)` | 0↔1: differs (exit 2) | ok | 16/16 (+26 refused) | 0 OTHER; 0/0 eq; 42 refused | 0/0 |
+| ms derive ms1+passphrase | 0 | 0 | **yes** | `master_fingerprint:  45fbfbe6` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42 refused | 3/3 |
+| ms derive phrase+passphrase | 0 | 0 | **yes** | `master_fingerprint:  45fbfbe6` | 0↔1: differs (exit 2) | ok | 11/11 (+31 refused) | 0 OTHER; 0/0 eq; 42 refused | 2/2 (+1 refused) |
+| ms derive hex+passphrase | 0 | 0 | **yes** | `master_fingerprint:  45fbfbe6` | 0↔1: differs (exit 2) | ok | 11/11 (+31 refused) | 0 OTHER; 0/0 eq; 42 refused | 2/2 (+1 refused) |
+| verify-nonce phrase+passphrase | 4 | 4 | **yes** | `sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42 refused | 3/3 |
+| verify-nonce ms1+passphrase | 4 | 4 | **yes** | `sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42 refused | 3/3 |
 
 ### A10. Follow-ups (not this design)
 

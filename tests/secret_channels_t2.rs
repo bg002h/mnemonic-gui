@@ -277,7 +277,6 @@ fn assembled(case: &Case, value: &str) -> Assembled {
             flag_at,
             value_at: vec![i],
         }],
-        declares_allow_argv_secret: false,
         stdin_text: None,
     }
 }
@@ -292,7 +291,6 @@ fn via_cell(case: &Case, cell: &Channel, value: &str) -> Out {
         flag: cell.flag.clone(),
         env: (cell.kind == ChannelKind::EnvRef).then(|| "MNEMONIC_GUI_S0".to_string()),
         fd: cell.kind.is_fd().then_some(3),
-        argv_form: None,
     };
     let planned = Planned {
         bindings: vec![b],
@@ -463,7 +461,6 @@ fn t2_ms_combine_share_group_cells_equal_the_baseline() {
                 flag_at: None,
                 value_at: vec![3, 4],
             }],
-            declares_allow_argv_secret: true,
             stdin_text: None,
         };
         let planned = Planned {
@@ -475,7 +472,6 @@ fn t2_ms_combine_share_group_cells_equal_the_baseline() {
                 flag: cell.flag.clone(),
                 env: None,
                 fd: cell.kind.is_fd().then_some(3),
-                argv_form: None,
             }],
             provenance: vec![vec![Provenance::Typed, Provenance::Typed]],
             resolved: vec![SourceValue::group(sh)],

@@ -60,6 +60,11 @@ fn main() -> ExitCode {
             });
         }
     };
+    // Before any saved form or secret input is read. A failure only warns:
+    // the GUI is still usable, so it never exits for this (the ruling).
+    if let Err(e) = mnemonic_gui::platform::protect_process_memory() {
+        eprintln!("mnemonic-gui: could not protect GUI memory from crash dumps: {e}");
+    }
     init_tracing(cli.debug);
     tracing::debug!(target: "mnemonic_gui::main", "tracing initialized");
 

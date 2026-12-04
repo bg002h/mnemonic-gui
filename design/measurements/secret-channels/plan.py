@@ -79,7 +79,7 @@ def resolve(sources, user_env, table=None, rule=None):
       `@env:VAR` -> the GUI reads VAR from its OWN environment; the TARGET is
                     env_value_rule(raw) — byte-identical to what the CLI's own `@env:VAR` uses.
       `-`        -> the user's own stdin; the GUI has none to forward -> refuse.
-    Runs on EVERY OS, before either Run path (private channels or the interim argv path).
+    Runs on EVERY OS, before the private-channel Run path.
     Returns (resolved sources, provenance per source)."""
     out, prov = [], []
     for s in sources:
@@ -122,8 +122,8 @@ def guard_passthrough(tokens):
 # ── §A4.3: the rule ──────────────────────────────────────────────────────────────────────
 def plan(sources, table, platform="linux", user_env=None, rule=None):
     """Resolve (C1), then plan for `platform`. Returns (bindings, provenance, resolved sources).
-    On an OS outside private_channels_on this is the INTERIM path: every source, once resolved
-    and measured, goes on argv with --allow-argv-secret (DESIGN §A6)."""
+    On an OS outside private_channels_on a secret source has no channel and the plan refuses
+    (P1/P3, DESIGN §A6): the GUI never puts a secret on argv."""
     res, prov = resolve(sources, user_env or {}, table, rule)
     for s in res:
         if s["key"] not in table:
@@ -147,22 +147,13 @@ def plan(sources, table, platform="linux", user_env=None, rule=None):
                 raise Refusal("stdin-field-linux-only", s["key"],
                               "secret input over a private channel is Linux-only in this release; "
                               "on this system, give the file in --in instead")
-        # INTERIM path: resolved bytes on argv. A value a CLI could re-read as a channel was already
-        # refused above, on every path, by the broad predicate (R4 NI8; fold 3's measured
-        # `value-is-a-channel-spelling` check is subsumed and removed).
-        # R3 Nm13: a value starting with `-` would be parsed as a flag when it is its own argv word.
-        # Use `--flag=VALUE` where that form MEASURED byte-exact for this input; otherwise refuse.
-        forms = []
+        # Policy P1/P3 (Brian 2026-12-02/-03; codex-gui-child-argv-env): the GUI never puts a secret on a
+        # child's argv, on any OS. An OS outside private_channels_on has no Run path for a secret
+        # source: the field is disabled in the form (Decision B1), and a plan refuses.
         for s in res:
-            v = s["value"]
-            dash = s["form"] == "value" and isinstance(v, str) and v.startswith("-")
-            if dash and not table[s["key"]].get("argv_eq_exact"):
-                raise Refusal("value-starts-with-dash", s["key"],
-                              "on this OS the value goes on the command line, where a leading `-` reads as a flag "
-                              "and `--flag=VALUE` is not byte-exact for this input")
-            forms.append("eq" if dash else "sep")
-        return [{"source": i, "key": s["key"], "kind": "Argv", "terminator": "", "argv_form": forms[i]}
-                for i, s in enumerate(res)], prov, res
+            raise Refusal("secret-field-linux-only", s["key"],
+                          "secret input over a private channel is Linux-only in this release; "
+                          "on this system, use the CLI directly")
     try:
         return _plan(res, table, platform), prov, res
     except Refusal as e:
@@ -215,17 +206,20 @@ def _plan(sources, table, platform):
             if c:
                 assigned[i], stdin_owner = c, i
                 break
-    # Step 3 — the rest, argv order: env, else stdin if free, else fd, else refuse.
+    # Step 3 — the rest, argv order (policy P2): stdin if free, else a pipe fd, else the child-only
+    # environment entry (a measured, documented fallback), else refuse.
     for i, ch in enumerate(avail):
         if assigned[i]:
             continue
-        c = pick(ch, ("EnvRef",))
-        if not c and stdin_owner is None:
+        c = None
+        if stdin_owner is None:
             c = pick(ch, STDIN_KINDS)
             if c:
                 stdin_owner = i
         if not c:
             c = pick(ch, FD_KINDS)
+        if not c:
+            c = pick(ch, ("EnvRef",))
         if not c:
             raise Refusal("no-channel-left", sources[i]["key"], "stdin already used and no env/fd channel")
         assigned[i] = c
@@ -254,7 +248,7 @@ def describe(bindings, prov=None):
         k = b["kind"]
         where = {"EnvRef": f"env {b.get('env')}", "StdinToggle": f"stdin via {b.get('flag')}",
                  "DashValue": "stdin via `-`", "PosDash": "stdin via positional `-`", "StdinDefault": "stdin (the verb's default input)",
-                 "StdinMulti": "stdin via one `-` (all, one per line)", "Argv": "argv + --allow-argv-secret (interim)",
+                 "StdinMulti": "stdin via one `-` (all, one per line)",
                  "FileFlag": f"pipe fd via {b.get('flag')}", "InFile": "pipe fd via --in"}[k]
         if b.get("terminator") and k != "StdinMulti":
             where += f" + {b['terminator']!r}"

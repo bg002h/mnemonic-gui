@@ -29,7 +29,7 @@ use serde::{Deserialize, Serialize};
 use crate::app::CliTab;
 use crate::form::slot_model::SlotState;
 use crate::schema::{FlagKind, FlagValue, FormState};
-use crate::secrets::{SECRET_FLAG_NAMES, SECRET_NODE_TYPES_ARGV, SECRET_SLOT_SUBKEYS};
+use crate::secrets::{SECRET_FLAG_NAMES, SECRET_SLOT_SUBKEYS};
 
 /// Current persistence schema version. Bump when the on-disk shape
 /// changes incompatibly; loader writes `.bak` on mismatch.
@@ -102,8 +102,11 @@ pub fn redact_for_persistence(state: &FormState) -> FormState {
             // `minikey` is a Casascius mini PRIVATE KEY and must not persist
             // plaintext to state.json. The delta over the narrow set is exactly
             // {minikey}; nothing argv-secret-but-persist-safe exists.
-            if let FlagValue::NodeValueComposite { node, .. } = v {
-                if SECRET_NODE_TYPES_ARGV.contains(&node.as_str()) {
+            // codex-gui-conv-persist: keep a node value only when it parses as
+            // the PUBLIC node type its label names (an argv-secret node never
+            // does), so a phrase left under a public label is not saved.
+            if let FlagValue::NodeValueComposite { node, value } = v {
+                if !crate::secrets::public_composite_value(node, value) {
                     return false;
                 }
             }
@@ -112,6 +115,9 @@ pub fn redact_for_persistence(state: &FormState) -> FormState {
             // `restore-from-secret-node-unmasked-and-persisted`).
             if let FlagValue::Text(s) = v {
                 if crate::secrets::text_value_is_secret_source(s) {
+                    return false;
+                }
+                if k == "--from" && crate::secrets::text_public_node_value_invalid(s) {
                     return false;
                 }
                 // DESIGN §B2–B4: a private key (xprv or WIF) pasted into a
@@ -137,7 +143,13 @@ pub fn redact_for_persistence(state: &FormState) -> FormState {
         .rows
         .iter()
         .filter(|r| !SECRET_SLOT_SUBKEYS.contains(&r.subkey.as_str()))
-        .cloned()
+        .map(|r| crate::form::slot_model::SlotRow {
+            index: r.index,
+            subkey: r.subkey,
+            // A public slot value that does not parse as its declared type may
+            // be a private phrase typed under a public label: never saved.
+            value: if r.valid_public_value() { r.value.clone() } else { String::new() },
+        })
         .collect();
 
     FormState {
@@ -365,7 +377,7 @@ pub fn save(state: &PersistedState, path: &Path) -> std::io::Result<()> {
 /// diagnosis instead of being silently overwritten at the next save —
 /// v0.35.0 SPEC Decision 5). A missing file returns plain `None`.
 pub fn load(path: &Path) -> Option<PersistedState> {
-    let raw = fs::read_to_string(path).ok()?;
+    let raw = zeroize::Zeroizing::new(fs::read_to_string(path).ok()?);
     let parsed: PersistedState = match serde_json::from_str(&raw) {
         Ok(p) => p,
         Err(_) => {
@@ -384,11 +396,46 @@ pub fn load(path: &Path) -> Option<PersistedState> {
     }
     let mut parsed = parsed;
     normalize_loaded_form_values(&mut parsed);
+    // codex-gui-slot-persist: a draft written before the save-side check can
+    // hold a private phrase under a public slot label. Blank it in memory and
+    // rewrite the file now, so it does not wait for the next autosave.
+    let mut scrubbed = false;
+    for form in parsed.form_state_per_subcommand.values_mut() {
+        form.values.retain_mut(|(k, v)| {
+            if let FlagValue::NodeValueComposite { node, value } = v {
+                if !crate::secrets::public_composite_value(node, value) {
+                    zeroize::Zeroize::zeroize(value);
+                    scrubbed = true;
+                    return false;
+                }
+            }
+            if let FlagValue::Text(s) = v {
+                if k == "--from" && crate::secrets::text_public_node_value_invalid(s) {
+                    zeroize::Zeroize::zeroize(s);
+                    scrubbed = true;
+                    return false;
+                }
+            }
+            true
+        });
+        form.slots.rows.retain_mut(|row| {
+            if !row.valid_public_value() {
+                scrubbed = true;
+                zeroize::Zeroize::zeroize(&mut row.value);
+            }
+            !row.subkey.is_secret_bearing()
+        });
+    }
     // Brian 2026-11-30: a confirm-gated override in a hand-edited file never
     // comes back ticked (save never writes one).
     for st in parsed.form_state_per_subcommand.values_mut() {
         st.values
             .retain(|(k, _)| !crate::form::invocation::is_confirm_gated_flag(k));
+    }
+    if scrubbed {
+        if let Err(e) = save(&parsed, path) {
+            tracing::warn!("could not remove unsafe values from saved GUI state: {e}");
+        }
     }
     Some(parsed)
 }

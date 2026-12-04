@@ -21,40 +21,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic addresses --from phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic addresses --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic addresses --from phrase=: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic addresses --from phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic addresses --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic addresses --from phrase=: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
@@ -95,34 +67,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
@@ -143,34 +93,12 @@
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -191,34 +119,12 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -244,40 +150,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic restore --from phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic restore --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic restore --from phrase=: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic restore --from phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic restore --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic restore --from phrase=: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
@@ -318,34 +196,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
@@ -366,34 +222,12 @@
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -414,34 +248,12 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -467,40 +279,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic restore --from ms1=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic restore --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic restore --from ms1=: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic restore --from ms1=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic restore --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic restore --from ms1=: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
@@ -541,34 +325,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
@@ -589,34 +351,12 @@
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -637,34 +377,12 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -690,40 +408,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic derive-child --from phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic derive-child --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic derive-child --from phrase=: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic derive-child --from phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic derive-child --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic derive-child --from phrase=: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
@@ -764,34 +454,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
@@ -812,34 +480,12 @@
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -860,34 +506,12 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -913,40 +537,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic bundle --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic bundle --slot @N.phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic bundle --passphrase: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic bundle --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic bundle --slot @N.phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic bundle --passphrase: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
@@ -987,34 +583,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "hunter2-passphrase",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "hunter2-passphrase",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
@@ -1035,34 +609,12 @@
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "hunter2-passphrase  ",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "hunter2-passphrase  ",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -1083,34 +635,12 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "hunter2-passphrase",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "hunter2-passphrase",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -1122,9 +652,8 @@
      {
       "source": 0,
       "key": "mnemonic bundle --slot @N.phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "DashValue",
+      "terminator": "\r\n"
      },
      {
       "source": 1,
@@ -1136,49 +665,20 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic bundle --slot @N.phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic bundle --slot @N.phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic bundle --slot @N.phrase=: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic bundle --slot @N.phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic bundle --slot @N.phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic bundle --slot @N.phrase=: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
      {
       "source": 0,
       "key": "mnemonic bundle --slot @N.phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "DashValue",
+      "terminator": "\r\n"
      },
      {
       "source": 1,
@@ -1195,7 +695,7 @@
     "case": "typed",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "DashValue",
      "EnvRef"
     ],
     "provenance": [
@@ -1203,47 +703,25 @@
      "typed"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
      "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong"
     ]
    },
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "DashValue",
      "EnvRef"
     ],
     "provenance": [
@@ -1251,47 +729,25 @@
      "typed"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  \r\n",
      "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong"
     ]
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "DashValue",
      "EnvRef"
     ],
     "provenance": [
@@ -1299,41 +755,19 @@
      "$USER_SECRET"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
      "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong  "
     ]
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -1366,54 +800,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic bundle --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic bundle --slot @N.phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 2,
-      "key": "mnemonic bundle --slot @N.ms1=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic bundle --passphrase: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic bundle --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic bundle --slot @N.phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 2,
-      "key": "mnemonic bundle --slot @N.ms1=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic bundle --passphrase: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
@@ -1464,40 +856,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "hunter2-passphrase",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "hunter2-passphrase",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
@@ -1521,40 +885,12 @@
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "hunter2-passphrase  ",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "hunter2-passphrase  ",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -1578,40 +914,12 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "hunter2-passphrase",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "hunter2-passphrase",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src2 as @env:USER_SECRET",
@@ -1635,40 +943,12 @@
    {
     "case": "src2 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "hunter2-passphrase",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src2 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "hunter2-passphrase",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -1694,40 +974,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic convert --from phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic convert --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic convert --from phrase=: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic convert --from phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic convert --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic convert --from phrase=: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
@@ -1768,34 +1020,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
@@ -1816,34 +1046,12 @@
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -1864,34 +1072,12 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -1917,40 +1103,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic convert --from wif=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic convert --bip38-passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic convert --from wif=: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic convert --from wif=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic convert --bip38-passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic convert --from wif=: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
@@ -1991,34 +1149,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "KyZpNDKnfs94vbrwhJneDi77V6jF64PWPF8x5cdJb8ifgg2DUc9d",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "KyZpNDKnfs94vbrwhJneDi77V6jF64PWPF8x5cdJb8ifgg2DUc9d",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
@@ -2039,34 +1175,12 @@
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "KyZpNDKnfs94vbrwhJneDi77V6jF64PWPF8x5cdJb8ifgg2DUc9d  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "KyZpNDKnfs94vbrwhJneDi77V6jF64PWPF8x5cdJb8ifgg2DUc9d  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -2087,34 +1201,12 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "KyZpNDKnfs94vbrwhJneDi77V6jF64PWPF8x5cdJb8ifgg2DUc9d",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "KyZpNDKnfs94vbrwhJneDi77V6jF64PWPF8x5cdJb8ifgg2DUc9d",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -2140,40 +1232,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic convert --from bip38=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic convert --bip38-passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic convert --from bip38=: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic convert --from bip38=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic convert --bip38-passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic convert --from bip38=: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
@@ -2214,34 +1278,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "6PYP8fdoVaE3ThLmEnYcGo3nJeBqd8PvB7CRvTz3TX5L9ojoPHKCg7QXG6",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "6PYP8fdoVaE3ThLmEnYcGo3nJeBqd8PvB7CRvTz3TX5L9ojoPHKCg7QXG6",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
@@ -2262,34 +1304,12 @@
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "6PYP8fdoVaE3ThLmEnYcGo3nJeBqd8PvB7CRvTz3TX5L9ojoPHKCg7QXG6  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "6PYP8fdoVaE3ThLmEnYcGo3nJeBqd8PvB7CRvTz3TX5L9ojoPHKCg7QXG6  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -2310,34 +1330,12 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "6PYP8fdoVaE3ThLmEnYcGo3nJeBqd8PvB7CRvTz3TX5L9ojoPHKCg7QXG6",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "6PYP8fdoVaE3ThLmEnYcGo3nJeBqd8PvB7CRvTz3TX5L9ojoPHKCg7QXG6",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -2363,40 +1361,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic xpub-search path-of-xpub --phrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic xpub-search path-of-xpub --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic xpub-search path-of-xpub --phrase: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic xpub-search path-of-xpub --phrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic xpub-search path-of-xpub --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic xpub-search path-of-xpub --phrase: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
@@ -2437,34 +1407,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
@@ -2485,34 +1433,12 @@
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -2533,34 +1459,12 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -2586,40 +1490,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic xpub-search path-of-xpub --ms1",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic xpub-search path-of-xpub --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic xpub-search path-of-xpub --ms1: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic xpub-search path-of-xpub --ms1",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic xpub-search path-of-xpub --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic xpub-search path-of-xpub --ms1: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
@@ -2660,34 +1536,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
@@ -2697,34 +1551,12 @@
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -2734,34 +1566,12 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -2787,40 +1597,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic xpub-search passphrase-of-xpub --phrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic xpub-search passphrase-of-xpub --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic xpub-search passphrase-of-xpub --phrase: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic xpub-search passphrase-of-xpub --phrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic xpub-search passphrase-of-xpub --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic xpub-search passphrase-of-xpub --phrase: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
@@ -2861,34 +1643,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
@@ -2909,34 +1669,12 @@
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -2957,34 +1695,12 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -3010,40 +1726,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic xpub-search passphrase-of-xpub --ms1",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic xpub-search passphrase-of-xpub --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic xpub-search passphrase-of-xpub --ms1: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic xpub-search passphrase-of-xpub --ms1",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic xpub-search passphrase-of-xpub --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic xpub-search passphrase-of-xpub --ms1: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
@@ -3084,34 +1772,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
@@ -3121,34 +1787,12 @@
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -3158,34 +1802,12 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -3211,40 +1833,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic xpub-search account-of-descriptor --phrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic xpub-search account-of-descriptor --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic xpub-search account-of-descriptor --phrase: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic xpub-search account-of-descriptor --phrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic xpub-search account-of-descriptor --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic xpub-search account-of-descriptor --phrase: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
@@ -3285,34 +1879,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
@@ -3333,34 +1905,12 @@
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -3381,34 +1931,12 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -3434,40 +1962,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic xpub-search account-of-descriptor --ms1",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic xpub-search account-of-descriptor --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic xpub-search account-of-descriptor --ms1: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic xpub-search account-of-descriptor --ms1",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic xpub-search account-of-descriptor --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic xpub-search account-of-descriptor --ms1: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
@@ -3508,34 +2008,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
@@ -3545,34 +2023,12 @@
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -3582,34 +2038,12 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -3635,40 +2069,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic xpub-search address-of-seed --phrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic xpub-search address-of-seed --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic xpub-search address-of-seed --phrase: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic xpub-search address-of-seed --phrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic xpub-search address-of-seed --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic xpub-search address-of-seed --phrase: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
@@ -3709,34 +2115,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
@@ -3757,34 +2141,12 @@
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -3805,34 +2167,12 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -3858,40 +2198,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic xpub-search address-of-seed --ms1",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic xpub-search address-of-seed --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic xpub-search address-of-seed --ms1: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic xpub-search address-of-seed --ms1",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic xpub-search address-of-seed --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic xpub-search address-of-seed --ms1: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
@@ -3932,34 +2244,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
@@ -3969,34 +2259,12 @@
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -4006,34 +2274,12 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -4045,9 +2291,8 @@
      {
       "source": 0,
       "key": "mnemonic xpub-search address-of-seed --from phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "DashValue",
+      "terminator": "\r\n"
      },
      {
       "source": 1,
@@ -4059,49 +2304,20 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic xpub-search address-of-seed --from phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic xpub-search address-of-seed --from phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic xpub-search address-of-seed --from phrase=: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic xpub-search address-of-seed --from phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic xpub-search address-of-seed --from phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic xpub-search address-of-seed --from phrase=: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
      {
       "source": 0,
       "key": "mnemonic xpub-search address-of-seed --from phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "DashValue",
+      "terminator": "\r\n"
      },
      {
       "source": 1,
@@ -4118,7 +2334,7 @@
     "case": "typed",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "DashValue",
      "EnvRef"
     ],
     "provenance": [
@@ -4126,47 +2342,25 @@
      "typed"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
      "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong"
     ]
    },
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "DashValue",
      "EnvRef"
     ],
     "provenance": [
@@ -4174,47 +2368,25 @@
      "typed"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  \r\n",
      "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong"
     ]
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "DashValue",
      "EnvRef"
     ],
     "provenance": [
@@ -4222,41 +2394,19 @@
      "$USER_SECRET"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
      "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong  "
     ]
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -4283,40 +2433,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic silent-payment --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic silent-payment --secret",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic silent-payment --passphrase: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic silent-payment --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic silent-payment --secret",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic silent-payment --passphrase: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
@@ -4357,34 +2479,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "hunter2-passphrase",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "hunter2-passphrase",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
@@ -4405,34 +2505,12 @@
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "hunter2-passphrase  ",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "hunter2-passphrase  ",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -4453,34 +2531,12 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "hunter2-passphrase",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "hunter2-passphrase",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -4506,40 +2562,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic slip39 split --from phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic slip39 split --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic slip39 split --from phrase=: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic slip39 split --from phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic slip39 split --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic slip39 split --from phrase=: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
@@ -4580,34 +2608,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
@@ -4628,34 +2634,12 @@
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -4676,34 +2660,12 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -4736,54 +2698,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic slip39 combine --share",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic slip39 combine --share",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 2,
-      "key": "mnemonic slip39 combine --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic slip39 combine --share: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic slip39 combine --share",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic slip39 combine --share",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 2,
-      "key": "mnemonic slip39 combine --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic slip39 combine --share: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
@@ -4834,40 +2754,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest",
-     "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest",
-     "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
@@ -4891,40 +2783,12 @@
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest  ",
-     "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest  ",
-     "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -4948,40 +2812,12 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest",
-     "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest",
-     "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src2 as @env:USER_SECRET",
@@ -5005,40 +2841,12 @@
    {
     "case": "src2 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest",
-     "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src2 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest",
-     "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -5050,9 +2858,8 @@
      {
       "source": 0,
       "key": "mnemonic slip39 combine --share",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "DashValue",
+      "terminator": "\r\n"
      },
      {
       "source": 1,
@@ -5064,49 +2871,20 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic slip39 combine --share",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic slip39 combine --share",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic slip39 combine --share: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic slip39 combine --share",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic slip39 combine --share",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic slip39 combine --share: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
      {
       "source": 0,
       "key": "mnemonic slip39 combine --share",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "DashValue",
+      "terminator": "\r\n"
      },
      {
       "source": 1,
@@ -5123,7 +2901,7 @@
     "case": "typed",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "DashValue",
      "EnvRef"
     ],
     "provenance": [
@@ -5131,47 +2909,25 @@
      "typed"
     ],
     "payloads": [
-     "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest",
+     "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest\r\n",
      "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi"
     ]
    },
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest",
-     "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest",
-     "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "DashValue",
      "EnvRef"
     ],
     "provenance": [
@@ -5179,47 +2935,25 @@
      "typed"
     ],
     "payloads": [
-     "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest  ",
+     "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest  \r\n",
      "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi"
     ]
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest  ",
-     "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest  ",
-     "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "DashValue",
      "EnvRef"
     ],
     "provenance": [
@@ -5227,41 +2961,19 @@
      "$USER_SECRET"
     ],
     "payloads": [
-     "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest",
+     "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest\r\n",
      "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi  "
     ]
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest",
-     "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest",
-     "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -5273,9 +2985,8 @@
      {
       "source": 0,
       "key": "mnemonic seed-xor combine --share phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "DashValue",
+      "terminator": "\r\n"
      },
      {
       "source": 1,
@@ -5287,49 +2998,20 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic seed-xor combine --share phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic seed-xor combine --share phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic seed-xor combine --share phrase=: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic seed-xor combine --share phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic seed-xor combine --share phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic seed-xor combine --share phrase=: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
      {
       "source": 0,
       "key": "mnemonic seed-xor combine --share phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "DashValue",
+      "terminator": "\r\n"
      },
      {
       "source": 1,
@@ -5346,7 +3028,7 @@
     "case": "typed",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "DashValue",
      "EnvRef"
     ],
     "provenance": [
@@ -5354,47 +3036,25 @@
      "typed"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
      "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong"
     ]
    },
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "DashValue",
      "EnvRef"
     ],
     "provenance": [
@@ -5402,47 +3062,25 @@
      "typed"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  \r\n",
      "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong"
     ]
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "DashValue",
      "EnvRef"
     ],
     "provenance": [
@@ -5450,41 +3088,19 @@
      "$USER_SECRET"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
      "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong  "
     ]
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -5496,9 +3112,8 @@
      {
       "source": 0,
       "key": "mnemonic ms-shares combine --share",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "DashValue",
+      "terminator": "\r\n"
      },
      {
       "source": 1,
@@ -5510,49 +3125,20 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic ms-shares combine --share",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic ms-shares combine --share",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic ms-shares combine --share: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic ms-shares combine --share",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic ms-shares combine --share",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic ms-shares combine --share: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
      {
       "source": 0,
       "key": "mnemonic ms-shares combine --share",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "DashValue",
+      "terminator": "\r\n"
      },
      {
       "source": 1,
@@ -5569,7 +3155,7 @@
     "case": "typed",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "DashValue",
      "EnvRef"
     ],
     "provenance": [
@@ -5577,47 +3163,25 @@
      "typed"
     ],
     "payloads": [
-     "ms127776qw8m0z2uqfrdpxhc2q7v88ys6l25qum46xfaug68t2",
+     "ms127776qw8m0z2uqfrdpxhc2q7v88ys6l25qum46xfaug68t2\r\n",
      "ms127776p47az8mrqts9hf0dmqyj77w32nmlqxsl6m0f3zgdar"
     ]
    },
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "ms127776qw8m0z2uqfrdpxhc2q7v88ys6l25qum46xfaug68t2",
-     "ms127776p47az8mrqts9hf0dmqyj77w32nmlqxsl6m0f3zgdar"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "ms127776qw8m0z2uqfrdpxhc2q7v88ys6l25qum46xfaug68t2",
-     "ms127776p47az8mrqts9hf0dmqyj77w32nmlqxsl6m0f3zgdar"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "DashValue",
      "EnvRef"
     ],
     "provenance": [
@@ -5625,47 +3189,25 @@
      "typed"
     ],
     "payloads": [
-     "ms127776qw8m0z2uqfrdpxhc2q7v88ys6l25qum46xfaug68t2  ",
+     "ms127776qw8m0z2uqfrdpxhc2q7v88ys6l25qum46xfaug68t2  \r\n",
      "ms127776p47az8mrqts9hf0dmqyj77w32nmlqxsl6m0f3zgdar"
     ]
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "ms127776qw8m0z2uqfrdpxhc2q7v88ys6l25qum46xfaug68t2  ",
-     "ms127776p47az8mrqts9hf0dmqyj77w32nmlqxsl6m0f3zgdar"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "ms127776qw8m0z2uqfrdpxhc2q7v88ys6l25qum46xfaug68t2  ",
-     "ms127776p47az8mrqts9hf0dmqyj77w32nmlqxsl6m0f3zgdar"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "DashValue",
      "EnvRef"
     ],
     "provenance": [
@@ -5673,41 +3215,19 @@
      "$USER_SECRET"
     ],
     "payloads": [
-     "ms127776qw8m0z2uqfrdpxhc2q7v88ys6l25qum46xfaug68t2",
+     "ms127776qw8m0z2uqfrdpxhc2q7v88ys6l25qum46xfaug68t2\r\n",
      "ms127776p47az8mrqts9hf0dmqyj77w32nmlqxsl6m0f3zgdar  "
     ]
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "ms127776qw8m0z2uqfrdpxhc2q7v88ys6l25qum46xfaug68t2",
-     "ms127776p47az8mrqts9hf0dmqyj77w32nmlqxsl6m0f3zgdar  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "ms127776qw8m0z2uqfrdpxhc2q7v88ys6l25qum46xfaug68t2",
-     "ms127776p47az8mrqts9hf0dmqyj77w32nmlqxsl6m0f3zgdar  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -5733,40 +3253,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic import-wallet --ms1",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic import-wallet --ms1",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic import-wallet --ms1: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic import-wallet --ms1",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic import-wallet --ms1",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic import-wallet --ms1: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
@@ -5807,34 +3299,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
@@ -5855,34 +3325,12 @@
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w  ",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w  ",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -5903,34 +3351,12 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -5963,54 +3389,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic verify-bundle --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic verify-bundle --ms1",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 2,
-      "key": "mnemonic verify-bundle --slot @N.phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic verify-bundle --passphrase: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic verify-bundle --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic verify-bundle --ms1",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 2,
-      "key": "mnemonic verify-bundle --slot @N.phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic verify-bundle --passphrase: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
@@ -6061,40 +3445,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "hunter2-passphrase",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "hunter2-passphrase",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
@@ -6118,40 +3474,12 @@
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "hunter2-passphrase  ",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "hunter2-passphrase  ",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -6175,40 +3503,12 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "hunter2-passphrase",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f  ",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "hunter2-passphrase",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f  ",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src2 as @env:USER_SECRET",
@@ -6232,40 +3532,12 @@
    {
     "case": "src2 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "hunter2-passphrase",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src2 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "hunter2-passphrase",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -6283,26 +3555,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "ms combine <shares>",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: ms combine <shares>: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "ms combine <shares>",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: ms combine <shares>: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
@@ -6335,34 +3593,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv"
-    ],
-    "provenance": [
-     [
-      "typed",
-      "typed"
-     ]
-    ],
-    "payloads": [
-     "ms12ec7pqsf34k729gl6yrsfk9q244kzsx62s9krxwywxv4jav\nms12ec7pp3txgcymeun2ws3tceqmggc83f2m3l2cj299w9l9vr"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv"
-    ],
-    "provenance": [
-     [
-      "typed",
-      "typed"
-     ]
-    ],
-    "payloads": [
-     "ms12ec7pqsf34k729gl6yrsfk9q244kzsx62s9krxwywxv4jav\nms12ec7pp3txgcymeun2ws3tceqmggc83f2m3l2cj299w9l9vr"
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -6388,40 +3624,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "ms verify --phrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "ms verify <ms1>",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: ms verify --phrase: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "ms verify --phrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "ms verify <ms1>",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: ms verify --phrase: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "refusal": "fd-not-on-platform",
@@ -6448,34 +3656,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
@@ -6496,34 +3682,12 @@
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -6544,34 +3708,12 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -6598,40 +3740,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "ms derive --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "ms derive <ms1>",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: ms derive --passphrase: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "ms derive --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "ms derive <ms1>",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: ms derive --passphrase: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
@@ -6671,34 +3785,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "hunter2-passphrase",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "hunter2-passphrase",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
@@ -6719,34 +3811,12 @@
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "hunter2-passphrase  ",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "hunter2-passphrase  ",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -6767,34 +3837,12 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "hunter2-passphrase",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "hunter2-passphrase",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -6819,40 +3867,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "ms derive --phrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "ms derive --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: ms derive --phrase: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "ms derive --phrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "ms derive --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: ms derive --phrase: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
@@ -6892,34 +3912,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
@@ -6940,34 +3938,12 @@
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -6977,34 +3953,12 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -7029,40 +3983,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "ms derive --hex",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "ms derive --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: ms derive --hex: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "ms derive --hex",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "ms derive --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: ms derive --hex: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
@@ -7102,34 +4028,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "00000000000000000000000000000000",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "00000000000000000000000000000000",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
@@ -7150,34 +4054,12 @@
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "00000000000000000000000000000000  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "00000000000000000000000000000000  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -7187,34 +4069,12 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "00000000000000000000000000000000",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "00000000000000000000000000000000",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -7240,40 +4100,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic verify-nonce --from phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic verify-nonce --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic verify-nonce --from phrase=: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic verify-nonce --from phrase=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic verify-nonce --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic verify-nonce --from phrase=: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
@@ -7314,34 +4146,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
@@ -7362,34 +4172,12 @@
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -7410,34 +4198,12 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  },
@@ -7463,40 +4229,12 @@
     ]
    },
    "macos": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic verify-nonce --from ms1=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic verify-nonce --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic verify-nonce --from ms1=: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "windows": {
-    "bindings": [
-     {
-      "source": 0,
-      "key": "mnemonic verify-nonce --from ms1=",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     },
-     {
-      "source": 1,
-      "key": "mnemonic verify-nonce --passphrase",
-      "kind": "Argv",
-      "terminator": "",
-      "argv_form": "sep"
-     }
-    ]
+    "refusal": "secret-field-linux-only",
+    "detail": "secret-field-linux-only: mnemonic verify-nonce --from ms1=: secret input over a private channel is Linux-only in this release; on this system, use the CLI directly"
    },
    "other_once_enabled": {
     "bindings": [
@@ -7537,34 +4275,12 @@
    {
     "case": "typed",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "typed",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "typed"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
@@ -7585,34 +4301,12 @@
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src0 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "$USER_SECRET",
-     "typed"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f  ",
-     "hunter2-passphrase"
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -7633,34 +4327,12 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "macos",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    },
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "windows",
-    "kinds": [
-     "Argv",
-     "Argv"
-    ],
-    "provenance": [
-     "typed",
-     "$USER_SECRET"
-    ],
-    "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "hunter2-passphrase  "
-    ]
+    "refusal": "secret-field-linux-only"
    }
   ]
  }

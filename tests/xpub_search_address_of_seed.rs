@@ -7,8 +7,7 @@
 //! - the argv mask covers `--phrase`, `--passphrase` and every `--from`
 //!   value, and each is a planner source;
 //! - Run and Copy plan every source through a measured private channel
-//!   (Linux: no secret byte on argv; macOS/Windows: the interim path, with
-//!   every secret token masked), and `-` refuses (`C1-dash`). The table was
+//!   (Linux: no secret byte on argv; macOS/Windows: no Run plan, policy P3), and `-` refuses (`C1-dash`). The table was
 //!   measured on a local build of toolkit PR #230 and is re-derived at the
 //!   release tag (FOLLOWUP `address-of-seed-gui-lockstep`);
 //! - no seed, ms1, entropy, SeedQR digits or passphrase typed into the form
@@ -169,24 +168,17 @@ fn aos_argv_masks_every_secret_and_lists_it_as_a_source() {
 const ENV_VALUE: &str = "aos-env-secret-value-7c1";
 const SECRETS: &[&str] = &[PHRASE, PHRASE2, MS1, ENTROPY, SEEDQR, PASSPHRASE, ENV_VALUE];
 
+/// codex-gui-child-argv-env (P1): no plan on any OS carries a secret byte on
+/// argv, and none carries a masked token.
 fn assert_private(label: &str, os: &str, p: &mnemonic_gui::form::channels::RunPlan) {
-    if os == "linux" {
-        assert!(!p.interim, "{label} {os}: Linux plans the private path");
-        for t in &p.argv {
-            assert!(
-                !SECRETS.iter().any(|s| t.contains(s)),
-                "{label} {os}: a secret byte on argv: {t:?}"
-            );
-        }
-    } else {
-        assert!(p.interim, "{label} {os}: the interim path (DESIGN §A6)");
-        assert_eq!(p.argv.len(), p.mask.len(), "{label} {os}: mask length");
-        for (t, m) in p.argv.iter().zip(&p.mask) {
-            if SECRETS.iter().any(|s| t.contains(s)) {
-                assert!(*m, "{label} {os}: secret token not masked: {t:?}");
-            }
-        }
+    assert_eq!(os, "linux", "{label} {os}: only Linux plans a secret source");
+    for t in &p.argv {
+        assert!(
+            !SECRETS.iter().any(|s| t.contains(s)),
+            "{label} {os}: a secret byte on argv: {t:?}"
+        );
     }
+    assert!(p.mask.iter().all(|m| !m), "{label} {os}: a masked argv token");
 }
 
 #[test]
@@ -206,10 +198,13 @@ fn aos_run_and_copy_plan_private_channels() {
         ),
     ]);
     for (label, state) in [("filled", filled_form()), ("--from only", from_only)] {
-        for os in ["linux", "macos", "windows"] {
-            let p = plan(&schema::mnemonic::SCHEMA, sub(), &state, &none, os)
-                .unwrap_or_else(|e| panic!("{label} {os}: refused {}", e.code));
-            assert_private(label, os, &p);
+        let p = plan(&schema::mnemonic::SCHEMA, sub(), &state, &none, "linux")
+            .unwrap_or_else(|e| panic!("{label} linux: refused {}", e.code));
+        assert_private(label, "linux", &p);
+        for os in ["macos", "windows"] {
+            let e = plan(&schema::mnemonic::SCHEMA, sub(), &state, &none, os)
+                .expect_err("a secret source has no Run path off Linux");
+            assert_eq!(e.code, "secret-field-linux-only", "{label} {os}: {e}");
         }
         let (posix, windows) = copy_commands(&schema::mnemonic::SCHEMA, sub(), &state, &none);
         assert!(
@@ -663,7 +658,8 @@ fn aos_each_source_alone_plans_or_refuses_dash() {
                     assert_private(label, os, &p);
                 }
                 Err(e) => assert!(
-                    *dash && e.code == "C1-dash",
+                    (*dash && e.code == "C1-dash")
+                        || (os != "linux" && e.code == "secret-field-linux-only"),
                     "{os} {label}: refused {}",
                     e.code
                 ),
@@ -766,7 +762,7 @@ fn aos_form_built_plans_run_against_the_binary() {
         )
         .unwrap_or_else(|e| panic!("{label}: refused {}", e.code));
         assert!(
-            !p.interim && p.fds.is_empty(),
+            p.fds.is_empty(),
             "{label}: stdin/env plan expected"
         );
         let mut cmd = Command::new(&bin);

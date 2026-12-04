@@ -61,6 +61,17 @@ fn render_inner(
         .show(ui, |ui| {
             let mut remove_idx: Option<usize> = None;
             let n = state.rows.len();
+            // The value field's egui id of row `r`: stable per row position, so a
+            // removal can find the editor state the rows after it would inherit.
+            let rows_id = ui.id();
+            let value_id = |r: usize| -> egui::Id {
+                match form {
+                    Some((bin, sub)) => {
+                        crate::form::secret_file::LoadKey::new(bin, sub, "slot", r).field_id()
+                    }
+                    None => rows_id.with(("slot_value", r)),
+                }
+            };
             for (i, row) in state.rows.iter_mut().enumerate() {
                 let load_key =
                     form.map(|(bin, sub)| crate::form::secret_file::LoadKey::new(bin, sub, "slot", i));
@@ -82,6 +93,8 @@ fn render_inner(
                         egui::DragValue::new(&mut row.index).range(0u8..=15),
                     );
                     ui.label(".");
+                    let field_id = value_id(i);
+                    let prior = row.subkey;
                     egui::ComboBox::from_id_salt(("slot_subkey", i))
                         .selected_text(row.subkey.as_str())
                         .show_ui(ui, |ui| {
@@ -89,6 +102,10 @@ fn render_inner(
                                 ui.selectable_value(&mut row.subkey, *opt, opt.as_str());
                             }
                         });
+                    if row.subkey != prior && (prior.is_secret_bearing() || row.subkey.is_secret_bearing()) {
+                        zeroize::Zeroize::zeroize(&mut row.value);
+                        crate::form::secret_widget::discard_editor_state(ui.ctx(), field_id);
+                    }
                     ui.label("=");
                     // v0.38.0: mask secret-bearing slot values. Gate on
                     // is_secret_bearing() FIRST — Path is never secret, so
@@ -101,17 +118,21 @@ fn render_inner(
                         // below stays eye-free). Per-row stable id via this
                         // row's `ui.id()`.
                         let ctx = ui.ctx().clone();
-                        let field_id = match &load_key {
-                            Some(key) => key.field_id(),
-                            None => ui.unique_id().with("slot_secret_reveal"),
-                        };
                         let reveal =
                             crate::form::secret_widget::reveal_toggle(ui, &ctx, field_id);
-                        let resp = ui.add(
+                        // Policy P3 (B1 on every tab): off Linux the secret slot
+                        // value is read-only and anything held is dropped.
+                        let secret_off = !crate::form::secret_file::secrets_enabled(&ctx);
+                        if secret_off {
+                            zeroize::Zeroize::zeroize(&mut row.value);
+                        }
+                        let resp = ui.add_enabled(
+                            !secret_off,
                             egui::TextEdit::singleline(&mut row.value)
                                 .id(field_id)
                                 .password(!reveal),
                         );
+                        crate::form::secret_widget::clear_private_undo(&ctx, field_id);
                         crate::form::secret_widget::clear_reveal_on_blur(&ctx, field_id, &resp);
                         // gui-slot-field-paste-warn-uncovered: same trigger as
                         // SecretLineEdit::show / widget.rs — an over-threshold
@@ -149,11 +170,11 @@ fn render_inner(
                         match (row.subkey, path_hint) {
                             (SlotSubkey::Path, Some(hint)) if row.value.is_empty() => {
                                 ui.add(
-                                    egui::TextEdit::singleline(&mut row.value).hint_text(hint),
+                                    egui::TextEdit::singleline(&mut row.value).id(field_id).hint_text(hint),
                                 );
                             }
                             _ => {
-                                ui.text_edit_singleline(&mut row.value);
+                                ui.add(egui::TextEdit::singleline(&mut row.value).id(field_id));
                             }
                         }
                     }
@@ -168,6 +189,12 @@ fn render_inner(
             }
             if let Some(i) = remove_idx {
                 remove_row(state, i);
+                // Rows from `i` on moved up one position: the editor state
+                // (undo history included) at each of those ids belongs to a
+                // row that is now elsewhere or gone. Drop it.
+                for r in i..n {
+                    crate::form::secret_widget::discard_editor_state(ui.ctx(), value_id(r));
+                }
                 if let Some((bin, sub)) = form {
                     // Every row from `i` on moved up one position.
                     for r in i..n {

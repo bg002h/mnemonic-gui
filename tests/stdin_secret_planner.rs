@@ -49,7 +49,6 @@ fn stdin_field_plans_to_stdin_on_linux_for_all_seven_verbs() {
             s.cli_name,
             p.argv
         );
-        assert!(!p.interim, "{} {v}", s.cli_name);
     }
 }
 

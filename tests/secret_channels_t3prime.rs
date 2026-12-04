@@ -11,7 +11,7 @@
 //!   the shape's symmetric pairs;
 //! - **NI1:** each source typed as `@env:USER_SECRET` over the whole corpus
 //!   equals the oracle (the CLI's OWN `@env:USER_SECRET`, or known bytes);
-//! - **interim (NI3):** the interim plan, executed on Linux, equals the oracle;
+//! - (the interim NI3 cell was removed with the interim path: policy P1/P3);
 //! - **NC1 (NI8):** the variable holds each lookalike; both paths must be
 //!   refused by the predicate, never `$OTHER`'s wallet;
 //! - **Nm13:** typed `-leading`, `--help`, `-lead  ` equal the oracle, or with
@@ -332,17 +332,18 @@ fn measure(sh: &Shape) -> (Vec<String>, HashMap<&'static str, usize>) {
         if s.is_group() {
             continue;
         }
-        // NI1 (Linux) and interim (NI3), over the whole corpus
+        // NI1 (Linux), over the whole corpus (the interim NI3 cell is gone: off
+        // Linux no plan carries a secret, policy P1/P3)
         for var in &corpus().variants {
             let raw = var.apply(s.value());
             let srcs = sh.with_value(i, "@env:USER_SECRET");
-            for os in ["linux", "macos"] {
+            {
+                let os = "linux";
                 let Ok(p) = plan(sh, &srcs, os, &[("USER_SECRET", &raw)]) else {
                     *count.entry("refused").or_default() += 1;
                     continue;
                 };
                 let rv = resolved_values(&p);
-                // the interim plan runs on Linux too (the OS is only the policy key)
                 let got = run_gui(sh, &p, &rv, &[]);
                 let orc = oracle(sh, i, &raw, &[]);
                 let pw = pw_for(sh, i, &rv[i][0]);
@@ -351,9 +352,7 @@ fn measure(sh: &Shape) -> (Vec<String>, HashMap<&'static str, usize>) {
                         bad.push(format!("{} src{i} {os} {raw:?}: != oracle", sh.name));
                     }
                 }
-                *count
-                    .entry(if os == "linux" { "ni1" } else { "interim" })
-                    .or_default() += 1;
+                *count.entry("ni1").or_default() += 1;
             }
         }
         // NC1: the variable holds each lookalike
@@ -361,7 +360,8 @@ fn measure(sh: &Shape) -> (Vec<String>, HashMap<&'static str, usize>) {
             let content = tmpl.replace("{V}", "OTHER");
             let srcs = sh.with_value(i, "@env:USER_SECRET");
             let orc = oracle(sh, i, &content, &[("OTHER".into(), s.value().into())]);
-            for os in ["linux", "macos"] {
+            {
+                let os = "linux";
                 match plan(
                     sh,
                     &srcs,
@@ -404,7 +404,8 @@ fn measure(sh: &Shape) -> (Vec<String>, HashMap<&'static str, usize>) {
             let mut vv = values.clone();
             vv[i] = vec![v.to_string()];
             let eqform = run_oracle(&baseline_argv(sh, &vv, None, None, &[i]), &[], None);
-            for os in ["linux", "macos"] {
+            {
+                let os = "linux";
                 let Ok(p) = plan(sh, &srcs, os, &[]) else {
                     *count.entry("dash-refused").or_default() += 1;
                     continue;
@@ -463,8 +464,7 @@ fn t3prime_every_admitted_plan_matches_its_independent_oracle() {
         ("baseline", 25),
         ("swap", 30),
         ("ni1", 400),
-        ("interim", 400),
-        ("nc1-refused", 2000),
+        ("nc1-refused", 1000),
         ("dash", 100),
     ] {
         assert!(

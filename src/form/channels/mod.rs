@@ -63,10 +63,17 @@ impl SourceForm {
 }
 
 /// A source's text: one value, or a group's values.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub enum SourceValue {
     One(Zeroizing<String>),
     Group(Vec<Zeroizing<String>>),
+}
+
+/// A secret's text never appears in Debug output (codex-gui-child-argv-env).
+impl std::fmt::Debug for SourceValue {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SourceValue").finish_non_exhaustive()
+    }
 }
 
 impl SourceValue {
@@ -163,15 +170,6 @@ pub type ChannelRefusal = Refusal;
 
 // ── Bindings ───────────────────────────────────────────────────────────────
 
-/// On the interim path, how a value goes on argv (R3 Nm13).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ArgvForm {
-    /// `--flag VALUE` (separate words).
-    Sep,
-    /// `--flag=VALUE`, only where that form measured byte-exact.
-    Eq,
-}
-
 /// One source's channel (`plan.py`'s binding dict).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Binding {
@@ -179,7 +177,7 @@ pub struct Binding {
     pub key: String,
     pub kind: ChannelKind,
     /// The measured terminator appended after the target (`""` for lenient
-    /// cells, `EnvRef`, and `Argv`).
+    /// cells and `EnvRef`).
     pub terminator: String,
     /// The channel's own flag (`--passphrase-stdin`, `--secret-file`, `--in`).
     pub flag: Option<String>,
@@ -187,8 +185,6 @@ pub struct Binding {
     pub env: Option<String>,
     /// The child fd number for a pipe channel.
     pub fd: Option<i32>,
-    /// Interim path only.
-    pub argv_form: Option<ArgvForm>,
 }
 
 impl Binding {
@@ -208,16 +204,6 @@ impl Binding {
         if let Some(fd) = self.fd {
             m.insert("fd".into(), fd.into());
         }
-        if let Some(a) = self.argv_form {
-            m.insert(
-                "argv_form".into(),
-                match a {
-                    ArgvForm::Sep => "sep",
-                    ArgvForm::Eq => "eq",
-                }
-                .into(),
-            );
-        }
         serde_json::Value::Object(m)
     }
 
@@ -232,7 +218,6 @@ impl Binding {
             ChannelKind::PosDash => "stdin via positional `-`".to_string(),
             ChannelKind::StdinDefault => "stdin (the verb's default input)".to_string(),
             ChannelKind::StdinMulti => "stdin via one `-` (all, one per line)".to_string(),
-            ChannelKind::Argv => "argv + --allow-argv-secret (interim)".to_string(),
             ChannelKind::FileFlag => {
                 format!("pipe fd via {}", self.flag.as_deref().unwrap_or("?"))
             }
@@ -444,8 +429,8 @@ fn py_strip(v: &str) -> &str {
 // ── §A4.3: the rule ─────────────────────────────────────────────────────────
 
 /// `plan.plan`: resolve (C1), refuse on every path what §A0.1 refuses, then
-/// the interim plan on an OS outside `private_channels_on`, else the private
-/// channels.
+/// the private channels on an OS in `private_channels_on`; on any other OS a
+/// secret source refuses (policy P1/P3: no secret on a child's argv).
 pub fn plan_sources(
     sources: &[PlanSource],
     table: &ChannelTable,
@@ -498,37 +483,22 @@ pub fn plan_sources(
                  system, give the file in --in instead",
             ));
         }
-        // INTERIM path (§A6): resolved bytes on argv. R3 Nm13: a value
-        // starting with `-` goes as `--flag=VALUE` where that form MEASURED
-        // byte-exact for this input; otherwise it refuses.
-        let mut bindings = Vec::with_capacity(res.len());
-        for (i, s) in res.iter().enumerate() {
-            let dash = matches!(s.form, SourceForm::Value)
-                && matches!(&s.value, SourceValue::One(v) if v.starts_with('-'));
-            if dash && table[&s.key].argv_eq_exact != Some(true) {
-                return Err(Refusal::new(
-                    "value-starts-with-dash",
-                    &s.key,
-                    "on this OS the value goes on the command line, where a leading `-` reads as \
-                     a flag and `--flag=VALUE` is not byte-exact for this input",
-                ));
-            }
-            bindings.push(Binding {
-                source: i,
-                key: s.key.clone(),
-                kind: ChannelKind::Argv,
-                terminator: String::new(),
-                flag: None,
-                env: None,
-                fd: None,
-                argv_form: Some(if dash { ArgvForm::Eq } else { ArgvForm::Sep }),
-            });
+        // Policy P1/P3 (codex-gui-child-argv-env): the GUI never puts a secret on a
+        // child's argv, on any OS. Off `private_channels_on` a secret source has no Run
+        // path (the form disables the field, Decision B1), so a plan refuses.
+        if let Some(s) = res.first() {
+            return Err(Refusal::new(
+                "secret-field-linux-only",
+                &s.key,
+                crate::form::stdin_field::off_linux_text(
+                    crate::form::secret_file_read::sibling_file_flag_for_key(&s.key),
+                ),
+            ));
         }
-        let resolved = res.into_iter().map(|s| s.value).collect();
         return Ok(Planned {
-            bindings,
+            bindings: Vec::new(),
             provenance: prov,
-            resolved,
+            resolved: Vec::new(),
         });
     }
     match plan_private(&res, table, policy, os) {
@@ -637,13 +607,20 @@ fn plan_private(
             }
         }
     }
-    // Step 3 — the rest, argv order: env, else stdin if free, else fd, else
-    // refuse.
+    // Step 3 — the rest, argv order (policy P2): stdin if free, else a pipe fd,
+    // else the child-only environment entry (a measured, documented fallback),
+    // else refuse.
     for (i, ch) in avail.iter().enumerate() {
         if assigned[i].is_some() {
             continue;
         }
-        let mut c = pick(ch, &[ChannelKind::EnvRef]);
+        // The Windows Copy (`Policy::for_windows_copy`) keeps the pre-P2 order:
+        // the environment first, since cmd.exe has no pipe fd.
+        let mut c = if policy.env_first {
+            pick(ch, &[ChannelKind::EnvRef])
+        } else {
+            None
+        };
         if c.is_none() && stdin_owner.is_none() {
             c = pick(ch, &ChannelKind::STDIN);
             if c.is_some() {
@@ -652,6 +629,9 @@ fn plan_private(
         }
         if c.is_none() {
             c = pick(ch, &ChannelKind::FD);
+        }
+        if c.is_none() {
+            c = pick(ch, &[ChannelKind::EnvRef]);
         }
         match c {
             Some(c) => assigned[i] = Some(c),
@@ -679,7 +659,6 @@ fn plan_private(
             flag: c.flag.clone(),
             env: None,
             fd: None,
-            argv_form: None,
         };
         if c.kind == ChannelKind::EnvRef {
             b.env = Some(format!("{env_prefix}{i}"));
@@ -720,7 +699,7 @@ pub struct SourceSite {
 }
 
 /// An assembled argv plus the secret sources inside it.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Assembled {
     pub argv: Vec<String>,
     /// The assembler's display mask (`true` = masked in every display),
@@ -732,11 +711,16 @@ pub struct Assembled {
     /// The end-of-options `--` token before positionals, if any.
     pub eoo_at: Option<usize>,
     pub sites: Vec<SourceSite>,
-    /// Whether the subcommand declares `--allow-argv-secret`.
-    pub declares_allow_argv_secret: bool,
     /// A `stdin_secret` verb's multi-line field, after the ONE trailing
     /// newline is stripped (`SourceForm::Stdin` site, no argv token).
     pub stdin_text: Option<Zeroizing<String>>,
+}
+
+/// The argv holds the typed secrets (masked only for display): never printed.
+impl std::fmt::Debug for Assembled {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Assembled").finish_non_exhaustive()
+    }
 }
 
 impl Assembled {
@@ -820,10 +804,9 @@ impl BindingView {
 }
 
 /// What the runner executes (§A4.2).
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Default, PartialEq, Eq)]
 pub struct RunPlan {
-    /// No secret byte on the private path; the interim path's resolved values
-    /// are masked in `mask`.
+    /// No secret byte, on any OS (policy P1); every `mask` bit is false.
     pub argv: Vec<String>,
     pub mask: Vec<bool>,
     /// Target + terminator of the stdin-bound source.
@@ -833,8 +816,13 @@ pub struct RunPlan {
     /// Linux: child fd N ← a pipe holding these bytes; argv says `/dev/fd/N`.
     pub fds: Vec<(i32, Zeroizing<Vec<u8>>)>,
     pub bindings: Vec<BindingView>,
-    /// True on the interim (argv) path.
-    pub interim: bool,
+}
+
+/// stdin, env and fd payloads hold the secrets: never printed.
+impl std::fmt::Debug for RunPlan {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RunPlan").finish_non_exhaustive()
+    }
 }
 
 impl RunPlan {
@@ -878,11 +866,10 @@ impl Drop for RunPlan {
     }
 }
 
-/// `--allow-argv-secret` (the interim path's opt-in).
+/// `--allow-argv-secret`: the GUI never emits it (policy P1); kept so tests can assert it is absent.
 pub const ALLOW_ARGV_SECRET: &str = crate::form::invocation::ALLOW_ARGV_SECRET;
 
-/// Turn a plan into an invocation (`run_plans.build`, and the interim
-/// `baseline_argv`): the argv with each source's tokens replaced by its
+/// Turn a plan into an invocation (`run_plans.build`): the argv with each source's tokens replaced by its
 /// channel spelling, the env, stdin and pipe payloads.
 pub fn materialize(assembled: &Assembled, planned: &Planned) -> RunPlan {
     debug_assert_eq!(assembled.sites.len(), planned.bindings.len());
@@ -895,7 +882,6 @@ pub fn materialize(assembled: &Assembled, planned: &Planned) -> RunPlan {
     let mut env = Vec::new();
     let mut stdin: Option<Zeroizing<Vec<u8>>> = None;
     let mut fds = Vec::new();
-    let interim = planned.bindings.iter().any(|b| b.kind == ChannelKind::Argv);
 
     for (i, b) in planned.bindings.iter().enumerate() {
         let site = &assembled.sites[i];
@@ -985,30 +971,6 @@ pub fn materialize(assembled: &Assembled, planned: &Planned) -> RunPlan {
                 fds.push((fd, Zeroizing::new(payload)));
             }
             ChannelKind::StdinDefault => unreachable!("handled before the token lookup"),
-            ChannelKind::Argv => match (&site.form, b.argv_form, val) {
-                (SourceForm::Value, Some(ArgvForm::Eq), SourceValue::One(v)) => {
-                    let flag_at = site.flag_at.expect("value form has a flag");
-                    let flag = assembled.argv[flag_at].clone();
-                    set(&mut replace, flag_at, vec![]);
-                    set(
-                        &mut replace,
-                        first,
-                        vec![(format!("{flag}={}", v.as_str()), true)],
-                    );
-                }
-                (_, _, SourceValue::One(v)) => {
-                    set(
-                        &mut replace,
-                        first,
-                        vec![(format!("{prefix}{}", v.as_str()), true)],
-                    );
-                }
-                (_, _, SourceValue::Group(vs)) => {
-                    for (k, &at) in site.value_at.iter().enumerate() {
-                        set(&mut replace, at, vec![(vs[k].as_str().to_string(), true)]);
-                    }
-                }
-            },
         }
     }
 
@@ -1060,16 +1022,6 @@ pub fn materialize(assembled: &Assembled, planned: &Planned) -> RunPlan {
             mask.push(false);
         }
     }
-    if interim && assembled.declares_allow_argv_secret && !planned.bindings.is_empty() {
-        let at = 1 + assembled.sub_tokens;
-        argv.insert(at, ALLOW_ARGV_SECRET.to_string());
-        mask.insert(at, false);
-        for x in index_of.iter_mut().flatten() {
-            if *x >= at {
-                *x += 1;
-            }
-        }
-    }
     let bindings = planned
         .bindings
         .iter()
@@ -1087,7 +1039,6 @@ pub fn materialize(assembled: &Assembled, planned: &Planned) -> RunPlan {
         env,
         fds,
         bindings,
-        interim,
     }
 }
 
@@ -1154,10 +1105,6 @@ pub fn assemble(schema: &Schema, sub: &SubcommandSchema, state: &FormState) -> A
         eoo_at,
         sites,
         stdin_text,
-        declares_allow_argv_secret: sub
-            .flags
-            .iter()
-            .any(|f| f.name == crate::form::invocation::ALLOW_ARGV_SECRET),
     }
 }
 
@@ -1174,21 +1121,69 @@ pub fn plan(
     plan_with(schema, sub, state, user_env, os, channel_table(), policy())
 }
 
+/// codex-gui-conv-persist: a public node field or public slot row whose text
+/// does not parse as its declared type refuses Run and Copy (`invalid-public-input`).
+/// The text of a public field goes on argv, so a private phrase left under a
+/// public label must never reach it. The refusal names the field, never its text.
+fn validate_public_inputs(
+    schema: &Schema,
+    sub: &SubcommandSchema,
+    state: &FormState,
+) -> Result<(), ChannelRefusal> {
+    for (name, field) in &state.values {
+        if let crate::schema::FlagValue::Text(s) = field {
+            if schema.cli_name == "mnemonic"
+                && name == "--from"
+                && crate::secrets::text_public_node_value_invalid(s)
+            {
+                return Err(Refusal::new(
+                    "invalid-public-input",
+                    name,
+                    "the input does not parse as the selected public node type",
+                ));
+            }
+        }
+        if let crate::schema::FlagValue::NodeValueComposite { node, value } = field {
+            if !crate::secrets::node_type_is_argv_secret(node)
+                && !crate::secrets::public_composite_value(node, value)
+            {
+                return Err(Refusal::new(
+                    "invalid-public-input",
+                    name,
+                    "the input does not parse as the selected public node type",
+                ));
+            }
+        }
+    }
+    if sub.allows_slots
+        && state
+            .slots
+            .rows
+            .iter()
+            .any(|row| !row.subkey.is_secret_bearing() && !row.valid_public_value())
+    {
+        return Err(Refusal::new(
+            "invalid-public-input",
+            "slot",
+            "the input does not parse as the selected public slot type",
+        ));
+    }
+    Ok(())
+}
+
 /// Final review M1 (address-of-seed): a toolkit field listed in
 /// `secrets::PRIVATE_KEY_CONTENT_FIELDS` that holds private-key content
 /// (masked on screen, never saved) refuses the RUN plan, fail-closed: the
 /// value is not a planner source, so it would reach the child on argv, and
 /// the toolkit refuses it at intake anyway. Copy keeps its "reveals secret"
-/// label (it plans with [`plan_with`]). md's listed fields keep DESIGN
-/// §B2–B4's confirm-then-run (FOLLOWUP `private-key-content-fields-other-verbs`).
+/// label (it plans with [`plan_with`]). The rule covers md's listed fields
+/// too (codex-gui-child-argv-env, policy P1: a private key never rides a
+/// child's argv; it replaces DESIGN §B2–B4's confirm-then-run).
 fn refuse_private_key_in_public_field(
     schema: &Schema,
     sub: &SubcommandSchema,
     state: &FormState,
 ) -> Result<(), ChannelRefusal> {
-    if schema.cli_name != "mnemonic" {
-        return Ok(());
-    }
     let base = key_base(schema, sub);
     for (name, v) in &state.values {
         let crate::schema::FlagValue::Text(s) = v else {
@@ -1201,6 +1196,21 @@ fn refuse_private_key_in_public_field(
             return Err(Refusal::new(
                 "private-key-in-public-field",
                 format!("{base} {name}"),
+                "this field takes public values only; it holds a private key \
+                 or an ms1 card, which would go to the CLI on its command \
+                 line (and the CLI refuses it). Remove it",
+            ));
+        }
+    }
+    // The listed positional (`md decompose <descriptors>`), as the assembler masks it.
+    if let Some(p) = sub.positional_args.first() {
+        let field = format!("positional:{}", p.name);
+        if crate::secrets::field_masks_private_key_content(&base, &field)
+            && state.positionals.iter().any(|v| crate::secrets::text_holds_private_key(v))
+        {
+            return Err(Refusal::new(
+                "private-key-in-public-field",
+                format!("{base} {field}"),
                 "this field takes public values only; it holds a private key \
                  or an ms1 card, which would go to the CLI on its command \
                  line (and the CLI refuses it). Remove it",
@@ -1220,6 +1230,7 @@ pub fn plan_with(
     table: &ChannelTable,
     policy: &Policy,
 ) -> Result<RunPlan, ChannelRefusal> {
+    validate_public_inputs(schema, sub, state)?;
     let assembled = assemble(schema, sub, state);
     let source_tokens: std::collections::BTreeSet<usize> = assembled
         .sites

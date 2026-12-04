@@ -2374,6 +2374,7 @@ dependencies = [
  "egui",
  "egui_kittest",
  "libc",
+ "mk-codec",
  "mnemonic-gui",
  "mnemonic-toolkit",
  "objc2 0.5.2",

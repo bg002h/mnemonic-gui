@@ -10,8 +10,9 @@
 //! # Security
 //! - Primary buffer: heap-allocated `Zeroizing<Vec<u8>>`; zeroed on drop
 //!   by `Zeroizing`'s `Drop` impl.
-//! - egui undo ring: NOT addressed (the gap is in the gated `show` widget,
-//!   documented there + in FOLLOWUPS `gui-secret-buffer-allocator-residue`).
+//! - egui undo ring: cleared every frame by the gated `show` widget
+//!   (`clear_private_undo`); residue notes there + in FOLLOWUPS
+//!   `gui-secret-buffer-allocator-residue`.
 //!
 //! # Clone is deliberately NOT implemented
 //! A clone of a secret buffer is a second copy of the secret in memory.

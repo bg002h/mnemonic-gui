@@ -4,8 +4,7 @@
 //! bytes it received on each. They must equal each source's target plus
 //! terminator, every run must finish within a timeout (a leaked pipe write
 //! end hangs the helper), the child must inherit NO `MNEMONIC_GUI_*` variable
-//! beyond the plan's own (env hygiene, §A4.4), and the interim path's argv
-//! must carry each resolved target at its own flag.
+//! beyond the plan's own (env hygiene, §A4.4); off Linux no shape plans at all.
 //!
 //! Runner-side mutations this catches: bindings swapped, stdin written from
 //! the wrong binding, the terminator dropped, the env scrub dropped, the
@@ -195,57 +194,21 @@ fn t7_each_channel_delivers_its_own_sources_target_plus_terminator() {
     assert!(checked > 200, "only {checked} bindings checked");
 }
 
+/// Policy P1/P3 (codex-gui-child-argv-env): the interim argv path is gone. Off
+/// Linux no shape plans at all, so no argv can carry a resolved target.
 #[test]
-fn t7_interim_argv_carries_each_resolved_target_at_its_own_flag() {
+fn t7_off_linux_no_shape_plans_so_no_argv_carries_a_target() {
     let mut checked = 0;
     for sh in shapes() {
         let values = sentinel_values(sh, "  ");
-        let Some((rp, values)) = planned_for(sh, &values, "macos") else {
-            continue;
-        };
-        let got = echo(&rp);
-        let argv: Vec<String> = got["argv"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|h| String::from_utf8(unhex(h.as_str().unwrap())).unwrap())
-            .collect();
-        // helper argv[k] is the plan's argv[k + 1]
-        assert_eq!(
-            argv[sh.sub.len()],
-            "--allow-argv-secret",
-            "{}: opt-in after the subcommand",
-            sh.name
-        );
-        for (i, s) in sh.sources.iter().enumerate() {
-            match s.form.as_str() {
-                "node" | "value" => {
-                    let flag = s.flag.as_ref().unwrap();
-                    let tok = format!("{}{}", s.prefix, values[i][0]);
-                    let pos = argv
-                        .iter()
-                        .position(|t| *t == tok)
-                        .unwrap_or_else(|| panic!("{} src{i}: {tok:?} not on argv", sh.name));
-                    assert_eq!(&argv[pos - 1], flag, "{} src{i}: not at its flag", sh.name);
-                }
-                _ => {
-                    for v in &values[i] {
-                        let pos = argv.iter().position(|t| t == v).unwrap();
-                        assert!(
-                            argv[..pos].contains(&"--".to_string()),
-                            "{} src{i}: positional before --",
-                            sh.name
-                        );
-                    }
-                }
-            }
-            checked += 1;
+        for os in ["macos", "windows"] {
+            assert!(
+                planned_for(sh, &values, os).is_none(),
+                "{}: planned on {os}",
+                sh.name
+            );
         }
-        assert!(
-            got["channels"].as_array().unwrap().is_empty(),
-            "{}: interim used a channel",
-            sh.name
-        );
+        checked += sh.sources.len();
     }
     assert!(checked > 40);
 }
