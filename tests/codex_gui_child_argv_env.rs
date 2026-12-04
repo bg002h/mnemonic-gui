@@ -135,6 +135,25 @@ fn codex_gui_child_argv_env_debug_output_never_prints_a_secret() {
 }
 
 #[test]
+fn codex_gui_child_argv_env_md_decompose_positional_private_key_is_refused() {
+    // gui92-s1 F1: the listed positional (`md decompose <descriptors>`) holding
+    // a private key refuses at plan, on every OS, before it can be a masked token.
+    let s = sub(&schema::md::SCHEMA, "decompose");
+    let state = FormState::default().with_positionals([
+        "wsh(pk(xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHi))",
+    ]);
+    for os in ["linux", "macos", "windows"] {
+        let e = plan_on(&schema::md::SCHEMA, s, &state, os)
+            .expect_err("a private key in the listed positional is refused at plan");
+        assert_eq!(e.code, "private-key-in-public-field", "{os}: {e}");
+        assert!(!e.to_string().contains("xprv9s21"), "{os}: the refusal never repeats the key: {e}");
+    }
+    // a public descriptor in the same positional still plans.
+    let ok = FormState::default().with_positionals(["wpkh(03aa)"]);
+    assert!(plan_on(&schema::md::SCHEMA, s, &ok, "linux").is_ok());
+}
+
+#[test]
 fn codex_gui_child_argv_env_runner_refuses_a_masked_argv_token() {
     let mut plan = RunPlan::plain(vec!["sh".into(), "-c".into(), format!("echo {CANARY}")]);
     plan.mask[2] = true;

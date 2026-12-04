@@ -71,3 +71,25 @@ fn codex_gui_undo_removed_slot_row_leaves_no_editor_state_for_shifted_rows() {
         assert!(!has_undo(&h.ctx, *id), "row {r}: no inherited undo history");
     }
 }
+
+#[test]
+fn codex_gui_undo_secret_line_edit_keeps_no_undo_history_across_frames() {
+    // gui92-s1 F2: every secret flag, positional and card-intake row is a
+    // `SecretLineEdit`; the egui undo ring it fills while typing is cleared
+    // every frame. Seed an undo entry on the field's Id, run two frames, read
+    // the stored state back.
+    use mnemonic_gui::form::secret_widget::SecretLineEdit;
+    let id = egui::Id::new("secret-line-edit-undo-field");
+    let mut h = Harness::new_ui_state(
+        move |ui, w: &mut SecretLineEdit| {
+            w.show_with_id(ui, "secret", "help", id);
+        },
+        SecretLineEdit::new(),
+    );
+    h.run();
+    state_with_undo("synthetic private words").store(&h.ctx, id);
+    assert!(has_undo(&h.ctx, id), "the seeded undo history is readable");
+    h.run();
+    h.run();
+    assert!(!has_undo(&h.ctx, id), "a SecretLineEdit keeps no undo history after a frame");
+}

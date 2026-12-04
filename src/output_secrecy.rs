@@ -62,6 +62,11 @@ pub fn classify(argv: &[String]) -> OutputSecrecy {
             mask_stdout: flag_has_value(rest, flag, values),
             ..Default::default()
         },
+        SecretOutput::StdoutAndStderr => OutputSecrecy {
+            mask_stdout: true,
+            mask_stderr: true,
+            ..Default::default()
+        },
         SecretOutput::StderrPassphrase => OutputSecrecy {
             mask_stderr: true,
             force_stderr: true,

@@ -84,8 +84,8 @@ const MNEMONIC_PUBLIC: &[&str] = &[
     "xpub-search-address-of-xpub", "xpub-search-passphrase-of-xpub",
     "xpub-search-address-of-seed", "compare-cost", "gen-man", "word-card",
 ];
-const MS_PRIVATE: &[&str] = &["encode", "decode", "inspect", "repair", "split", "combine"];
-const MS_PUBLIC: &[&str] = &["verify", "vectors", "derive", "hashlock", "gen-man"];
+const MS_PRIVATE: &[&str] = &["encode", "decode", "inspect", "repair", "split", "combine", "hashlock"];
+const MS_PUBLIC: &[&str] = &["verify", "vectors", "derive", "gen-man"];
 
 #[test]
 fn codex_gui_output_private_every_old_tab_verb_has_a_decided_class() {
@@ -202,4 +202,24 @@ fn codex_gui_output_private_one_time_passphrase_stderr_is_unchanged() {
     h.run();
     assert!(h.query_by_label_contains(mnemonic_gui::output_secrecy::WRITE_IT_DOWN_NOTE).is_some());
     assert!(h.query_by_label_contains("PASS-NEEDLE").is_none());
+}
+
+#[test]
+fn codex_gui_output_private_ms_hashlock_masks_stdout_and_stderr() {
+    // gui92-s1 F3: the preimage card is on stderr in text mode and the preimage
+    // is in the JSON on stdout under --json: both streams are masked.
+    let o = classify(&argv_of("ms", "hashlock"));
+    assert!(o.mask_stdout && o.mask_stderr, "{o:?}");
+    let mut h = pane(
+        CliTab::Ms,
+        "hashlock",
+        result(&["ms", "hashlock"], "STDOUT-NEEDLE-HL", "THIS CARD CARRIES THE PREIMAGE STDERR-NEEDLE-HL"),
+    );
+    h.run();
+    assert!(h.query_by_label_contains("STDOUT-NEEDLE-HL").is_none(), "stdout in clear on frame 1");
+    assert!(h.query_by_label_contains("STDERR-NEEDLE-HL").is_none(), "stderr in clear on frame 1");
+    h.get_by_label("reveal").click();
+    h.run();
+    assert!(h.query_by_label_contains("STDOUT-NEEDLE-HL").is_some(), "reveal shows stdout");
+    assert!(h.query_by_label_contains("STDERR-NEEDLE-HL").is_some(), "reveal shows stderr");
 }

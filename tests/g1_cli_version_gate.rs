@@ -85,7 +85,7 @@ fn g1_pinned_or_newer_cli_passes_and_the_plan_is_untouched() {
 fn g1_public_run_is_never_probed() {
     let st = FormState::from_pairs(vec![(
         "--from",
-        FlagValue::Text("xpub=xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet".into()),
+        FlagValue::Text("xpub=xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8".into()),
     )]);
     let none = |_: &str| None;
     let p = channels::plan(&schema::mnemonic::SCHEMA, restore(), &st, &none, "linux").unwrap();

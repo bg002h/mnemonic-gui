@@ -117,6 +117,9 @@ pub fn redact_for_persistence(state: &FormState) -> FormState {
                 if crate::secrets::text_value_is_secret_source(s) {
                     return false;
                 }
+                if k == "--from" && crate::secrets::text_public_node_value_invalid(s) {
+                    return false;
+                }
                 // DESIGN §B2–B4: a private key (xprv or WIF) pasted into a
                 // public key / descriptor field never persists. This layer
                 // has no subcommand context, so it keys on the fields' NAMES
@@ -398,10 +401,17 @@ pub fn load(path: &Path) -> Option<PersistedState> {
     // rewrite the file now, so it does not wait for the next autosave.
     let mut scrubbed = false;
     for form in parsed.form_state_per_subcommand.values_mut() {
-        form.values.retain_mut(|(_, v)| {
+        form.values.retain_mut(|(k, v)| {
             if let FlagValue::NodeValueComposite { node, value } = v {
                 if !crate::secrets::public_composite_value(node, value) {
                     zeroize::Zeroize::zeroize(value);
+                    scrubbed = true;
+                    return false;
+                }
+            }
+            if let FlagValue::Text(s) = v {
+                if k == "--from" && crate::secrets::text_public_node_value_invalid(s) {
+                    zeroize::Zeroize::zeroize(s);
                     scrubbed = true;
                     return false;
                 }

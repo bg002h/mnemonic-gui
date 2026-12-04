@@ -369,6 +369,31 @@ pub fn public_composite_value(node: &str, value: &str) -> bool {
     }
 }
 
+/// A plain-Text `<node>=<value>` (`restore --from xpub=...`) whose node is one of
+/// the five judged public nodes and whose value does not parse as that node:
+/// the plain-text twin of [`public_composite_value`] (a phrase typed under a
+/// public label is not saved and does not run). An `@env:NAME` reference (the
+/// toolkit reads the variable itself) passes when `NAME` is a plain variable
+/// name; a value with surrounding spaces does not (the toolkit refuses it too).
+pub fn text_public_node_value_invalid(s: &str) -> bool {
+    match s.split_once('=') {
+        Some((n, v)) if ["xpub", "fingerprint", "path", "mk1", "address"].contains(&n) => {
+            !(is_env_reference(v) || public_composite_value(n, v))
+        }
+        _ => false,
+    }
+}
+
+/// `@env:NAME` with a plain variable name (`[A-Za-z_][A-Za-z0-9_]*`): a pointer,
+/// never the value, so it carries no secret text.
+fn is_env_reference(v: &str) -> bool {
+    v.strip_prefix("@env:").is_some_and(|name| {
+        let mut c = name.chars();
+        c.next().is_some_and(|f| f.is_ascii_alphabetic() || f == '_')
+            && c.all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
+    })
+}
+
 /// The shared tail of both paste-warn texts.
 macro_rules! paste_warn_tail {
     () => {
@@ -379,9 +404,9 @@ this window. Linux remains unmitigated; see FOLLOWUPS
 
 The GUI holds the primary secret buffer in `Zeroizing<Vec<u8>>`, zeroed on drop.
 Transient `String` copies used for argv assembly are also wrapped in `Zeroizing`
-per call. egui's internal undo ring retains `String` snapshots that this scheme
-does not cover — a second-tier residue documented in FOLLOWUPS
-`gui-secret-buffer-allocator-residue`."
+per call. egui's undo ring is cleared every frame for secret fields; the cleared
+`String` snapshots are dropped, not zeroed, a second-tier allocator residue
+documented in FOLLOWUPS `gui-secret-buffer-allocator-residue`."
     };
 }
 

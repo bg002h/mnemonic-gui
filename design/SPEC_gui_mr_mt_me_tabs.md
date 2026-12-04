@@ -211,6 +211,7 @@ rows, not assumed. This is a planner change and gets a test.
 | `me sysw-show` | records, incl. `tx:`/`mt1` in clear | masked with reveal |
 | `me seal`, `me sysw-pack` | the generated passphrase, **on stderr, once** | stderr forced visible for these forms (the "show stderr" box cannot hide it), masked with reveal, the form says "write it down now" |
 | `ms encode`, `ms decode`, `ms inspect`, `ms repair`, `ms split`, `ms combine` | ms1 strings, the recovered phrase and entropy, the decoded payload (private) | stdout masked with reveal (codex-gui-output-private, 2026-12-03) |
+| `ms hashlock` | the preimage card on stderr (text mode) and `preimage_hex` / `preimage_ms1` on stdout (`--json`) | stdout and stderr both masked with reveal (`SecretOutput::StdoutAndStderr`) |
 | `mnemonic bundle`, `derive-child`, `electrum-decrypt`, `nostr`, `silent-payment`, `final-word`, `seed-xor split`/`combine`, `seedqr encode`/`decode`, `slip39 split`/`combine`, `ms-shares split`/`combine` | the toolkit's own `PrivateKeyMaterial` class (cards, shares, WIF, spend keys, a decrypted wallet) | stdout masked with reveal (`bundle` and `nostr` also when their output is watch-only: the GUI does not classify the input) |
 | `mnemonic convert` | private when a `--to` target is a secret node type (`phrase`, `entropy`, `xprv`, `wif`, `ms1`, `bip38`, `electrum-phrase`, `seedqr`, `minikey`: the toolkit's `SECRET_NODE_TYPES_ARGV`) | stdout masked with reveal when any `--to VALUE` or `--to=VALUE` names one; a public target (`xpub`, `fingerprint`, `path`, `address`) shows at once |
 | `mnemonic inspect`, `repair` | a decoded or repaired ms1 card | masked with reveal when `--ms1` is given |
@@ -312,11 +313,11 @@ drops the captured result at once; `RunResult`'s `Drop` zeroizes argv, stdout
 and stderr, and the pane also drops any pending Copy buffer and the reveal
 state. Nothing in the pane is persisted. No printed text of any CLI changes.
 
-**Not classified.** No verb's stderr is classified secret beyond the two
-passphrase cards: no error path of the pinned CLIs (`mnemonic`, `ms`) was
-measured echoing private input (the toolkit refuses a secret on argv before
-parsing, and stdin errors name the problem, not the value). A verb found to
-echo gets a row and a `StderrBearer` variant.
+**Not classified.** No other verb's stderr is classified secret beyond the two
+passphrase cards and `ms hashlock`: no error path of the pinned CLIs
+(`mnemonic`, `ms`) was measured echoing private input (the toolkit refuses a
+secret on argv before parsing, and stdin errors name the problem, not the
+value). A verb found to echo gets a row and a `StderrBearer` variant.
 
 **Process memory.** At start the GUI sets RLIMIT_CORE to 0 and, on Linux,
 PR_SET_DUMPABLE to 0, and on Windows sets the WER no-heap flag, so a crash

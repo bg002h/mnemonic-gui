@@ -31,7 +31,7 @@ use mnemonic_gui::secrets::{should_confirm_run, SECRET_NODE_TYPES_ARGV};
 /// A real (valid-checksum) all-zero-entropy codex32 secret.
 const MS1: &str = "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f";
 /// A watch-only xpub (negative control).
-const XPUB: &str = "xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet";
+const XPUB: &str = "xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8";
 
 fn restore() -> &'static SubcommandSchema {
     schema::mnemonic::SCHEMA

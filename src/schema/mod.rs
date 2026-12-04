@@ -105,6 +105,9 @@ pub enum SecretOutput {
     StdoutWhenValue(&'static str, &'static [&'static str]),
     /// stderr carries a generated passphrase, once (`me seal`, `sysw-pack`).
     StderrPassphrase,
+    /// stdout and stderr both may carry the secret (`ms hashlock`: the preimage
+    /// card on stderr in text mode, the preimage in the JSON on stdout with `--json`).
+    StdoutAndStderr,
 }
 
 /// Positional argument schema (no `--name` prefix). Phase 6.

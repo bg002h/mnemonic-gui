@@ -1125,8 +1125,24 @@ pub fn plan(
 /// does not parse as its declared type refuses Run and Copy (`invalid-public-input`).
 /// The text of a public field goes on argv, so a private phrase left under a
 /// public label must never reach it. The refusal names the field, never its text.
-fn validate_public_inputs(sub: &SubcommandSchema, state: &FormState) -> Result<(), ChannelRefusal> {
+fn validate_public_inputs(
+    schema: &Schema,
+    sub: &SubcommandSchema,
+    state: &FormState,
+) -> Result<(), ChannelRefusal> {
     for (name, field) in &state.values {
+        if let crate::schema::FlagValue::Text(s) = field {
+            if schema.cli_name == "mnemonic"
+                && name == "--from"
+                && crate::secrets::text_public_node_value_invalid(s)
+            {
+                return Err(Refusal::new(
+                    "invalid-public-input",
+                    name,
+                    "the input does not parse as the selected public node type",
+                ));
+            }
+        }
         if let crate::schema::FlagValue::NodeValueComposite { node, value } = field {
             if !crate::secrets::node_type_is_argv_secret(node)
                 && !crate::secrets::public_composite_value(node, value)
@@ -1186,6 +1202,21 @@ fn refuse_private_key_in_public_field(
             ));
         }
     }
+    // The listed positional (`md decompose <descriptors>`), as the assembler masks it.
+    if let Some(p) = sub.positional_args.first() {
+        let field = format!("positional:{}", p.name);
+        if crate::secrets::field_masks_private_key_content(&base, &field)
+            && state.positionals.iter().any(|v| crate::secrets::text_holds_private_key(v))
+        {
+            return Err(Refusal::new(
+                "private-key-in-public-field",
+                format!("{base} {field}"),
+                "this field takes public values only; it holds a private key \
+                 or an ms1 card, which would go to the CLI on its command \
+                 line (and the CLI refuses it). Remove it",
+            ));
+        }
+    }
     Ok(())
 }
 
@@ -1199,7 +1230,7 @@ pub fn plan_with(
     table: &ChannelTable,
     policy: &Policy,
 ) -> Result<RunPlan, ChannelRefusal> {
-    validate_public_inputs(sub, state)?;
+    validate_public_inputs(schema, sub, state)?;
     let assembled = assemble(schema, sub, state);
     let source_tokens: std::collections::BTreeSet<usize> = assembled
         .sites

@@ -1046,7 +1046,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: HASHLOCK_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
-        secret_output: crate::schema::SecretOutput::None,
+        secret_output: crate::schema::SecretOutput::StdoutAndStderr,
         conditional: Some(crate::form::conditional::ms_hashlock),
     },
     SubcommandSchema {

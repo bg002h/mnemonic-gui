@@ -16,10 +16,11 @@
 //! (and zeroed by `Zeroizing::Drop`).
 //!
 //! # Security
-//! - egui undo ring: NOT addressed. egui's `TextEditState` holds `String`
-//!   snapshots in the undo buffer. This is a second-tier gap documented
-//!   in Section A R-1 / FOLLOWUPS `gui-secret-buffer-allocator-residue`
-//!   and deferred beyond v0.2.
+//! - egui undo ring: cleared every frame (`clear_private_undo`, called after
+//!   the `TextEdit` is added). egui's `TextEditState` holds `String`
+//!   snapshots in the undo buffer; they are dropped, not zeroed, a
+//!   second-tier allocator residue documented in Section A R-1 / FOLLOWUPS
+//!   `gui-secret-buffer-allocator-residue`.
 //! - Transient-frame `String`: heap-allocated for the scope of one egui
 //!   `update()` call; dropped at end of frame. Allocator-residue caveat
 //!   remains; the transient is wrapped in `Zeroizing::new(...)` only
@@ -269,6 +270,7 @@ impl SecretLineEdit {
                 egui::TextEdit::singleline(&mut transient)
             };
             let response = ui.add_enabled(!off, edit.id(field_id).password(!reveal));
+            clear_private_undo(&ctx, field_id);
             // §4.5-2: a latched reveal on THIS field clears when it loses focus.
             clear_reveal_on_blur(&ctx, field_id, &response);
             // v0.40.0 (Item 3): an `Event::Paste` stays in `input.events` after
