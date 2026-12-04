@@ -14,7 +14,7 @@ beyond display. The CLI remains the byte-exact source of truth.
 
 ## Status
 
-Latest release: `mnemonic-gui-v0.66.0` (2026-12-03), tracking
+Latest release: `mnemonic-gui-v0.67.0` (2026-12-03), tracking
 `mnemonic-toolkit-v0.110.0`. The GUI is a mature cross-platform overlay for
 all seven constellation CLIs (`mnemonic` / `md` / `ms` / `mk` / `mr` / `mt` / `me`): every
 subcommand is form-driven from a hand-maintained `gui-schema` mirror, guarded
@@ -25,6 +25,12 @@ merge.
 
 Recent releases:
 
+- **v0.67.0** — three new tabs, `mr` (step 1 only), `mt` and `me`, so seven CLIs
+  in all; a masked stdin field for the `mt` and `me` verbs that read a secret
+  from stdin; masked output for `mt encode`, `mt decode`, `me ndef --hex` /
+  `--base64` and `me sysw show`; an identity probe at launch for all seven
+  tabs. New pins: mt `mt-cli-v0.4.0`, me `v0.15.0`, mr `mr-cli-v0.1.0-alpha.3`;
+  the other four are unchanged. `mr` has no public install (see Install).
 - **v0.66.0** — re-pinned to ms `v0.23.0` (toolkit `v0.110.0`, md `v0.23.0`
   and mk `v0.19.0` stay), so a secret-bearing Run now refuses an `ms` older
   than 0.23.0; a "Replace?" question at Run when an output file already
@@ -67,8 +73,11 @@ See [`CHANGELOG.md`](CHANGELOG.md) for full release notes and
 ## Install
 
 The fastest path is the constellation installer in the toolkit repo,
-which installs the GUI + all four sibling CLIs at a pin-coherent set
-of tags:
+which installs the GUI + six sibling CLIs (`mnemonic`, `md`, `ms`, `mk`,
+`mt`, `me`) at a pin-coherent set of tags. It does not install `mr`:
+mnemonic-refugium is a private repository with no release archive, so neither
+the installer nor a public `cargo install` gets it, and the `mr` tab stays
+disabled until an `mr` that passes the identity probe is on `PATH`:
 
 ```sh
 sh -c "$(curl -fsSL https://raw.githubusercontent.com/bg002h/mnemonic-toolkit/master/scripts/install.sh)"
@@ -105,17 +114,17 @@ only that the download is intact. Releases from before signing began have no
 `minisign` is installed.
 
 **Requirements:** the GUI needs **rustc ≥ 1.88** (its locked dependency MSRV
-since v0.40.0); the four sibling CLIs build on **rustc ≥ 1.85**. The
+since v0.40.0); the sibling CLIs `mnemonic`, `md`, `ms`, `mk`, `mr` and `mt` build on **rustc ≥ 1.85**. The
 constellation installer skips the GUI with a warning on an older toolchain
 rather than failing the whole install.
 
 To install just the GUI from source at the latest release:
 
 ```sh
-cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.66.0 mnemonic-gui
+cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.67.0 mnemonic-gui
 ```
 
-The GUI subprocess-runs the six sibling CLIs. If you skip the
+The GUI subprocess-runs the seven CLIs (`mnemonic`, `md`, `ms`, `mk`, `mr`, `mt`, `me`). If you skip the
 constellation installer, install each one separately, at the tags that
 release pins (its `pinned-upstream.toml`):
 
@@ -124,6 +133,7 @@ cargo install --locked --git https://github.com/bg002h/mnemonic-toolkit     --ta
 cargo install --locked --git https://github.com/bg002h/descriptor-mnemonic  --tag descriptor-mnemonic-md-cli-v0.23.0  md-cli
 cargo install --locked --git https://github.com/bg002h/mnemonic-secret      --tag ms-cli-v0.23.0                      ms-cli
 cargo install --locked --git https://github.com/bg002h/mnemonic-key         --tag mk-cli-v0.19.0                      mk-cli
+# mr: needs access to the private mnemonic-refugium repository; no public install
 cargo install --locked --git https://github.com/bg002h/mnemonic-refugium    --tag mr-cli-v0.1.0-alpha.3               mr-cli
 cargo install --locked --git https://github.com/bg002h/mnemonic-transaction --tag mt-cli-v0.4.0                       mt-cli
 # me: prefer the release archive (it carries the me-preview sidecar that `me bundle --preview` needs)
