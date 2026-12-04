@@ -589,15 +589,19 @@ fn execute_step(
     if step.is_secret() {
         // DESIGN secret channels (Part A, §A7) re-pin, deliberate: on the
         // private-channel path the Preview carries NO secret at all — only the
-        // planner's `@env:MNEMONIC_GUI_S<i>` / `--X-stdin` references plus one
+        // planner's `-` / `--X-stdin` / `@env:MNEMONIC_GUI_S<i>` references plus one
         // `←` line per binding — so a secret step shows either the •••• mask
         // (a still-masked field) or those references. The
         // whole-tree no-plaintext guard below stays unconditional.
         assert!(
             has_mask_sentinel(&h) || has_private_channel_preview(&h),
             "{}: a secret step must render the •••• mask sentinel or the private-channel \
-             plan before Run",
-            step.stem
+             plan before Run ({:?})",
+            step.stem,
+            h.query_all_by(|n: &Node<'_>| n.label().is_some() || n.value().is_some())
+                .filter_map(|n| n.value().or_else(|| n.label()))
+                .filter(|l| l.starts_with("Preview: ") || l.contains(" ← "))
+                .collect::<Vec<_>>()
         );
         let revealed = step.revealed_value();
         for val in step.drives.iter().filter_map(Drive::secret_value) {
@@ -1490,10 +1494,14 @@ fn has_private_channel_preview(h: &Harness<'static, MnemonicGuiApp>) -> bool {
         .query_all_by(|n: &Node<'_>| n.label().is_some() || n.value().is_some())
         .filter_map(|n| n.value().or_else(|| n.label()))
         .collect();
-    labels
-        .iter()
-        .any(|l| l.starts_with("Preview: ") && (l.contains("@env:MNEMONIC_GUI_S") || l.contains("-stdin")))
-        && labels.iter().any(|l| l.contains(" ← "))
+    // P2 order (codex-gui-child-argv-env): a secret goes by stdin (`=-`, `-stdin`),
+    // else a pipe fd, else the child-only environment entry; the binding line
+    // names which (`stdin via ...`, `pipe fd via ...`, `env MNEMONIC_GUI_S<i>`).
+    labels.iter().any(|l| l.starts_with("Preview: "))
+        && labels.iter().any(|l| {
+            l.contains(" ← ")
+                && (l.contains("stdin") || l.contains("pipe fd") || l.contains("env MNEMONIC_GUI_S"))
+        })
 }
 
 /// Whole-tree no-plaintext assertion (SPEC §7): no AccessKit node label OR

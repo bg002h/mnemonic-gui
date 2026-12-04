@@ -490,7 +490,7 @@ pub fn plan_sources(
             return Err(Refusal::new(
                 "secret-field-linux-only",
                 &s.key,
-                &crate::form::stdin_field::off_linux_text(
+                crate::form::stdin_field::off_linux_text(
                     crate::form::secret_file_read::sibling_file_flag_for_key(&s.key),
                 ),
             ));

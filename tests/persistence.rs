@@ -756,8 +756,7 @@ fn codex_gui_conv_persist_legacy_conversion_draft_scrubbed_and_refused() {
     let reason = mnemonic_gui::form::channels::plan(schema, sub, &form, &|_| None, "linux").unwrap_err();
     assert_eq!(reason.code, "invalid-public-input");
     assert!(!reason.to_string().contains(marker));
-    let mut draft = PersistedState::default();
-    draft.schema_version = SCHEMA_VERSION;
+    let mut draft = PersistedState { schema_version: SCHEMA_VERSION, ..Default::default() };
     draft.form_state_per_subcommand.insert("mnemonic:convert".into(), form);
     fs::write(&path, serde_json::to_vec(&draft).unwrap()).unwrap();
     let scrubbed = load(&path).unwrap();

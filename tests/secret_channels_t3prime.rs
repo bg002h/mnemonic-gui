@@ -337,7 +337,8 @@ fn measure(sh: &Shape) -> (Vec<String>, HashMap<&'static str, usize>) {
         for var in &corpus().variants {
             let raw = var.apply(s.value());
             let srcs = sh.with_value(i, "@env:USER_SECRET");
-            for os in ["linux"] {
+            {
+                let os = "linux";
                 let Ok(p) = plan(sh, &srcs, os, &[("USER_SECRET", &raw)]) else {
                     *count.entry("refused").or_default() += 1;
                     continue;
@@ -359,7 +360,8 @@ fn measure(sh: &Shape) -> (Vec<String>, HashMap<&'static str, usize>) {
             let content = tmpl.replace("{V}", "OTHER");
             let srcs = sh.with_value(i, "@env:USER_SECRET");
             let orc = oracle(sh, i, &content, &[("OTHER".into(), s.value().into())]);
-            for os in ["linux"] {
+            {
+                let os = "linux";
                 match plan(
                     sh,
                     &srcs,
@@ -402,7 +404,8 @@ fn measure(sh: &Shape) -> (Vec<String>, HashMap<&'static str, usize>) {
             let mut vv = values.clone();
             vv[i] = vec![v.to_string()];
             let eqform = run_oracle(&baseline_argv(sh, &vv, None, None, &[i]), &[], None);
-            for os in ["linux"] {
+            {
+                let os = "linux";
                 let Ok(p) = plan(sh, &srcs, os, &[]) else {
                     *count.entry("dash-refused").or_default() += 1;
                     continue;
