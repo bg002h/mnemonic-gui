@@ -3,14 +3,16 @@
 All notable changes to `mnemonic-gui` are recorded here. Follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
-## Unreleased
+## mnemonic-gui [0.67.0] — 2026-12-03
 
-- **Three new tabs: `mr` (step 1), `mt` and `me`.** `mr` is mr-cli v0.1.0-alpha.3, step 1 only (the public verbs: decode, units, current, procedure, verify, member, address, export, lost-or-stolen, repair), with seat rows for `--passphrase-file`, `--seed-language` and `--accept-seed-language` and file rows for `--seeds-file`. `mt` is mt-cli v0.4.0 (encode, decode, verify, inspect); `me` is mnemonic-engrave v0.15.0 (ndef, seal, bundle, sysw pack/show/wipe, and the rest of its verbs). README and the Cargo description list seven CLIs. `pinned-upstream.toml` gains `[mr]`, `[mt]`, `[me]`.
+Upgrading the GUI alone is not enough: before a secret-bearing Run the GUI refuses a `mnemonic` older than 0.110.0, an `md` older than 0.23.0, an `ms` older than 0.23.0, an `mk` older than 0.19.0, an `mr` older than 0.1.0-alpha.3, an `mt` older than 0.4.0 or an `me` older than 0.15.0 (`mr`, `mt` and `me` are new floors; the first four are unchanged). Install the pinned CLI versions listed in the README's "Install" section. `mr` has no public install: mnemonic-refugium is a private repository with no release archive, so neither the constellation installer nor a public `cargo install` gets it, and the `mr` tab stays disabled until an `mr` that passes the identity probe is on `PATH`.
+
+- **Three new tabs: `mr` (step 1), `mt` and `me`.** `mr` is mr-cli v0.1.0-alpha.3, step 1 only (the public verbs: decode, units, current, procedure, verify, member, address, export, lost-or-stolen, repair), with seat rows for `--passphrase-file`, `--seed-language` and `--accept-seed-language` and file rows for `--seeds-file`. `mt` is mt-cli v0.4.0 (encode, decode, verify, inspect); `me` is mnemonic-engrave v0.15.0 (ndef, seal, bundle, sysw pack/show/wipe, and the rest of its verbs); `me ndef --echo` is hidden in the form because it echoes the bearer mt1 input to stderr. README and the Cargo description list seven CLIs. `pinned-upstream.toml` gains `[mr]`, `[mt]`, `[me]`.
 - **A secret input field for the `stdin_secret` verbs** (`mt` encode, decode, verify, inspect; `me` ndef, seal, sysw pack): one multi-line masked field, sent on the child's stdin, never persisted. One trailing line end is dropped, a second refuses. A filled field disables `--in`. Off Linux the field is disabled and says to give the file in `--in`. The secret-channel planner, `plan.py`, the measurement scripts and `channel_table.json` learn a `StdinDefault` channel (7 new rows; `mt` and `me` join `measured_clis`, `mr` is `unmeasured_clis` until it has a release archive).
 - **Output pane masking.** The stdout of `mt encode` and `mt decode`, of `me ndef` with `--hex` or `--base64`, and of `me sysw show` is masked with a Reveal box; `me seal` and `me sysw pack` print their passphrase on stderr, which is shown (never hidden) with a write-it-down note; Copy asks first. Nothing in the pane is saved.
 - **Identity probe at launch for all seven tabs:** a binary named `mt` that is not mnemonic-transaction's (for example the tape tool) disables the tab, and the tooltip names the path it found. Forms that wait on a node or on `me-preview` say "the window waits while this runs".
 - **`mt --bitcoin-cli` is a named exception** (`BITCOIN_CLI_GUI_EMPTY_DEFAULT`): the mirror's default is empty and any text, even `bitcoin-cli`, is sent, because naming the flag makes the node required.
-- **CI.** `schema-mirror.yml` also runs on pull requests and installs, smokes and mirrors `mr`, `mt` and `me`.
+- **CI.** `schema-mirror.yml` also runs on pull requests and installs, smokes and mirrors `mt` and `me`. It does not install `mr` (mnemonic-refugium is private): the local gate runs the `mr` tests with `MR_BIN`, and CI prints a SKIP line.
 
 ## mnemonic-gui [0.66.0] — 2026-12-03
 
