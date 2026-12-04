@@ -740,3 +740,27 @@ fn codex_gui_slot_persist_legacy_draft_scrubbed_on_open() {
     assert!(state.form_state_per_subcommand["mnemonic:bundle"].slots.rows[0].value.is_empty());
     assert!(!fs::read_to_string(&path).unwrap().contains("private draft marker"));
 }
+
+#[test]
+fn codex_gui_conv_persist_legacy_conversion_draft_scrubbed_and_refused() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let path = dir.path().join("state.json");
+    let marker = "private conversion draft marker";
+    let form = FormState::from_pairs(vec![("--from", FlagValue::NodeValueComposite {
+        node: "xpub".into(),
+        value: marker.into(),
+    })]);
+    assert!(redact_for_persistence(&form).values.is_empty());
+    let schema = &mnemonic_gui::schema::mnemonic::SCHEMA;
+    let sub = schema.subcommands.iter().find(|s| s.name == "convert").unwrap();
+    let reason = mnemonic_gui::form::channels::plan(schema, sub, &form, &|_| None, "linux").unwrap_err();
+    assert_eq!(reason.code, "invalid-public-input");
+    assert!(!reason.to_string().contains(marker));
+    let mut draft = PersistedState::default();
+    draft.schema_version = SCHEMA_VERSION;
+    draft.form_state_per_subcommand.insert("mnemonic:convert".into(), form);
+    fs::write(&path, serde_json::to_vec(&draft).unwrap()).unwrap();
+    let scrubbed = load(&path).unwrap();
+    assert!(scrubbed.form_state_per_subcommand["mnemonic:convert"].values.is_empty());
+    assert!(!fs::read_to_string(path).unwrap().contains(marker));
+}

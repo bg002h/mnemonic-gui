@@ -302,6 +302,73 @@ fn is_bech32_shaped(word: &str) -> bool {
     }
 }
 
+/// SLIP-0132 version prefixes the toolkit's `convert --from xpub=` accepts
+/// beside the BIP-32 `xpub` / `tpub` (toolkit `slip0132::normalize_xpub_prefix`:
+/// ypub Ypub zpub Zpub map to xpub, upub Upub vpub Vpub map to tpub).
+const SLIP0132_TO_XPUB: [[u8; 4]; 4] =
+    [[0x04, 0x9D, 0x7C, 0xB2], [0x02, 0x95, 0xB4, 0x3F], [0x04, 0xB2, 0x47, 0x46], [0x02, 0xAA, 0x7E, 0xD3]];
+const SLIP0132_TO_TPUB: [[u8; 4]; 4] =
+    [[0x04, 0x4A, 0x52, 0x62], [0x02, 0x42, 0x89, 0xEF], [0x04, 0x5F, 0x1C, 0xF6], [0x02, 0x57, 0x54, 0x83]];
+
+/// An extended public key as the toolkit reads one: BIP-32 `xpub` / `tpub`,
+/// or a SLIP-0132 prefix variant (swapped to the neutral prefix first).
+fn parses_as_extended_public_key(value: &str) -> bool {
+    if value.parse::<bitcoin::bip32::Xpub>().is_ok() {
+        return true;
+    }
+    let Ok(mut raw) = bitcoin::base58::decode_check(value).map(zeroize::Zeroizing::new) else {
+        return false;
+    };
+    if raw.len() != 78 {
+        return false;
+    }
+    let prefix: [u8; 4] = [raw[0], raw[1], raw[2], raw[3]];
+    let neutral = if SLIP0132_TO_XPUB.contains(&prefix) {
+        [0x04, 0x88, 0xB2, 0x1E]
+    } else if SLIP0132_TO_TPUB.contains(&prefix) {
+        [0x04, 0x35, 0x87, 0xCF]
+    } else {
+        return false;
+    };
+    raw[0..4].copy_from_slice(&neutral);
+    let swapped = zeroize::Zeroizing::new(bitcoin::base58::encode_check(&raw));
+    swapped.parse::<bitcoin::bip32::Xpub>().is_ok()
+}
+
+/// codex-gui-conv-persist: does a node-labelled value parse as the PUBLIC node
+/// type its label names? An older editor kept the typed text when the holder
+/// changed the node selector, so a private phrase could sit under a public
+/// label. A value that does not parse is never saved, never put on argv and
+/// never shown in the Copy preview. An argv-secret node is never public.
+pub fn public_composite_value(node: &str, value: &str) -> bool {
+    if SECRET_NODE_TYPES_ARGV.contains(&node) {
+        return false;
+    }
+    if value.is_empty() {
+        return true;
+    }
+    match node {
+        "xpub" => parses_as_extended_public_key(value),
+        "fingerprint" => value.parse::<bitcoin::bip32::Fingerprint>().is_ok(),
+        "path" => value.parse::<bitcoin::bip32::DerivationPath>().is_ok(),
+        "address" => value
+            .parse::<bitcoin::Address<bitcoin::address::NetworkUnchecked>>()
+            .is_ok(),
+        "mk1" => {
+            // Same cleaning as the toolkit's convert: strip the `-` and `,`
+            // grouping marks; whitespace separates chunks.
+            let cleaned = zeroize::Zeroizing::new(value.replace(['-', ','], ""));
+            mk_codec::decode(&cleaned.split_whitespace().collect::<Vec<_>>()).is_ok()
+        }
+        // Not a conversion node type at all: the mr/mt/me tabs' seat rows use the
+        // seat number as the "node" and hold a path or a public value, never
+        // a node-labelled secret. `public_node_vocabulary_covers_every_schema_node`
+        // pins that every named node in a schema is a secret node or one of the
+        // five above.
+        _ => true,
+    }
+}
+
 /// The shared tail of both paste-warn texts.
 macro_rules! paste_warn_tail {
     () => {

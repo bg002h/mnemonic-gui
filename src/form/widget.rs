@@ -663,6 +663,10 @@ fn render_row(
                     edit = edit.hint_text(d);
                 }
                 let response = ui.add(edit);
+                if is_secret_value || crate::secrets::text_value_is_secret_source(s)
+                    || crate::secrets::text_holds_private_key(s) {
+                    crate::form::secret_widget::clear_private_undo(&ctx, field_id);
+                }
                 crate::form::secret_widget::clear_reveal_on_blur(&ctx, field_id, &response);
             }
             // v0.6.0 P3: Number / Range / Timestamp / TaggedOrIndexed
@@ -783,6 +787,8 @@ fn render_row(
                     )),
                     None => egui::ComboBox::from_id_salt(("flag_nodevalue", flag.name)),
                 };
+                let was_private = crate::secrets::node_type_is_argv_secret(node);
+                let previous_node = node.clone();
                 combo
                     .selected_text(node.as_str())
                     .show_ui(ui, |ui| {
@@ -814,6 +820,10 @@ fn render_row(
                 let load_key =
                     LoadKey::new(tab.bin_name(), subcommand, flag.name, row.unwrap_or(0));
                 let field_id = load_key.field_id();
+                if previous_node != *node && (was_private || is_secret_node) {
+                    zeroize::Zeroize::zeroize(value);
+                    crate::form::secret_widget::discard_editor_state(&ctx, field_id);
+                }
                 secret_file::poll_into_string(ui, &load_key, node.as_str(), value, is_secret_node);
                 let reveal = if is_secret_node {
                     crate::form::secret_widget::reveal_toggle(ui, &ctx, field_id)
@@ -830,6 +840,7 @@ fn render_row(
                 );
                 crate::form::secret_widget::clear_reveal_on_blur(&ctx, field_id, &response);
                 if is_secret_node {
+                    crate::form::secret_widget::clear_private_undo(&ctx, field_id);
                     secret_file::button(ui, &load_key, flag.name, node.as_str(), value.as_bytes());
                 }
                 composite_note = Some((load_key, node.clone(), is_secret_node));

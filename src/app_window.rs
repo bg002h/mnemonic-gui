@@ -1102,6 +1102,11 @@ impl MnemonicGuiApp {
                     p.bindings.iter().map(|b| b.line()).collect::<Vec<_>>(),
                     None,
                 ),
+                Err(r) if r.code == "invalid-public-input" => (
+                    "Hidden until the public field is valid".to_string(),
+                    Vec::new(),
+                    Some(r.to_string()),
+                ),
                 Err(r) => (
                     render_copy_command_masked(&masked_argv, &masked_mask, ShellFlavor::Posix),
                     Vec::new(),

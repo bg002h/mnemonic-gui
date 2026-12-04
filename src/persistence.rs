@@ -29,7 +29,7 @@ use serde::{Deserialize, Serialize};
 use crate::app::CliTab;
 use crate::form::slot_model::SlotState;
 use crate::schema::{FlagKind, FlagValue, FormState};
-use crate::secrets::{SECRET_FLAG_NAMES, SECRET_NODE_TYPES_ARGV, SECRET_SLOT_SUBKEYS};
+use crate::secrets::{SECRET_FLAG_NAMES, SECRET_SLOT_SUBKEYS};
 
 /// Current persistence schema version. Bump when the on-disk shape
 /// changes incompatibly; loader writes `.bak` on mismatch.
@@ -102,8 +102,11 @@ pub fn redact_for_persistence(state: &FormState) -> FormState {
             // `minikey` is a Casascius mini PRIVATE KEY and must not persist
             // plaintext to state.json. The delta over the narrow set is exactly
             // {minikey}; nothing argv-secret-but-persist-safe exists.
-            if let FlagValue::NodeValueComposite { node, .. } = v {
-                if SECRET_NODE_TYPES_ARGV.contains(&node.as_str()) {
+            // codex-gui-conv-persist: keep a node value only when it parses as
+            // the PUBLIC node type its label names (an argv-secret node never
+            // does), so a phrase left under a public label is not saved.
+            if let FlagValue::NodeValueComposite { node, value } = v {
+                if !crate::secrets::public_composite_value(node, value) {
                     return false;
                 }
             }
@@ -395,6 +398,16 @@ pub fn load(path: &Path) -> Option<PersistedState> {
     // rewrite the file now, so it does not wait for the next autosave.
     let mut scrubbed = false;
     for form in parsed.form_state_per_subcommand.values_mut() {
+        form.values.retain_mut(|(_, v)| {
+            if let FlagValue::NodeValueComposite { node, value } = v {
+                if !crate::secrets::public_composite_value(node, value) {
+                    zeroize::Zeroize::zeroize(value);
+                    scrubbed = true;
+                    return false;
+                }
+            }
+            true
+        });
         form.slots.rows.retain_mut(|row| {
             if !row.valid_public_value() {
                 scrubbed = true;

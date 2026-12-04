@@ -1174,6 +1174,40 @@ pub fn plan(
     plan_with(schema, sub, state, user_env, os, channel_table(), policy())
 }
 
+/// codex-gui-conv-persist: a public node field or public slot row whose text
+/// does not parse as its declared type refuses Run and Copy (`invalid-public-input`).
+/// The text of a public field goes on argv, so a private phrase left under a
+/// public label must never reach it. The refusal names the field, never its text.
+fn validate_public_inputs(sub: &SubcommandSchema, state: &FormState) -> Result<(), ChannelRefusal> {
+    for (name, field) in &state.values {
+        if let crate::schema::FlagValue::NodeValueComposite { node, value } = field {
+            if !crate::secrets::node_type_is_argv_secret(node)
+                && !crate::secrets::public_composite_value(node, value)
+            {
+                return Err(Refusal::new(
+                    "invalid-public-input",
+                    name,
+                    "the input does not parse as the selected public node type",
+                ));
+            }
+        }
+    }
+    if sub.allows_slots
+        && state
+            .slots
+            .rows
+            .iter()
+            .any(|row| !row.subkey.is_secret_bearing() && !row.valid_public_value())
+    {
+        return Err(Refusal::new(
+            "invalid-public-input",
+            "slot",
+            "the input does not parse as the selected public slot type",
+        ));
+    }
+    Ok(())
+}
+
 /// Final review M1 (address-of-seed): a toolkit field listed in
 /// `secrets::PRIVATE_KEY_CONTENT_FIELDS` that holds private-key content
 /// (masked on screen, never saved) refuses the RUN plan, fail-closed: the
@@ -1220,6 +1254,7 @@ pub fn plan_with(
     table: &ChannelTable,
     policy: &Policy,
 ) -> Result<RunPlan, ChannelRefusal> {
+    validate_public_inputs(sub, state)?;
     let assembled = assemble(schema, sub, state);
     let source_tokens: std::collections::BTreeSet<usize> = assembled
         .sites

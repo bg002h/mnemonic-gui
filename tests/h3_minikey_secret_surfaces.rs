@@ -24,9 +24,10 @@ use std::collections::BTreeMap;
 
 /// A realistic Casascius mini private key (30-char condensed form).
 const MINIKEY: &str = "S6c56bnXQiBjk9mqSYE7ykVQ7NzrRy";
-/// A watch-only xpub (negative control).
+/// A watch-only xpub (negative control): a valid BIP-84 account key, since a
+/// public composite value is saved only when it parses (codex-gui-conv-persist).
 const WATCH_XPUB: &str =
-    "xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet";
+    "xpub6CatWdiZiodmUeTDp8LT5or8nmbKNcuyvz7WyksVFkKB4RHwCD3XyuvPEbvqAQY3rAPshWcMLoP2fMFMKHPJ4ZeZXYVUhLv1VMrjPC7PW6V";
 
 fn convert_subcommand() -> &'static schema::SubcommandSchema {
     schema::mnemonic::SCHEMA

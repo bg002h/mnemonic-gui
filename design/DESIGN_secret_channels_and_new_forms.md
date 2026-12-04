@@ -704,6 +704,7 @@ Multi-line typed values (R3 Nm11): `'mid\nline'`: argv-exact 74db797b, `read` re
 | `no-channel-on-platform` / `fd-not-on-platform` | §A6 |
 | `two-stdin`, `no-channel-left` | §A4.3 |
 | `pipe-failed`, `payload-too-large` | pipe creation fails; a pipe payload over 4096 bytes |
+| `invalid-public-input` | a public node field (`--from xpub=`, `fingerprint`, `path`, `mk1`, `address`) or a public slot row whose text does not parse as its declared type, on Run and on Copy. The text of a public field goes on argv, so a private phrase left under a public label must never reach it; the refusal names the field, never its text, and the Copy preview reads "Hidden until the public field is valid". The same test decides what `state.json` keeps (`secrets::public_composite_value`, `SlotRow::valid_public_value`): an unparsed public value is not saved, and a draft saved before this check is rewritten when it is opened. Accepted spellings follow the pinned toolkit's `convert --from` (SLIP-0132 `ypub`/`zpub`/`upub`/`vpub` and their capitals, `-` and `,` grouping in an mk1 card), pinned by `tests/codex_gui_public_composite_differential.rs`. `refusals.json`/`refusals.txt` record the CLIs' own measured refusals and carry no GUI planner code, so they do not change. |
 
 ### A9. Testing: every secret reaches exactly the flag the user filled, as the exact bytes
 

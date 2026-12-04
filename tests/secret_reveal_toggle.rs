@@ -450,15 +450,14 @@ fn cell8b_composite_eye_tracks_is_secret_node_and_clears_stale_latch() {
 
     // Switch the node to a non-secret (xpub) — the eye must disappear AND the
     // stale latch must clear (composite gating, spec §8 test #8).
-    {
-        let st = h.state_mut();
-        if let Some((_, FlagValue::NodeValueComposite { node, .. })) =
-            st.values.iter_mut().find(|(k, _)| k == "--from")
-        {
-            *node = "xpub".to_string();
-        }
-    }
+    h.get_by_role(Role::ComboBox).click();
     h.run();
+    h.get_by_label("xpub").click();
+    h.run();
+    assert!(h.state().values.iter().any(|(name, v)| {
+        name == "--from" && matches!(v, FlagValue::NodeValueComposite { node, value }
+            if node == "xpub" && value.is_empty())
+    }));
     assert_eq!(eye_count(&h), 0, "a non-secret (xpub) node has NO reveal eye");
     assert_eq!(
         count_role(&h, Role::PasswordInput),
