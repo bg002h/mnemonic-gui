@@ -99,11 +99,17 @@ impl SlotSubkey {
 
 /// One row in the SlotEditor — a (slot index, subkey, value) triple.
 /// The repeating argv form is `--slot @<index>.<subkey>=<value>`.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct SlotRow {
     pub index: u8,
     pub subkey: SlotSubkey,
     pub value: String,
+}
+
+impl std::fmt::Debug for SlotRow {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SlotRow").finish_non_exhaustive()
+    }
 }
 
 impl Default for SlotRow {
@@ -117,6 +123,20 @@ impl Default for SlotRow {
 }
 
 impl SlotRow {
+    /// Preserve a watch-only draft only when its value parses as its declared type.
+    pub fn valid_public_value(&self) -> bool {
+        use bitcoin::bip32::{DerivationPath, Fingerprint, Xpub};
+        if self.subkey.is_secret_bearing() {
+            return false;
+        }
+        self.value.is_empty() || match self.subkey {
+            SlotSubkey::Xpub | SlotSubkey::MasterXpub => self.value.parse::<Xpub>().is_ok(),
+            SlotSubkey::Fingerprint => self.value.parse::<Fingerprint>().is_ok(),
+            SlotSubkey::Path => self.value.parse::<DerivationPath>().is_ok(),
+            _ => false,
+        }
+    }
+
     /// v0.38.0: best-effort zeroize the in-memory `value` for a
     /// secret-bearing subkey (the masked render + this both gate on
     /// `is_secret_bearing()`; persistence redaction gates on the

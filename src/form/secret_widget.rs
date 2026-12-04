@@ -111,6 +111,22 @@ pub fn clear_reveal_on_form_change(ctx: &egui::Context, current_form_key: &str) 
     }
 }
 
+/// Forget the previous field contents and reveal choice across a type transition.
+pub fn discard_editor_state(ctx: &egui::Context, field: egui::Id) {
+    ctx.data_mut(|d| d.remove::<egui::text_edit::TextEditState>(field));
+    if revealed_field(ctx) == Some(field) {
+        clear_revealed_field(ctx);
+    }
+}
+
+/// egui keeps ordinary Strings in its undo history. Drop those snapshots
+/// before another row or a public field can reuse this editor's ID.
+pub fn clear_private_undo(ctx: &egui::Context, field: egui::Id) {
+    if let Some(mut state) = egui::TextEdit::load_state(ctx, field) {
+        state.clear_undoer();
+    }
+}
+
 /// Auto-hide trigger §4.5-2: clear the latched reveal when the revealed field
 /// itself loses keyboard focus. Call with the field's `Response` right AFTER
 /// rendering it (it needs `Response::lost_focus()`). Only clears when THIS

@@ -582,3 +582,19 @@ fn unsorted_intake_card_disables_run_and_copy_and_notes_preview() {
         "the Preview note shows"
     );
 }
+
+#[test]
+fn codex_gui_slot_persist_changing_private_slot_to_public_discards_value() {
+    let mut h = slot_harness(vec![SlotRow {
+        index: 0,
+        subkey: SlotSubkey::Phrase,
+        value: "synthetic private slot".into(),
+    }]);
+    h.run();
+    h.get_by_role(Role::ComboBox).click();
+    h.run();
+    h.get_by_label("xpub").click();
+    h.run();
+    assert_eq!(h.state().rows[0].subkey, SlotSubkey::Xpub);
+    assert!(h.state().rows[0].value.is_empty());
+}

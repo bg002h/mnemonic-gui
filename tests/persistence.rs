@@ -716,3 +716,27 @@ fn legacy_flag_rename_leaves_md_bip388_template_alone() {
     assert!(form.values.iter().any(|(k, _)| k == "--template"));
     assert!(!form.values.iter().any(|(k, _)| k == "--scheme"));
 }
+
+#[test]
+fn codex_gui_slot_persist_unparsed_public_slot_never_serialized() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let path = dir.path().join("state.json");
+    let mut form = watch_only_form();
+    for row in &mut form.slots.rows {
+        row.value = "private canary words".into();
+    }
+    save(&populated_persisted_state(form), &path).unwrap();
+    assert!(!fs::read_to_string(path).unwrap().contains("private canary words"));
+}
+
+#[test]
+fn codex_gui_slot_persist_legacy_draft_scrubbed_on_open() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let path = dir.path().join("state.json");
+    let mut form = watch_only_form();
+    form.slots.rows[0].value = "private draft marker".into();
+    fs::write(&path, serde_json::to_vec(&populated_persisted_state(form)).unwrap()).unwrap();
+    let state = load(&path).unwrap();
+    assert!(state.form_state_per_subcommand["mnemonic:bundle"].slots.rows[0].value.is_empty());
+    assert!(!fs::read_to_string(&path).unwrap().contains("private draft marker"));
+}

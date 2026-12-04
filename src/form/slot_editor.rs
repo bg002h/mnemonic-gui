@@ -82,6 +82,9 @@ fn render_inner(
                         egui::DragValue::new(&mut row.index).range(0u8..=15),
                     );
                     ui.label(".");
+                    let field_id = load_key.as_ref().map(|k| k.field_id())
+                        .unwrap_or_else(|| ui.id().with(("slot_value", i)));
+                    let prior = row.subkey;
                     egui::ComboBox::from_id_salt(("slot_subkey", i))
                         .selected_text(row.subkey.as_str())
                         .show_ui(ui, |ui| {
@@ -89,6 +92,10 @@ fn render_inner(
                                 ui.selectable_value(&mut row.subkey, *opt, opt.as_str());
                             }
                         });
+                    if row.subkey != prior && (prior.is_secret_bearing() || row.subkey.is_secret_bearing()) {
+                        zeroize::Zeroize::zeroize(&mut row.value);
+                        crate::form::secret_widget::discard_editor_state(ui.ctx(), field_id);
+                    }
                     ui.label("=");
                     // v0.38.0: mask secret-bearing slot values. Gate on
                     // is_secret_bearing() FIRST — Path is never secret, so
@@ -101,10 +108,6 @@ fn render_inner(
                         // below stays eye-free). Per-row stable id via this
                         // row's `ui.id()`.
                         let ctx = ui.ctx().clone();
-                        let field_id = match &load_key {
-                            Some(key) => key.field_id(),
-                            None => ui.unique_id().with("slot_secret_reveal"),
-                        };
                         let reveal =
                             crate::form::secret_widget::reveal_toggle(ui, &ctx, field_id);
                         let resp = ui.add(
@@ -112,6 +115,7 @@ fn render_inner(
                                 .id(field_id)
                                 .password(!reveal),
                         );
+                        crate::form::secret_widget::clear_private_undo(&ctx, field_id);
                         crate::form::secret_widget::clear_reveal_on_blur(&ctx, field_id, &resp);
                         // gui-slot-field-paste-warn-uncovered: same trigger as
                         // SecretLineEdit::show / widget.rs — an over-threshold
@@ -149,11 +153,11 @@ fn render_inner(
                         match (row.subkey, path_hint) {
                             (SlotSubkey::Path, Some(hint)) if row.value.is_empty() => {
                                 ui.add(
-                                    egui::TextEdit::singleline(&mut row.value).hint_text(hint),
+                                    egui::TextEdit::singleline(&mut row.value).id(field_id).hint_text(hint),
                                 );
                             }
                             _ => {
-                                ui.text_edit_singleline(&mut row.value);
+                                ui.add(egui::TextEdit::singleline(&mut row.value).id(field_id));
                             }
                         }
                     }
