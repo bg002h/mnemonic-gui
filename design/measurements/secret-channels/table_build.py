@@ -1,7 +1,7 @@
 """Build channel_table.json: for every measured secret input, the list of channels that were
 measured OK (exit + stdout equal to the argv baseline, with a secret-dependent baseline).
 Sources: channels.json, channels2.json, channels3.json (later files override earlier rows with
-the same label), and groups.json (measure_groups.py). Rows whose baseline was invalid are dropped."""
+the same label), groups.json (measure_groups.py) and stdin_default.json (measure_stdin_default.py). Rows whose baseline was invalid are dropped."""
 import json, re
 def norm(label): return re.sub(r"@\d+\.", "@N.", label)
 def kind(name):
@@ -51,6 +51,9 @@ def main():
         v["argv_eq_exact"]=eqx.get(label)
     for label,chs in json.load(open("groups.json")).items():
         table[label]={"channels":chs,"measured_in":"measure_groups.py","cli_env_rule":None,"argv_eq_exact":None}
+    # `stdin_secret` verbs (mt, me): the one multi-line field is the verb's default stdin
+    for label,chs in json.load(open("stdin_default.json")).items():
+        table[label]={"channels":chs,"measured_in":"measure_stdin_default.py","cli_env_rule":None,"argv_eq_exact":None}
     json.dump(dict(sorted(table.items())),open("channel_table.json","w"),indent=1)
     print(len(table),"inputs;",sum(1 for v in table.values() if not v["channels"]),"with no OK channel")
 

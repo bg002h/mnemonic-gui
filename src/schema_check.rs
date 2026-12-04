@@ -30,6 +30,9 @@ struct PinnedRoot {
     md: Option<PinnedCliEntry>,
     ms: Option<PinnedCliEntry>,
     mk: Option<PinnedCliEntry>,
+    mr: Option<PinnedCliEntry>,
+    mt: Option<PinnedCliEntry>,
+    me: Option<PinnedCliEntry>,
 }
 
 impl PinnedRoot {
@@ -39,6 +42,9 @@ impl PinnedRoot {
             "md" => self.md.as_ref(),
             "ms" => self.ms.as_ref(),
             "mk" => self.mk.as_ref(),
+            "mr" => self.mr.as_ref(),
+            "mt" => self.mt.as_ref(),
+            "me" => self.me.as_ref(),
             _ => None,
         }
     }

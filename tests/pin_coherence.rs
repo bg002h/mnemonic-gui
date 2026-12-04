@@ -46,7 +46,7 @@ fn cargo_toolkit_pin_matches_pinned_upstream_mnemonic_tag() {
 fn g5_every_pinned_tag_matches_the_schema_pinned_version() {
     use mnemonic_gui::cli_version::{parse_version, parse_version_line, pinned_version_for};
     let pinned: toml::Value = toml::from_str(&read("pinned-upstream.toml")).unwrap();
-    for cli in ["mnemonic", "md", "ms", "mk"] {
+    for cli in ["mnemonic", "md", "ms", "mk", "mr", "mt", "me"] {
         let tag = pinned[cli]["tag"].as_str().expect("tag");
         let tag_version = tag.rsplit("-v").next().and_then(parse_version);
         let schema = pinned_version_for(cli).unwrap();

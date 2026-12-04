@@ -1,0 +1,79 @@
+//! The output pane's use of `output_secrecy` (SPEC_gui_mr_mt_me_tabs §4.2, §8):
+//! bearer stdout is masked until "reveal" is ticked; the generated passphrase
+//! on stderr shows even with "show stderr" off, with the write-it-down note.
+
+use std::path::PathBuf;
+
+use egui_kittest::kittest::Queryable;
+use egui_kittest::Harness;
+use mnemonic_gui::app::{AppState, CliTab};
+use mnemonic_gui::app_window::MnemonicGuiApp;
+use mnemonic_gui::output_secrecy::WRITE_IT_DOWN_NOTE;
+use mnemonic_gui::persistence::PersistedState;
+use mnemonic_gui::runner::RunResult;
+
+fn found() -> AppState {
+    let f = |p: &str| Detected::Found(PathBuf::from(p));
+    use mnemonic_gui::path_detect::Detected;
+    AppState {
+        mnemonic_detect: f("/nonexistent-pane/mnemonic"),
+        md_detect: f("/nonexistent-pane/md"),
+        ms_detect: f("/nonexistent-pane/ms"),
+        mk_detect: f("/nonexistent-pane/mk"),
+        mr_detect: f("/nonexistent-pane/mr"),
+        mt_detect: f("/nonexistent-pane/mt"),
+        me_detect: f("/nonexistent-pane/me"),
+        active_tab: CliTab::Mt,
+    }
+}
+
+fn pane(tab: CliTab, sub: &str, argv: &[&str], out: &str, err: &str) -> Harness<'static, MnemonicGuiApp> {
+    // show_stdout on, show_stderr OFF (the PersistedState default is all off).
+    let st = PersistedState { show_stdout: true, ..PersistedState::default() };
+    let mut app = MnemonicGuiApp::new_headless(found(), Some(st), None);
+    app.app_state.active_tab = tab;
+    app.active_subcommand.insert(tab, sub.to_string());
+    app.last_run = Some(RunResult {
+        argv: argv.iter().map(|s| s.to_string()).collect(),
+        mask: vec![false; argv.len()],
+        exit_code: Some(0),
+        signal: None,
+        exit_scheme: mnemonic_gui::exit_badge::CodeScheme::Bits,
+        stdout: out.as_bytes().to_vec(),
+        stderr: err.as_bytes().to_vec(),
+    });
+    Harness::builder()
+        .with_size(egui::Vec2::new(1400.0, 2400.0))
+        .with_max_steps(64)
+        .build_state(|ctx, app: &mut MnemonicGuiApp| app.ui(ctx), app)
+}
+
+#[test]
+fn bearer_stdout_is_masked_until_reveal() {
+    let mut h = pane(CliTab::Mt, "decode", &["mt", "decode"], "NEEDLE0123", "");
+    h.run();
+    assert!(h.query_by_label_contains("NEEDLE0123").is_none(), "plaintext shown");
+    assert!(h.query_by_label_contains("••••••••••").is_some(), "mask missing");
+    h.get_by_label("reveal").click();
+    h.run();
+    assert!(h.query_by_label_contains("NEEDLE0123").is_some(), "reveal shows it");
+}
+
+#[test]
+fn the_generated_passphrase_shows_masked_even_with_show_stderr_off() {
+    let mut h = pane(CliTab::Me, "seal", &["me", "seal", "--out", "f.uf2"], "", "PASSPHRASE-NEEDLE");
+    h.run();
+    assert!(h.query_by_label_contains(WRITE_IT_DOWN_NOTE).is_some(), "note missing: stderr hidden");
+    assert!(h.query_by_label_contains("PASSPHRASE-NEEDLE").is_none(), "plaintext shown");
+    h.get_by_label("reveal").click();
+    h.run();
+    assert!(h.query_by_label_contains("PASSPHRASE-NEEDLE").is_some(), "reveal shows it");
+}
+
+#[test]
+fn a_non_secret_verb_has_no_reveal_box() {
+    let mut h = pane(CliTab::Mt, "verify", &["mt", "verify"], "plain-out", "");
+    h.run();
+    assert!(h.query_by_label_contains("plain-out").is_some());
+    assert!(h.query_by_label("reveal").is_none());
+}

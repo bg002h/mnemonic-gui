@@ -953,6 +953,8 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         flags: INSPECT_FLAGS,
         positional_args: INSPECT_POSITIONALS,
         allows_slots: false,
+        stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: Some(crate::form::conditional::ms_ms1_or_in),
     },
     SubcommandSchema {
@@ -961,6 +963,8 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         flags: ENCODE_FLAGS,
         positional_args: ENCODE_POSITIONALS,
         allows_slots: false,
+        stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: Some(crate::form::conditional::ms_encode),
     },
     SubcommandSchema {
@@ -969,6 +973,8 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         flags: DECODE_FLAGS,
         positional_args: DECODE_POSITIONALS,
         allows_slots: false,
+        stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: Some(crate::form::conditional::ms_ms1_or_in),
     },
     SubcommandSchema {
@@ -977,6 +983,8 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         flags: VERIFY_FLAGS,
         positional_args: VERIFY_POSITIONALS,
         allows_slots: false,
+        stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: Some(crate::form::conditional::ms_ms1_or_in),
     },
     SubcommandSchema {
@@ -985,6 +993,8 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         flags: VECTORS_FLAGS,
         positional_args: VECTORS_POSITIONALS,
         allows_slots: false,
+        stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: None,
     },
     SubcommandSchema {
@@ -993,6 +1003,8 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         flags: DERIVE_FLAGS,
         positional_args: DERIVE_POSITIONALS,
         allows_slots: false,
+        stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: Some(crate::form::conditional::ms_derive),
     },
     SubcommandSchema {
@@ -1001,6 +1013,8 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         flags: REPAIR_FLAGS,
         positional_args: REPAIR_POSITIONALS,
         allows_slots: false,
+        stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: Some(crate::form::conditional::ms_repair),
     },
     // v0.7.0: BIP-93 codex32 K-of-N share split / combine.
@@ -1010,6 +1024,8 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         flags: SPLIT_FLAGS,
         positional_args: SPLIT_POSITIONALS,
         allows_slots: false,
+        stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: None,
     },
     SubcommandSchema {
@@ -1018,6 +1034,8 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         flags: COMBINE_FLAGS,
         positional_args: COMBINE_POSITIONALS,
         allows_slots: false,
+        stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: Some(crate::form::conditional::ms_combine),
     },
     // DESIGN secret channels Part B (B5), built on Part A's StdinToggle channel.
@@ -1027,6 +1045,8 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         flags: HASHLOCK_FLAGS,
         positional_args: HASHLOCK_POSITIONALS,
         allows_slots: false,
+        stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: Some(crate::form::conditional::ms_hashlock),
     },
     SubcommandSchema {
@@ -1035,6 +1055,8 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         flags: GEN_MAN_FLAGS,
         positional_args: GEN_MAN_POSITIONALS,
         allows_slots: false,
+        stdin_secret: false,
+        secret_output: crate::schema::SecretOutput::None,
         conditional: None,
     },
 ];

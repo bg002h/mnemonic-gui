@@ -2,8 +2,8 @@
 //! `IMPLEMENTATION_PLAN_gui_visual_screenshot_track.md` P1, spec §4/§5;
 //! ratifications in `agent-reports/visual-track-p0-r0-review.md`).
 //!
-//! Renders every GUI subcommand form (mnemonic 34 + md 12 + ms 11 + mk 8 =
-//! 66) over the canonical blank fixture `render_fixture(tab, sub)` through
+//! Renders every GUI subcommand form (mnemonic 34 + md 12 + ms 11 + mk 8 +
+//! mr 10 + mt 4 + me 6 = 86) over the canonical blank fixture `render_fixture(tab, sub)` through
 //! the SHARED extended render path (`ui_harness::render_whole_form` +
 //! `render_positionals` + `render_action_bar` — the same composition the
 //! faithfulness gate anchors) and compares each against the committed corpus
@@ -149,8 +149,8 @@ fn gui_form_snapshots_all_61() {
     let all = render_emit::all_forms();
     assert_eq!(
         all.len(),
-        66,
-        "expected exactly 66 GUI subcommand forms (mnemonic 34 + md 12 + ms 11 + mk 8)"
+        86,
+        "expected exactly 86 GUI subcommand forms (mnemonic 34 + md 12 + ms 11 + mk 8 + mr 10 + mt 4 + me 6)"
     );
 
     // Default threshold 0.6 (kittest's dify default — the fleet-proven gate).
@@ -177,10 +177,10 @@ fn gui_form_snapshots_all_61() {
         }
         rendered += 1;
     }
-    assert_eq!(rendered, 66, "census: every one of the 66 forms must render");
+    assert_eq!(rendered, 86, "census: every one of the 86 forms must render");
     assert!(
         failures.is_empty(),
-        "form-snapshot failures ({} of 66):\n{}",
+        "form-snapshot failures ({} of 86):\n{}",
         failures.len(),
         failures.join("\n")
     );
@@ -216,7 +216,7 @@ fn secret_flags_never_carry_a_default_value() {
             }
         }
     }
-    assert_eq!(subs, 66, "census: the hygiene sweep must cover all 66 subcommands");
+    assert_eq!(subs, 86, "census: the hygiene sweep must cover all 86 subcommands");
     assert!(
         secret_flags > 0,
         "vacuous sweep: no secret flags found in any schema table — schema drift?"

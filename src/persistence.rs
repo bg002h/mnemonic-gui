@@ -205,16 +205,21 @@ fn schema_for(tab: CliTab) -> &'static crate::schema::Schema {
         CliTab::Md => &crate::schema::md::SCHEMA,
         CliTab::Ms => &crate::schema::ms::SCHEMA,
         CliTab::Mk => &crate::schema::mk::SCHEMA,
+        CliTab::Mr => &crate::schema::mr::SCHEMA,
+        CliTab::Mt => &crate::schema::mt::SCHEMA,
+        CliTab::Me => &crate::schema::me::SCHEMA,
     }
 }
 
 /// Per-tab default subcommand — mirrors the hardcoded seed in
-/// `MnemonicGuiApp::new` (`bundle` for mnemonic, `inspect` for the three
-/// codec tabs).
+/// `MnemonicGuiApp::new` (`bundle` for mnemonic, `inspect` for the
+/// codec tabs and `mt`, `decode` for `mr`, `ndef` for `me`).
 fn default_subcommand(tab: CliTab) -> &'static str {
     match tab {
         CliTab::Mnemonic => "bundle",
-        CliTab::Md | CliTab::Ms | CliTab::Mk => "inspect",
+        CliTab::Md | CliTab::Ms | CliTab::Mk | CliTab::Mt => "inspect",
+        CliTab::Mr => "decode",
+        CliTab::Me => "ndef",
     }
 }
 

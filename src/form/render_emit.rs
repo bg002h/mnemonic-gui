@@ -48,6 +48,9 @@ pub fn schema_for(tab: CliTab) -> &'static Schema {
         CliTab::Md => &crate::schema::md::SCHEMA,
         CliTab::Ms => &crate::schema::ms::SCHEMA,
         CliTab::Mk => &crate::schema::mk::SCHEMA,
+        CliTab::Mr => &crate::schema::mr::SCHEMA,
+        CliTab::Mt => &crate::schema::mt::SCHEMA,
+        CliTab::Me => &crate::schema::me::SCHEMA,
     }
 }
 
@@ -294,6 +297,12 @@ fn form_elements(tab: CliTab, sub: &SubcommandSchema, state: &FormState) -> Vec<
         )));
     }
 
+    // A `stdin_secret` verb's one multi-line secret field (§4.1), after the
+    // intake and before the positionals, as in `app_window`.
+    if sub.stdin_secret {
+        els.push(FormElement::Raw("[ stdin field ]".to_string()));
+    }
+
     // Positionals (main.rs:832), after the slot editor.
     for pos in sub.positional_args {
         let required = positional_required(pos, &visibility_of);
@@ -472,7 +481,7 @@ fn control_class(flag: &FlagSchema) -> ControlClass {
         FlagKind::Text | FlagKind::Path { .. } => ControlClass::TextInput,
         FlagKind::Dropdown(_) => ControlClass::ComboBox,
         FlagKind::Boolean => ControlClass::CheckBox,
-        FlagKind::NodeValueComposite(_) => ControlClass::Composite,
+        FlagKind::NodeValueComposite(_) | FlagKind::SeatRow(_) => ControlClass::Composite,
         FlagKind::Number { .. }
         | FlagKind::Range
         | FlagKind::Timestamp
@@ -820,6 +829,11 @@ fn kind_label(kind: &FlagKind) -> String {
         }
         FlagKind::TaggedOrIndexed(opts) => {
             format!("tagged-or-indexed[{}]", join_opts(opts))
+        }
+        FlagKind::SeatRow(crate::schema::SeatValue::None) => "seat-row".to_string(),
+        FlagKind::SeatRow(crate::schema::SeatValue::Path) => "seat-row(path:open)".to_string(),
+        FlagKind::SeatRow(crate::schema::SeatValue::Lang(langs)) => {
+            format!("seat-row[{}]", join_opts(langs))
         }
         FlagKind::Path { stdio_sentinel, .. } => {
             if *stdio_sentinel {

@@ -571,6 +571,9 @@ pub fn schema_secret_flag_names() -> &'static std::collections::BTreeSet<&'stati
             &crate::schema::md::SCHEMA,
             &crate::schema::ms::SCHEMA,
             &crate::schema::mk::SCHEMA,
+            &crate::schema::mr::SCHEMA,
+            &crate::schema::mt::SCHEMA,
+            &crate::schema::me::SCHEMA,
         ] {
             for sub in schema.subcommands {
                 for flag in sub.flags {

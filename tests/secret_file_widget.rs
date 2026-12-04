@@ -259,6 +259,9 @@ fn found() -> AppState {
         md_detect: f("/pinned/md"),
         ms_detect: f("/pinned/ms"),
         mk_detect: f("/pinned/mk"),
+        mr_detect: f("/pinned/mr"),
+        mt_detect: f("/pinned/mt"),
+        me_detect: f("/pinned/me"),
         active_tab: CliTab::Mnemonic,
     }
 }

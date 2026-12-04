@@ -322,7 +322,7 @@ fn sweep_census() {
 
     eprintln!("\n──────── P5 I1 WIRING SWEEP CENSUS ────────");
     eprintln!(
-        "subcommands: {n_subs}/66 | with ≥1 round-tripped identity flag: {subs_with_cover}"
+        "subcommands: {n_subs}/86 | with ≥1 round-tripped identity flag: {subs_with_cover}"
     );
     eprintln!(
         "identity round-trips: checked={} skipped(suppressed)={} narrowed={} self-gated={} findings={}",
@@ -343,8 +343,9 @@ fn sweep_census() {
     // DESIGN secret channels Part B: + md compose/shape-key/descriptor/
     // decompose and ms hashlock, 61 -> 66; mnemonic verify-nonce, 66 -> 67;
     // xpub-search address-of-seed, 67 -> 68; md repair and mk repair dropped
-    // (md-cli 0.23.0, mk-cli 0.19.0 hide them), 68 -> 66.
-    assert_eq!(n_subs, 66, "expected exactly 66 subcommands across the 4 CLIs");
+    // (md-cli 0.23.0, mk-cli 0.19.0 hide them), 68 -> 66; mr (10), mt (4) and me (6)
+    // tabs, 66 -> 86.
+    assert_eq!(n_subs, 86, "expected exactly 86 subcommands across the 7 CLIs");
     // The 4 CLIs each surface ≥1 round-trippable subcommand (coverage floor).
     assert!(
         subs_with_cover >= 40,

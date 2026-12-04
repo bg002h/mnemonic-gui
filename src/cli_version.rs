@@ -47,7 +47,7 @@ pub fn parse_version_line(text: &str) -> Option<(&str, Version)> {
     Some((name, version))
 }
 
-/// The pinned `--version` string for one of the four CLIs
+/// The pinned `--version` string for one of the seven CLIs
 /// (`Schema::pinned_version`), or `None` for an unknown name.
 pub fn pinned_version_for(cli_name: &str) -> Option<&'static str> {
     use crate::schema;
@@ -56,6 +56,9 @@ pub fn pinned_version_for(cli_name: &str) -> Option<&'static str> {
         "md" => &schema::md::SCHEMA,
         "ms" => &schema::ms::SCHEMA,
         "mk" => &schema::mk::SCHEMA,
+        "mr" => &schema::mr::SCHEMA,
+        "mt" => &schema::mt::SCHEMA,
+        "me" => &schema::me::SCHEMA,
         _ => return None,
     };
     Some(s.pinned_version)
@@ -262,7 +265,7 @@ fn resolve(bin: &str) -> Option<std::path::PathBuf> {
     }
     match crate::path_detect::detect(bin) {
         crate::path_detect::Detected::Found(found) => Some(found),
-        crate::path_detect::Detected::NotFound => None,
+        crate::path_detect::Detected::NotFound | crate::path_detect::Detected::Rejected(_) => None,
     }
 }
 
@@ -324,7 +327,7 @@ mod tests {
 
     #[test]
     fn every_pinned_version_parses_and_names_its_cli() {
-        for cli in ["mnemonic", "md", "ms", "mk"] {
+        for cli in ["mnemonic", "md", "ms", "mk", "mr", "mt", "me"] {
             let p = pinned_version_for(cli).unwrap();
             let (name, _) = parse_version_line(p).unwrap();
             assert_eq!(name, cli, "pinned_version {p:?}");

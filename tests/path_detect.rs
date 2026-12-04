@@ -62,7 +62,7 @@ fn cell_1_all_four_binaries_present() {
         let result = detect_in(name, Some(path_env.clone()), None);
         match result {
             Detected::Found(p) => assert_eq!(p, dir.path().join(name)),
-            Detected::NotFound => panic!("expected {} to be Found", name),
+            _ => panic!("expected {} to be Found", name),
         }
     }
 }
@@ -135,7 +135,7 @@ fn cell_4_windows_pathext_exe_suffix() {
     let result = detect_in("md", Some(path_env), Some(pathext));
     match result {
         Detected::Found(p) => assert_eq!(p, dir.path().join("md.exe")),
-        Detected::NotFound => panic!("expected md.exe to be Found via PATHEXT"),
+        _ => panic!("expected md.exe to be Found via PATHEXT"),
     }
 }
 
@@ -166,7 +166,7 @@ fn cell_6_first_path_entry_wins() {
     let result = detect_in("mnemonic", Some(path_env), None);
     match result {
         Detected::Found(p) => assert_eq!(p, bin_a, "first PATH entry must win"),
-        Detected::NotFound => panic!("expected Found"),
+        _ => panic!("expected Found"),
     }
 }
 
@@ -192,6 +192,9 @@ fn cell_8_app_state_tab_available_reflects_detected() {
         md_detect: Detected::NotFound,
         ms_detect: Detected::NotFound,
         mk_detect: Detected::Found(PathBuf::from("/usr/bin/mk")),
+        mr_detect: Detected::Found(PathBuf::from("/usr/bin/mr")),
+        mt_detect: Detected::Found(PathBuf::from("/usr/bin/mt")),
+        me_detect: Detected::Found(PathBuf::from("/usr/bin/me")),
         active_tab: CliTab::Mnemonic,
     };
     assert!(state.tab_available(CliTab::Mnemonic));

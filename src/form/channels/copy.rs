@@ -275,6 +275,16 @@ fn render(plan: &RunPlan, table: &ChannelTable, flavor: ShellFlavor) -> CopyStat
                     }
                 }
             }
+            ChannelKind::StdinDefault => {
+                // The verb reads stdin by default; the field's text is never
+                // in the copied command (bearer text), the holder pastes it.
+                if !posix {
+                    return CopyState::Disabled(WINDOWS_STDIN_TOOLTIP.into());
+                }
+                comments.push(format!(
+                    "# stdin ({label}): paste it, then Enter, then Ctrl-D"
+                ));
+            }
             ChannelKind::StdinMulti => {
                 if !posix {
                     return CopyState::Disabled(WINDOWS_STDIN_TOOLTIP.into());

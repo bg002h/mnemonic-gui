@@ -58,6 +58,12 @@ pub struct MnemonicGuiApp {
     show_cmdline: bool,
     show_stdout: bool,
     show_stderr: bool,
+    /// Reveal the masked secret output of the last run (spec §4.2). Never
+    /// persisted; cleared by every new run.
+    reveal_output: bool,
+    /// A Copy of masked output waiting on its bearer warning: the text
+    /// (zeroized on drop) of the pane it would copy.
+    copy_warn: Option<zeroize::Zeroizing<String>>,
     /// Run-confirm modal state. `None` = no modal; `Some(PendingConfirm {
     /// plan })` = pending: the planned invocation (DESIGN secret channels
     /// §A4.2 — argv, env, stdin, pipe payloads, per-binding provenance),
@@ -308,6 +314,8 @@ impl MnemonicGuiApp {
             show_cmdline,
             show_stdout,
             show_stderr,
+            reveal_output: false,
+            copy_warn: None,
             pending_confirm_argv: None,
             pending_confirm_origin: None,
             pending_replace: None,
@@ -345,6 +353,9 @@ impl MnemonicGuiApp {
             CliTab::Md => &schema::md::SCHEMA,
             CliTab::Ms => &schema::ms::SCHEMA,
             CliTab::Mk => &schema::mk::SCHEMA,
+            CliTab::Mr => &schema::mr::SCHEMA,
+            CliTab::Mt => &schema::mt::SCHEMA,
+            CliTab::Me => &schema::me::SCHEMA,
         }
     }
 
@@ -448,9 +459,10 @@ impl MnemonicGuiApp {
                     }
                     let resp = ui.add_enabled(available, btn);
                     if !available {
-                        resp.clone().on_hover_text(
-                            crate::app::missing_binary_tooltip(*tab),
-                        );
+                        resp.clone().on_hover_text(crate::app::tab_unavailable_tooltip(
+                            self.app_state.detect_for(*tab),
+                            *tab,
+                        ));
                     }
                     if resp.clicked() {
                         self.app_state.active_tab = *tab;
@@ -495,28 +507,83 @@ impl MnemonicGuiApp {
                     ));
                 }
                 render_exit_badge(ui, result);
+                let secrecy = crate::output_secrecy::classify(&result.argv);
+                if secrecy.mask_stdout || secrecy.mask_stderr {
+                    ui.horizontal(|ui| {
+                        ui.checkbox(&mut self.reveal_output, "reveal")
+                            .on_hover_text("Show the masked output below. It is never saved.");
+                        ui.weak("secret output is masked");
+                    });
+                }
                 if self.show_stdout && !result.stdout.is_empty() {
                     ui.label("stdout:");
+                    let text = String::from_utf8_lossy(&result.stdout);
+                    let masked = secrecy.mask_stdout && !self.reveal_output;
                     egui::ScrollArea::vertical()
                         .id_salt("stdout")
                         .max_height(180.0)
                         .show(ui, |ui| {
-                            ui.monospace(String::from_utf8_lossy(&result.stdout));
+                            if masked {
+                                ui.monospace(crate::output_secrecy::mask_text(&text));
+                            } else {
+                                ui.monospace(&*text);
+                            }
                         });
+                    if secrecy.mask_stdout && ui.button("Copy stdout").clicked() {
+                        self.copy_warn = Some(zeroize::Zeroizing::new(text.to_string()));
+                    }
                 }
-                // md's invalid-miniscript warning shows even with the toggle off.
+                // md's invalid-miniscript warning shows even with the toggle off;
+                // a generated passphrase (me seal, sysw-pack) shows once whatever
+                // the toggle says (spec §4.2).
                 let override_run = result
                     .argv
                     .iter()
                     .any(|t| crate::form::invocation::is_confirm_gated_flag(t));
-                if (self.show_stderr || override_run) && !result.stderr.is_empty() {
+                if (self.show_stderr || override_run || secrecy.force_stderr)
+                    && !result.stderr.is_empty()
+                {
+                    if secrecy.force_stderr {
+                        ui.colored_label(
+                            egui::Color32::from_rgb(220, 165, 0),
+                            crate::output_secrecy::WRITE_IT_DOWN_NOTE,
+                        );
+                    }
                     ui.label("stderr:");
+                    let text = String::from_utf8_lossy(&result.stderr);
+                    let masked = secrecy.mask_stderr && !self.reveal_output;
                     egui::ScrollArea::vertical()
                         .id_salt("stderr")
                         .max_height(120.0)
                         .show(ui, |ui| {
-                            ui.monospace(String::from_utf8_lossy(&result.stderr));
+                            if masked {
+                                ui.monospace(crate::output_secrecy::mask_text(&text));
+                            } else {
+                                ui.monospace(&*text);
+                            }
                         });
+                    if secrecy.mask_stderr && ui.button("Copy stderr").clicked() {
+                        self.copy_warn = Some(zeroize::Zeroizing::new(text.to_string()));
+                    }
+                }
+                let mut copy_now = false;
+                let mut cancel_copy = false;
+                if self.copy_warn.is_some() {
+                    ui.colored_label(
+                        egui::Color32::from_rgb(220, 165, 0),
+                        crate::output_secrecy::COPY_BEARER_WARNING,
+                    );
+                    ui.horizontal(|ui| {
+                        copy_now = ui.button("Copy anyway").clicked();
+                        cancel_copy = ui.button("Cancel").clicked();
+                    });
+                }
+                if copy_now {
+                    if let Some(t) = self.copy_warn.take() {
+                        ctx.copy_text(t.to_string());
+                    }
+                } else if cancel_copy {
+                    self.copy_warn = None;
                 }
             } else {
                 ui.label("(no run yet)");
@@ -855,6 +922,8 @@ impl MnemonicGuiApp {
                 // on inspect / repair / verify-bundle (the toolkit's
                 // positional, sorted into the flag fields; never on argv).
                 crate::form::card_intake_widget::render(ui, sch.cli_name, sub, state);
+                // A `stdin_secret` verb's one multi-line secret field (§4.1).
+                crate::form::stdin_field::render(ui, sch.cli_name, sub, state);
                 // Positional args. v0.34.0 (audit I5): SECRET positionals
                 // render as per-row SecretLineEdits stored under the
                 // "positional:<name>" reserved key (type-level
@@ -1161,6 +1230,12 @@ impl MnemonicGuiApp {
                 };
                 if run.clicked() {
                     run_clicked = true;
+                }
+                // SPEC_gui_mr_mt_me_tabs §7: runs block the window.
+                if let Ok(p) = &run_plan {
+                    if crate::run_note::waits_while_running(&p.argv) {
+                        ui.weak(crate::run_note::WAIT_NOTE);
+                    }
                 }
             });
             ui.label(format!("Preview: {preview}"));
@@ -1605,7 +1680,7 @@ fn spawn_and_capture(app: &mut MnemonicGuiApp, plan: crate::form::channels::RunP
     let bin = &plan.argv[0];
     let program = match crate::path_detect::detect(bin) {
         Detected::Found(path) => path,
-        Detected::NotFound => {
+        Detected::NotFound | Detected::Rejected(_) => {
             app.last_run = None;
             app.last_run_error = Some(format!("`{}` not found on $PATH", bin));
             return;
@@ -1634,6 +1709,8 @@ fn spawn_and_capture(app: &mut MnemonicGuiApp, plan: crate::form::channels::RunP
         Ok(result) => {
             app.last_run = Some(result);
             app.last_run_error = None;
+            app.reveal_output = false;
+            app.copy_warn = None;
         }
         Err(e) => {
             app.last_run = None;

@@ -1,7 +1,7 @@
 # mnemonic-gui
 
 Cross-platform GUI overlay for the m-format constellation CLIs (`mnemonic`,
-`md`, `ms`, `mk`). Built with [`egui`](https://github.com/emilk/egui); a
+`md`, `ms`, `mk`, `mr`, `mt`, `me`). Built with [`egui`](https://github.com/emilk/egui); a
 single binary per platform (Linux x86_64/aarch64, macOS x86_64/ARM,
 Windows x86_64). The Linux builds are gnu builds and link
 the system glibc dynamically (2.34 or newer: RHEL 9, Ubuntu
@@ -16,7 +16,7 @@ beyond display. The CLI remains the byte-exact source of truth.
 
 Latest release: `mnemonic-gui-v0.66.0` (2026-12-03), tracking
 `mnemonic-toolkit-v0.110.0`. The GUI is a mature cross-platform overlay for
-all four constellation CLIs (`mnemonic` / `md` / `ms` / `mk`): every
+all seven constellation CLIs (`mnemonic` / `md` / `ms` / `mk` / `mr` / `mt` / `me`): every
 subcommand is form-driven from a hand-maintained `gui-schema` mirror, guarded
 by a schema flag-name/defaults/choices drift gate plus `egui_kittest`
 render-snapshot tests across the form surface. CI runs on every push to
@@ -115,7 +115,7 @@ To install just the GUI from source at the latest release:
 cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.66.0 mnemonic-gui
 ```
 
-The GUI subprocess-runs the four sibling CLIs. If you skip the
+The GUI subprocess-runs the six sibling CLIs. If you skip the
 constellation installer, install each one separately, at the tags that
 release pins (its `pinned-upstream.toml`):
 
@@ -124,6 +124,10 @@ cargo install --locked --git https://github.com/bg002h/mnemonic-toolkit     --ta
 cargo install --locked --git https://github.com/bg002h/descriptor-mnemonic  --tag descriptor-mnemonic-md-cli-v0.23.0  md-cli
 cargo install --locked --git https://github.com/bg002h/mnemonic-secret      --tag ms-cli-v0.23.0                      ms-cli
 cargo install --locked --git https://github.com/bg002h/mnemonic-key         --tag mk-cli-v0.19.0                      mk-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-refugium    --tag mr-cli-v0.1.0-alpha.3               mr-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-transaction --tag mt-cli-v0.4.0                       mt-cli
+# me: prefer the release archive (it carries the me-preview sidecar that `me bundle --preview` needs)
+cargo install --locked --git https://github.com/bg002h/mnemonic-engrave     --tag v0.15.0                             mnemonic-engrave
 ```
 
 **Upgrading the GUI alone is not enough for secret-bearing runs.** Before any

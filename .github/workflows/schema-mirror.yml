@@ -9,6 +9,7 @@ on:
     # could otherwise publish a release from a commit whose gates never
     # ran. Mirrors the toolkit's tag-gated install-pin-check/changelog-check.
     tags: ['mnemonic-gui-v*']
+  pull_request:
   workflow_dispatch:
     inputs:
       full:
@@ -64,7 +65,7 @@ jobs:
           import tomllib
           with open("pinned-upstream.toml", "rb") as f:
               d = tomllib.load(f)
-          for cli in ("mnemonic", "md", "ms", "mk"):
+          for cli in ("mnemonic", "md", "ms", "mk", "mr", "mt", "me"):
               print(f"{cli}_tag={d[cli]['tag']}")
           PY
 
@@ -110,6 +111,29 @@ jobs:
             --tag "$TAG" \
             mk-cli
 
+      - name: install-mt-cli
+        env:
+          TAG: ${{ steps.pins.outputs.mt_tag }}
+        run: |
+          cargo install --locked \
+            --git https://github.com/bg002h/mnemonic-transaction \
+            --tag "$TAG" \
+            mt-cli
+
+      - name: install-me-cli
+        env:
+          TAG: ${{ steps.pins.outputs.me_tag }}
+        run: |
+          cargo install --locked \
+            --git https://github.com/bg002h/mnemonic-engrave \
+            --tag "$TAG" \
+            mnemonic-engrave
+
+      # mr is NOT installed here: mnemonic-refugium is a private repo, so the
+      # job's GITHUB_TOKEN cannot clone it (`cargo install --git` fails with
+      # "failed to authenticate"). The mr real-binary tests skip visibly when
+      # MR_BIN is unset; the local gate (MR_BIN set) runs them. Restore the
+      # install and MR_BIN here once the repo is public or has a release archive.
       # DESIGN secret channels (Part A) §A0 / §A9: the real-binary legs (T2,
       # T3', T7) and the derived-data gate (T4) run against the PREBUILT
       # release binaries whose sha256 `measured_with.json` records — not the
@@ -174,12 +198,20 @@ jobs:
       - name: smoke-gui-schema-mk
         run: mk gui-schema | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['version']>=1 and d['cli']=='mk', d"
 
+      - name: smoke-gui-schema-mt
+        run: mt gui-schema | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['version']>=1 and d['cli']=='mt', d"
+
+      - name: smoke-gui-schema-me
+        run: me gui-schema | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['version']>=1 and d['cli']=='me', d"
+
       - name: cargo-test-schema-mirror
         env:
           MNEMONIC_BIN: mnemonic
           MD_BIN: md
           MS_BIN: ms
           MK_BIN: mk
+          MT_BIN: mt
+          ME_BIN: me
         run: cargo test --test schema_mirror
 
       # v0.4.0: cargo-test-secrets-canonical-fallback step retired —
@@ -196,6 +228,8 @@ jobs:
           MD_BIN: md
           MS_BIN: ms
           MK_BIN: mk
+          MT_BIN: mt
+          ME_BIN: me
         run: cargo nextest run --workspace --no-fail-fast
 
       # nextest does not run doc-tests; this step keeps them.

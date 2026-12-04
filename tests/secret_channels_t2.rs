@@ -278,6 +278,7 @@ fn assembled(case: &Case, value: &str) -> Assembled {
             value_at: vec![i],
         }],
         declares_allow_argv_secret: false,
+        stdin_text: None,
     }
 }
 
@@ -332,6 +333,11 @@ fn t2_every_cell_equals_the_argv_baseline_with_dependence_and_byte_fidelity() {
     let keys: Vec<&String> = table
         .keys()
         .filter(|k| *k != "ms combine <shares>")
+        // A verb's stdin field (`<cli> <verb> <stdin>`) is not an argv source,
+        // so it has no argv baseline here; `measure_stdin_default.py` measures
+        // it against the `--in` file route, and `regen_check.py` re-derives
+        // that file from the real binaries (stdin_secret_planner.rs plans it).
+        .filter(|k| !k.ends_with(" <stdin>"))
         .collect();
     for k in &keys {
         assert!(
@@ -458,6 +464,7 @@ fn t2_ms_combine_share_group_cells_equal_the_baseline() {
                 value_at: vec![3, 4],
             }],
             declares_allow_argv_secret: true,
+            stdin_text: None,
         };
         let planned = Planned {
             bindings: vec![Binding {

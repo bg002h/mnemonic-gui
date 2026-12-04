@@ -1,0 +1,44 @@
+{
+ "mt encode <stdin>": [
+  {
+   "kind": "StdinDefault",
+   "terminator": "\n"
+  }
+ ],
+ "mt decode <stdin>": [
+  {
+   "kind": "StdinDefault",
+   "terminator": "\n"
+  }
+ ],
+ "mt verify <stdin>": [
+  {
+   "kind": "StdinDefault",
+   "terminator": "\n"
+  }
+ ],
+ "mt inspect <stdin>": [
+  {
+   "kind": "StdinDefault",
+   "terminator": "\n"
+  }
+ ],
+ "me ndef <stdin>": [
+  {
+   "kind": "StdinDefault",
+   "terminator": "\n"
+  }
+ ],
+ "me seal <stdin>": [
+  {
+   "kind": "StdinDefault",
+   "terminator": "\n"
+  }
+ ],
+ "me sysw pack <stdin>": [
+  {
+   "kind": "StdinDefault",
+   "terminator": "\n"
+  }
+ ]
+}

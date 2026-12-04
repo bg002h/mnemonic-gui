@@ -24,7 +24,14 @@ use crate::schema::{
 /// reliable discriminator is this CLOSED set of complete-token prefixes.
 /// A future 6th nested parent MUST be added here (the tripwire unit test fires
 /// if a schema subcommand flattens under an unlisted parent).
-const NESTED_PARENTS: &[&str] = &["seed-xor", "seedqr", "slip39", "ms-shares", "xpub-search"];
+const NESTED_PARENTS: &[&str] = &[
+    "seed-xor",
+    "seedqr",
+    "slip39",
+    "ms-shares",
+    "xpub-search",
+    "sysw",
+];
 
 /// Reverse the toolkit's `{parent}-{child}` gui-schema flattening: a flattened
 /// `name` is nested IFF it begins with `"<parent>-"` for one of the 5 known
@@ -678,6 +685,25 @@ fn emit_one(
                     });
                 }
             }
+        // Seat row (`mr --passphrase-file 2=/p`, `--seed-language 1=french`,
+        // `--accept-seed-language 3`): ONE token after the flag, `N=VALUE`,
+        // or `N` for a position-only row. A row with no position, or a
+        // valued kind with no value, is incomplete and emits nothing.
+        (FlagKind::SeatRow(kind), FlagValue::NodeValueComposite { node, value }) => {
+            let node = node.trim();
+            if node.is_empty() {
+                return;
+            }
+            let token = match kind {
+                crate::schema::SeatValue::None => node.to_string(),
+                _ if value.is_empty() => return,
+                _ => format!("{node}={value}"),
+            };
+            argv.push(flag.name.to_string());
+            mask.push(false);
+            argv.push(token);
+            mask.push(false);
+        }
         (FlagKind::TaggedOrIndexed(_), FlagValue::TaggedOrIndexed(tv)) => {
             argv.push(flag.name.to_string());
             mask.push(false);

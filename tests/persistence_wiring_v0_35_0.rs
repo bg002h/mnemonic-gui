@@ -112,9 +112,12 @@ fn t2_default_persisted_state_yields_hardcoded_defaults() {
     // default-loaded paths converge.
     let (tab, subs) = restore_selections(&PersistedState::default(), |_| true);
     assert_eq!(tab, CliTab::Mnemonic);
-    assert_eq!(subs.len(), 4, "every tab gets a default entry");
+    assert_eq!(subs.len(), 7, "every tab gets a default entry");
     assert_eq!(subs.get(&CliTab::Mnemonic).unwrap(), "bundle");
     assert_eq!(subs.get(&CliTab::Mk).unwrap(), "inspect");
+    assert_eq!(subs.get(&CliTab::Mr).unwrap(), "decode");
+    assert_eq!(subs.get(&CliTab::Mt).unwrap(), "inspect");
+    assert_eq!(subs.get(&CliTab::Me).unwrap(), "ndef");
 }
 
 // ─── T3: `.bak`-on-malformed symmetry ────────────────────────────────────

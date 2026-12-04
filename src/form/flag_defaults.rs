@@ -36,6 +36,11 @@ pub fn default_flag_value_for(kind: &FlagKind) -> FlagValue {
             value: String::new(),
         },
         FlagKind::Path { .. } => FlagValue::Path(String::new()),
+        // A seat row starts empty: no position, no value.
+        FlagKind::SeatRow(_) => FlagValue::NodeValueComposite {
+            node: String::new(),
+            value: String::new(),
+        },
         // v0.6.0 P3 Unset-default kinds. Click-to-seed via `seeded_value_for`.
         FlagKind::Number { .. }
         | FlagKind::Range
@@ -87,6 +92,7 @@ pub fn default_flag_value_for_flag(flag: &FlagSchema) -> FlagValue {
         FlagKind::Text
         | FlagKind::Path { .. }
         | FlagKind::Boolean
+        | FlagKind::SeatRow(_)
         | FlagKind::NodeValueComposite(_) => default_flag_value_for(&flag.kind),
         // Unset-default kinds: keep the click-to-seed UX. The argv
         // assembler's `is_at_default` consults the schema default

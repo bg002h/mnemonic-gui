@@ -88,6 +88,7 @@ pub fn identity_kind(kind: &FlagKind) -> Option<IdentityKind> {
         FlagKind::Range
         | FlagKind::Timestamp
         | FlagKind::NodeValueComposite(_)
+        | FlagKind::SeatRow(_)
         | FlagKind::TaggedOrIndexed(_) => None,
     }
 }
@@ -122,6 +123,9 @@ pub fn schema_for(tab: CliTab) -> &'static Schema {
         CliTab::Md => &mnemonic_gui::schema::md::SCHEMA,
         CliTab::Ms => &mnemonic_gui::schema::ms::SCHEMA,
         CliTab::Mk => &mnemonic_gui::schema::mk::SCHEMA,
+        CliTab::Mr => &mnemonic_gui::schema::mr::SCHEMA,
+        CliTab::Mt => &mnemonic_gui::schema::mt::SCHEMA,
+        CliTab::Me => &mnemonic_gui::schema::me::SCHEMA,
     }
 }
 
@@ -682,6 +686,10 @@ pub fn present_value(flag: &'static FlagSchema, payload: &str) -> FlagValue {
         FlagKind::Number { .. } => FlagValue::Number(payload.parse().unwrap_or(1)),
         FlagKind::NodeValueComposite(opts) => FlagValue::NodeValueComposite {
             node: opts.first().map(|s| (*s).to_string()).unwrap_or_default(),
+            value: payload.to_string(),
+        },
+        FlagKind::SeatRow(_) => FlagValue::NodeValueComposite {
+            node: "1".to_string(),
             value: payload.to_string(),
         },
         FlagKind::Range => FlagValue::Range(0, payload.parse().unwrap_or(1)),
