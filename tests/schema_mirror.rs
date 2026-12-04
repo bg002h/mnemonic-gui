@@ -73,6 +73,17 @@ fn mk_schema_flag_names_match_help_text() {
     assert_schema_matches_help(&schema::mk::SCHEMA);
 }
 
+// gui#90 review fold (s2 I5, s1 I2): the mr flag-name mirror. Skips visibly
+// when MR_BIN is unset (CI cannot install the private mr); runs under the
+// local gate, which sets MR_BIN.
+#[test]
+fn mr_schema_flag_names_match_help_text() {
+    if skip_mr_without_mr_bin("mr") {
+        return;
+    }
+    assert_schema_matches_help(&schema::mr::SCHEMA);
+}
+
 #[test]
 fn mt_schema_flag_names_match_help_text() {
     assert_schema_matches_help(&schema::mt::SCHEMA);
@@ -81,6 +92,127 @@ fn mt_schema_flag_names_match_help_text() {
 #[test]
 fn me_schema_flag_names_match_help_text() {
     assert_schema_matches_help(&schema::me::SCHEMA);
+}
+
+// ── gui#90 review fold (s1 I2, s2 I4): defaults / choices / `global` ─────────
+//
+// The GUI suppresses a value equal to its mirrored default, so a pin bump that
+// moves a default (e.g. `me seal --iterations`, `mr --network`) would make the
+// GUI silently drop the holder's explicit choice. Spec §8 asks the mirror gate
+// to cover names, dropdown values, defaults and `global` for mr, mt and me.
+
+/// Named exceptions to the default comparison, keyed `(cli, subcommand, flag)`.
+/// Each entry is a ruled, pinned divergence, never an unexplained skip.
+const DEFAULT_EXCEPTIONS: &[(&str, &str, &str)] = &[
+    // Coordinator ruling (gui#90): the `mt --bitcoin-cli` mirror carries
+    // `default_value: None` although mt's live default is `bitcoin-cli`,
+    // because the GUI emits the flag whenever its value is non-empty (a typed
+    // `bitcoin-cli` is sent, an empty field is not). The live default is
+    // pinned separately by tests/tabs_bitcoin_cli.rs.
+    ("mt", "encode", "--bitcoin-cli"),
+    ("mt", "decode", "--bitcoin-cli"),
+    ("mt", "verify", "--bitcoin-cli"),
+    ("mt", "inspect", "--bitcoin-cli"),
+];
+
+/// mr lives in a private repo (mnemonic-refugium), so CI cannot install it and
+/// leaves `MR_BIN` unset; the local gate sets it. For mr only: when `MR_BIN` is
+/// unset (or empty) print a visible SKIP line naming it and report true so the
+/// caller returns. Never a silent pass.
+fn skip_mr_without_mr_bin(cli: &str) -> bool {
+    if cli != "mr" {
+        return false;
+    }
+    if std::env::var("MR_BIN").map(|v| !v.is_empty()).unwrap_or(false) {
+        return false;
+    }
+    eprintln!(
+        "SKIP mr schema mirror: MR_BIN is unset (mnemonic-refugium is a private repo, so CI \
+         cannot install mr); the local gate sets MR_BIN and runs this check"
+    );
+    true
+}
+
+/// `(subcommand, flag) -> global` from `<cli> gui-schema`. mr emits a boolean
+/// `global` per flag; mt and me do not emit the key (absent means false).
+fn live_globals(cli: &str) -> std::collections::BTreeMap<(String, String), bool> {
+    let bin = resolve_bin(cli);
+    let out = Command::new(&bin)
+        .arg("gui-schema")
+        .output()
+        .unwrap_or_else(|e| panic!("run `{bin} gui-schema`: {e}"));
+    assert!(out.status.success(), "`{bin} gui-schema` failed");
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout)
+        .unwrap_or_else(|e| panic!("`{bin} gui-schema` is not JSON: {e}"));
+    let mut m = std::collections::BTreeMap::new();
+    for sub in v["subcommands"].as_array().expect("subcommands array") {
+        let sname = sub["name"].as_str().expect("subcommand name").to_string();
+        for f in sub["flags"].as_array().expect("flags array") {
+            let fname = f["name"].as_str().expect("flag name").to_string();
+            m.insert((sname.clone(), fname), f["global"].as_bool().unwrap_or(false));
+        }
+    }
+    m
+}
+
+#[test]
+fn mr_mt_me_choices_and_defaults_match_pinned_gui_schema() {
+    use mnemonic_gui::schema_check::{json_flag_choices, json_flag_defaults};
+    let mut bad: Vec<String> = Vec::new();
+    for (cli, s) in [
+        ("mr", &schema::mr::SCHEMA),
+        ("mt", &schema::mt::SCHEMA),
+        ("me", &schema::me::SCHEMA),
+    ] {
+        if skip_mr_without_mr_bin(cli) {
+            continue;
+        }
+        let globals = live_globals(cli);
+        for sub in s.subcommands {
+            let jd = json_flag_defaults(cli, sub.name)
+                .unwrap_or_else(|| panic!("no gui-schema defaults for `{cli} {}`", sub.name));
+            let jc = json_flag_choices(cli, sub.name)
+                .unwrap_or_else(|| panic!("no gui-schema choices for `{cli} {}`", sub.name));
+            for f in sub.flags {
+                // (a) default
+                if !DEFAULT_EXCEPTIONS.contains(&(cli, sub.name, f.name)) {
+                    let hand = f.default_value.filter(|d| !d.is_empty()).map(String::from);
+                    let live = jd.get(f.name).cloned().flatten();
+                    if hand != live {
+                        bad.push(format!(
+                            "{cli} {} {} default mirror={hand:?} live={live:?}",
+                            sub.name, f.name
+                        ));
+                    }
+                }
+                // (b) dropdown values, where the live schema lists choices
+                if let Some(live) = jc.get(f.name).cloned().flatten() {
+                    let hand: Vec<String> = match &f.kind {
+                        schema::FlagKind::Dropdown(o) => o.iter().map(|x| x.to_string()).collect(),
+                        _ => vec![],
+                    };
+                    if hand != live {
+                        bad.push(format!(
+                            "{cli} {} {} choices mirror={hand:?} live={live:?}",
+                            sub.name, f.name
+                        ));
+                    }
+                }
+                // (c) global
+                let live_global = globals
+                    .get(&(sub.name.to_string(), f.name.to_string()))
+                    .copied()
+                    .unwrap_or_else(|| panic!("`{cli} {} {}` absent from gui-schema", sub.name, f.name));
+                if f.global != live_global {
+                    bad.push(format!(
+                        "{cli} {} {} global mirror={} live={live_global}",
+                        sub.name, f.name, f.global
+                    ));
+                }
+            }
+        }
+    }
+    assert!(bad.is_empty(), "mr/mt/me mirror drift:\n{}", bad.join("\n"));
 }
 
 // TRACE G6-1
