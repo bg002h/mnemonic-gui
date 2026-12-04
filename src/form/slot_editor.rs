@@ -120,7 +120,14 @@ fn render_inner(
                         let ctx = ui.ctx().clone();
                         let reveal =
                             crate::form::secret_widget::reveal_toggle(ui, &ctx, field_id);
-                        let resp = ui.add(
+                        // Policy P3 (B1 on every tab): off Linux the secret slot
+                        // value is read-only and anything held is dropped.
+                        let secret_off = !crate::form::secret_file::secrets_enabled(&ctx);
+                        if secret_off {
+                            zeroize::Zeroize::zeroize(&mut row.value);
+                        }
+                        let resp = ui.add_enabled(
+                            !secret_off,
                             egui::TextEdit::singleline(&mut row.value)
                                 .id(field_id)
                                 .password(!reveal),

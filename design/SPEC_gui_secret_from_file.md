@@ -464,12 +464,16 @@ one. The one-buffer claim is about the reader alone.
    same rules. A multi-card file is refused at load (`MultiLine`). Sort is
    disabled while a load is pending.
 9. **macOS and Windows.** `private_channels_on` is `["linux"]`
-   (`channel_policy.json:3`), so on macOS and Windows a loaded value goes ON
-   ARGV with `--allow-argv-secret`, as a typed value does. On those OSes the
-   control shows a VISIBLE inline line, not only a hover (OQ-2; default,
-   owner may override): "On this system the value still goes on the command
-   line." On the 13 `SIBLING_FILE_FLAGS` fields the line adds "…; to keep it
-   off, use <flag> instead (it reads the file differently: see the manual)".
+   (`channel_policy.json:3`). Since codex-gui-child-argv-env (policy P1/P3,
+   Brian Q1 2026-12-03) a secret never goes on argv, on any OS, so on macOS
+   and Windows the secret field is disabled together with its "Load from
+   file…" control (Decision B1 of `SPEC_gui_mr_mt_me_tabs.md`), and the
+   control shows a VISIBLE inline line, not only a hover: "secret input over a
+   private channel is Linux-only in this release; on this system, give the
+   file in <flag> instead" on a `SIBLING_FILE_FLAGS` field, "…; on this
+   system, use the CLI directly" on every other secret field. (This replaces
+   the earlier line "On this system the value still goes on the command
+   line.")
 
 ## 5. gui-render and faithfulness
 
@@ -717,7 +721,7 @@ transcript and tutorial shot on the 34 forms.
 | M6 no visible Cancel | "Cancel loading" beside the block (§3.6); `run_block_offers_cancel_loading`. |
 | M7 spec drift | §2.1, §5, §7 test 20 and §11 corrected. |
 | M8 stale message | Reworded. |
-| M9 argv line unexercised | A test OS override for `note`; `argv_line_names_the_sibling_file_flag`. |
+| M9 argv line unexercised | A test OS override for `note`; `off_linux_line_names_the_sibling_file_flag`. |
 | M10 gate order | Status line above, and the R0 report's round 3. |
 | R2-m1 (round 2) residue test blind to `char` buffers | The test also scans freed blocks for the value as 4-byte `char` units (`[char]` and `[(u8, char)]` layouts). The library's spilled NFKC buffer is admitted in §3.7, pinned as an expected-residue row. |
 | R2-m2 (round 2) unbounded parked readers | `PARKED_CAP` per form (§3.2, R2, §11 M8); `parked_readers_are_capped_per_form`. |

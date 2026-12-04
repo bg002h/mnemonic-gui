@@ -1,0 +1,250 @@
+//! codex-gui-child-argv-env (grader's policy P1-P3, Brian 2026-12-03 Q1).
+//!
+//! P1: the GUI never puts a secret value on a child's argv, on any OS; the
+//!     interim path (resolved bytes plus `--allow-argv-secret`) is deleted.
+//! P2: on Linux a secret source takes stdin, then a pipe fd, and only then the
+//!     child-only `MNEMONIC_GUI_S<i>` entry (a measured fallback).
+//! P3: off Linux a plan with any secret source refuses (the form disables the
+//!     field, Decision B1, on every tab); public-only forms still run.
+//! Also: Debug output of a secret holder never prints it, the runner refuses a
+//! masked argv token, the child never inherits a variable the user pointed an
+//! `@env:` reference at, and the version probe runs with a clean environment.
+
+use mnemonic_gui::form::channels::{self, Provenance, RunPlan, SourceValue};
+use mnemonic_gui::form::secret_widget::SecretLineEdit;
+use mnemonic_gui::runner;
+use mnemonic_gui::schema::{self, FlagValue, FormState, Schema, SubcommandSchema};
+
+fn sub(schema: &'static Schema, name: &str) -> &'static SubcommandSchema {
+    schema
+        .subcommands
+        .iter()
+        .find(|s| s.name == name)
+        .unwrap_or_else(|| panic!("{} {name}", schema.cli_name))
+}
+
+const MS1: &str = "ms10testsxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
+const CANARY: &str = "CANARYSECRETWORDS";
+
+fn ms_decode_state() -> FormState {
+    let mut state = FormState::default();
+    state.secret_widgets.insert(
+        "positional:ms1".into(),
+        vec![SecretLineEdit::from_text(MS1)],
+    );
+    state
+}
+
+fn restore_phrase_state(v: &str) -> FormState {
+    FormState::from_pairs(vec![("--from", FlagValue::Text(format!("phrase={v}")))])
+}
+
+fn plan_on(
+    schema: &'static Schema,
+    s: &'static SubcommandSchema,
+    state: &FormState,
+    os: &str,
+) -> Result<RunPlan, channels::ChannelRefusal> {
+    channels::plan(schema, s, state, &|_: &str| None, os)
+}
+
+#[test]
+fn codex_gui_child_argv_env_off_linux_no_plan_carries_a_secret() {
+    for os in ["macos", "windows"] {
+        // ms: a typed ms1 card.
+        let e = plan_on(&schema::ms::SCHEMA, sub(&schema::ms::SCHEMA, "decode"), &ms_decode_state(), os)
+            .expect_err("a secret source has no Run path off Linux");
+        assert_eq!(e.code, "secret-field-linux-only", "{os}: {e}");
+        assert!(!e.to_string().contains(MS1), "{os}: {e}");
+        // mnemonic: a typed phrase in a node field.
+        let e = plan_on(
+            &schema::mnemonic::SCHEMA,
+            sub(&schema::mnemonic::SCHEMA, "restore"),
+            &restore_phrase_state(CANARY),
+            os,
+        )
+        .expect_err("a typed phrase has no Run path off Linux");
+        assert_eq!(e.code, "secret-field-linux-only", "{os}: {e}");
+        assert!(!e.to_string().contains(CANARY), "{os}: {e}");
+        // An `@env:` reference resolves (C1), then refuses the same way.
+        let state = restore_phrase_state("@env:CODEX_GUI_REF");
+        let e = channels::plan(
+            &schema::mnemonic::SCHEMA,
+            sub(&schema::mnemonic::SCHEMA, "restore"),
+            &state,
+            &|n: &str| (n == "CODEX_GUI_REF").then(|| CANARY.to_string()),
+            os,
+        )
+        .expect_err("a referenced secret has no Run path off Linux");
+        assert_eq!(e.code, "secret-field-linux-only", "{os}: {e}");
+    }
+}
+
+#[test]
+fn codex_gui_child_argv_env_off_linux_public_only_forms_still_plan() {
+    for os in ["macos", "windows"] {
+        let s = sub(&schema::md::SCHEMA, "decode");
+        let state = FormState::default().with_positionals(["md1xyz"]);
+        let p = plan_on(&schema::md::SCHEMA, s, &state, os).expect("a public-only form runs");
+        assert!(!p.has_secrets(), "{os}");
+        assert!(p.stdin.is_none() && p.env.is_empty() && p.fds.is_empty(), "{os}");
+        assert!(
+            !p.argv.iter().any(|t| t == channels::ALLOW_ARGV_SECRET),
+            "{os}: {:?}",
+            p.argv
+        );
+    }
+}
+
+#[test]
+fn codex_gui_child_argv_env_linux_never_adds_the_argv_opt_in() {
+    let s = sub(&schema::ms::SCHEMA, "decode");
+    let p = plan_on(&schema::ms::SCHEMA, s, &ms_decode_state(), "linux").expect("plans on Linux");
+    assert!(
+        !p.argv.iter().any(|t| t == channels::ALLOW_ARGV_SECRET || t == MS1),
+        "{:?}",
+        p.argv
+    );
+    assert!(p.mask.iter().all(|m| !m), "no masked token: {:?}", p.mask);
+}
+
+#[test]
+fn codex_gui_child_argv_env_debug_output_never_prints_a_secret() {
+    // SourceValue
+    let v = SourceValue::one(CANARY);
+    assert!(!format!("{v:?}").contains(CANARY));
+    let g = SourceValue::Group(vec![zeroize::Zeroizing::new(CANARY.to_string())]);
+    assert!(!format!("{g:?}").contains(CANARY));
+    // Assembled
+    let s = sub(&schema::mnemonic::SCHEMA, "restore");
+    let state = restore_phrase_state(CANARY);
+    let a = channels::assemble(&schema::mnemonic::SCHEMA, s, &state);
+    assert!(!format!("{a:?}").contains(CANARY), "Assembled");
+    // RunPlan (stdin or env carries the value on Linux)
+    let p = plan_on(&schema::mnemonic::SCHEMA, s, &state, "linux").expect("plans");
+    assert!(!format!("{p:?}").contains(CANARY), "RunPlan");
+    // SecretBuffer
+    let mut b = mnemonic_gui::secrets::SecretBuffer::new();
+    b.0.push_str(CANARY);
+    assert!(!format!("{b:?}").contains(CANARY), "SecretBuffer");
+    // RunResult: argv, stdout and stderr all hold the canary.
+    let r = runner::run(["sh", "-c", &format!("printf {CANARY}; printf {CANARY} >&2")])
+        .expect("sh runs");
+    assert!(r.stdout.starts_with(CANARY.as_bytes()));
+    assert!(!format!("{r:?}").contains(CANARY), "RunResult");
+}
+
+#[test]
+fn codex_gui_child_argv_env_runner_refuses_a_masked_argv_token() {
+    let mut plan = RunPlan::plain(vec!["sh".into(), "-c".into(), format!("echo {CANARY}")]);
+    plan.mask[2] = true;
+    let e = runner::run_plan(&plan).expect_err("a secret token on argv is refused, not run");
+    assert!(
+        !e.to_string().contains(CANARY),
+        "the refusal never repeats the token: {e}"
+    );
+    assert!(e.to_string().contains("secret"), "{e}");
+}
+
+#[test]
+fn codex_gui_child_argv_env_child_never_inherits_the_referenced_variable() {
+    std::env::set_var("CODEX_GUI_REFVAR", CANARY);
+    let s = sub(&schema::mnemonic::SCHEMA, "restore");
+    let state = restore_phrase_state("@env:CODEX_GUI_REFVAR");
+    let mut plan = channels::plan(
+        &schema::mnemonic::SCHEMA,
+        s,
+        &state,
+        &|n: &str| std::env::var(n).ok(),
+        "linux",
+    )
+    .expect("plans");
+    assert!(plan
+        .bindings
+        .iter()
+        .any(|b| b.provenance.contains(&Provenance::Env("CODEX_GUI_REFVAR".into()))));
+    // Swap in a harmless program; keep the bindings (the runner reads them).
+    plan.argv = vec![
+        "sh".into(),
+        "-c".into(),
+        "printf '%s' \"${CODEX_GUI_REFVAR-unset}\"".into(),
+    ];
+    plan.mask = vec![false; 3];
+    plan.stdin = None;
+    plan.env.clear();
+    plan.fds.clear();
+    let r = runner::run_plan(&plan).expect("runs");
+    assert_eq!(String::from_utf8_lossy(&r.stdout), "unset");
+}
+
+#[test]
+fn codex_gui_child_argv_env_version_probe_runs_with_a_clean_environment() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("codex_gui_probe");
+    std::fs::create_dir_all(&dir).unwrap();
+    let script = dir.join("fake-mnemonic");
+    std::fs::write(
+        &script,
+        "#!/bin/sh\nif [ -n \"${CODEX_GUI_PROBE_CANARY+x}\" ]; then echo leaked >&2; exit 3; fi\n\
+         echo 'mnemonic 0.110.0'\n",
+    )
+    .unwrap();
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+    std::env::set_var("CODEX_GUI_PROBE_CANARY", CANARY);
+    let out = mnemonic_gui::cli_version::run_probe(
+        &script.to_string_lossy(),
+        "--version",
+        std::time::Duration::from_secs(5),
+    )
+    .expect("the probe runs with a clean environment and still reads the version");
+    assert_eq!(out.trim(), "mnemonic 0.110.0");
+    mnemonic_gui::cli_version::check_reported("mnemonic 0.110.0", &out).expect("version gate reads it");
+}
+
+#[test]
+fn codex_gui_child_argv_env_md_private_key_in_a_public_field_is_refused() {
+    let s = sub(&schema::md::SCHEMA, "shape-key");
+    let state = FormState::from_pairs(vec![(
+        "--descriptor",
+        FlagValue::Text("wsh(pk(xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHi))".into()),
+    )]);
+    for os in ["linux", "macos"] {
+        let e = plan_on(&schema::md::SCHEMA, s, &state, os).expect_err("a private key on md's argv is refused");
+        assert_eq!(e.code, "private-key-in-public-field", "{os}: {e}");
+    }
+}
+
+#[test]
+fn codex_gui_child_argv_env_linux_single_secret_takes_stdin_before_the_environment() {
+    let s = sub(&schema::mnemonic::SCHEMA, "restore");
+    let p = plan_on(&schema::mnemonic::SCHEMA, s, &restore_phrase_state(CANARY), "linux").expect("plans");
+    assert!(p.env.is_empty(), "no environment entry when stdin is free: {:?}", p.bindings.iter().map(|b| b.binding.kind).collect::<Vec<_>>());
+    assert!(p.stdin.is_some());
+}
+
+#[test]
+fn codex_gui_child_argv_env_linux_pipe_fd_before_the_environment() {
+    // gui-planner-fd-before-env: `repair --ms1` measures stdin (`-`), an
+    // environment reference and a pipe fd (`--in`). Two of them: the first
+    // takes the free stdin, the second takes the pipe fd, not the environment.
+    let one = |v: &str| channels::PlanSource {
+        key: "mnemonic repair --ms1".into(),
+        form: channels::SourceForm::Value,
+        value: SourceValue::one(v),
+    };
+    let planned = channels::plan_sources(
+        &[one(MS1), one(MS1)],
+        channels::channel_table(),
+        channels::policy(),
+        "linux",
+        &|_: &str| None,
+        channels::PlanOptions::default(),
+    )
+    .expect("plans");
+    let kinds: Vec<_> = planned.bindings.iter().map(|b| b.kind).collect();
+    assert_eq!(
+        kinds,
+        [channels::ChannelKind::DashValue, channels::ChannelKind::InFile],
+        "{kinds:?}"
+    );
+}

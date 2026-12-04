@@ -91,8 +91,8 @@ is refused before parsing, while positional ms1s get through:
 | xpub-search positional ms1 (`seed_intake.rs`) | none | runs (exit 4 "no match" on the fixture) |
 
 So F-352's real scope is wider than "inspect/repair". This is a CLI-user
-exposure only; the GUI must never emit a positional ms1, including on the
-interim (non-Linux) path.
+exposure only; the GUI must never emit a positional ms1, including off
+Linux (where no secret plan exists at all since policy P1/P3).
 
 `inspect`/`repair` take ONE ms1: `inspect --ms1 - -- <ms1>` → exit 1
 "expected 1 ms1 card, got 2". `verify-bundle --ms1` is repeating.
@@ -214,7 +214,7 @@ true }` would route it through `SourceForm::Group`
 `enumerate_sources.rs:38`) would then demand a channel-table row for
 `mnemonic inspect <extra_strings>`. The measured row is "no channel" (§1.1),
 so `plan_sources` would refuse every run carrying an ms1 positional on Linux.
-On macOS/Windows the interim plan would put the ms1 on argv past F-352. Mixed
+On macOS/Windows (before policy P1/P3 deleted the interim plan) that plan would have put the ms1 on argv past F-352. Mixed
 rows (mk1 public, ms1 secret) also break the per-positional `secret` bit: the
 whole group would be masked and planned as secret. The net result is the
 capability of §2, with a refusal where §2 has a working run. Rejected unless

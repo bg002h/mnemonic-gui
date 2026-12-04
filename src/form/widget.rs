@@ -833,7 +833,14 @@ fn render_row(
                     }
                     false
                 };
-                let response = ui.add(
+                // Policy P3 (B1 on every tab): off Linux a secret node's value
+                // is read-only and anything held is dropped.
+                let secret_off = is_secret_node && !secret_file::secrets_enabled(&ctx);
+                if secret_off {
+                    zeroize::Zeroize::zeroize(value);
+                }
+                let response = ui.add_enabled(
+                    !secret_off,
                     egui::TextEdit::singleline(value)
                         .id(field_id)
                         .password(is_secret_node && !reveal),

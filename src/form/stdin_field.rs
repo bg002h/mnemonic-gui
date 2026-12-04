@@ -14,6 +14,18 @@ use crate::schema::{FormState, SubcommandSchema};
 pub const OFF_LINUX_TEXT: &str = "secret input over a private channel is Linux-only in this \
 release; on this system, give the file in --in instead";
 
+/// B1's text for any secret field (codex-gui-child-argv-env, policy P3, Brian
+/// Q1 2026-12-03): with the field's sibling file flag when it has one ("give
+/// the file in <flag> instead", B1's own wording), else "use the CLI directly".
+pub fn off_linux_text(file_flag: Option<&str>) -> String {
+    const LEAD: &str =
+        "secret input over a private channel is Linux-only in this release; on this system, ";
+    match file_flag {
+        Some(flag) => format!("{LEAD}give the file in {flag} instead"),
+        None => format!("{LEAD}use the CLI directly"),
+    }
+}
+
 /// The field's label.
 pub const LABEL: &str = "Input (typed here, sent on stdin)";
 

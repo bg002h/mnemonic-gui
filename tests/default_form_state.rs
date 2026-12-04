@@ -87,8 +87,8 @@ fn default_bundle_form_state_cli_accepts() {
     };
     let state = default_bundle_form_state_with_phrase();
     // What the GUI's Run button executes (DESIGN secret channels, Part A):
-    // the phrase slot is secret, so it rides a private channel (Linux) or the
-    // interim argv path with the GUI-managed --allow-argv-secret.
+    // the phrase slot is secret, so it rides a private channel (Linux); off
+    // Linux there is no Run plan (policy P3).
     let mut plan = mnemonic_gui::form::channels::plan_for_run(
         &schema::mnemonic::SCHEMA,
         bundle_subcommand(),

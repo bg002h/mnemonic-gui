@@ -3,7 +3,7 @@
  "private_channels_on": [
   "linux"
  ],
- "_private_channels_on_doc": "OSes whose Run path uses the private-channel planner. Every other OS uses the interim path: C1-resolved bytes on argv + --allow-argv-secret. An OS may be listed ONLY if a CI job on that OS runs the real-binary tests (T2, T3', T7); test_plan.py's os_gate checks the workflows.",
+ "_private_channels_on_doc": "OSes whose Run path uses the private-channel planner. Every other OS has no Run path for a secret (policy P1/P3, 2026-12-03: the GUI never puts a secret on a child's argv; the interim argv path is deleted; the planner refuses secret-field-linux-only and every secret field of every tab is disabled, as Decision B1 does). An OS may be listed ONLY if a CI job on that OS runs the real-binary tests (T2, T3', T7); test_plan.py's os_gate checks the workflows.",
  "fd_channel_on": [
   "linux"
  ],

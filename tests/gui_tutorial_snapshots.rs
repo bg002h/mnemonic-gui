@@ -591,7 +591,7 @@ fn execute_step(
         // private-channel path the Preview carries NO secret at all — only the
         // planner's `@env:MNEMONIC_GUI_S<i>` / `--X-stdin` references plus one
         // `←` line per binding — so a secret step shows either the •••• mask
-        // (interim path, or a still-masked field) or those references. The
+        // (a still-masked field) or those references. The
         // whole-tree no-plaintext guard below stays unconditional.
         assert!(
             has_mask_sentinel(&h) || has_private_channel_preview(&h),

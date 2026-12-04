@@ -27,13 +27,7 @@ fn payloads(p: &Planned) -> Vec<String> {
         .zip(&p.resolved)
         .map(|(b, v)| match v {
             SourceValue::Group(vs) => vs.iter().map(|x| x.as_str()).collect::<Vec<_>>().join("\n"),
-            SourceValue::One(x) => {
-                if b.kind == mnemonic_gui::form::channels::ChannelKind::Argv {
-                    x.to_string()
-                } else {
-                    format!("{}{}", x.as_str(), b.terminator)
-                }
-            }
+            SourceValue::One(x) => format!("{}{}", x.as_str(), b.terminator),
         })
         .collect()
 }

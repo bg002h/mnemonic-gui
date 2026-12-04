@@ -18,7 +18,7 @@ def payloads(bindings, res):
         if isinstance(v, list):
             out.append("\n".join(v))
         else:
-            out.append(v + ("" if b["kind"] == "Argv" else b["terminator"]))
+            out.append(v + b["terminator"])
     return out
 
 

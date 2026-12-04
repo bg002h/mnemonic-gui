@@ -457,8 +457,9 @@ fn node_type_is_secret_matches_upstream_set() {
 }
 
 /// G4 (bug hunt 2026-11-25): on an OS in `private_channels_on` (Linux) Run
-/// never puts a secret on argv, so the paste warning must not say it does;
-/// elsewhere (the interim argv path) it must.
+/// never puts a secret on argv, so the paste warning says it goes over a
+/// private channel; elsewhere (no Run path, policy P3) it says Run does not
+/// send the value and names the Linux-only remedy. Neither says argv.
 #[test]
 fn g4_paste_warning_matches_the_os_channel_path() {
     use mnemonic_gui::form::channels::policy;
@@ -468,8 +469,9 @@ fn g4_paste_warning_matches_the_os_channel_path() {
     for os in ["linux", "macos", "windows"] {
         let t = paste_warn_modal_text(os);
         let private = on.iter().any(|o| o == os);
-        assert_eq!(t.contains("as a command-line argument."), !private, "{os}: {t}");
-        assert_eq!(t.contains("not as a command-line\nargument"), private, "{os}: {t}");
+        assert!(!t.contains("as a command-line argument."), "{os}: {t}");
+        assert_eq!(t.contains("Linux-only in this release"), !private, "{os}: {t}");
+        assert_eq!(t.contains("not as a command-line argument"), private, "{os}: {t}");
         // the shared tail survives on both paths
         for s in ["BIP-39 phrase", "gui-os-snapshot-secret-occlusion", "undo ring"] {
             assert!(t.contains(s), "{os} lacks {s:?}");

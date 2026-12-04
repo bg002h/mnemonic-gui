@@ -319,22 +319,13 @@ fn b5_phrase_is_byte_verbatim_over_its_only_private_channel() {
         Some(b"  pad  \r\n".to_vec()),
         "no trim"
     );
-    // the interim path: the exact bytes on argv, separate word
-    let p = channels::plan(
-        &schema::ms::SCHEMA,
-        hashlock(),
-        &hl("sha256"),
-        &none,
-        "macos",
-    )
-    .unwrap();
-    let at = p
-        .argv
-        .iter()
-        .position(|t| t == "  pad  ")
-        .expect("verbatim on interim argv");
-    assert_eq!(p.argv[at - 1], "--hashlock-phrase");
-    assert!(p.mask[at]);
+    // off Linux there is no Run path for the phrase at all (policy P3): the
+    // exact bytes never reach an argv
+    for os in ["macos", "windows"] {
+        let e = channels::plan(&schema::ms::SCHEMA, hashlock(), &hl("sha256"), &none, os)
+            .expect_err("no Run path off Linux");
+        assert_eq!(e.code, "secret-field-linux-only", "{os}");
+    }
 }
 
 #[test]
@@ -352,12 +343,12 @@ fn b2_b4_a_pasted_xprv_is_masked_and_never_persisted() {
     let (argv, mask) = assemble_argv_with_secret_mask(md, d, &st);
     let at = argv.iter().position(|t| t.contains(XPRV)).unwrap();
     assert!(mask[at], "a pasted xprv is masked in every display");
-    let plan = channels::plan(md, d, &st, &|_: &str| None, "linux").unwrap();
-    let at = plan.argv.iter().position(|t| t.contains(XPRV)).unwrap();
-    assert!(
-        plan.mask[at],
-        "the Preview (the plan's argv) keeps the mask"
-    );
+    // codex-gui-child-argv-env (P1): no Run plan carries the key on argv, on
+    // any OS (the md public-field refusal now covers md as it covers mnemonic).
+    for os in ["linux", "macos", "windows"] {
+        let e = channels::plan(md, d, &st, &|_: &str| None, os).expect_err("refused");
+        assert_eq!(e.code, "private-key-in-public-field", "{os}");
+    }
     assert!(
         !redact_for_persistence(&st)
             .values

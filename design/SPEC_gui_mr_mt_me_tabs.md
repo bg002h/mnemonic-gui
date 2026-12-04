@@ -67,8 +67,10 @@ Four pieces exist for each of `mnemonic`, `md`, `ms`, `mk`.
    `design/measurements/secret-channels/channel_table.json`; the planner
    (`src/form/channels/`, executable spec `plan.py`) sends it over `@env:`,
    stdin or an fd pipe (`pipe_payload_max` 4096 bytes). Only on Linux
-   (`private_channels_on: ["linux"]`). Elsewhere the interim plan puts the
-   value on argv with `--allow-argv-secret`. An OS joins
+   (`private_channels_on: ["linux"]`). Elsewhere no plan carries a secret:
+   the GUI never puts a secret on a child's argv, on any OS (codex-gui-child-argv-env,
+   policy P1/P3, Brian Q1 2026-12-03; the interim argv path is deleted) and
+   every secret field of every tab is disabled, as B1 below does. An OS joins
    `private_channels_on` only when CI runs the real-binary channel tests
    there. A `Group` source (one stdin payload, values joined by `\n`) exists
    only for a repeating secret **positional** (`ms combine`), measured by
@@ -281,7 +283,20 @@ the only guard, and the measured channel row must say so.
 - **B2:** accept the interim argv path for `mt` and `me` as the existing
   tabs do, and B1 for `mr` only.
 
-**Ruled (Brian 2026-12-02):** B1.
+**Ruled (Brian 2026-12-02):** B1. **Extended (Brian 2026-12-03, Q1):** B1 holds on
+every tab, not only the three new ones: off Linux every secret field of every
+tab is disabled with its "Load from file…", with B1's text (naming the field's
+sibling file flag where it has one, "use the CLI directly" where not).
+
+### 4.2 per-verb output masking (master, kept; codex-gui-output-private)
+
+The result pane masks stdout and stderr per verb (`src/output_secrecy.rs`):
+`mt encode` and `mt decode` stdout, `me ndef` with `--hex` or `--base64`
+stdout, and `me seal`'s one-time card and `me sysw pack` stderr are secret
+class. A secret-class result shows no stdout or stderr until the holder
+presses "Reveal private output"; a new result, a clear and the exit of the
+window reset the reveal. "Clear result" zeroizes both captured streams and
+drops the result at once.
 
 ## 5. Prerequisites (order matters)
 

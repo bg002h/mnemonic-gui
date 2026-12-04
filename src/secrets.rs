@@ -386,24 +386,26 @@ does not cover — a second-tier residue documented in FOLLOWUPS
 }
 
 /// Paste-warn modal copy text (SPEC §9 — one-shot per session, per
-/// secret-class flag) for the INTERIM path (an OS outside the channel
-/// policy's `private_channels_on`: the secret goes on argv). The `(v0.2
-/// deferred per FOLLOWUPS ...)` lines name the explicit non-mitigations.
-/// Pick the text with [`paste_warn_modal_text`].
+/// secret-class flag) for an OS outside the channel policy's
+/// `private_channels_on` (macOS, Windows): Run does not send a secret there
+/// (codex-gui-child-argv-env, policy P1/P3; DESIGN §A6), so the text says the
+/// value is not sent anywhere and names B1's remedy. Pick the text with
+/// [`paste_warn_modal_text`].
 pub const PASTE_WARN_MODAL_TEXT: &str = concat!(
     "\
 You are pasting potentially secret material (BIP-39 phrase, entropy hex, WIF, xprv,
 ms1 share, BIP-38 ciphertext, or Electrum native seed).
 
-This GUI runs the binary with the value you pasted as a command-line argument.
-The OS may log this argument in process tables and shell history files. ",
+On this system Run does not send this value to the binary: secret input over a
+private channel is Linux-only in this release. Use a file flag such as --in, or
+the CLI directly. ",
     paste_warn_tail!()
 );
 
 /// G4 (bug hunt 2026-11-25): the paste-warn text on the PRIVATE-channel path
 /// (an OS in `private_channels_on`, e.g. Linux), where Run sends a secret
-/// over an environment variable, stdin or a pipe and never on argv (a plan
-/// that cannot is refused, DESIGN §A8). Same tail as
+/// over stdin, a pipe or (as a fallback) the child's own environment and never
+/// on argv (a plan that cannot is refused, DESIGN §A8). Same tail as
 /// [`PASTE_WARN_MODAL_TEXT`].
 pub const PASTE_WARN_MODAL_TEXT_PRIVATE: &str = concat!(
     "\
@@ -411,16 +413,15 @@ You are pasting potentially secret material (BIP-39 phrase, entropy hex, WIF, xp
 ms1 share, BIP-38 ciphertext, or Electrum native seed).
 
 On this OS the GUI sends the value you pasted to the binary over a private
-channel (an environment variable, stdin or a pipe), not as a command-line
-argument, so it is not shown in process tables. ",
+channel (stdin, a pipe or, as a fallback, an environment variable of the child
+only), not as a command-line argument, so it is not shown in process tables. ",
     paste_warn_tail!()
 );
 
 
 /// The paste-warn text for `os` (`channels::current_os()`): the private-path
 /// text on an OS in the channel policy's `private_channels_on`, else the
-/// interim (argv) text — the same test the planner and the run-confirm
-/// dialog use.
+/// no-Run text — the same test the planner and the run-confirm dialog use.
 pub fn paste_warn_modal_text(os: &str) -> &'static str {
     if crate::form::channels::policy()
         .private_channels_on
@@ -433,8 +434,11 @@ pub fn paste_warn_modal_text(os: &str) -> &'static str {
     }
 }
 
-/// Run-confirm modal prefix for the INTERIM path (secrets on argv; DESIGN
-/// §A6). The full argv preview follows in body rendering at the call site.
+/// Run-confirm modal prefix for a run that holds secret-bearing input but
+/// sends no secret on a private channel (a private key typed into a public
+/// field is refused outright since P1, so this is the confirm for secret-class
+/// flags whose value the planner does not own; DESIGN §A6). The full command
+/// preview follows in body rendering at the call site.
 pub const RUN_CONFIRM_MODAL_PREFIX: &str = "\
 This invocation passes secret-bearing arguments to ";
 
@@ -505,8 +509,14 @@ pub fn should_confirm_run(
 /// `Zeroize` overwrites the bytes with 0; the heap allocator may still
 /// hold residue (v0.2 deferred per FOLLOWUPS
 /// `gui-secret-buffer-allocator-residue`).
-#[derive(Default, Debug)]
+#[derive(Default)]
 pub struct SecretBuffer(pub String);
+
+impl std::fmt::Debug for SecretBuffer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SecretBuffer").finish_non_exhaustive()
+    }
+}
 
 impl SecretBuffer {
     pub fn new() -> Self {

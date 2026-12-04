@@ -91,27 +91,18 @@ pub fn check_reported(pinned: &str, reported: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// The user-facing refusal: `reason` plus how this OS's Run sends the secret
-/// (`interim` = the argv path of macOS/Windows; else the private channels of
-/// Linux — the same split as the run-confirm dialog and the paste warning),
-/// a warning that the Copy command is not safe with this binary either (it
+/// The user-facing refusal: `reason` plus how this GUI sends a secret (the
+/// private channels of Linux, the only OS that runs a secret, policy P1/P3), a
+/// warning that the Copy command is not safe with this binary either (it
 /// always uses the private-channel spelling), and the remedy.
-pub fn refusal_text(reason: &str, pinned: &str, interim: bool) -> String {
+pub fn refusal_text(reason: &str, pinned: &str) -> String {
     let cli = pinned.split_whitespace().next().unwrap_or(pinned);
-    let how = if interim {
-        format!(
-            "On this OS the GUI passes secrets to `{cli}` on its command line with \
-             --allow-argv-secret, checked against {pinned}; an older or different \
-             binary may refuse or misread them."
-        )
-    } else {
-        format!(
-            "This GUI sends secrets to `{cli}` over private channels (@env:, stdin or \
-             a pipe) checked against {pinned}; an older or different binary can read \
-             a reference such as @env:MNEMONIC_GUI_S0 as the secret itself and derive \
-             the wrong wallet."
-        )
-    };
+    let how = format!(
+        "This GUI sends secrets to `{cli}` over private channels (@env:, stdin or \
+         a pipe) checked against {pinned}; an older or different binary can read \
+         a reference such as @env:MNEMONIC_GUI_S0 as the secret itself and derive \
+         the wrong wallet."
+    );
     format!(
         "{reason}. {how} The copied command (Copy buttons) is not safe with this \
          binary either: an older `{cli}` can take its @env: or stdin references \
@@ -142,8 +133,8 @@ pub fn gate_secret_run(
     let bin = plan.argv.first().map(String::as_str).unwrap_or("");
     let pinned = pinned_version_for(bin)
         .ok_or_else(|| format!("refusing a secret-bearing run of unknown binary `{bin}`"))?;
-    let reported = probe(bin).map_err(|e| refusal_text(&e, pinned, plan.interim))?;
-    check_reported(pinned, &reported).map_err(|e| refusal_text(&e, pinned, plan.interim))
+    let reported = probe(bin).map_err(|e| refusal_text(&e, pinned))?;
+    check_reported(pinned, &reported).map_err(|e| refusal_text(&e, pinned))
 }
 
 /// How long a probe of a CLI (`--version`, `--help`) may take before the GUI
@@ -157,7 +148,17 @@ pub const PROBE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5)
 pub fn run_probe(bin: &str, arg: &str, timeout: std::time::Duration) -> Result<String, String> {
     use std::io::Read;
     use std::process::{Command, Stdio};
-    let mut child = Command::new(bin)
+    // The probe takes no user input, including environment-backed secrets
+    // (codex-gui-child-argv-env): the child gets only what finding its own
+    // files needs (the search path; on Windows also the system root).
+    let mut cmd = Command::new(bin);
+    cmd.env_clear();
+    for k in ["PATH", "SystemRoot", "PATHEXT"] {
+        if let Some(v) = std::env::var_os(k) {
+            cmd.env(k, v);
+        }
+    }
+    let mut child = cmd
         .arg(arg)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -357,28 +358,17 @@ mod tests {
     }
 
     #[test]
-    fn refusal_text_is_platform_accurate_and_warns_about_copy() {
-        let private = refusal_text("r", "ms 0.21.0", false);
+    fn refusal_text_names_the_private_channels_and_warns_about_copy() {
+        let t = refusal_text("r", "ms 0.21.0");
+        assert!(t.contains("over private channels (@env:"), "{t}");
+        assert!(!t.contains("--allow-argv-secret"), "{t}");
+        assert!(t.starts_with("r. "), "{t}");
         assert!(
-            private.contains("over private channels (@env:"),
-            "{private}"
+            t.contains("The copied command (Copy buttons) is not safe with this binary either"),
+            "{t}"
         );
-        assert!(!private.contains("--allow-argv-secret"), "{private}");
-        let interim = refusal_text("r", "ms 0.21.0", true);
-        assert!(
-            interim.contains("on its command line with --allow-argv-secret"),
-            "{interim}"
-        );
-        assert!(!interim.contains("private channels"), "{interim}");
-        for t in [&private, &interim] {
-            assert!(t.starts_with("r. "), "{t}");
-            assert!(
-                t.contains("The copied command (Copy buttons) is not safe with this binary either"),
-                "{t}"
-            );
-            assert!(t.contains("Install ms 0.21.0 or newer"), "{t}");
-            assert!(!t.contains("$PATH"), "{t}");
-        }
+        assert!(t.contains("Install ms 0.21.0 or newer"), "{t}");
+        assert!(!t.contains("$PATH"), "{t}");
     }
 
     #[test]

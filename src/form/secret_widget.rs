@@ -256,13 +256,19 @@ impl SecretLineEdit {
             // Take buffer contents into a transient String. Replacement of
             // buf contents with the freshly-typed bytes happens at end of
             // frame; `Zeroizing` re-engages there.
+            // Policy P3 (B1 on every tab): off Linux the field is read-only and
+            // anything held is dropped (nothing typed before can ride along).
+            let off = !crate::form::secret_file::secrets_enabled(&ctx);
+            if off {
+                self.buf.zeroize();
+            }
             let mut transient = String::from_utf8(self.buf.to_vec()).unwrap_or_default();
             let edit = if multiline {
                 egui::TextEdit::multiline(&mut transient).desired_rows(4)
             } else {
                 egui::TextEdit::singleline(&mut transient)
             };
-            let response = ui.add(edit.id(field_id).password(!reveal));
+            let response = ui.add_enabled(!off, edit.id(field_id).password(!reveal));
             // §4.5-2: a latched reveal on THIS field clears when it loses focus.
             clear_reveal_on_blur(&ctx, field_id, &response);
             // v0.40.0 (Item 3): an `Event::Paste` stays in `input.events` after
