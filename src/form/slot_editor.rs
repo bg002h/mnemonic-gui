@@ -61,6 +61,17 @@ fn render_inner(
         .show(ui, |ui| {
             let mut remove_idx: Option<usize> = None;
             let n = state.rows.len();
+            // The value field's egui id of row `r`: stable per row position, so a
+            // removal can find the editor state the rows after it would inherit.
+            let rows_id = ui.id();
+            let value_id = |r: usize| -> egui::Id {
+                match form {
+                    Some((bin, sub)) => {
+                        crate::form::secret_file::LoadKey::new(bin, sub, "slot", r).field_id()
+                    }
+                    None => rows_id.with(("slot_value", r)),
+                }
+            };
             for (i, row) in state.rows.iter_mut().enumerate() {
                 let load_key =
                     form.map(|(bin, sub)| crate::form::secret_file::LoadKey::new(bin, sub, "slot", i));
@@ -82,8 +93,7 @@ fn render_inner(
                         egui::DragValue::new(&mut row.index).range(0u8..=15),
                     );
                     ui.label(".");
-                    let field_id = load_key.as_ref().map(|k| k.field_id())
-                        .unwrap_or_else(|| ui.id().with(("slot_value", i)));
+                    let field_id = value_id(i);
                     let prior = row.subkey;
                     egui::ComboBox::from_id_salt(("slot_subkey", i))
                         .selected_text(row.subkey.as_str())
@@ -172,6 +182,12 @@ fn render_inner(
             }
             if let Some(i) = remove_idx {
                 remove_row(state, i);
+                // Rows from `i` on moved up one position: the editor state
+                // (undo history included) at each of those ids belongs to a
+                // row that is now elsewhere or gone. Drop it.
+                for r in i..n {
+                    crate::form::secret_widget::discard_editor_state(ui.ctx(), value_id(r));
+                }
                 if let Some((bin, sub)) = form {
                     // Every row from `i` on moved up one position.
                     for r in i..n {

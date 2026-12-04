@@ -122,8 +122,10 @@ pub fn discard_editor_state(ctx: &egui::Context, field: egui::Id) {
 /// egui keeps ordinary Strings in its undo history. Drop those snapshots
 /// before another row or a public field can reuse this editor's ID.
 pub fn clear_private_undo(ctx: &egui::Context, field: egui::Id) {
+    // `load_state` returns a COPY: the cleared state must be stored back.
     if let Some(mut state) = egui::TextEdit::load_state(ctx, field) {
         state.clear_undoer();
+        state.store(ctx, field);
     }
 }
 
