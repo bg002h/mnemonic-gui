@@ -223,3 +223,31 @@ fn codex_gui_output_private_ms_hashlock_masks_stdout_and_stderr() {
     assert!(h.query_by_label_contains("STDOUT-NEEDLE-HL").is_some(), "reveal shows stdout");
     assert!(h.query_by_label_contains("STDERR-NEEDLE-HL").is_some(), "reveal shows stderr");
 }
+
+#[test]
+fn codex_gui_output_private_clear_result_drops_pending_copy_buffer() {
+    // gui92-s2 I1: a Copy click stages the bearer text in `copy_warn`; Clear
+    // result must drop it, or the warning bar comes back with the next result
+    // and "Copy anyway" writes the OLD secret.
+    let mut h = pane(CliTab::Ms, "decode", result(&["ms", "decode"], "NEEDLE-ENTROPY-0123", ""));
+    h.run();
+    h.get_by_label("Copy stdout").click();
+    h.run();
+    assert!(h.state().copy_warn_pending(), "precondition: the Copy click staged a buffer");
+    h.get_by_label("Clear result").click();
+    h.run();
+    assert!(!h.state().copy_warn_pending(), "Clear result left the staged copy buffer");
+}
+
+#[test]
+fn codex_gui_output_private_replacement_drops_pending_copy_buffer() {
+    // gui92-s2 I1, the set_last_run half: a new result drops the staged buffer.
+    let mut h = pane(CliTab::Ms, "decode", result(&["ms", "decode"], "NEEDLE-ENTROPY-0123", ""));
+    h.run();
+    h.get_by_label("Copy stdout").click();
+    h.run();
+    assert!(h.state().copy_warn_pending(), "precondition: the Copy click staged a buffer");
+    h.state_mut().set_last_run(result(&["ms", "decode"], "SECOND-NEEDLE", ""));
+    h.run();
+    assert!(!h.state().copy_warn_pending(), "a replacement kept the staged copy buffer");
+}

@@ -134,6 +134,40 @@ fn codex_gui_child_argv_env_debug_output_never_prints_a_secret() {
     assert!(!format!("{r:?}").contains(CANARY), "RunResult");
 }
 
+/// A `Vec<u8>` prints as decimals (`[67, 65, ...]`), which `contains(CANARY)`
+/// cannot see: the first eight bytes of the canary, as `Debug` writes them.
+fn canary_byte_prefix() -> String {
+    let d = format!("{:?}", &CANARY.as_bytes()[..8]);
+    d[1..d.len() - 1].to_string()
+}
+
+#[test]
+fn codex_gui_child_argv_env_debug_output_never_prints_secret_bytes() {
+    let needle = canary_byte_prefix();
+    assert_eq!(needle, "67, 65, 78, 65, 82, 89, 83, 69", "the decimal form the check looks for");
+    // RunResult: stdout and stderr are byte vectors.
+    let r = runner::run(["sh", "-c", &format!("printf {CANARY}; printf {CANARY} >&2")])
+        .expect("sh runs");
+    assert!(r.stdout.starts_with(CANARY.as_bytes()) && r.stderr.starts_with(CANARY.as_bytes()));
+    let d = format!("{r:?}");
+    assert!(!d.contains(&needle) && !d.contains(CANARY), "RunResult: {d}");
+    // RunPlan: stdin and fds are byte vectors, env a String; all three held.
+    let mut p = RunPlan::plain(vec!["true".into()]);
+    p.stdin = Some(zeroize::Zeroizing::new(CANARY.as_bytes().to_vec()));
+    p.env.push(("MNEMONIC_GUI_S0".into(), zeroize::Zeroizing::new(CANARY.to_string())));
+    p.fds.push((3, zeroize::Zeroizing::new(CANARY.as_bytes().to_vec())));
+    let d = format!("{p:?}");
+    assert!(!d.contains(&needle) && !d.contains(CANARY), "RunPlan: {d}");
+    // SlotRow (a slot's value is a typed phrase for a private subkey).
+    let row = mnemonic_gui::form::slot_model::SlotRow {
+        index: 0,
+        subkey: mnemonic_gui::form::slot_model::SlotSubkey::Phrase,
+        value: CANARY.into(),
+    };
+    let d = format!("{row:?}");
+    assert!(!d.contains(&needle) && !d.contains(CANARY), "SlotRow: {d}");
+}
+
 #[test]
 fn codex_gui_child_argv_env_md_decompose_positional_private_key_is_refused() {
     // gui92-s1 F1: the listed positional (`md decompose <descriptors>`) holding
@@ -151,6 +185,28 @@ fn codex_gui_child_argv_env_md_decompose_positional_private_key_is_refused() {
     // a public descriptor in the same positional still plans.
     let ok = FormState::default().with_positionals(["wpkh(03aa)"]);
     assert!(plan_on(&schema::md::SCHEMA, s, &ok, "linux").is_ok());
+}
+
+#[test]
+fn codex_gui_child_argv_env_public_slot_with_a_phrase_is_refused_invalid_public_input() {
+    // gui92-s2 I2: the slot arm of validate_public_inputs. A phrase under a
+    // public slot label (`@0.xpub=<phrase>`) would ride `--slot` argv.
+    use mnemonic_gui::form::slot_model::{SlotRow, SlotState, SlotSubkey};
+    let s = sub(&schema::mnemonic::SCHEMA, "bundle");
+    assert!(s.allows_slots);
+    let state = FormState::default().with_slots(SlotState {
+        rows: vec![SlotRow {
+            index: 0,
+            subkey: SlotSubkey::Xpub,
+            value: "abandon abandon abandon".into(),
+        }],
+    });
+    for os in ["linux", "macos"] {
+        let e = plan_on(&schema::mnemonic::SCHEMA, s, &state, os)
+            .expect_err("a phrase under a public slot label is refused");
+        assert_eq!(e.code, "invalid-public-input", "{os}: {e}");
+        assert!(!e.to_string().contains("abandon"), "{os}: {e}");
+    }
 }
 
 #[test]

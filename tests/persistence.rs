@@ -725,8 +725,18 @@ fn codex_gui_slot_persist_unparsed_public_slot_never_serialized() {
     for row in &mut form.slots.rows {
         row.value = "private canary words".into();
     }
+    // gui92-s2 I3: the Path and MasterXpub subkeys have their own parse arms.
+    for (i, subkey) in [SlotSubkey::Path, SlotSubkey::MasterXpub].into_iter().enumerate() {
+        form.slots.rows.push(SlotRow {
+            index: 1 + i as u8,
+            subkey,
+            value: "abandon ability able".into(),
+        });
+    }
     save(&populated_persisted_state(form), &path).unwrap();
-    assert!(!fs::read_to_string(path).unwrap().contains("private canary words"));
+    let saved = fs::read_to_string(path).unwrap();
+    assert!(!saved.contains("private canary words"));
+    assert!(!saved.contains("abandon ability able"), "a phrase under a Path/MasterXpub slot was saved");
 }
 
 #[test]
@@ -735,10 +745,22 @@ fn codex_gui_slot_persist_legacy_draft_scrubbed_on_open() {
     let path = dir.path().join("state.json");
     let mut form = watch_only_form();
     form.slots.rows[0].value = "private draft marker".into();
+    // gui92-s2 I3: a legacy draft holding a phrase under a Path / MasterXpub slot.
+    for (i, subkey) in [SlotSubkey::Path, SlotSubkey::MasterXpub].into_iter().enumerate() {
+        form.slots.rows.push(SlotRow {
+            index: 1 + i as u8,
+            subkey,
+            value: "abandon ability able".into(),
+        });
+    }
     fs::write(&path, serde_json::to_vec(&populated_persisted_state(form)).unwrap()).unwrap();
     let state = load(&path).unwrap();
-    assert!(state.form_state_per_subcommand["mnemonic:bundle"].slots.rows[0].value.is_empty());
-    assert!(!fs::read_to_string(&path).unwrap().contains("private draft marker"));
+    let rows = &state.form_state_per_subcommand["mnemonic:bundle"].slots.rows;
+    assert!(rows[0].value.is_empty());
+    assert!(rows.iter().all(|r| r.value != "abandon ability able"), "Path/MasterXpub phrase survived load: {rows:?}");
+    let on_disk = fs::read_to_string(&path).unwrap();
+    assert!(!on_disk.contains("private draft marker"));
+    assert!(!on_disk.contains("abandon ability able"));
 }
 
 #[test]
