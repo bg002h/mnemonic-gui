@@ -14,7 +14,7 @@ beyond display. The CLI remains the byte-exact source of truth.
 
 ## Status
 
-Latest release: `mnemonic-gui-v0.67.0` (2026-12-03), tracking
+Latest release: `mnemonic-gui-v0.68.0` (2026-12-03), tracking
 `mnemonic-toolkit-v0.110.0`. The GUI is a mature cross-platform overlay for
 all seven constellation CLIs (`mnemonic` / `md` / `ms` / `mk` / `mr` / `mt` / `me`): every
 subcommand is form-driven from a hand-maintained `gui-schema` mirror, guarded
@@ -25,6 +25,14 @@ merge.
 
 Recent releases:
 
+- **v0.68.0** — security fixes; no pin changes. No secret goes on any child's
+  command line, on any OS. On Linux a secret goes by stdin, else a pipe fd,
+  else a child-only environment entry. On macOS and Windows every secret field
+  on every tab is disabled, so a run that needs a secret cannot be done there;
+  public forms still run, and a field that has a sibling file flag points to
+  it. A phrase typed under a public label is no longer saved or sent. Private
+  output of the `ms` verbs and of the mnemonic verbs the toolkit calls private
+  is masked until "reveal", and a "Clear result" button drops it at once.
 - **v0.67.0** — three new tabs, `mr` (step 1 only), `mt` and `me`, so seven CLIs
   in all; a masked stdin field for the `mt` and `me` verbs that read a secret
   from stdin; masked output for `mt encode`, `mt decode`, `me ndef --hex` /
@@ -121,7 +129,7 @@ rather than failing the whole install.
 To install just the GUI from source at the latest release:
 
 ```sh
-cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.67.0 mnemonic-gui
+cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.68.0 mnemonic-gui
 ```
 
 The GUI subprocess-runs the seven CLIs (`mnemonic`, `md`, `ms`, `mk`, `mr`, `mt`, `me`). If you skip the
