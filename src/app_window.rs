@@ -480,6 +480,12 @@ impl MnemonicGuiApp {
                 ui.checkbox(&mut self.show_cmdline, "show command-line");
                 ui.checkbox(&mut self.show_stdout, "show stdout");
                 ui.checkbox(&mut self.show_stderr, "show stderr");
+                // codex-gui-output-private: drop the captured result on
+                // demand (RunResult's Drop zeroizes both streams); the reveal
+                // box and any pending Copy buffer reset with it.
+                if self.last_run.is_some() && ui.button("Clear result").clicked() {
+                    self.clear_result();
+                }
                 // v0.10.0 B.3 (D33): the v0.9.0 R7 action-bar
                 // `--no-auto-repair` checkbox has been DROPPED in lockstep
                 // with toolkit v5 schema emission. `--no-auto-repair` is
@@ -1588,6 +1594,10 @@ impl eframe::App for MnemonicGuiApp {
         // These holders are NOT serialized (no Serialize on RunResult/
         // PendingConfirm) → order vs the state.json save is moot.
         secrets::scrub_app_run_holders(&mut self.last_run, &mut self.pending_confirm_argv);
+        // codex-gui-output-private: the captured streams are gone; so is the
+        // reveal state and any pending Copy buffer (Zeroizing drops it).
+        self.reveal_output = false;
+        self.copy_warn = None;
         drop(self.pending_replace.take()); // its PendingConfirm scrubs on drop
         // SPEC_gui_secret_from_file §4.7: cancel every pending load and
         // zeroize every answer not yet applied.
@@ -1596,6 +1606,36 @@ impl eframe::App for MnemonicGuiApp {
 }
 
 impl MnemonicGuiApp {
+    /// Install a finished run's result (codex-gui-output-private): the old
+    /// result drops (its `Drop` zeroizes argv, stdout and stderr), the reveal
+    /// box and any pending Copy buffer reset, so a new result never opens
+    /// already revealed.
+    pub fn set_last_run(&mut self, result: runner::RunResult) {
+        self.last_run = Some(result);
+        self.last_run_error = None;
+        self.reveal_output = false;
+        self.copy_warn = None;
+    }
+
+    /// The "Clear result" action (codex-gui-output-private): drops the captured
+    /// result (both streams are zeroized by `RunResult`'s `Drop`), the
+    /// pending Copy buffer, and the reveal state.
+    pub fn clear_result(&mut self) {
+        self.last_run = None;
+        self.reveal_output = false;
+        self.copy_warn = None;
+    }
+
+    /// Whether the output pane's "reveal" box is ticked (tests).
+    pub fn output_revealed(&self) -> bool {
+        self.reveal_output
+    }
+
+    /// Whether a Copy-bearer-text buffer is pending (tests).
+    pub fn copy_warn_pending(&self) -> bool {
+        self.copy_warn.is_some()
+    }
+
     /// The app's pending-load registry (test 24 checks `on_exit` drains it).
     pub fn load_registry(&self) -> &crate::form::secret_file::LoadRegistry {
         &self.load_registry
@@ -1711,14 +1751,9 @@ fn spawn_and_capture(app: &mut MnemonicGuiApp, plan: crate::form::channels::RunP
     // speaks (its `--help` ends with the R11 legend, or not), probed once per
     // binary, so the badge never reads an old code as a new sum.
     match runner::run_plan_decoded(&plan, &program) {
-        Ok(result) => {
-            app.last_run = Some(result);
-            app.last_run_error = None;
-            app.reveal_output = false;
-            app.copy_warn = None;
-        }
+        Ok(result) => app.set_last_run(result),
         Err(e) => {
-            app.last_run = None;
+            app.clear_result();
             app.last_run_error = Some(e.to_string());
         }
     }

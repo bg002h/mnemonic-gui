@@ -99,6 +99,10 @@ pub enum SecretOutput {
     /// stdout is bearer text when ANY of these flags is given (`me ndef`
     /// `--hex`/`--base64`: the GUI does not classify the input).
     StdoutWith(&'static [&'static str]),
+    /// stdout is bearer text when `--flag VALUE` (or `--flag=VALUE`) names ANY
+    /// of these values, the flag repeating (`mnemonic convert --to`: a secret
+    /// node type as a target; codex-gui-output-private).
+    StdoutWhenValue(&'static str, &'static [&'static str]),
     /// stderr carries a generated passphrase, once (`me seal`, `sysw-pack`).
     StderrPassphrase,
 }

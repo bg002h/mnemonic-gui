@@ -3,6 +3,14 @@
 All notable changes to `mnemonic-gui` are recorded here. Follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## Unreleased
+
+Security fixes from the Codex/Astra register (2026-12-03). No toolkit pin changes.
+
+- **No secret on any child's command line, on any OS** (codex-gui-child-argv-env; Brian's rulings P1-P3 and Q1). The interim argv path and its `--allow-argv-secret` are gone. On Linux a secret goes by stdin, else a pipe fd, else a child-only environment entry (the fd is now tried before the environment); off Linux every secret field of every tab is disabled with its "Load from file…" (as the new tabs already were), and a run that still carries one is refused (`secret-field-linux-only`, `stdin-field-linux-only`). `md` fields that hold a private key now refuse like `mnemonic`'s (`private-key-in-public-field`). The Windows Copy keeps the environment-first command (cmd.exe has no pipe fd). Secret holders print no value in debug output; the version probe and the child drop inherited secrets.
+- **A phrase typed under a public label never reaches `state.json`, argv or the Copy preview** (codex-gui-slot-persist, codex-gui-conv-persist). Slot rows and node composites keep a typed value only while their label is a secret one; the editor state of a removed slot row no longer shifts onto the next row, and the undo state is scrubbed.
+- **Old-tab private output is masked and can be cleared** (codex-gui-output-private). `ms encode`/`decode`/`inspect`/`repair`/`split`/`combine` and the mnemonic verbs whose output the toolkit calls private (bundle, derive-child, electrum-decrypt, nostr, silent-payment, final-word, seed-xor, seedqr, slip39, ms-shares, convert to a secret node type, and the flag-conditional rows of inspect, repair, import-wallet, verify-nonce) show masked stdout until "reveal". A new "Clear result" button drops the captured streams at once; a clear, a new result and the exit of the window reset "reveal". The GUI also sets RLIMIT_CORE to 0 (and PR_SET_DUMPABLE to 0 on Linux, the WER no-heap flag on Windows) at start, so a crash leaves no heap dump; a failure only warns.
+
 ## mnemonic-gui [0.67.0] — 2026-12-03
 
 Upgrading the GUI alone is not enough: before a secret-bearing Run the GUI refuses a `mnemonic` older than 0.110.0, an `md` older than 0.23.0, an `ms` older than 0.23.0, an `mk` older than 0.19.0, an `mr` older than 0.1.0-alpha.3, an `mt` older than 0.4.0 or an `me` older than 0.15.0 (`mr`, `mt` and `me` are new floors; the first four are unchanged). Install the pinned CLI versions listed in the README's "Install" section. `mr` has no public install: mnemonic-refugium is a private repository with no release archive, so neither the constellation installer nor a public `cargo install` gets it, and the `mr` tab stays disabled until an `mr` that passes the identity probe is on `PATH`.

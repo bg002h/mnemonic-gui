@@ -5200,7 +5200,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: NO_POSITIONALS,
         allows_slots: true,
         stdin_secret: false,
-        secret_output: crate::schema::SecretOutput::None,
+        secret_output: crate::schema::SecretOutput::Stdout,
         conditional: Some(crate::form::conditional::bundle),
     },
     SubcommandSchema {
@@ -5220,7 +5220,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: NO_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
-        secret_output: crate::schema::SecretOutput::None,
+        secret_output: crate::schema::SecretOutput::StdoutWith(&["--show-nonce"]),
         conditional: None,
     },
     SubcommandSchema {
@@ -5230,7 +5230,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: NO_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
-        secret_output: crate::schema::SecretOutput::None,
+        secret_output: crate::schema::SecretOutput::StdoutWhenValue("--to", crate::secrets::SECRET_NODE_TYPES_ARGV),
         conditional: Some(crate::form::conditional::convert),
     },
     SubcommandSchema {
@@ -5288,7 +5288,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: NO_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
-        secret_output: crate::schema::SecretOutput::None,
+        secret_output: crate::schema::SecretOutput::Stdout,
         conditional: Some(crate::form::conditional::derive_child),
     },
     // toolkit v0.33.0: Electrum field-encrypted-secret decryption.
@@ -5299,7 +5299,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: NO_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
-        secret_output: crate::schema::SecretOutput::None,
+        secret_output: crate::schema::SecretOutput::Stdout,
         conditional: None,
     },
     // toolkit v0.34.0: Nostr key derivation from a BIP-39 seed / secret.
@@ -5310,7 +5310,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: NO_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
-        secret_output: crate::schema::SecretOutput::None,
+        secret_output: crate::schema::SecretOutput::Stdout,
         conditional: None,
     },
     // toolkit v0.35.0: BIP-352 Silent Payments receiver static address.
@@ -5321,7 +5321,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: NO_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
-        secret_output: crate::schema::SecretOutput::None,
+        secret_output: crate::schema::SecretOutput::Stdout,
         conditional: None,
     },
     // toolkit v0.36.0: decode a Bitcoin address (public-data; positional <address>).
@@ -5353,7 +5353,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: NO_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
-        secret_output: crate::schema::SecretOutput::None,
+        secret_output: crate::schema::SecretOutput::Stdout,
         conditional: None,
     },
     SubcommandSchema {
@@ -5363,7 +5363,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: NO_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
-        secret_output: crate::schema::SecretOutput::None,
+        secret_output: crate::schema::SecretOutput::Stdout,
         conditional: None,
     },
     SubcommandSchema {
@@ -5373,7 +5373,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: NO_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
-        secret_output: crate::schema::SecretOutput::None,
+        secret_output: crate::schema::SecretOutput::Stdout,
         conditional: None,
     },
     SubcommandSchema {
@@ -5383,7 +5383,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: NO_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
-        secret_output: crate::schema::SecretOutput::None,
+        secret_output: crate::schema::SecretOutput::Stdout,
         conditional: None,
     },
     SubcommandSchema {
@@ -5393,7 +5393,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: NO_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
-        secret_output: crate::schema::SecretOutput::None,
+        secret_output: crate::schema::SecretOutput::Stdout,
         conditional: None,
     },
     SubcommandSchema {
@@ -5403,7 +5403,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: NO_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
-        secret_output: crate::schema::SecretOutput::None,
+        secret_output: crate::schema::SecretOutput::Stdout,
         conditional: Some(crate::form::conditional::slip39_split),
     },
     SubcommandSchema {
@@ -5413,7 +5413,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: NO_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
-        secret_output: crate::schema::SecretOutput::None,
+        secret_output: crate::schema::SecretOutput::Stdout,
         conditional: Some(crate::form::conditional::slip39_combine),
     },
     // toolkit v0.40.0: BIP-93 codex32 K-of-N share split / combine of an
@@ -5427,7 +5427,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: NO_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
-        secret_output: crate::schema::SecretOutput::None,
+        secret_output: crate::schema::SecretOutput::Stdout,
         conditional: None,
     },
     SubcommandSchema {
@@ -5437,7 +5437,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: NO_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
-        secret_output: crate::schema::SecretOutput::None,
+        secret_output: crate::schema::SecretOutput::Stdout,
         conditional: None,
     },
     // v0.9.0 (toolkit v0.22.0): standalone BCH error-correction subcommand.
@@ -5448,7 +5448,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: NO_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
-        secret_output: crate::schema::SecretOutput::None,
+        secret_output: crate::schema::SecretOutput::StdoutWith(&["--ms1"]),
         conditional: Some(crate::form::conditional::repair),
     },
     // v0.9.0 (toolkit v0.22.0): describe contents of an m-format card.
@@ -5459,7 +5459,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: NO_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
-        secret_output: crate::schema::SecretOutput::None,
+        secret_output: crate::schema::SecretOutput::StdoutWith(&["--ms1"]),
         conditional: Some(crate::form::conditional::inspect),
     },
     // v0.11.0 (toolkit v0.26.0): import a third-party wallet blob and
@@ -5471,7 +5471,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: NO_POSITIONALS,
         allows_slots: true,
         stdin_secret: false,
-        secret_output: crate::schema::SecretOutput::None,
+        secret_output: crate::schema::SecretOutput::StdoutWith(&["--ms1", "--slot"]),
         // v0.26.0 has no cross-flag conditional rules on import-wallet;
         // the v3 PinValue / v4 DisableOptions effects could be wired in a
         // future cycle (e.g. force --select-descriptor=all when --format=bsms).

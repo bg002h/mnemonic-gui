@@ -13,3 +13,17 @@
 
 ### gui 0.65.0 CHANGELOG upgrade note (1 wording, GUIREL-0650-W1; Claude Sonnet 5.5 claude-sonnet-5-5, 2026-12-01)
 - **GUIREL-0650-W1** (CHANGELOG.md 0.65.0 section, version-gate paragraph, as merged in gui#82; source: C:briefs/build-gui-rel-prep-0650-resume-1201.md; status: DECIDED, coordinator ruling 2026-12-01): > "Upgrading the GUI alone is not enough: before a secret-bearing Run the GUI refuses a `mnemonic` older than 0.110.0, an `md` older than 0.23.0 or an `mk` older than 0.19.0 (`ms` stays at 0.22.0). Install the pinned CLI versions listed in the README's "Install" section."
+
+### gui codex security PR (12 wordings, GUICX-W1..W12; Claude Sonnet 5.5 claude-sonnet-5-5, 2026-12-03)
+- **GUICX-W1** (gui output panel button, src/app_window.rs; source: C:agent-reports/grade-codex-register-1203.md codex-gui-output-private; status: DECIDED, builder, Astra's label kept): > "Clear result"
+- **GUICX-W2** (gui output panel reveal box; source: same; status: DECIDED, master's label "reveal" kept, Astra's "Reveal private output" not taken so the existing tabs' tests and text stay): > "reveal"
+- **GUICX-W3** (gui refusal text, any secret source off Linux, src/form/stdin_field.rs `off_linux_text`; source: C:memory/codex-merge-rulings-1203.md Q1/P3; status: DECIDED, builder): > "secret input over a private channel is Linux-only in this release; on this system, give the file in <flag> instead" (the field's sibling file flag), or "... on this system, use the CLI directly" where the field has none
+- **GUICX-W4** (gui refusal codes; source: C:agent-reports/grade-codex-register-1203.md P1-P3; status: DECIDED, builder): `stdin-field-linux-only`, `secret-field-linux-only`, `private-key-in-public-field` (now md too), `invalid-public-input`
+- **GUICX-W5** (gui paste-warn text off Linux, src/secrets.rs PASTE_WARN_MODAL_TEXT; source: same; status: DECIDED, builder): > "On this system Run does not send this value to the binary: secret input over a private channel is Linux-only in this release. Use a file flag such as --in, or the CLI directly."
+- **GUICX-W6** (gui paste-warn text on Linux, PASTE_WARN_MODAL_TEXT_PRIVATE; source: same; status: DECIDED, builder, keeps naming the environment fallback): > "On this OS the GUI sends the value you pasted to the binary over a private channel (stdin, a pipe or, as a fallback, an environment variable of the child only), not as a command-line argument, so it is not shown in process tables."
+- **GUICX-W7** (gui Copy preview for a form that needs a pipe, Windows; status: DECIDED, builder, pre-existing text): > "needs a pipe; use the POSIX copy"
+- **GUICX-W8** (gui runner refusal; status: DECIDED, builder): > "runner::run_plan: refused, a secret-masked token is on the command line"
+- **GUICX-W9** (gui process-memory warning line, src/main.rs; source: Astra's main.rs, changed to warn and go on; status: DECIDED, builder): > "mnemonic-gui: could not protect GUI memory from crash dumps: <error>"
+- **GUICX-W10** (design SPEC_gui_mr_mt_me_tabs section 4.2 old-tab rows; status: DECIDED, builder): the per-verb output-class table
+- **GUICX-W11** (gui CHANGELOG Unreleased security note; status: DECIDED, builder): the three bullets under "## Unreleased"
+- **GUICX-W12** (gui test names; status: DECIDED, builder): `other_tabs_are_not_masked` is renamed `public_tab_verbs_are_not_masked` (ms decode is now masked)
