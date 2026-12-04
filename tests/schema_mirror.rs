@@ -288,7 +288,6 @@ fn ci_workflow_snapshot() {
         "install-mk-cli",
         "install-mt-cli",
         "install-me-cli",
-        "install-mr-cli",
         "cargo-test-schema-mirror",
         // Phase C.3 v0.2: per-CLI gui-schema smoke steps assert that
         // each installed binary exposes a SPEC §7 `gui-schema` subcommand
@@ -302,7 +301,6 @@ fn ci_workflow_snapshot() {
         "smoke-gui-schema-mk",
         "smoke-gui-schema-mt",
         "smoke-gui-schema-me",
-        "smoke-gui-schema-mr",
     ];
     for step in &required_steps {
         assert!(
@@ -311,6 +309,27 @@ fn ci_workflow_snapshot() {
             step
         );
     }
+
+    // gui#90 review fold (s1 I3, coordinator ruling): mr is NOT installed in
+    // CI. mnemonic-refugium is a private repo, so `cargo install --git` of it
+    // fails in the job with "failed to authenticate", turning every PR red.
+    // The mr real-binary tests skip visibly when MR_BIN is unset; the local
+    // gate sets MR_BIN. Restore the install, smoke step and MR_BIN when the
+    // repo is public or has a release archive (then move these asserts).
+    for gone in ["install-mr-cli", "smoke-gui-schema-mr", "MR_BIN"] {
+        assert!(
+            !body.lines().any(|l| !l.trim_start().starts_with('#') && l.contains(gone.trim_end())),
+            "schema-mirror.yml must not run `{}` (private repo; CI cannot fetch mr)",
+            gone.trim_end()
+        );
+    }
+    // gui#90 review fold (s1 I4): the installer's release mt and me are the
+    // binaries `measured_with.json` records; copying the cargo-built ones over
+    // them in PINNED_BIN_DIR fails regen_check's sha256 identity check.
+    assert!(
+        !body.contains("command -v mt"),
+        "schema-mirror.yml must not copy cargo-built mt/me over the installer's release binaries"
+    );
 
     // v0.5.1 v2-wiring: the workflow no longer hardcodes per-CLI
     // install tags. The previous v0.4.0-era assertion block hardcoded
@@ -337,7 +356,6 @@ fn ci_workflow_snapshot() {
         "steps.pins.outputs.md_tag",
         "steps.pins.outputs.ms_tag",
         "steps.pins.outputs.mk_tag",
-        "steps.pins.outputs.mr_tag",
         "steps.pins.outputs.mt_tag",
         "steps.pins.outputs.me_tag",
     ];

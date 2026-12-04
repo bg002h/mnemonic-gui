@@ -129,15 +129,11 @@ jobs:
             --tag "$TAG" \
             mnemonic-engrave
 
-      - name: install-mr-cli
-        env:
-          TAG: ${{ steps.pins.outputs.mr_tag }}
-        run: |
-          cargo install --locked \
-            --git https://github.com/bg002h/mnemonic-refugium \
-            --tag "$TAG" \
-            mr-cli
-
+      # mr is NOT installed here: mnemonic-refugium is a private repo, so the
+      # job's GITHUB_TOKEN cannot clone it (`cargo install --git` fails with
+      # "failed to authenticate"). The mr real-binary tests skip visibly when
+      # MR_BIN is unset; the local gate (MR_BIN set) runs them. Restore the
+      # install and MR_BIN here once the repo is public or has a release archive.
       # DESIGN secret channels (Part A) §A0 / §A9: the real-binary legs (T2,
       # T3', T7) and the derived-data gate (T4) run against the PREBUILT
       # release binaries whose sha256 `measured_with.json` records — not the
@@ -153,10 +149,6 @@ jobs:
             "https://raw.githubusercontent.com/bg002h/mnemonic-toolkit/$INSTALLER_SHA/scripts/install.sh" \
             -o "$RUNNER_TEMP/install.sh"
           sh "$RUNNER_TEMP/install.sh" --no-gui --no-man --root "$RUNNER_TEMP/pinned"
-          # mt and me have no installer entry yet: the cargo-installed builds
-          # stand in (their sha256 may differ from measured_with.json; see
-          # FOLLOWUPS gui-tabs-mt-me-binary-identity).
-          cp "$(command -v mt)" "$(command -v me)" "$RUNNER_TEMP/pinned/bin/"
           echo "PINNED_BIN_DIR=$RUNNER_TEMP/pinned/bin" >> "$GITHUB_ENV"
 
       # T6's shell leg runs the printed Copy recipes in bash, zsh and fish;
@@ -212,16 +204,12 @@ jobs:
       - name: smoke-gui-schema-me
         run: me gui-schema | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['version']>=1 and d['cli']=='me', d"
 
-      - name: smoke-gui-schema-mr
-        run: mr gui-schema | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['version']>=1 and d['cli']=='mr', d"
-
       - name: cargo-test-schema-mirror
         env:
           MNEMONIC_BIN: mnemonic
           MD_BIN: md
           MS_BIN: ms
           MK_BIN: mk
-          MR_BIN: mr
           MT_BIN: mt
           ME_BIN: me
         run: cargo test --test schema_mirror
@@ -240,7 +228,6 @@ jobs:
           MD_BIN: md
           MS_BIN: ms
           MK_BIN: mk
-          MR_BIN: mr
           MT_BIN: mt
           ME_BIN: me
         run: cargo nextest run --workspace --no-fail-fast
