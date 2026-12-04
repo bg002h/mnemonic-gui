@@ -1405,9 +1405,11 @@ pub fn mt_verify(state: &FormState) -> FlagVisibility {
 }
 
 /// `me ndef`: `--stdout` would write raw NDEF bytes into the output pane, so it is hidden;
-/// `--out` is required unless `--hex` or `--base64` prints text.
+/// `--echo` is hidden because it echoes the input, which may be a bearer mt1 string, to
+/// stderr, where the pane would show it unmasked; `--out` is required unless `--hex` or
+/// `--base64` prints text.
 pub fn me_ndef(state: &FormState) -> FlagVisibility {
-    let mut vis = vec![("--stdout", Visibility::Hidden)];
+    let mut vis = vec![("--stdout", Visibility::Hidden), ("--echo", Visibility::Hidden)];
     stdin_vs_in(state, &mut vis);
     if !state.has_value("--hex") && !state.has_value("--base64") {
         vis.push(("--out", Visibility::Required));

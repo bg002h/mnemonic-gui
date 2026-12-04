@@ -78,3 +78,15 @@ fn off_linux_the_field_is_disabled_and_the_text_names_in() {
     assert!(!enabled_on("windows"));
     assert!(OFF_LINUX_TEXT.contains("--in"), "{OFF_LINUX_TEXT}");
 }
+
+// gui#90 review fold (s1 I1, secret): `me ndef --echo` prints the validated
+// input, which may be a bearer mt1 string typed into the masked stdin field,
+// to stderr, where the pane shows it unmasked. The form must not offer it.
+#[test]
+fn fix_i1_me_ndef_hides_echo() {
+    let vis = conditional::me_ndef(&FormState::default());
+    assert!(
+        vis.iter().any(|(f, v)| *f == "--echo" && *v == Visibility::Hidden),
+        "me ndef must hide --echo (it echoes the possibly-bearer input to stderr): {vis:?}"
+    );
+}
