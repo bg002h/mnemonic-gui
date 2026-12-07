@@ -3,6 +3,12 @@
 All notable changes to `mnemonic-gui` are recorded here. Follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## Unreleased
+
+- **Pin ms-cli v0.24.0 (was v0.23.0).** mnemonic-toolkit v0.110.0, md-cli v0.23.0 and mk-cli v0.19.0 stay. `ms gui-schema` is byte-identical to 0.23.0, so no form, flag or default changes. The schema's `pinned_version` floor moves with the tag: a secret-bearing Run now refuses an `ms` older than 0.24.0. The README install line and the secret-channel identity files (`measured_with.json` with the new sha256, `reinterpret.json`) move too. The one output change the GUI shows is the `ms hashlock` card, which now names ms-cli 0.24.0.
+- **Secret channels re-measured** against ms 0.24.0 on the installer's binaries: no row, plan or Copy recipe changed, only the version strings and the identity file.
+- **CI.** `schema-mirror.yml` INSTALLER_SHA is now da9863a5, the toolkit merge commit (tk#297) whose installer ships ms 0.24.0; every other installer pin is unchanged.
+
 ## mnemonic-gui [0.68.0] — 2026-12-03
 
 Upgrading the GUI alone is not enough: before a secret-bearing Run the GUI refuses a `mnemonic` older than 0.110.0, an `md` older than 0.23.0, an `ms` older than 0.23.0, an `mk` older than 0.19.0, an `mr` older than 0.1.0-alpha.3, an `mt` older than 0.4.0 or an `me` older than 0.15.0 (all seven floors are unchanged from 0.67.0). Install the pinned CLI versions listed in the README's "Install" section. `mr` has no public install: mnemonic-refugium is a private repository with no release archive, so neither the constellation installer nor a public `cargo install` gets it, and the `mr` tab stays disabled until an `mr` that passes the identity probe is on `PATH`.

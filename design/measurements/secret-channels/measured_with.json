@@ -10,9 +10,9 @@
   "sha256": "341c28618548423b5fba51623d66696f19e925a2bef44c0e02fa3db0705cf16d"
  },
  "ms": {
-  "pinned_tag": "ms-cli-v0.23.0",
-  "version": "0.23.0",
-  "sha256": "d97a2a99caab6827c4ddfffe5a6c727741434f59ec97b81b99d608a9b8f6ad0f"
+  "pinned_tag": "ms-cli-v0.24.0",
+  "version": "0.24.0",
+  "sha256": "2591e8965a10441090a58fd9b786bb27b90d1c2c22f3396965ef3e7c1acccf94"
  },
  "mk": {
   "pinned_tag": "mk-cli-v0.19.0",
