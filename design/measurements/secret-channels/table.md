@@ -38,7 +38,7 @@
 | `mnemonic seedqr decode --from seedqr=` | refused | OK | fails closed | n/a | n/a | yes |
 | `mnemonic seedqr decode --digits` | refused | OK | fails closed | — | — | yes |
 | `mnemonic repair --ms1` | NOT refused (exit 0) | OK | OK | — | OK (`--in`) | yes |
-| `mnemonic inspect --ms1` | NOT refused (exit 0) | OK | fails closed | — | — | yes |
+| `mnemonic inspect --ms1` | NOT refused (exit 0) | OK | OK | — | — | yes |
 | `ms encode --phrase` | refused | OK | fails closed | — | OK (`--in`) | yes |
 | `ms encode --hex` | refused | OK | fails closed | — | —/fails closed | yes |
 | `ms inspect <ms1>` | NOT refused (exit 0) | OK | fails closed | n/a | OK | yes |

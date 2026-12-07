@@ -505,10 +505,14 @@
    {
     "kind": "DashValue",
     "terminator": null
+   },
+   {
+    "kind": "EnvRef",
+    "terminator": null
    }
   ],
   "measured_in": "single-input harness",
-  "cli_env_rule": null,
+  "cli_env_rule": "verbatim",
   "argv_eq_exact": true
  },
  "mnemonic ms-shares combine --share": {

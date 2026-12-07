@@ -8,7 +8,7 @@
 - **Fold 1** answered R0 and the operator's F-687 ruling; its map is `gui-design-fold1.md`.
 
 **Baseline:** mnemonic-gui `gui-followups`, fold 4 at `462c648`.
-**Measured against the release binaries:** mnemonic 0.110.0, md 0.23.0, ms 0.24.0, mk 0.19.0 (all four installed with `mnemonic-toolkit/scripts/install.sh --no-gui --no-man` from the toolkit installer commit named by `INSTALLER_SHA` in `.github/workflows/schema-mirror.yml`, which ships these four releases) (re-pin, 2026-12-07; the previous re-pins measured 0.110.0 / 0.23.0 / 0.23.0 / 0.19.0, 0.110.0 / 0.23.0 / 0.22.0 / 0.19.0, 0.109.0 / 0.23.0 / 0.22.0 / 0.19.0, 0.109.0 / 0.22.1 / 0.22.0 / 0.18.0, 0.108.0 / 0.22.1 / 0.22.0 / 0.18.0 and 0.107.1 / 0.21.0 / 0.21.0 / 0.17.0, the one before them 0.107.0 / 0.20.8 / 0.20.5 / 0.16.0 and F-694 measured 0.105.1 / 0.20.3 / 0.20.1 / 0.13.0; the generated blocks below are from these). Fold 1–5 measured mnemonic 0.104.0 and ms 0.19.1, which **predate** the F-687 CLI change (§A3b); prose that quotes those releases says so. The F-687 **master** builds (toolkit `9da32e2f`, ms `d1ab447`; sha256 `88cb9fbf…`/`1d13f0f8…`) report **the same version strings**, so binaries are identified by **pinned tag + sha256** (§A0).
+**Measured against the release binaries:** mnemonic 0.111.0, md 0.23.0, ms 0.24.0, mk 0.19.0 (all four installed with `mnemonic-toolkit/scripts/install.sh --no-gui --no-man` from the toolkit installer commit named by `INSTALLER_SHA` in `.github/workflows/schema-mirror.yml`, which ships these four releases) (re-pin, 2026-12-07; the previous re-pins measured 0.110.0 / 0.23.0 / 0.24.0 / 0.19.0, 0.110.0 / 0.23.0 / 0.23.0 / 0.19.0, 0.110.0 / 0.23.0 / 0.22.0 / 0.19.0, 0.109.0 / 0.23.0 / 0.22.0 / 0.19.0, 0.109.0 / 0.22.1 / 0.22.0 / 0.18.0, 0.108.0 / 0.22.1 / 0.22.0 / 0.18.0 and 0.107.1 / 0.21.0 / 0.21.0 / 0.17.0, the one before them 0.107.0 / 0.20.8 / 0.20.5 / 0.16.0 and F-694 measured 0.105.1 / 0.20.3 / 0.20.1 / 0.13.0; the generated blocks below are from these). Fold 1–5 measured mnemonic 0.104.0 and ms 0.19.1, which **predate** the F-687 CLI change (§A3b); prose that quotes those releases says so. The F-687 **master** builds (toolkit `9da32e2f`, ms `d1ab447`; sha256 `88cb9fbf…`/`1d13f0f8…`) report **the same version strings**, so binaries are identified by **pinned tag + sha256** (§A0).
 **Follow-ups this covers:** `argv-secret-via-private-channels` (Part A), `md-ms-new-subcommands-unsurfaced` (Part B).
 
 ---
@@ -178,7 +178,7 @@ python3 check_design_tables.py             # the document gate
   - `run_plans.py` runs the Linux plans through a real runner.
   - `test_plan.py` pins every refusal.
   - `mutations.py` shows each of those tests can fail.
-- **Argv re-interpretation** (`measure_reinterpret.py`): for every input, is a value of `@env:VAR` or `-` on argv resolved a second time? mnemonic 0.110.0: `-` and `@env:`; ms 0.24.0: `-` and `@env:` (ms 0.19.1 re-read only `-`).
+- **Argv re-interpretation** (`measure_reinterpret.py`): for every input, is a value of `@env:VAR` or `-` on argv resolved a second time? mnemonic 0.111.0: `-` and `@env:`; ms 0.24.0: `-` and `@env:` (ms 0.19.1 re-read only `-`).
 - **Copy recipes** (`copy_evidence.py`): the §A7 recipes run in bash, zsh and fish, compared against argv-exact.
 - **T10** (`os_gate.py`, `fixtures/ci/`): the OS gate, pinned against 10 decoy and 3 genuine workflow fixtures.
 - **T4** (`regen_check.py`): identity and re-derivation (§A0). `demo_ni5.sh` runs it against the F-687 builds.
@@ -231,7 +231,7 @@ Legend:
 | `mnemonic seedqr decode --from seedqr=` | refused | OK | fails closed | n/a | n/a | yes |
 | `mnemonic seedqr decode --digits` | refused | OK | fails closed | — | — | yes |
 | `mnemonic repair --ms1` | NOT refused (exit 0) | OK | OK | — | OK (`--in`) | yes |
-| `mnemonic inspect --ms1` | NOT refused (exit 0) | OK | fails closed | — | — | yes |
+| `mnemonic inspect --ms1` | NOT refused (exit 0) | OK | OK | — | — | yes |
 | `ms encode --phrase` | refused | OK | fails closed | — | OK (`--in`) | yes |
 | `ms encode --hex` | refused | OK | fails closed | — | —/fails closed | yes |
 | `ms inspect <ms1>` | NOT refused (exit 0) | OK | fails closed | n/a | OK | yes |
@@ -424,7 +424,7 @@ A user whose real secret is literally `-` or begins with `@env:` cannot type it 
 **A resolved value that is itself a channel spelling (R2 NC1; broadened in fold 5, §A0.1).** `$MY_PW` may *contain* `@env:OTHER`, `-`, or a padded or case-varied form of either. Since fold 5 every such value is refused on **every** path (`value-looks-like-a-channel`), whatever any CLI does; the history below explains why.
 - **On the private path** these are just bytes. The CLI resolves the planner's `@env:MNEMONIC_GUI_S<i>` **once** and does not look inside, and stdin/fd content is never resolved. This is measured: Linux equals the CLI's own `@env:MY_PW` on every shape and never gives `$OTHER`'s wallet (§A9 NC1 column).
 - **On the interim argv path** (deleted since: policy P1, §A6) the CLI would resolve them a second time. This is measured below: an unguarded interim run gives `$OTHER`'s wallet, `ca2c62d2`. Fold 3 refused them on the interim path from the measured data (`value-is-a-channel-spelling`). Fold 5 refuses them, and every padded or case-varied form, on **every** path, by decision (`value-looks-like-a-channel`, §A0.1).
-- Which spellings each CLI re-interprets is **derived** (`reinterpret.json`, by `measure_reinterpret.py`), not a policy row. Today (2026-12-07 re-pin): mnemonic 0.110.0 `-` and `@env:`; ms 0.24.0 `-` and `@env:`. On ms 0.19.1 it was `-` only; F-687 added `@env:`. CI re-derives the file and diffs it (§A0). The oracle leg catches a stale file independently, by executing the admitted plan.
+- Which spellings each CLI re-interprets is **derived** (`reinterpret.json`, by `measure_reinterpret.py`), not a policy row. Today (2026-12-07 re-pin): mnemonic 0.111.0 `-` and `@env:`; ms 0.24.0 `-` and `@env:`. On ms 0.19.1 it was `-` only; F-687 added `@env:`. CI re-derives the file and diffs it (§A0). The oracle leg catches a stale file independently, by executing the admitted plan.
 - The operator ruled that nobody wants these as passphrases.
 
 #### A3b. F-687 on the pinned binaries, and the pin bump
@@ -472,14 +472,14 @@ Re-derived per input, the `@env:` rule is `strip-one-trailing-newline` on the 13
 
 **Lenient cells.** A channel that trims whitespace where argv would not has terminator `null`. It may carry only a *clean* value: no CR/LF and no edge whitespace. For a non-clean value the planner drops that channel, and refuses `value-not-byte-exact` if nothing is left. Every lenient mismatch is "argv fails, channel succeeds"; none gives both sides OK with different output.
 
-Value variants (corpus.py, shared): suffixes '', '\n', '\r\n', '\r', '\n\n', '\r\n\r\n', '\n\r\n', '\r\r\n', '\n\r', '\r\r', '\n\n\n', '  ', ' \n', '  \r\n', '\t\n', '\t', '\nX'; prefixes '\n', '\r\n', ' ', '\t'; 194 channel cells.
+Value variants (corpus.py, shared): suffixes '', '\n', '\r\n', '\r', '\n\n', '\r\n\r\n', '\n\r\n', '\r\r\n', '\n\r', '\r\r', '\n\n\n', '  ', ' \n', '  \r\n', '\t\n', '\t', '\nX'; prefixes '\n', '\r\n', ' ', '\t'; 195 channel cells.
 
 | channel kind | measured terminator | cells |
 |---|---|---|
 | DashValue | '\r\n' | 68 |
 | DashValue | lenient (null) | 10 |
 | EnvRef | '' | 50 |
-| EnvRef | lenient (null) | 19 |
+| EnvRef | lenient (null) | 20 |
 | FileFlag | '\n' | 2 |
 | FileFlag | '\r\n' | 2 |
 | InFile | '\r\n' | 8 |
@@ -488,11 +488,11 @@ Value variants (corpus.py, shared): suffixes '', '\n', '\r\n', '\r', '\n\n', '\r
 | StdinToggle | '\r\n' | 25 |
 | StdinToggle | lenient (null) | 4 |
 
-Lenient cells (terminator null; every mismatch is argv-fails/channel-ok, 114 are both-ok-different): `mnemonic addresses --passphrase` EnvRef; `mnemonic bundle --passphrase` EnvRef; `mnemonic convert --from entropy=` DashValue; `mnemonic convert --from xprv=` DashValue; `mnemonic convert --from minikey=` DashValue; `mnemonic convert --passphrase` EnvRef; `mnemonic convert --bip38-passphrase` EnvRef; `mnemonic restore --passphrase` EnvRef; `mnemonic verify-nonce --passphrase` EnvRef; `mnemonic derive-child --passphrase` EnvRef; `mnemonic silent-payment --passphrase` EnvRef; `mnemonic repair --ms1` DashValue; `mnemonic repair --ms1` EnvRef; `mnemonic repair --ms1` InFile(--in); `mnemonic inspect --ms1` DashValue; `ms derive --passphrase` EnvRef; `mnemonic derive-child --from xprv=` DashValue; `mnemonic convert --from wif=` DashValue; `mnemonic verify-bundle --passphrase` EnvRef; `mnemonic electrum-decrypt --decrypt-password` EnvRef; `mnemonic xpub-search path-of-xpub --ms1` StdinToggle(--ms1-stdin); `mnemonic xpub-search path-of-xpub --passphrase` EnvRef; `mnemonic xpub-search account-of-descriptor --ms1` StdinToggle(--ms1-stdin); `mnemonic xpub-search account-of-descriptor --passphrase` EnvRef; `mnemonic xpub-search passphrase-of-xpub --passphrase` EnvRef; `mnemonic xpub-search address-of-seed --ms1` StdinToggle(--ms1-stdin); `mnemonic xpub-search address-of-seed --passphrase` EnvRef; `mnemonic slip39 split --passphrase` EnvRef; `mnemonic slip39 combine --passphrase` EnvRef; `mnemonic convert --from bip38=` DashValue; `mnemonic slip39 split --from entropy=` DashValue; `mnemonic ms-shares split --from entropy=` DashValue; `mnemonic xpub-search passphrase-of-xpub --ms1` StdinToggle(--ms1-stdin); `mnemonic import-wallet --decrypt-password` EnvRef.
+Lenient cells (terminator null; every mismatch is argv-fails/channel-ok, 114 are both-ok-different): `mnemonic addresses --passphrase` EnvRef; `mnemonic bundle --passphrase` EnvRef; `mnemonic convert --from entropy=` DashValue; `mnemonic convert --from xprv=` DashValue; `mnemonic convert --from minikey=` DashValue; `mnemonic convert --passphrase` EnvRef; `mnemonic convert --bip38-passphrase` EnvRef; `mnemonic restore --passphrase` EnvRef; `mnemonic verify-nonce --passphrase` EnvRef; `mnemonic derive-child --passphrase` EnvRef; `mnemonic silent-payment --passphrase` EnvRef; `mnemonic repair --ms1` DashValue; `mnemonic repair --ms1` EnvRef; `mnemonic repair --ms1` InFile(--in); `mnemonic inspect --ms1` DashValue; `mnemonic inspect --ms1` EnvRef; `ms derive --passphrase` EnvRef; `mnemonic derive-child --from xprv=` DashValue; `mnemonic convert --from wif=` DashValue; `mnemonic verify-bundle --passphrase` EnvRef; `mnemonic electrum-decrypt --decrypt-password` EnvRef; `mnemonic xpub-search path-of-xpub --ms1` StdinToggle(--ms1-stdin); `mnemonic xpub-search path-of-xpub --passphrase` EnvRef; `mnemonic xpub-search account-of-descriptor --ms1` StdinToggle(--ms1-stdin); `mnemonic xpub-search account-of-descriptor --passphrase` EnvRef; `mnemonic xpub-search passphrase-of-xpub --passphrase` EnvRef; `mnemonic xpub-search address-of-seed --ms1` StdinToggle(--ms1-stdin); `mnemonic xpub-search address-of-seed --passphrase` EnvRef; `mnemonic slip39 split --passphrase` EnvRef; `mnemonic slip39 combine --passphrase` EnvRef; `mnemonic convert --from bip38=` DashValue; `mnemonic slip39 split --from entropy=` DashValue; `mnemonic ms-shares split --from entropy=` DashValue; `mnemonic xpub-search passphrase-of-xpub --ms1` StdinToggle(--ms1-stdin); `mnemonic import-wallet --decrypt-password` EnvRef.
 
 `--flag=VALUE` byte-identical to `--flag VALUE` (R3 Nm13; None = not a value-form input): None 50, True 45; not exact: none.
 
-Per-input CLI `@env:` value rule (R3 NI7; None = no working CLI `@env:`, the GUI treats the bytes as typed): None 26, strip-one-trailing-newline 18, verbatim 51.
+Per-input CLI `@env:` value rule (R3 NI7; None = no working CLI `@env:`, the GUI treats the bytes as typed): None 25, strip-one-trailing-newline 18, verbatim 52.
 
 With NO terminator (fold 1's delivery), a wrong output at exit 0/4 on 26 cells: `mnemonic addresses --passphrase` DashValue; `mnemonic addresses --passphrase` StdinToggle(--passphrase-stdin); `mnemonic bundle --passphrase` DashValue; `mnemonic bundle --passphrase` StdinToggle(--passphrase-stdin); `mnemonic convert --passphrase` DashValue; `mnemonic convert --passphrase` StdinToggle(--passphrase-stdin); `mnemonic convert --bip38-passphrase` DashValue; `mnemonic convert --bip38-passphrase` StdinToggle(--bip38-passphrase-stdin); `mnemonic restore --passphrase` DashValue; `mnemonic restore --passphrase` StdinToggle(--passphrase-stdin); `mnemonic verify-nonce --passphrase` DashValue; `mnemonic verify-nonce --passphrase` StdinToggle(--passphrase-stdin); `mnemonic derive-child --passphrase` DashValue; `mnemonic derive-child --passphrase` StdinToggle(--passphrase-stdin); `mnemonic silent-payment --passphrase` DashValue; `mnemonic silent-payment --passphrase` StdinToggle(--passphrase-stdin); `ms derive --passphrase` DashValue; `ms derive --passphrase` StdinToggle(--passphrase-stdin); `mnemonic verify-bundle --passphrase` DashValue; `mnemonic verify-bundle --passphrase` StdinToggle(--passphrase-stdin); `mnemonic xpub-search address-of-seed --passphrase` DashValue; `mnemonic xpub-search address-of-seed --passphrase` StdinToggle(--passphrase-stdin); `mnemonic slip39 split --passphrase` DashValue; `mnemonic slip39 split --passphrase` StdinToggle(--passphrase-stdin); `mnemonic slip39 combine --passphrase` DashValue; `mnemonic slip39 combine --passphrase` StdinToggle(--passphrase-stdin).
 
@@ -553,7 +553,7 @@ The `*-stdin` toggles stay rendered disabled; only the planner emits them. `buil
 
 `gen_plans.py` applies `plan.py` to every shape in `shapes.py`, using `channel_table.json` and `channel_policy.json`. `check_design_tables.py` regenerates this block on every run (R1 Nm3). The Rust planner must produce these on every shape and OS (T8). The last column shows what macOS and Windows get the day their `private_channels_on` entry flips; fd stays Linux-only.
 
-Policy (decided): private channels on ['linux'], fd channel on ['linux']. Derived (measured, CI-regenerated): per-input CLI `@env:` rule None ×34, strip-one-trailing-newline ×18, verbatim ×51; measured argv re-reads (informational; safety is the broad predicate) mnemonic 0.110.0: `-` `@env:{V}`, ms 0.24.0: `-` `@env:{V}`.
+Policy (decided): private channels on ['linux'], fd channel on ['linux']. Derived (measured, CI-regenerated): per-input CLI `@env:` rule None ×33, strip-one-trailing-newline ×18, verbatim ×52; measured argv re-reads (informational; safety is the broad predicate) mnemonic 0.111.0: `-` `@env:{V}`, ms 0.24.0: `-` `@env:{V}`.
 
 | shape | Linux plan | macOS | Windows | macOS/Windows once their flag flips |
 |---|---|---|---|---|

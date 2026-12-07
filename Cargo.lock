@@ -2362,6 +2362,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "mk-codec"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "26862866f01196af97bf95f0ee7b0c7d5048b24b4125fcd87388f3db8720440d"
+dependencies = [
+ "bech32",
+ "bitcoin",
+ "thiserror 2.0.18",
+]
+
+[[package]]
 name = "mnemonic-gui"
 version = "0.69.0"
 dependencies = [
@@ -2374,7 +2385,7 @@ dependencies = [
  "egui",
  "egui_kittest",
  "libc",
- "mk-codec",
+ "mk-codec 0.4.1",
  "mnemonic-gui",
  "mnemonic-toolkit",
  "objc2 0.5.2",
@@ -2401,14 +2412,14 @@ dependencies = [
 
 [[package]]
 name = "mnemonic-io-lib"
-version = "0.1.3"
+version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "82f069b781d77f77f7f35fc4e3bca2b88995e5f6235222f3a6aecc988b5127be"
+checksum = "538140eb6e130ca135ddf4848c3fb0f47431d07d3d330be1001c15201263b2b7"
 
 [[package]]
 name = "mnemonic-toolkit"
-version = "0.110.0"
-source = "git+https://github.com/bg002h/mnemonic-toolkit?tag=mnemonic-toolkit-v0.110.0#be2f88f2323422ff277ffa437434c32f2fdfe06d"
+version = "0.111.0"
+source = "git+https://github.com/bg002h/mnemonic-toolkit?tag=mnemonic-toolkit-v0.111.0#4781b356a59bdb6273c5c85ea50076a767de05fe"
 dependencies = [
  "aes",
  "base64 0.22.1",
@@ -2427,7 +2438,7 @@ dependencies = [
  "libc",
  "md-codec",
  "miniscript",
- "mk-codec",
+ "mk-codec 0.6.0",
  "mnemonic-io-lib",
  "ms-codec",
  "mt-cli",
@@ -2440,6 +2451,7 @@ dependencies = [
  "sha2",
  "sha3",
  "similar",
+ "tempfile",
  "unicode-normalization",
  "wc-codec",
  "windows-sys 0.61.2",
@@ -2458,11 +2470,13 @@ dependencies = [
 
 [[package]]
 name = "ms-codec"
-version = "0.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7a249cc9a48f049ae3ac27abd642a20be1fc9a55cceb0c90b3c0014cdee44788"
+version = "0.10.3"
+source = "git+https://github.com/bg002h/mnemonic-secret?rev=b3ec82d3e0fa5c7c5e15c597b66223e482b572fb#b3ec82d3e0fa5c7c5e15c597b66223e482b572fb"
 dependencies = [
  "getrandom 0.3.4",
+ "pbkdf2",
+ "ripemd",
+ "sha2",
  "zeroize",
 ]
 
@@ -4543,7 +4557,7 @@ dependencies = [
 [[package]]
 name = "wc-codec"
 version = "0.1.1"
-source = "git+https://github.com/bg002h/mnemonic-toolkit?tag=mnemonic-toolkit-v0.110.0#be2f88f2323422ff277ffa437434c32f2fdfe06d"
+source = "git+https://github.com/bg002h/mnemonic-toolkit?tag=mnemonic-toolkit-v0.111.0#4781b356a59bdb6273c5c85ea50076a767de05fe"
 dependencies = [
  "bip39",
  "sha2",

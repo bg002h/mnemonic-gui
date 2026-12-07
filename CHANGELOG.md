@@ -3,6 +3,12 @@
 All notable changes to `mnemonic-gui` are recorded here. Follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## Unreleased
+
+- **Pin mnemonic-toolkit v0.111.0 (was v0.110.0).** md-cli v0.23.0, ms-cli v0.24.0 and mk-cli v0.19.0 stay. `mnemonic gui-schema` is byte-identical to 0.110.0 (54638 bytes), so no form, flag or default changes. The GUI's `Pinned:` label and its version gate for a secret-bearing Run now name `mnemonic 0.111.0`. The GUI's build dependency moves with the pin: `Cargo.lock` now resolves `ms-codec` 0.10.3 only, so the one-bit share leak of ms-codec 0.7.0 (the ms-shares split form) is gone from the GUI build too.
+- **Secret channels re-measured** on the installer's binaries (mnemonic 0.111.0, md 0.23.0, ms 0.24.0, mk 0.19.0). `mnemonic inspect --ms1` now takes `@env:VAR` (fails closed -> OK, rule None -> verbatim; one more EnvRef cell, 195 channel cells). `channels.json` also moves for `ms hashlock --hashlock-phrase -` (no -> OK), which the 0.23.0 and 0.24.0 re-pins had not regenerated.
+- **CI.** `schema-mirror.yml` INSTALLER_SHA is now f34e2443, the toolkit merge commit (tk#300) whose installer ships mnemonic 0.111.0; every other installer pin is unchanged.
+
 ## mnemonic-gui [0.69.0] — 2026-12-07
 
 Upgrading the GUI alone is not enough: before a secret-bearing Run the GUI refuses a `mnemonic` older than 0.110.0, an `md` older than 0.23.0, an `ms` older than 0.24.0, an `mk` older than 0.19.0, an `mr` older than 0.1.0-alpha.3, an `mt` older than 0.4.0 or an `me` older than 0.15.0 (the `ms` floor moves from 0.23.0 to 0.24.0; the other six are unchanged from 0.68.0). Install the pinned CLI versions listed in the README's "Install" section. `mr` has no public install: mnemonic-refugium is a private repository with no release archive, so neither the constellation installer nor a public `cargo install` gets it, and the `mr` tab stays disabled until an `mr` that passes the identity probe is on `PATH`.

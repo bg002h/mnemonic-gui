@@ -15,7 +15,7 @@ beyond display. The CLI remains the byte-exact source of truth.
 ## Status
 
 Latest release: `mnemonic-gui-v0.69.0` (2026-12-07), tracking
-`mnemonic-toolkit-v0.110.0`. The GUI is a mature cross-platform overlay for
+`mnemonic-toolkit-v0.111.0`. The GUI is a mature cross-platform overlay for
 all seven constellation CLIs (`mnemonic` / `md` / `ms` / `mk` / `mr` / `mt` / `me`): every
 subcommand is form-driven from a hand-maintained `gui-schema` mirror, guarded
 by a schema flag-name/defaults/choices drift gate plus `egui_kittest`
@@ -142,7 +142,7 @@ constellation installer, install each one separately, at the tags that
 release pins (its `pinned-upstream.toml`):
 
 ```sh
-cargo install --locked --git https://github.com/bg002h/mnemonic-toolkit     --tag mnemonic-toolkit-v0.110.0           mnemonic-toolkit
+cargo install --locked --git https://github.com/bg002h/mnemonic-toolkit     --tag mnemonic-toolkit-v0.111.0           mnemonic-toolkit
 cargo install --locked --git https://github.com/bg002h/descriptor-mnemonic  --tag descriptor-mnemonic-md-cli-v0.23.0  md-cli
 cargo install --locked --git https://github.com/bg002h/mnemonic-secret      --tag ms-cli-v0.24.0                      ms-cli
 cargo install --locked --git https://github.com/bg002h/mnemonic-key         --tag mk-cli-v0.19.0                      mk-cli

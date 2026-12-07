@@ -1,6 +1,6 @@
 {
  "mnemonic": {
-  "version": "0.110.0",
+  "version": "0.111.0",
   "spellings": [
    "-",
    "@env:{V}"
@@ -104,6 +104,7 @@
     "mnemonic import-wallet --decrypt-password",
     "mnemonic import-wallet --ms1",
     "mnemonic import-wallet --slot @0.phrase=",
+    "mnemonic inspect --ms1",
     "mnemonic ms-shares combine --share",
     "mnemonic ms-shares split --from entropy=",
     "mnemonic ms-shares split --from phrase=",
