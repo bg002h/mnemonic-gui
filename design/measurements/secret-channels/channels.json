@@ -461,7 +461,7 @@
   "base_has_output": true,
   "channels": {
    "stdin `--ms1 -`": "OK",
-   "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms'; argument 3 (17 characters) has no recognisable HRP; the value is not shown)",
+   "`--ms1 @env:VAR`": "OK",
    "`--ms1-stdin`": "no (exit 64: error: unexpected argument '--ms1-stdin' found)",
    "`--ms1-file F`": "no (exit 64: error: unexpected argument 2 (10 characters) found)",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
@@ -492,7 +492,7 @@
    "`--hex @env:VAR`": "no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)",
    "`--hex-stdin`": "no (exit 64: error: unexpected argument '--hex-stdin' found)",
    "`--hex-file F`": "no (exit 64: error: unexpected argument '--hex-file' found)",
-   "`--in F`": "no (exit 2: ms encode --hex - < '/tmp/tmpo_vctufz/tmpj4s2qrpk.txt')"
+   "`--in F`": "no (exit 2: ms encode --hex - < '/tmp/tmpq6m_aj7q/tmpjwrljalo.txt')"
   }
  },
  {
@@ -943,7 +943,7 @@
    "`--hex @env:VAR`": "no (exit 8: ms: argument 7 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)",
    "`--hex-stdin`": "no (exit 64: error: unexpected argument '--hex-stdin' found)",
    "`--hex-file F`": "no (exit 64: error: unexpected argument '--hex-file' found)",
-   "`--in F`": "no (exit 2: ms split -k 2 -n 2 --hex - < '/tmp/tmpo_vctufz/tmpcg4o6ced.txt')"
+   "`--in F`": "no (exit 2: ms split -k 2 -n 2 --hex - < '/tmp/tmpq6m_aj7q/tmpsw_dugbi.txt')"
   }
  },
  {
@@ -965,7 +965,7 @@
   "depends": true,
   "base_has_output": true,
   "channels": {
-   "stdin `--hashlock-phrase -`": "no (exit 64: error: --hashlock-phrase - is not a channel; to read the phrase from stdin use --hashlock-phrase-stdin)",
+   "stdin `--hashlock-phrase -`": "OK",
    "`--hashlock-phrase @env:VAR`": "no (exit 8: ms: argument 5 on ARGV (arguments count from 0, and 0 is `ms` itself) is a hashlock phrase.)",
    "`--hashlock-phrase-stdin`": "OK",
    "`--hashlock-phrase-file F`": "no (exit 64: error: unexpected argument '--hashlock-phrase-file' found)",
