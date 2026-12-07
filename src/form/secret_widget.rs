@@ -60,7 +60,7 @@ pub fn paste_warn_id() -> egui::Id {
 //   - auto-hide: Run dispatch + tab/subcommand switch (app-window seams,
 //     `clear_revealed_field` / `clear_reveal_on_form_change`), field blur +
 //     window-focus-loss (per-frame inside `reveal_toggle` / `clear_reveal_on_blur`).
-//   - NO wall-clock timeout in v1 (determinism; `gui-secret-reveal-latch-timeout`).
+//   - NO wall-clock timeout (accepted, architect-secmn-stops-me-gui-1206: anyone at the window can hold the eye; a timer would re-mask a screen-reader user mid-read).
 // Reveal is DISPLAY-ONLY on the input widget — every masked/redacted surface
 // (run-confirm modal, argv echo, copy-command, paste-warn, persistence, exit
 // sweep) stays masked UNCONDITIONALLY, independent of reveal state.
