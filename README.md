@@ -14,7 +14,7 @@ beyond display. The CLI remains the byte-exact source of truth.
 
 ## Status
 
-Latest release: `mnemonic-gui-v0.68.0` (2026-12-03), tracking
+Latest release: `mnemonic-gui-v0.69.0` (2026-12-07), tracking
 `mnemonic-toolkit-v0.110.0`. The GUI is a mature cross-platform overlay for
 all seven constellation CLIs (`mnemonic` / `md` / `ms` / `mk` / `mr` / `mt` / `me`): every
 subcommand is form-driven from a hand-maintained `gui-schema` mirror, guarded
@@ -25,6 +25,11 @@ merge.
 
 Recent releases:
 
+- **v0.69.0** — re-pinned to ms `v0.24.0` (toolkit `v0.110.0`, md `v0.23.0`
+  and mk `v0.19.0` stay), so a secret-bearing Run now refuses an `ms` older
+  than 0.24.0. No form, flag or default changes; the one change you see is that
+  the `ms hashlock` card names ms-cli 0.24.0. `serde_json` is updated to 1.0.157
+  for two security advisories (RUSTSEC-2026-0649, RUSTSEC-2026-0650).
 - **v0.68.0** — security fixes; no pin changes. No secret goes on any child's
   command line, on any OS. On Linux a secret goes by stdin, else a pipe fd,
   else a child-only environment entry. On macOS and Windows every secret field
@@ -129,7 +134,7 @@ rather than failing the whole install.
 To install just the GUI from source at the latest release:
 
 ```sh
-cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.68.0 mnemonic-gui
+cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.69.0 mnemonic-gui
 ```
 
 The GUI subprocess-runs the seven CLIs (`mnemonic`, `md`, `ms`, `mk`, `mr`, `mt`, `me`). If you skip the
