@@ -14,7 +14,7 @@ beyond display. The CLI remains the byte-exact source of truth.
 
 ## Status
 
-Latest release: `mnemonic-gui-v0.69.0` (2026-12-07), tracking
+Latest release: `mnemonic-gui-v0.70.0` (2026-12-07), tracking
 `mnemonic-toolkit-v0.111.0`. The GUI is a mature cross-platform overlay for
 all seven constellation CLIs (`mnemonic` / `md` / `ms` / `mk` / `mr` / `mt` / `me`): every
 subcommand is form-driven from a hand-maintained `gui-schema` mirror, guarded
@@ -25,6 +25,14 @@ merge.
 
 Recent releases:
 
+- **v0.70.0** — re-pinned to toolkit `v0.111.0` (md `v0.23.0`, ms `v0.24.0` and
+  mk `v0.19.0` stay), so a secret-bearing Run now refuses a `mnemonic` older
+  than 0.111.0 and the label reads `Pinned: mnemonic 0.111.0`. No form, flag or
+  default changes. The new `mnemonic` refuses to overwrite an existing
+  `--output` / `--json-out` file, refuses a wallet id it cannot check, and
+  reads `--ms1 @env:VAR` in Inspect. The GUI's linked toolkit library now
+  resolves `ms-codec` 0.10.3, and the pinned `mnemonic` 0.111.0 carries the
+  ms-shares split fix.
 - **v0.69.0** — re-pinned to ms `v0.24.0` (toolkit `v0.110.0`, md `v0.23.0`
   and mk `v0.19.0` stay), so a secret-bearing Run now refuses an `ms` older
   than 0.24.0. No form, flag or default changes; the one change you see is that
@@ -134,7 +142,7 @@ rather than failing the whole install.
 To install just the GUI from source at the latest release:
 
 ```sh
-cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.69.0 mnemonic-gui
+cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.70.0 mnemonic-gui
 ```
 
 The GUI subprocess-runs the seven CLIs (`mnemonic`, `md`, `ms`, `mk`, `mr`, `mt`, `me`). If you skip the
