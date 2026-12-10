@@ -14,7 +14,7 @@ beyond display. The CLI remains the byte-exact source of truth.
 
 ## Status
 
-Latest release: `mnemonic-gui-v0.70.0` (2026-12-07), tracking
+Latest release: `mnemonic-gui-v0.71.0` (2026-12-09), tracking
 `mnemonic-toolkit-v0.111.0`. The GUI is a mature cross-platform overlay for
 all seven constellation CLIs (`mnemonic` / `md` / `ms` / `mk` / `mr` / `mt` / `me`): every
 subcommand is form-driven from a hand-maintained `gui-schema` mirror, guarded
@@ -25,6 +25,14 @@ merge.
 
 Recent releases:
 
+- **v0.71.0** — seeds you type are now shown as you type them, in every field
+  that takes a seed (BIP-39 words, `ms1` cards and shares, entropy hex, SeedQR
+  digits, WIF, minikey, BIP-38 strings, the `me` and `mt` stdin fields and the
+  rest), with no reveal button on those fields. Passphrase fields
+  (`--passphrase`, `--bip38-passphrase`, `--decrypt-password`) stay masked with
+  the hold-to-reveal eye. A seed is still never saved, never on the command
+  line on Linux and never shown in the run-confirm modal, the `argv:` echo or a
+  copied command. No pin, form, flag or default changes.
 - **v0.70.0** — re-pinned to toolkit `v0.111.0` (md `v0.23.0`, ms `v0.24.0` and
   mk `v0.19.0` stay), so a secret-bearing Run now refuses a `mnemonic` older
   than 0.111.0 and the label reads `Pinned: mnemonic 0.111.0`. No form, flag or
@@ -142,7 +150,7 @@ rather than failing the whole install.
 To install just the GUI from source at the latest release:
 
 ```sh
-cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.70.0 mnemonic-gui
+cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.71.0 mnemonic-gui
 ```
 
 The GUI subprocess-runs the seven CLIs (`mnemonic`, `md`, `ms`, `mk`, `mr`, `mt`, `me`). If you skip the
