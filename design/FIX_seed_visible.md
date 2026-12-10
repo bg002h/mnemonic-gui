@@ -215,8 +215,8 @@ passphrase field (R5).
 - `secret_reveal_toggle`: `cell4a_auto_hide_on_run_dispatch` and `cell4d_auto_hide_on_subcommand_switch` drive the eye of
   `mnemonic inspect --ms1`, a seed field; they drive `mnemonic convert` (eyes: `--passphrase`, `--bip38-passphrase`)
   instead. `cell2_accesskit_click_reveals_and_buffer_is_unchanged` drives the bare `SecretLineEdit` (`secret_field_harness`); under R4
-  the widget gets its mask decision from the caller, so the harness passes "mask" explicitly (it stands for a passphrase
-  field); the assertions stay.
+  the widget gets its mask decision from the caller, so the one shared `secret_field_harness` passes the passphrase-class (masked)
+  choice, in whatever form R4 gives; every cell that uses it keeps its assertions.
 
 ### C. The tutorial harness (`tests/gui_tutorial_snapshots.rs`, `tests/tutorial/{mod,manifest}.rs`; always-run tests and the gated journey test)
 
@@ -251,11 +251,14 @@ from the worktree, `PATH=$HOME/.cargo/bin:...`, `TMPDIR=/scratch/cache/tmp/fix-s
 --build-jobs 6 -j 6 --no-fail-fast --success-output immediate --failure-output immediate --test seed_visible`. Vectors:
 BIP-39 all-`abandon`, BIP-93 ms1 entropy vector, BIP-32 test vector 1 master xprv/xpub, passphrase `TREZOR`, plus (S1) a
 WIF, a Casascius minikey and a BIP-38 string, and (S2) a transaction hex for `mt`. Each row prints
-`<what>: masked=<n> shown=[<values of every plain text input>]` (SV-16 prints `eyes=<n>`). Review r1 M2 widened three rows
-(each is one more case in the same test fn, so the row names and the 16 + 3 tally do not change): SV-6 adds slot `seedqr`;
-SV-7 adds composites `seedqr=` and `electrum-phrase=`; SV-16 adds the three seed fields named in its row. The builder adds
-these cases to `tests/seed_visible.rs` in its first commit and sees them RED at 35a0762 (the unchanged earlier text of this
-section and the printed RED outputs are for the rows as the RED patch has them).
+`<what>: masked=<n> shown=[<values of every plain text input>]` (SV-16 prints `eyes=<n>`). SV-16 in the RED patch checks only
+`ms encode --phrase`, `nostr --secret`, a `phrase` slot, a `phrase=` composite (eyes=0) and `bundle --passphrase` (eyes=1). The builder adds
+five eyes=0 cases in its first commit, each copied from its template, and sees them RED at 35a0762: the `me` stdin field (template SV-4), a
+card-intake row (SV-5), the `ms decode` secret positional (SV-3), `restore --from ms1=<MS1>` (SV-8) and `verify-bundle --ms1` with two rows
+(SV-2). SV-6 adds a `seedqr` slot row and SV-7 adds `seedqr=` and `electrum-phrase=` composite rows, each with the SeedQR digit string and
+the Electrum phrase taken from the toolkit's own test vectors (SeedQR digits `DIGITS_12` and its phrase `PHRASE_12` in
+`crates/mnemonic-toolkit/tests/cli_seedqr.rs`; Electrum phrase `STANDARD_PHRASE` in
+`crates/mnemonic-toolkit/tests/cli_convert_electrum.rs`) and printing `masked=<n> shown=[...]` like its neighbours.
 
 | Row (test fn) | Field | RED output at 35a0762 (expected after fix) |
 |---|---|---|
