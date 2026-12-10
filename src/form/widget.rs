@@ -662,7 +662,7 @@ fn render_row(
                 if let Some(d) = flag.default_value {
                     edit = edit.hint_text(d);
                 }
-                let response = ui.add(edit);
+                ui.add(edit);
                 if is_secret_value || crate::secrets::text_value_is_secret_source(s)
                     || crate::secrets::text_holds_private_key(s) {
                     crate::form::secret_widget::clear_private_undo(&ctx, field_id);
