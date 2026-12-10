@@ -1441,7 +1441,7 @@ fn assert_no_plaintext(
             };
             // The field's own text-run child (AccessKit mirrors the text in a
             // `TextRun` under the input) is part of the same widget.
-            let is_own_field = is_own(&n)
+            let is_own_field = is_own(n)
                 || (n.role() == Role::TextRun && n.parent().is_some_and(|p| is_own(&p)));
             !is_own_field
                 && (n.label().map(|l| l.contains(&needle)).unwrap_or(false)
