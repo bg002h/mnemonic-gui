@@ -1435,8 +1435,14 @@ fn assert_no_plaintext(
     let own: Vec<&'static str> = own_fields.to_vec();
     let hits: Vec<String> = h
         .query_all_by(move |n: &Node<'_>| {
-            let is_own_field = matches!(n.role(), Role::TextInput | Role::MultilineTextInput)
-                && n.value().is_some_and(|v| own.contains(&v.as_str()));
+            let is_own = |m: &Node<'_>| {
+                matches!(m.role(), Role::TextInput | Role::MultilineTextInput)
+                    && m.value().is_some_and(|v| own.contains(&v.as_str()))
+            };
+            // The field's own text-run child (AccessKit mirrors the text in a
+            // `TextRun` under the input) is part of the same widget.
+            let is_own_field = is_own(&n)
+                || (n.role() == Role::TextRun && n.parent().is_some_and(|p| is_own(&p)));
             !is_own_field
                 && (n.label().map(|l| l.contains(&needle)).unwrap_or(false)
                     || n.value().map(|v| v.contains(&needle)).unwrap_or(false))
