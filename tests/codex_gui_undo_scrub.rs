@@ -82,7 +82,7 @@ fn codex_gui_undo_secret_line_edit_keeps_no_undo_history_across_frames() {
     let id = egui::Id::new("secret-line-edit-undo-field");
     let mut h = Harness::new_ui_state(
         move |ui, w: &mut SecretLineEdit| {
-            w.show_with_id(ui, "secret", "help", id);
+            w.show_with_id(ui, "secret", "help", id, false);
         },
         SecretLineEdit::new(),
     );

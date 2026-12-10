@@ -13,7 +13,7 @@ use mnemonic_gui::form::card_intake::INTAKE_KEY;
 use mnemonic_gui::form::card_intake_widget::{render, row_id, shown_refusal, HEADER, SORT_LABEL};
 use mnemonic_gui::form::channels::{self, copy::CopyState};
 use mnemonic_gui::form::invocation::assemble_argv_with_secret_mask;
-use mnemonic_gui::form::secret_widget::{revealed_field, SecretLineEdit, REVEAL_EYE_GLYPH};
+use mnemonic_gui::form::secret_widget::{SecretLineEdit, REVEAL_EYE_GLYPH};
 use mnemonic_gui::persistence::redact_for_persistence;
 use mnemonic_gui::schema::{self, FormState, SubcommandSchema};
 
@@ -58,17 +58,17 @@ fn click_sort(h: &mut Harness<'static, FormState>) {
 }
 
 #[test]
-fn intake_rows_render_masked_with_reveal_eye() {
+fn intake_rows_render_shown_with_no_eye() {
     let mut h = harness("inspect", with_intake(FormState::default(), &[MS_A, MK_B]));
     h.run();
     assert!(h.query_by_label(HEADER).is_some(), "the header renders");
     assert_eq!(
         h.query_all_by_role(Role::PasswordInput).count(),
-        2,
-        "every row is masked"
+        0,
+        "no row is masked: a card is a seed field"
     );
-    assert_eq!(h.query_all_by_role(Role::TextInput).count(), 0);
-    assert_eq!(h.query_all_by_label(REVEAL_EYE_GLYPH).count(), 2);
+    assert_eq!(h.query_all_by_role(Role::TextInput).count(), 2);
+    assert_eq!(h.query_all_by_label(REVEAL_EYE_GLYPH).count(), 0, "no eye");
     // A form with no intake renders nothing.
     let mut h = harness("bundle", with_intake(FormState::default(), &[MK_B]));
     h.run();
@@ -112,25 +112,18 @@ fn sort_into_scalar_ms1_fills_row0_never_adds_a_row() {
 }
 
 #[test]
-fn sort_moves_the_ms1_widget_and_clears_the_reveal_latch() {
+fn sort_moves_the_ms1_widget() {
     let mut st = FormState::default();
     st.secret_widgets
         .insert(INTAKE_KEY.into(), vec![SecretLineEdit::new()]);
     let mut h = harness("inspect", st);
     h.run();
-    // Type the card into row 0, then latch
-    // the reveal on that row.
-    h.get_by_role(Role::PasswordInput).focus();
+    // Type the card into row 0.
+    h.get_by_role(Role::TextInput).focus();
     h.run();
     h.input_mut().events.push(egui::Event::Paste(MS_A.into()));
     h.run();
     assert_eq!(rows_of(h.state(), INTAKE_KEY), [MS_A]);
-    h.get_by_label(REVEAL_EYE_GLYPH).click();
-    h.run();
-    assert_eq!(
-        revealed_field(&h.ctx),
-        Some(row_id("mnemonic", "inspect", 0))
-    );
 
     // Plant an undo point holding the card in row 0's egui state.
     {
@@ -152,7 +145,6 @@ fn sort_moves_the_ms1_widget_and_clears_the_reveal_latch() {
         [""],
         "the intake holds one fresh row"
     );
-    assert_eq!(revealed_field(&h.ctx), None, "the reveal latch is cleared");
 
     // The new row 0 shares the old row's Id. Its egui undo ring (which held
     // the pasted text) was dropped at the sort, so nothing can Ctrl+Z the card
@@ -178,7 +170,7 @@ fn removing_a_row_drops_the_moved_rows_undo_state() {
     );
     let mut h = harness("inspect", st);
     h.run();
-    h.query_all_by_role(Role::PasswordInput)
+    h.query_all_by_role(Role::TextInput)
         .nth(1)
         .unwrap()
         .focus();
@@ -237,7 +229,7 @@ fn pasted_public_first_block_never_reaches_a_public_field() {
             .insert(INTAKE_KEY.into(), vec![SecretLineEdit::new()]);
         let mut h = harness(name, st);
         h.run();
-        h.get_by_role(Role::PasswordInput).focus();
+        h.get_by_role(Role::TextInput).focus();
         h.run();
         h.input_mut()
             .events
@@ -298,7 +290,7 @@ fn a_stale_refusal_clears_when_the_rows_change() {
     let mut h = harness("inspect", with_intake(FormState::default(), &[bad]));
     h.run();
     refused(&mut h);
-    h.get_by_role(Role::PasswordInput).focus();
+    h.get_by_role(Role::TextInput).focus();
     h.run();
     h.input_mut().events.push(egui::Event::Text("x".into()));
     h.run();

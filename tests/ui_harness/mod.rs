@@ -493,8 +493,8 @@ pub fn render_whole_form_harness(
 /// Render ONE positional through the production widget path — a byte-mirror of
 /// `src/main.rs:832`'s positional loop body (minus the multi-row +/✕ chrome,
 /// which is not part of the presence/masking projection). Non-secret → a plain
-/// `text_edit_singleline` (`Role::TextInput`); secret → a masked
-/// `SecretLineEdit` (`Role::PasswordInput`).
+/// `text_edit_singleline` (`Role::TextInput`); secret → a shown
+/// `SecretLineEdit` (`Role::TextInput`, FIX seed-visible R1).
 pub fn render_one_positional(
     ui: &mut egui::Ui,
     pos: &'static PositionalArgSchema,

@@ -1173,7 +1173,7 @@ fn validate_public_inputs(
 
 /// Final review M1 (address-of-seed): a toolkit field listed in
 /// `secrets::PRIVATE_KEY_CONTENT_FIELDS` that holds private-key content
-/// (masked on screen, never saved) refuses the RUN plan, fail-closed: the
+/// (shown as typed on screen, never saved) refuses the RUN plan, fail-closed: the
 /// value is not a planner source, so it would reach the child on argv, and
 /// the toolkit refuses it at intake anyway. Copy keeps its "reveals secret"
 /// label (it plans with [`plan_with`]). The rule covers md's listed fields

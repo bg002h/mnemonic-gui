@@ -25,7 +25,7 @@ fn bus_flag(h: &mut Harness<'static, SlotState>) -> Option<bool> {
 fn gui_slot_field_paste_warn_uncovered_over_threshold_paste_raises_flag() {
     let mut h = slot_harness(SlotSubkey::Xprv);
     h.run();
-    h.get_by_role(egui::accesskit::Role::PasswordInput).focus();
+    h.get_by_role(egui::accesskit::Role::TextInput).focus();
     h.run();
     h.input_mut()
         .events
@@ -42,7 +42,7 @@ fn gui_slot_field_paste_warn_uncovered_over_threshold_paste_raises_flag() {
 fn gui_slot_field_paste_warn_uncovered_under_threshold_paste_no_flag() {
     let mut h = slot_harness(SlotSubkey::Xprv);
     h.run();
-    h.get_by_role(egui::accesskit::Role::PasswordInput).focus();
+    h.get_by_role(egui::accesskit::Role::TextInput).focus();
     h.run();
     h.input_mut()
         .events

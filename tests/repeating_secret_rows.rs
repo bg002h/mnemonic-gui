@@ -81,7 +81,7 @@ fn cell_live_path_import_wallet_two_typed_ms1_rows_reach_argv_in_row_order() {
     // Optional repeating secret: the default form seeds ZERO rows.
     assert!(
         harness
-            .query_by_role(egui::accesskit::Role::PasswordInput)
+            .query_by_role(egui::accesskit::Role::TextInput)
             .is_none(),
         "optional --ms1 must seed no rows in the default form"
     );
@@ -96,7 +96,7 @@ fn cell_live_path_import_wallet_two_typed_ms1_rows_reach_argv_in_row_order() {
     // focus + egui::Event::Text into the masked TextEdit).
     {
         let rows: Vec<_> = harness
-            .get_all_by_role(egui::accesskit::Role::PasswordInput)
+            .get_all_by_role(egui::accesskit::Role::TextInput)
             .collect();
         assert_eq!(rows.len(), 2, "two secret rows after two + add clicks");
         rows[0].type_text("ms1-row-one");
@@ -104,7 +104,7 @@ fn cell_live_path_import_wallet_two_typed_ms1_rows_reach_argv_in_row_order() {
     harness.run();
     {
         let rows: Vec<_> = harness
-            .get_all_by_role(egui::accesskit::Role::PasswordInput)
+            .get_all_by_role(egui::accesskit::Role::TextInput)
             .collect();
         rows[1].type_text("ms1-row-two");
     }
@@ -142,7 +142,7 @@ fn cell_live_path_slip39_share_required_seed_typed_reaches_argv() {
 
     {
         let rows: Vec<_> = harness
-            .get_all_by_role(egui::accesskit::Role::PasswordInput)
+            .get_all_by_role(egui::accesskit::Role::TextInput)
             .collect();
         assert_eq!(
             rows.len(),

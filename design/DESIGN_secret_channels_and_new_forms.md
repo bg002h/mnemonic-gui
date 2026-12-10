@@ -889,6 +889,8 @@ Fits.
 
 `*` **One divergence across B2–B4.** A user can paste a *private* descriptor (`xprv…`) into these public fields. md refuses it ("public keys must be 64, 66 or 130 characters", exit 1, measured on `decompose`), but by then the GUI has shown it in cleartext and persisted it. The existing `is_xprv_like` classifier (tree form) should mask and redact these Text/positional values the way Phase 1a does for `restore --from`. That is cheap and closes a plausible slip.
 
+> Superseded 2026-12-09 for the masking half by `design/FIX_seed_visible.md` (a typed or pasted seed, xprv or WIF is shown as typed, everywhere; it is still never saved and still refuses Run). The "never persisted" and "refuse at Run" parts stand.
+
 ### B5. `ms hashlock`, **secret**
 
 | input | GUI kind | secret | rule (measured) |

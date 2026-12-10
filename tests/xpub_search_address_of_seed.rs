@@ -512,8 +512,13 @@ fn aos_cosigner_widget_renders_a_private_key_masked() {
         h.run();
         assert!(
             h.query_by_role(egui::accesskit::Role::PasswordInput)
-                .is_some(),
-            "--cosigner {v} must render masked"
+                .is_none(),
+            "--cosigner {v} is shown as typed (FIX seed-visible S1)"
+        );
+        assert!(
+            h.query_all_by_role(egui::accesskit::Role::TextInput)
+                .any(|n| n.value().as_deref() == Some(v.as_str())),
+            "--cosigner {v} is shown with its typed value"
         );
     }
     let mut h = harness(COSIGNER.to_string());

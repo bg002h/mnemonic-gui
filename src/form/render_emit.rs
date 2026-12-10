@@ -17,9 +17,11 @@
 //! `\n` (LF) line endings, so `gui-render --emit-all` is byte-reproducible
 //! across machines.
 //!
-//! **Secret hygiene (SPEC §6, first-class):** a secret flag's value is the
-//! fixed [`MASKED`] sentinel — gated on [`crate::secrets::flag_is_secret`],
-//! never the cleartext value, even when a fixture would carry one. (A secret
+//! **Secret hygiene (SPEC §6, first-class):** a secret flag's value is a
+//! fixed sentinel, never the cleartext value, even when a fixture would carry
+//! one: [`MASKED`] for a passphrase-class flag ([`crate::secrets::flag_is_passphrase`]),
+//! [`SHOWN`] for every other secret flag (a seed field shows what the holder
+//! types; design/FIX_seed_visible.md T2). (A secret
 //! `*-stdin` Boolean has no secret payload — it renders as the disabled
 //! checkbox the GUI shows, mirroring `widget::render_with_dispatch`.)
 
@@ -33,10 +35,14 @@ use crate::schema::{
     FlagKind, FlagSchema, FlagValue, FormState, PathDialog, PositionalArgSchema, Schema,
     SubcommandSchema, TaggedOrIndexedValue, TimestampValue, Visibility,
 };
-use crate::secrets::flag_is_secret;
+use crate::secrets::{flag_is_passphrase, flag_is_secret};
 
 /// The fixed sentinel for a secret value — NEVER the real value (SPEC §6).
 pub const MASKED: &str = "<masked>";
+
+/// The fixed sentinel for a seed field's value: the live GUI shows what the
+/// holder types there, so the render prints this and never the value.
+pub const SHOWN: &str = "<shown>";
 
 /// Resolve the static [`Schema`] for a [`CliTab`]. Egui-free; mirrors the
 /// bin-private `MnemonicGuiApp::schema_for` (`main.rs`) + the lib-private
@@ -475,7 +481,13 @@ fn control_class(flag: &FlagSchema) -> ControlClass {
         return ControlClass::CheckBox;
     }
     if secret && matches!(flag.kind, FlagKind::Text) {
-        return ControlClass::Secret;
+        // FIX seed-visible: only a passphrase field is masked; a seed field
+        // is a plain text input.
+        return if flag_is_passphrase(flag) {
+            ControlClass::Secret
+        } else {
+            ControlClass::TextInput
+        };
     }
     match flag.kind {
         FlagKind::Text | FlagKind::Path { .. } => ControlClass::TextInput,
@@ -508,7 +520,7 @@ pub fn flag_has_reveal_eye(flag: &FlagSchema) -> bool {
 /// composite values carry it too, but per row or per chosen node; the
 /// kittest cells cover those (`secret_file_widget`).
 pub fn flag_has_load_control(flag: &FlagSchema) -> bool {
-    matches!(control_class(flag), ControlClass::Secret)
+    !flag.repeating && flag_rows_have_load_control(flag)
 }
 
 /// Do `flag`'s rows render "Load from file…" (`SPEC_gui_secret_from_file`
@@ -672,7 +684,7 @@ fn flag_body(flag: &FlagSchema, vis: &Visibility) -> String {
     // determinism contract §6). Exactly the `<masked>` rows (site #1), so the
     // marker set == the `<masked>` census (the 28 masked-on-load forms). A
     // secret `*-stdin` Boolean has no value payload → no eye → no marker.
-    let reveal_marker = if is_secret && !is_secret_bool {
+    let reveal_marker = if is_secret && !is_secret_bool && flag_is_passphrase(flag) {
         " [reveal]"
     } else {
         ""
@@ -717,7 +729,7 @@ fn flag_value_str(
     is_secret_bool: bool,
 ) -> String {
     if is_secret && !is_secret_bool {
-        return MASKED.to_string();
+        return if flag_is_passphrase(flag) { MASKED } else { SHOWN }.to_string();
     }
     if let Visibility::PinValue { value } = vis {
         return format!("<pinned: {}>", json_plain(value));
@@ -800,10 +812,10 @@ fn positional_body(pos: &PositionalArgSchema, required: bool) -> String {
     } else {
         format!("({}) ", markers.join(", "))
     };
-    let value = if pos.secret { MASKED } else { "<empty>" };
-    // v0.57.0: a secret positional renders via `SecretLineEdit::show` → carries
-    // the reveal (👁) eye; depicted as ` [reveal]` (same ASCII marker as flags).
-    let reveal_marker = if pos.secret { " [reveal]" } else { "" };
+    let value = if pos.secret { SHOWN } else { "<empty>" };
+    // FIX seed-visible S3: a secret positional is a seed field (an ms1 card or
+    // share): shown as typed, no reveal eye, so no ` [reveal]` marker.
+    let reveal_marker = "";
     // SPEC_gui_secret_from_file §5: and the "Load from file…" control.
     let load_marker = if positional_has_load_control(pos) {
         " [load]"

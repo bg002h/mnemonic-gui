@@ -76,9 +76,10 @@ fn t5_secret_composite_value_renders_as_password_field() {
     let mut h = composite_harness("phrase");
     h.run();
     assert!(
-        h.query_by_role(egui::accesskit::Role::PasswordInput).is_some(),
-        "a secret-class composite node's value field must render masked (PasswordInput)"
+        h.query_by_role(egui::accesskit::Role::PasswordInput).is_none(),
+        "a secret-class composite node's value field is shown as typed (FIX seed-visible)"
     );
+    assert!(h.query_by_role(egui::accesskit::Role::TextInput).is_some());
 }
 
 #[test]
@@ -86,9 +87,10 @@ fn t5_secret_composite_minikey_renders_as_password_field() {
     let mut h = composite_harness("minikey");
     h.run();
     assert!(
-        h.query_by_role(egui::accesskit::Role::PasswordInput).is_some(),
-        "the argv-secret minikey composite value must render masked (PasswordInput)"
+        h.query_by_role(egui::accesskit::Role::PasswordInput).is_none(),
+        "the argv-secret minikey composite value is shown as typed (FIX seed-visible S1)"
     );
+    assert!(h.query_by_role(egui::accesskit::Role::TextInput).is_some());
 }
 
 #[test]
@@ -107,10 +109,10 @@ fn t5b_non_secret_composite_value_is_not_masked() {
 fn t5b_secret_composite_paste_warn_still_co_fires_after_mask_swap() {
     let mut h = composite_harness("minikey");
     h.run();
-    // The masked value field is now PasswordInput (slug-3 swap). Focus it and
+    // The value field is a plain TextInput (FIX seed-visible). Focus it and
     // inject an over-threshold paste — the `ui.add(...)` form must STILL return
     // the Response so `response.changed()` drives the paste-warn bus flag.
-    h.get_by_role(egui::accesskit::Role::PasswordInput).focus();
+    h.get_by_role(egui::accesskit::Role::TextInput).focus();
     h.run();
     h.input_mut()
         .events
@@ -138,7 +140,8 @@ fn t6_composite_masking_gate_is_a_single_hoisted_source_with_paste_warn() {
     //   1. the composite arm computes `node_type_is_argv_secret(node)` exactly
     //      ONCE (a future refactor re-inlining a second call would re-introduce
     //      the double-eval drift this hoist removed), and
-    //   2. that single gate feeds `.password(is_secret_node)`.
+    //   2. that single gate feeds the paste-warn condition, and (FIX
+    //      seed-visible) no `.password(..)` mask remains in the composite arm.
     // Whitespace-flattened so a future line-wrap can't evade the match.
     let widget = include_str!("../src/form/widget.rs");
     let flat: String = widget.split_whitespace().collect();
@@ -150,11 +153,12 @@ fn t6_composite_masking_gate_is_a_single_hoisted_source_with_paste_warn() {
          gate from the paste-warn gate"
     );
     assert!(
-        flat.contains(".password(is_secret_node&&!reveal)"),
-        "the hoisted is_secret_node gate must drive the composite value \
-         `.password(..)` mask (v0.57.0: ANDed with the reveal predicate — the \
-         eye only ever un-masks a field that IS secret-masked; the hoisted \
-         `is_secret_node` gate still solely decides maskedness)"
+        flat.contains("PASTE_WARN_THRESHOLD&&is_secret_node"),
+        "the hoisted is_secret_node gate must drive the composite paste-warn condition"
+    );
+    assert!(
+        !flat.contains(".password(is_secret_node"),
+        "the composite value must no longer be masked (FIX seed-visible R1)"
     );
     // Value-level floor: the gate the impl masks on IS the argv-secret
     // predicate, with BOTH branches exercised across the composite's nodes (a
@@ -225,9 +229,10 @@ fn t7_tree_key_field_masks_when_xprv_shaped() {
     let mut h = tree_form_harness(form_with_tree(enabled_tree(pk_node(XPRV_SHAPED))));
     h.run();
     assert!(
-        h.query_by_role(egui::accesskit::Role::PasswordInput).is_some(),
-        "a Key field holding an xprv-shaped (private) string must render masked"
+        h.query_by_role(egui::accesskit::Role::PasswordInput).is_none(),
+        "a Key field holding an xprv-shaped (private) string is shown as typed (FIX seed-visible R1)"
     );
+    assert!(h.query_by_role(egui::accesskit::Role::TextInput).is_some());
 }
 
 #[test]
@@ -245,9 +250,10 @@ fn t7_tree_keyquorum_field_masks_when_xprv_shaped() {
     let mut h = tree_form_harness(form_with_tree(enabled_tree(multi_node(XPRV_SHAPED))));
     h.run();
     assert!(
-        h.query_by_role(egui::accesskit::Role::PasswordInput).is_some(),
-        "a KeyQuorum keys[i] field holding an xprv-shaped string must render masked"
+        h.query_by_role(egui::accesskit::Role::PasswordInput).is_none(),
+        "a KeyQuorum keys[i] field holding an xprv-shaped string is shown as typed (FIX seed-visible R1)"
     );
+    assert!(h.query_by_role(egui::accesskit::Role::TextInput).is_some());
 }
 
 #[test]

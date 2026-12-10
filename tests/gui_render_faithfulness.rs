@@ -312,7 +312,13 @@ fn gui_render_emit_is_faithful_to_real_form_for_all_61_forms() {
                     ));
                 }
             }
-            if matches!(fp.control, ControlClass::Secret) {
+            // FIX seed-visible S3: the eye is checked on every scalar secret
+            // Text flag: present on a passphrase flag (ControlClass::Secret),
+            // absent on a seed flag (a TextInput).
+            if mnemonic_gui::secrets::flag_is_secret(flag)
+                && matches!(flag.kind, mnemonic_gui::schema::FlagKind::Text)
+                && !matches!(fp.control, ControlClass::Repeating)
+            {
                 let real_eye = observe_reveal_eye(&h);
                 let emit_eye = render_emit::flag_has_reveal_eye(flag);
                 if real_eye != emit_eye {
@@ -398,7 +404,8 @@ fn gui_render_emit_is_faithful_to_real_form_for_all_61_forms() {
                     "{bin}/{}: positional {} — no input control rendered",
                     sub.name, pp.name
                 ));
-            } else if pp.secret != masked {
+            } else if masked {
+                // FIX seed-visible: a secret positional is a seed field, never masked.
                 divergences.push(format!(
                     "{bin}/{}: positional {} — real masked={masked}, emit secret={}",
                     sub.name, pp.name, pp.secret
@@ -435,9 +442,11 @@ fn reveal_eye_faithfulness_is_non_vacuous() {
     let tab = CliTab::Mnemonic;
     let sub = ui_harness::sub_of(tab, "inspect");
 
-    // A scalar secret Text flag (ControlClass::Secret, site #1).
-    let ms1 = ui_harness::flag_of(sub, "--ms1");
-    let h = ui_harness::render_flag_harness(tab, sub, ms1, render_fixture(tab, sub.name));
+    // A scalar passphrase flag (ControlClass::Secret, site #1): the only
+    // secret Text flag that keeps the eye (FIX seed-visible S3).
+    let convert = ui_harness::sub_of(tab, "convert");
+    let ms1 = ui_harness::flag_of(convert, "--passphrase");
+    let h = ui_harness::render_flag_harness(tab, convert, ms1, render_fixture(tab, "convert"));
     let real_eye = observe_reveal_eye(&h);
     assert!(
         real_eye,
@@ -455,6 +464,14 @@ fn reveal_eye_faithfulness_is_non_vacuous() {
         "a projection omitting the eye must diverge from the real render (non-vacuous)"
     );
 
+    // DISCRIMINATION: a seed flag has NO eye on either side.
+    let seed = ui_harness::flag_of(sub, "--ms1");
+    let hs = ui_harness::render_flag_harness(tab, sub, seed, render_fixture(tab, sub.name));
+    assert!(!observe_reveal_eye(&hs), "a seed flag must NOT render the reveal eye");
+    assert!(
+        !render_emit::flag_has_reveal_eye(seed),
+        "emit must NOT predict the eye for a seed flag"
+    );
     // DISCRIMINATION: a non-secret flag has NO eye on either side.
     let json = ui_harness::flag_of(sub, "--json");
     let hj = ui_harness::render_flag_harness(tab, sub, json, render_fixture(tab, sub.name));
@@ -496,7 +513,7 @@ fn load_control_faithfulness_is_non_vacuous() {
         ),
     ));
     let hr = ui_harness::render_flag_harness(tab, restore, from, st);
-    assert!(has_role(&hr, Role::PasswordInput), "restore --from ms1= is masked");
+    assert!(has_role(&hr, Role::TextInput), "restore --from ms1= is shown as typed");
     assert!(!has_label(&hr, LOAD_LABEL), "§1.2: restore --from must NOT render Load");
     assert!(!render_emit::flag_has_load_control(from));
 

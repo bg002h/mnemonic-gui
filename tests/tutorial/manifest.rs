@@ -52,7 +52,6 @@ const fn run_step(
         capture: true,
         expect_exit: Some(0),
         expect_stderr: true,
-        reveal: false,
     }
 }
 
@@ -79,7 +78,6 @@ const fn feed_step(
         capture: false,
         expect_exit: Some(0),
         expect_stderr,
-        reveal: false,
     }
 }
 
@@ -103,7 +101,6 @@ const fn refusal_step(
         capture: true,
         expect_exit: Some(2),
         expect_stderr: true,
-        reveal: false,
     }
 }
 
@@ -170,7 +167,6 @@ pub const MANIFEST: &[Step] = &[
         capture: true,
         expect_exit: None,
         expect_stderr: false,
-        reveal: false,
     },
     // ══ Journey 1 — single-sig card set (§2): bundle bip84 + masked S0. ══
     Step {
@@ -189,7 +185,6 @@ pub const MANIFEST: &[Step] = &[
         capture: true,
         expect_exit: Some(0),
         expect_stderr: true,
-        reveal: true,
     },
     // ══ Journey 2 — conventional 2-of-3 multisig (§3, §3.4). ══
     // 02. per-device fingerprint (device 0 / S0) — secret phrase, no modal shot.
@@ -206,7 +201,6 @@ pub const MANIFEST: &[Step] = &[
         capture: true,
         expect_exit: Some(0),
         expect_stderr: false,
-        reveal: true,
     },
     // 03. per-device xpub (device 0 / S0).
     Step {
@@ -222,7 +216,6 @@ pub const MANIFEST: &[Step] = &[
         capture: true,
         expect_exit: Some(0),
         expect_stderr: true,
-        reveal: true,
     },
     // devices 1/2 converts (S1, S2) — transcript-only (identical interaction).
     feed_step("tut-j2-dev1-convert-fingerprint", "convert", Some(HN_CONVERT),
@@ -274,7 +267,6 @@ pub const MANIFEST: &[Step] = &[
         capture: true,
         expect_exit: Some(0),
         expect_stderr: true,
-        reveal: true,
     },
     // chain feed for the J2 restore (multisig md1).
     feed_step("tut-j2-restore-feed-bundle-json", "bundle", None,
@@ -347,7 +339,6 @@ pub const MANIFEST: &[Step] = &[
         capture: true,
         expect_exit: Some(0),
         expect_stderr: false,
-        reveal: false,
     },
     // 21. NUMS taproot multisig — canonicalise (§6.6).
     run_step("tut-j4-21-nums-export", "export-wallet", Some(HN_EXPORT),

@@ -113,7 +113,7 @@ pub fn render(ui: &mut egui::Ui, cli: &str, sub: &SubcommandSchema, state: &mut 
             loaded = true;
         }
         ui.horizontal(|ui| {
-            edited |= row.show_with_id(ui, ROW_LABEL, HELP, row_id(cli, sub_name, i));
+            edited |= row.show_with_id(ui, ROW_LABEL, HELP, row_id(cli, sub_name, i), false);
             secret_file::button(ui, &lk, ROW_LABEL, "", row.bytes());
             if n > 1 && ui.add_enabled(!load_busy, egui::Button::new("✕")).clicked() {
                 remove = Some(i);

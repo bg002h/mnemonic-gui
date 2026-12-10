@@ -968,15 +968,10 @@ impl MnemonicGuiApp {
                         while state.positionals.len() <= i {
                             state.positionals.push(String::new());
                         }
-                        // DESIGN §B2–B4: a private key pasted into a
-                        // public md positional is masked by content.
-                        let masked = crate::secrets::field_masks_private_key_content(
-                            &format!("{} {}", sch.cli_name, sub.name),
-                            &format!("positional:{}", pos.name),
-                        ) && crate::secrets::text_holds_private_key(&state.positionals[i]);
-                        ui.add(
-                            egui::TextEdit::singleline(&mut state.positionals[i]).password(masked),
-                        );
+                        // FIX seed-visible R1: a private key pasted into a
+                        // public md positional is shown as typed (never saved,
+                        // and Run refuses it: `private-key-in-public-field`).
+                        ui.add(egui::TextEdit::singleline(&mut state.positionals[i]));
                     });
                 }
                 // v0.32.0 (node-tree SPEC §2.2): the tree form renders
@@ -1039,8 +1034,8 @@ impl MnemonicGuiApp {
             let mut run_plan = crate::form::channels::plan(sch, sub, state, &user_env, os);
             let (copy_posix_state, copy_windows_state) =
                 crate::form::channels::copy::copy_commands(sch, sub, state, &user_env);
-            // Review M2: a pasted private key in a public md field is masked
-            // on screen but rides argv — Copy reveals it, and Run confirms.
+            // Review M2: a pasted private key in a public md field is shown as typed
+            // (never saved) but rides argv — Copy reveals it, and Run confirms.
             let copy_reveals =
                 crate::form::channels::copy::copy_reveals_secret(sch, sub, state, &user_env);
             let (masked_argv, masked_mask) = assemble_argv_with_secret_mask(sch, sub, state);

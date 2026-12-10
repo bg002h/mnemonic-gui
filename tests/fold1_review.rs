@@ -175,7 +175,7 @@ fn m2_window_labels_copy_and_confirms_run_without_claiming_privacy() {
         "{all}"
     );
     assert!(all.contains("private-key-in-public-field"), "{all}");
-    assert!(!all.contains(XPRV), "the key stays masked on screen");
+    assert!(all.contains(XPRV), "the pasted key is shown as typed (FIX seed-visible)");
     // a public descriptor: no reveal label, no dialog
     let mut h = app(
         CliTab::Md,

@@ -824,7 +824,7 @@ const SHAPE_KEY_FLAGS: &[FlagSchema] = &[FlagSchema {
     repeating: false,
     help: "A multipath (`<0;1>`) BIP-380 descriptor instead of a card: a wallet's \
            own export or `md descriptor`'s output. Public keys only (a pasted xprv \
-           is masked and never persisted). Mutually exclusive with phrases.",
+           is shown as typed, never saved, and refuses Run). Mutually exclusive with phrases.",
     secret: false,
     default_value: None,
     global: false,
@@ -867,7 +867,7 @@ const DESCRIPTOR_FLAGS: &[FlagSchema] = &[
         repeating: true,
         help: "Concrete xpub for placeholder @i (`@i=XPUB`), or the origin-notated \
                `@i=[fingerprint/path]XPUB` form. Repeatable. Requires --template. Public \
-               keys only (a pasted xprv is masked and never persisted).",
+               keys only (a pasted xprv is shown as typed, never saved, and refuses Run).",
         secret: false,
         default_value: None,
         global: false,
@@ -1119,7 +1119,7 @@ const DECOMPOSE_POSITIONALS: &[PositionalArgSchema] = &[PositionalArgSchema {
     required: false,
     repeating: false,
     help: "The concrete output descriptor — exactly one. Public keys only (a pasted \
-           xprv is masked and never persisted). Mutually exclusive with --in.",
+           xprv is shown as typed, never saved, and refuses Run). Mutually exclusive with --in.",
     secret: false,
 }];
 

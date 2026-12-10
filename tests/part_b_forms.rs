@@ -5,7 +5,7 @@
 //! and blocks Run; "all kinds" emits nothing, unblocks Run and shows the
 //! banner), source exclusivity, `--random` → `--out`, the phrase-only flags,
 //! the `--json` notice, and the phrase's byte-verbatim private channel; the
-//! B2–B4 `*` rule (a pasted xprv is masked and never persisted).
+//! B2–B4 `*` rule (a pasted xprv is shown as typed, never saved, and refuses Run).
 //!
 //! Real-binary legs (`MNEMONIC_BIN` required): each new form, filled with a
 //! valid state, runs through the GUI's own plan + runner at exit 0.

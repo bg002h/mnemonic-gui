@@ -217,9 +217,10 @@ fn site4_secret_node_value_renders_as_password_field() {
     h.run();
     assert!(
         h.query_by_role(egui::accesskit::Role::PasswordInput)
-            .is_some(),
-        "restore --from ms1=<card> must render masked (PasswordInput)"
+            .is_none(),
+        "restore --from ms1=<card> is shown as typed (never PasswordInput)"
     );
+    assert!(h.query_by_role(egui::accesskit::Role::TextInput).is_some());
 }
 
 #[test]
@@ -235,9 +236,8 @@ fn site4_public_node_value_is_not_masked() {
 
 #[test]
 fn site4_typing_into_the_mask_keeps_focus_and_every_character() {
-    // The field flips from plain to masked mid-typing (at `ms1=m`), and a reveal
-    // eye appears in front of it. If that changed the field's widget id, focus
-    // would drop and the rest of the card would be lost. Type it key by key.
+    // The field stays a plain text input the whole way (FIX seed-visible), so
+    // focus holds and the rest of the card is kept. Type it key by key.
     let mut h = text_harness("");
     h.run();
     h.get_by_role(egui::accesskit::Role::TextInput).focus();
@@ -254,5 +254,5 @@ fn site4_typing_into_the_mask_keeps_focus_and_every_character() {
     );
     assert!(h
         .query_by_role(egui::accesskit::Role::PasswordInput)
-        .is_some());
+        .is_none());
 }

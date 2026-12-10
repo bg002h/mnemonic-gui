@@ -31,14 +31,14 @@ fn render(tab: CliTab, name: &str) -> String {
 #[test]
 fn exact_render_secret_bearing_form_masks_secret() {
     // `mnemonic inspect`: a secret Text flag (`--ms1`) + checkboxes. The
-    // secret value is the fixed `<masked>` sentinel — NEVER cleartext.
-    // v0.57.0: the masked secret row carries the reveal (👁) eye — depicted as
-    // the strictly-ASCII ` [reveal]` marker appended after `<masked>` (OQ-3).
+    // seed value is the fixed `<shown>` sentinel — NEVER cleartext (FIX
+    // seed-visible T2: a seed field shows what you type and has no reveal eye,
+    // so no ` [reveal]` marker; a passphrase row keeps `<masked> [reveal]`).
     // The "Cards (any kind)" intake is one placeholder line before `[ Run ]`
     // (SPEC_gui_positional_intake §4).
     let expected = "\
 [ mnemonic > inspect ]
-  --ms1             text  (required, secret) -> <masked> [reveal] [load]
+  --ms1             text  (required, secret) -> <shown> [load]
   --mk1             text  (required, repeating) -> <empty>
   --md1             text  (required, repeating) -> <empty>
   --json            checkbox  -> [ ] off
@@ -180,7 +180,7 @@ fn slot_form_renders_slot_editor_placeholder() {
         !out.lines().any(|l| l.trim_start().starts_with("--slot ")),
         "--slot must not render in the flag grid:\n{out}"
     );
-    // A secret Text flag masks + carries the reveal (👁) ` [reveal]` marker; a
+    // A passphrase flag masks + carries the reveal (👁) ` [reveal]` marker; a
     // secret `*-stdin` Boolean stays a disabled checkbox (no secret payload, no
     // eye), NOT masked.
     assert!(out.contains("--passphrase            text  (secret) -> <masked> [reveal] [load]"), "{out}");
@@ -202,10 +202,10 @@ fn slot_form_renders_slot_editor_placeholder() {
 
 #[test]
 fn secret_positional_is_masked() {
-    // `ms inspect`'s positional `ms1` is secret → `<masked>`, never a value, and
-    // carries the reveal (👁) ` [reveal]` marker (renders via SecretLineEdit::show).
+    // `ms inspect`'s positional `ms1` is a seed field → `<shown>`, never a value,
+    // with no reveal (👁) marker (FIX seed-visible S3).
     let out = render(CliTab::Ms, "inspect");
-    assert!(out.contains("ms1     positional  (secret) -> <masked> [reveal] [load]"), "{out}");
+    assert!(out.contains("ms1     positional  (secret) -> <shown> [load]"), "{out}");
 }
 
 /// SPEC_gui_secret_from_file §7 test 21: a secret row carries the
@@ -218,13 +218,13 @@ fn secret_row_carries_load_marker() {
         .lines()
         .find(|l| l.trim_start().starts_with("--phrase "))
         .expect("ms encode renders --phrase");
-    assert!(phrase.ends_with("-> <masked> [reveal] [load]"), "{phrase}");
-    for line in out.lines().filter(|l| !l.contains("<masked>")) {
+    assert!(phrase.ends_with("-> <shown> [load]"), "{phrase}");
+    for line in out.lines().filter(|l| !l.contains("<masked>") && !l.contains("<shown>")) {
         assert!(!line.contains("[load]"), "a public row carries [load]: {line}");
     }
     // On every form, each row's two markers follow their own rules, read
     // from the schema here rather than from the emit (whole-diff review M4):
-    // ` [reveal]` on a value-bearing secret, ` [load]` on a secret Text flag
+    // ` [reveal]` on a passphrase flag only, ` [load]` on a secret Text flag
     // or a secret positional.
     use mnemonic_gui::schema::FlagKind;
     use mnemonic_gui::secrets::flag_is_secret;
@@ -243,7 +243,9 @@ fn secret_row_carries_load_marker() {
                 let secret = flag_is_secret(f);
                 (
                     f.name.to_string(),
-                    secret && !matches!(f.kind, FlagKind::Boolean),
+                    secret
+                        && !matches!(f.kind, FlagKind::Boolean)
+                        && mnemonic_gui::secrets::flag_is_passphrase(f),
                     secret && matches!(f.kind, FlagKind::Text),
                 )
             })
@@ -251,7 +253,7 @@ fn secret_row_carries_load_marker() {
         rows.extend(
             sub.positional_args
                 .iter()
-                .map(|p| (p.name.to_string(), p.secret, p.secret)),
+                .map(|p| (p.name.to_string(), false, p.secret)),
         );
         for (name, reveal, load) in rows {
             let Some(line) = row(&name) else { continue };
@@ -268,10 +270,11 @@ fn secret_row_carries_load_marker() {
 }
 
 #[test]
-fn every_secret_flag_renders_masked_never_cleartext() {
-    // For EVERY form, every secret value-bearing flag/positional renders the
-    // masked sentinel; no secret Text/Path/etc. line carries a non-masked
-    // value token after the `->`. (Secret `*-stdin` Booleans are checkboxes
+fn every_secret_flag_renders_a_sentinel_never_cleartext() {
+    // For EVERY form, every secret value-bearing flag/positional renders a
+    // sentinel (`<masked>` for the three passphrase flags, `<shown>` for every
+    // other secret flag and positional); no secret line carries a value token
+    // after the `->`. (Secret `*-stdin` Booleans are checkboxes
     // with no secret payload and are excluded.)
     use mnemonic_gui::schema::FlagKind;
     for (tab, sub) in render_emit::all_forms() {
@@ -281,14 +284,19 @@ fn every_secret_flag_renders_masked_never_cleartext() {
             if !is_secret || matches!(flag.kind, FlagKind::Boolean) {
                 continue;
             }
-            // Find the rendered line for this flag and assert it is masked.
+            // Find the rendered line for this flag and assert its sentinel.
+            let want = if mnemonic_gui::secrets::flag_is_passphrase(flag) {
+                "-> <masked>"
+            } else {
+                "-> <shown>"
+            };
             let line = out
                 .lines()
                 .find(|l| l.trim_start().starts_with(&format!("{} ", flag.name)));
             if let Some(line) = line {
                 assert!(
-                    line.contains("-> <masked>"),
-                    "secret flag {} on {:?}/{} not masked:\n{line}",
+                    line.contains(want),
+                    "secret flag {} on {:?}/{} lacks {want}:\n{line}",
                     flag.name,
                     tab,
                     sub.name
@@ -302,8 +310,8 @@ fn every_secret_flag_renders_masked_never_cleartext() {
                 });
                 if let Some(line) = line {
                     assert!(
-                        line.contains("-> <masked>"),
-                        "secret positional {} on {:?}/{} not masked:\n{line}",
+                        line.contains("-> <shown>"),
+                        "secret positional {} on {:?}/{} not shown:\n{line}",
                         pos.name,
                         tab,
                         sub.name

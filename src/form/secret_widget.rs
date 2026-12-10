@@ -10,8 +10,9 @@
 //! so existing `secret_widget::SecretLineEdit` paths keep resolving under
 //! the `gui` feature.
 //!
-//! On each egui frame, `show` renders a password-masked `egui::TextEdit`
-//! backed by a transient `String` copy of the buffer; on frame completion
+//! On each egui frame, `show` renders an `egui::TextEdit` (password-masked
+//! only for a passphrase-class field, `mask == true`; a seed field shows what
+//! is typed, design/FIX_seed_visible.md R1) backed by a transient `String` copy of the buffer; on frame completion
 //! the transient `String` is consumed back into the buffer and dropped
 //! (and zeroed by `Zeroizing::Drop`).
 //!
@@ -45,8 +46,9 @@ pub fn paste_warn_id() -> egui::Id {
 // ─── v0.57.0: secret-field reveal (👁) toggle (SPEC_gui_secret_reveal_toggle) ──
 //
 // A DELIBERATE secret-exposure affordance so a user can proofread a hand-typed
-// seed (and the tutorial can show the PUBLIC demo phrase). The hygiene model is
-// the load-bearing part (R0-ruled):
+// PASSPHRASE. Seed fields are always shown and have no eye (FIX seed-visible
+// R1/R5); only passphrase-class fields (`mask == true`) draw it. The hygiene
+// model is the load-bearing part (R0-ruled):
 //   - hold-to-reveal (pointer) PRIMARY: reveal only while the eye is physically
 //     held (`is_pointer_button_down_on()`); re-masks on release.
 //   - bounded LATCH fallback for keyboard / AccessKit / kittest / tutorial
@@ -63,7 +65,9 @@ pub fn paste_warn_id() -> egui::Id {
 //   - NO wall-clock timeout (accepted, architect-secmn-stops-me-gui-1206: anyone at the window can hold the eye; a timer would re-mask a screen-reader user mid-read).
 // Reveal is DISPLAY-ONLY on the input widget — every masked/redacted surface
 // (run-confirm modal, argv echo, copy-command, paste-warn, persistence, exit
-// sweep) stays masked UNCONDITIONALLY, independent of reveal state.
+// sweep) stays masked UNCONDITIONALLY, independent of reveal state. A typed
+// seed is shown in its own field only; it is never persisted and never drawn
+// in those surfaces.
 
 /// The eye glyph — U+1F441, present in egui's bundled `emoji-icon-font`
 /// (the egui-demo password-reveal glyph). kittest queries the reveal button
@@ -190,8 +194,12 @@ impl SecretLineEdit {
     ///
     /// The `label` is the field label (rendered to the left, like the
     /// non-secret renderer). `help` becomes hover text.
-    pub fn show(&mut self, ui: &mut egui::Ui, label: &str, help: &str) {
-        self.show_inner(ui, label, help, None, false);
+    ///
+    /// `mask` is the caller's decision (design/FIX_seed_visible.md R4): `true`
+    /// for a passphrase-class field (dots plus the reveal eye), `false` for a
+    /// seed field (the typed text is shown, no eye).
+    pub fn show(&mut self, ui: &mut egui::Ui, label: &str, help: &str, mask: bool) {
+        self.show_inner(ui, label, help, None, false, mask);
     }
 
     /// [`Self::show_with_id`] for a MULTI-line field (a `stdin_secret` verb's
@@ -205,9 +213,10 @@ impl SecretLineEdit {
         help: &str,
         id: egui::Id,
         enabled: bool,
+        mask: bool,
     ) -> bool {
         ui.add_enabled_ui(enabled, |ui| {
-            self.show_inner(ui, label, help, Some(id), true)
+            self.show_inner(ui, label, help, Some(id), true, mask)
         })
         .inner
     }
@@ -224,8 +233,9 @@ impl SecretLineEdit {
         label: &str,
         help: &str,
         id: egui::Id,
+        mask: bool,
     ) -> bool {
-        self.show_inner(ui, label, help, Some(id), false)
+        self.show_inner(ui, label, help, Some(id), false, mask)
     }
 
     fn show_inner(
@@ -235,6 +245,7 @@ impl SecretLineEdit {
         help: &str,
         id: Option<egui::Id>,
         multiline: bool,
+        mask: bool,
     ) -> bool {
         // v0.57.0: wrap in a single row so the label + the reveal (👁) eye +
         // the masked field share one horizontal band (reveal-R0 M-6). Existing
@@ -253,7 +264,13 @@ impl SecretLineEdit {
             // The eye is rendered by `reveal_toggle` BEFORE the field so the
             // pointer-hold arm resolves in-frame. The default (unactuated) render
             // is masked (SPEC §4.1); reveal flips ONLY this frame's `.password`.
-            let reveal = reveal_toggle(ui, &ctx, field_id);
+            // FIX seed-visible S3: only a masked (passphrase-class) field has the
+            // eye; a seed field is always drawn as typed.
+            let reveal = if mask {
+                reveal_toggle(ui, &ctx, field_id)
+            } else {
+                false
+            };
             // Take buffer contents into a transient String. Replacement of
             // buf contents with the freshly-typed bytes happens at end of
             // frame; `Zeroizing` re-engages there.
@@ -269,7 +286,7 @@ impl SecretLineEdit {
             } else {
                 egui::TextEdit::singleline(&mut transient)
             };
-            let response = ui.add_enabled(!off, edit.id(field_id).password(!reveal));
+            let response = ui.add_enabled(!off, edit.id(field_id).password(mask && !reveal));
             clear_private_undo(&ctx, field_id);
             // §4.5-2: a latched reveal on THIS field clears when it loses focus.
             clear_reveal_on_blur(&ctx, field_id, &response);
