@@ -1,5 +1,5 @@
 //! The `stdin_secret` verbs' field is drawn by the form (SPEC_gui_mr_mt_me_tabs
-//! §4.1, §8) and is a masked (password) input.
+//! §4.1, §8) and shows what you type (FIX seed-visible S2).
 
 use std::path::PathBuf;
 
@@ -59,7 +59,7 @@ fn a_verb_without_stdin_secret_draws_no_field() {
 }
 
 #[test]
-fn the_stdin_field_is_a_masked_password_input() {
+fn the_stdin_field_is_a_text_input_that_shows_typed_text() {
     let mut h = form(CliTab::Mt, "decode");
     h.state_mut()
         .form_state
@@ -68,11 +68,10 @@ fn the_stdin_field_is_a_masked_password_input() {
         .secret_widgets
         .insert(STDIN_FIELD_KEY.to_string(), vec![SecretLineEdit::from_text("NEEDLE-STDIN")]);
     h.run();
+    assert!(h.query_by_role(Role::PasswordInput).is_none(), "the stdin field must not be masked");
     let field = h
-        .query_by_role(Role::PasswordInput)
-        .expect("the stdin field is not a password input");
-    // The prefilled 12-character secret reaches the field (so the key is right)
-    // and is exposed to the tree only as bullets, never as the text.
-    assert_eq!(field.value().as_deref(), Some("\u{2022}".repeat(12).as_str()), "stdin field value");
-    assert!(h.query_by_label_contains("NEEDLE-STDIN").is_none(), "typed secret shown in clear");
+        .query_by_role(Role::MultilineTextInput)
+        .expect("the stdin field is not a multiline text input");
+    // The prefilled text reaches the field (so the key is right) and is shown.
+    assert_eq!(field.value().as_deref(), Some("NEEDLE-STDIN"), "stdin field value");
 }

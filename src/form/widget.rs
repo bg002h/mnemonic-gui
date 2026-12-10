@@ -120,7 +120,13 @@ pub fn render_with_dispatch(
             let w = &mut rows[0];
             secret_file::poll_into_line(ui, &key, w);
             ui.horizontal(|ui| {
-                w.show_with_id(ui, flag.name, flag.help, key.field_id());
+                w.show_with_id(
+                    ui,
+                    flag.name,
+                    flag.help,
+                    key.field_id(),
+                    crate::secrets::flag_is_passphrase(flag),
+                );
                 secret_file::button(ui, &key, flag.name, "", w.bytes());
                 render_help_icon(ui, tab, subcommand, flag);
                 if flag.required {
@@ -173,7 +179,13 @@ pub fn render_with_dispatch(
                 // The header row owns the label/help chrome (the
                 // render_repeating convention); rows render the masked
                 // TextEdit only.
-                w.show_with_id(ui, "", "", key.field_id());
+                w.show_with_id(
+                    ui,
+                    "",
+                    "",
+                    key.field_id(),
+                    crate::secrets::flag_is_passphrase(flag),
+                );
                 secret_file::button(ui, &key, flag.name, "", w.bytes());
                 if ui
                     .add_enabled(!load_busy, egui::Button::new("✕").small())
@@ -322,7 +334,7 @@ pub fn render_secret_positional(
         let lk = LoadKey::new(bin, sub, &field, ri);
         secret_file::poll_into_line(ui, &lk, row);
         ui.horizontal(|ui| {
-            row.show_with_id(ui, label, pos.help, lk.field_id());
+            row.show_with_id(ui, label, pos.help, lk.field_id(), false);
             secret_file::button(ui, &lk, pos.name, "", row.bytes());
             if pos.repeating
                 && n > 1
@@ -635,12 +647,10 @@ fn render_row(
                 // byte-unchanged. Precedent: `slot_editor.rs` path hint.
                 //
                 // A non-secret Text flag whose VALUE names a secret node
-                // (`restore --from ms1=<card>`) is masked by content, with the
-                // same reveal (👁) eye as the composite value cell. The field
-                // flips to masked mid-typing (at `ms1=m`) and the eye appears
-                // in front of it, so the TextEdit carries an EXPLICIT id —
-                // with an auto id the eye's insertion would re-key the field
-                // and drop focus mid-card. Non-secret values stay plain.
+                // (`restore --from ms1=<card>`) is shown as typed (FIX
+                // seed-visible R1: no mask, no eye); the explicit id keeps the
+                // undo scrub keyed to this field. Only the undo history is
+                // scrubbed for such a value.
                 let is_secret_value = crate::secrets::text_value_is_secret_source(s)
                     || (crate::secrets::field_masks_private_key_content(
                         &format!("{} {}", tab.bin_name(), subcommand),
@@ -648,26 +658,15 @@ fn render_row(
                     ) && crate::secrets::text_holds_private_key(s));
                 let ctx = ui.ctx().clone();
                 let field_id = ui.unique_id().with("text_secret_node_reveal");
-                let reveal = if is_secret_value {
-                    crate::form::secret_widget::reveal_toggle(ui, &ctx, field_id)
-                } else {
-                    if crate::form::secret_widget::revealed_field(&ctx) == Some(field_id) {
-                        crate::form::secret_widget::clear_revealed_field(&ctx);
-                    }
-                    false
-                };
-                let mut edit = egui::TextEdit::singleline(s)
-                    .id(field_id)
-                    .password(is_secret_value && !reveal);
+                let mut edit = egui::TextEdit::singleline(s).id(field_id);
                 if let Some(d) = flag.default_value {
                     edit = edit.hint_text(d);
                 }
-                let response = ui.add(edit);
+                ui.add(edit);
                 if is_secret_value || crate::secrets::text_value_is_secret_source(s)
                     || crate::secrets::text_holds_private_key(s) {
                     crate::form::secret_widget::clear_private_undo(&ctx, field_id);
                 }
-                crate::form::secret_widget::clear_reveal_on_blur(&ctx, field_id, &response);
             }
             // v0.6.0 P3: Number / Range / Timestamp / TaggedOrIndexed
             // initial-Unset state — render a `Set` affordance that opts the
@@ -798,22 +797,15 @@ fn render_row(
                     });
                 ui.label("=");
                 // cycle-3 H3 surface (iii): node-aware composite paste-warn.
-                // cycle-15 Lane G slug-3: mask the secret composite value on
-                // screen. Hoist the argv-secret gate ONCE so the SAME boolean
-                // drives `.password(..)` AND the existing paste-warn condition
-                // below (no double-eval drift). Non-secret nodes (xpub/path/
-                // number) stay plain — a watch-only xpub must be readable. The
-                // value already lives in the swept form-state String, so an
-                // inline `.password` (not a SecretLineEdit swap) is the minimal
-                // change. Use the `ui.add(TextEdit::singleline(..).password(..))`
-                // form (NOT a `.show(ui)` that buries the Response) so the
-                // paste-warn `response.changed()` read is preserved (M3).
+                // FIX seed-visible R1: the composite value is shown as typed for
+                // every node (a seed is never masked here). Hoist the
+                // argv-secret gate ONCE; it still drives the paste-warn
+                // condition below and the load/undo handling. The value lives
+                // in the swept form-state String. Keep the `ui.add(TextEdit..)`
+                // form so the paste-warn `response.changed()` read is preserved.
                 let is_secret_node = crate::secrets::node_type_is_argv_secret(node.as_str());
-                // v0.57.0: the composite value cell (site #3) gets the reveal
-                // (👁) eye ONLY when the current node is secret-masked — reveal
-                // never un-masks a non-secret (watch-only) node. When the node
-                // switches secret→non-secret the eye disappears AND any stale
-                // latch for this field is cleared (composite gating, test #8).
+                // No eye on the composite value cell (FIX seed-visible R5); a
+                // node switch still drops the held value and its editor state.
                 let ctx = ui.ctx().clone();
                 // SPEC_gui_secret_from_file §3.1: the explicit LoadKey Id, so
                 // a load can drop this field's TextEditState.
@@ -825,14 +817,6 @@ fn render_row(
                     crate::form::secret_widget::discard_editor_state(&ctx, field_id);
                 }
                 secret_file::poll_into_string(ui, &load_key, node.as_str(), value, is_secret_node);
-                let reveal = if is_secret_node {
-                    crate::form::secret_widget::reveal_toggle(ui, &ctx, field_id)
-                } else {
-                    if crate::form::secret_widget::revealed_field(&ctx) == Some(field_id) {
-                        crate::form::secret_widget::clear_revealed_field(&ctx);
-                    }
-                    false
-                };
                 // Policy P3 (B1 on every tab): off Linux a secret node's value
                 // is read-only and anything held is dropped.
                 let secret_off = is_secret_node && !secret_file::secrets_enabled(&ctx);
@@ -841,11 +825,8 @@ fn render_row(
                 }
                 let response = ui.add_enabled(
                     !secret_off,
-                    egui::TextEdit::singleline(value)
-                        .id(field_id)
-                        .password(is_secret_node && !reveal),
+                    egui::TextEdit::singleline(value).id(field_id),
                 );
-                crate::form::secret_widget::clear_reveal_on_blur(&ctx, field_id, &response);
                 if is_secret_node {
                     crate::form::secret_widget::clear_private_undo(&ctx, field_id);
                     secret_file::button(ui, &load_key, flag.name, node.as_str(), value.as_bytes());

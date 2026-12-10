@@ -83,8 +83,14 @@ fn t2_secret_slot_value_renders_as_password_field() {
     assert!(
         harness
             .query_by_role(egui::accesskit::Role::PasswordInput)
+            .is_none(),
+        "a secret-bearing slot value is a seed field: shown, never a password field"
+    );
+    assert!(
+        harness
+            .query_by_role(egui::accesskit::Role::TextInput)
             .is_some(),
-        "a secret-bearing slot value must render as a masked (password) field"
+        "a secret-bearing slot value renders as a plain text field"
     );
 }
 

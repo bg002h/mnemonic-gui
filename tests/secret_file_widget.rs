@@ -289,8 +289,8 @@ fn texts<S>(h: &Harness<'_, S>) -> String {
         .join("\n")
 }
 
-fn masked_count<S>(h: &Harness<'_, S>) -> usize {
-    h.query_all_by_role(Role::PasswordInput).count()
+fn shown_count<S>(h: &Harness<'_, S>) -> usize {
+    h.query_all_by_role(Role::TextInput).count()
 }
 
 // ─── 10 ──────────────────────────────────────────────────────────────────────
@@ -306,7 +306,7 @@ fn load_fills_every_site_kind() {
     settle(&mut h, "scalar", |h| {
         rows_of(h.state(), "--phrase") == [PHRASE]
     });
-    assert_eq!(masked_count(&h), 1, "scalar: the loaded value shows masked");
+    assert_eq!(shown_count(&h), 1, "scalar: the loaded value shows masked");
     let mut typed = FormState::default();
     typed
         .secret_widgets
@@ -333,7 +333,7 @@ fn load_fills_every_site_kind() {
     settle(&mut h, "repeating", |h| {
         rows_of(h.state(), "--share") == ["share-one"]
     });
-    assert_eq!(masked_count(&h), 1);
+    assert_eq!(shown_count(&h), 1);
     let mut typed = FormState::default();
     typed.secret_widgets.insert(
         "--share".into(),
@@ -378,7 +378,7 @@ fn load_fills_every_site_kind() {
     settle(&mut h, "intake", |h| {
         rows_of(h.state(), INTAKE_KEY) == [MS_A]
     });
-    assert_eq!(masked_count(&h), 1);
+    assert_eq!(shown_count(&h), 1);
     let typed = {
         let mut st = FormState::default();
         st.secret_widgets
@@ -396,7 +396,7 @@ fn load_fills_every_site_kind() {
     install(&h, Stub::answering(), Fake::returning(file.as_bytes()));
     click_load(&mut h);
     settle(&mut h, "slot", |h| h.state().slots.rows[0].value == PHRASE);
-    assert_eq!(masked_count(&h), 1);
+    assert_eq!(shown_count(&h), 1);
     same_plan(
         "slot",
         plan_of(&schema::mnemonic::SCHEMA, "bundle", h.state()),
@@ -419,7 +419,7 @@ fn load_fills_every_site_kind() {
     settle(&mut h, "composite", |h| {
         composite(h.state(), "--from").1 == PHRASE
     });
-    assert_eq!(masked_count(&h), 1);
+    assert_eq!(shown_count(&h), 1);
     same_plan(
         "composite",
         plan_of(&schema::mnemonic::SCHEMA, "convert", h.state()),
@@ -685,11 +685,11 @@ fn stale_answer_is_dropped_after_an_intake_sort() {
 
 #[test]
 fn load_clears_reveal_latch_and_undo_state() {
-    let mut h = flag_harness(CliTab::Ms, "encode", "--phrase", FormState::default());
+    let mut h = flag_harness(CliTab::Mnemonic, "convert", "--passphrase", FormState::default());
     install(&h, Stub::answering(), Fake::returning(PHRASE.as_bytes()));
-    let key = LoadKey::new("ms", "encode", "--phrase", 0);
+    let key = LoadKey::new("mnemonic", "convert", "--passphrase", 0);
     let id = key.field_id();
-    h.state_mut().secret_widgets.get_mut("--phrase").unwrap()[0] =
+    h.state_mut().secret_widgets.get_mut("--passphrase").unwrap()[0] =
         SecretLineEdit::from_text("old typed");
     h.run();
     h.ctx.data_mut(|d| d.insert_temp(reveal_field_key(), id));
@@ -713,14 +713,18 @@ fn load_clears_reveal_latch_and_undo_state() {
     h.run();
     assert_eq!(revealed_field(&h.ctx), Some(id));
     click_load(&mut h);
-    settle(&mut h, "13", |h| rows_of(h.state(), "--phrase") == [PHRASE]);
+    settle(&mut h, "13", |h| rows_of(h.state(), "--passphrase") == [PHRASE]);
     assert_eq!(revealed_field(&h.ctx), None, "the latch survived the load");
     assert!(
         !egui::text_edit::TextEditState::load(&h.ctx, id)
             .is_some_and(|s| s.undoer().has_undo(&after)),
         "the field's undo ring survived the load"
     );
-    assert_eq!(masked_count(&h), 1, "the loaded value shows revealed");
+    assert_eq!(
+        h.query_all_by_role(Role::PasswordInput).count(),
+        1,
+        "the loaded passphrase is masked again"
+    );
 }
 
 // ─── 14 ──────────────────────────────────────────────────────────────────────
@@ -1154,7 +1158,7 @@ fn no_load_button_off_scope() {
     );
     h.run();
     assert_eq!(
-        masked_count(&h),
+        shown_count(&h),
         1,
         "the restore --from field is not masked"
     );
@@ -1170,7 +1174,7 @@ fn no_load_button_off_scope() {
         )]),
     );
     h.run();
-    assert_eq!(masked_count(&h), 1, "the md field is not masked");
+    assert_eq!(shown_count(&h), 1, "the md field is not masked");
     none_shown(count(&h), "md xprv");
     // §1.2: the md positional holding an xprv, in the app window.
     let mut h = app(CliTab::Md, "decompose", FormState::default());
@@ -1606,9 +1610,9 @@ fn codex_gui_child_argv_env_off_linux_every_secret_field_is_disabled_with_its_lo
             h.get_all_by_label(LOAD_LABEL).all(|n| n.is_disabled()),
             "{what}/{os}: Load enabled"
         );
-        assert!(masked_count(h) > 0, "{what}/{os}: no masked field");
+        assert!(shown_count(h) > 0, "{what}/{os}: no masked field");
         assert!(
-            h.query_all_by_role(Role::PasswordInput).all(|n| n.is_disabled()),
+            h.query_all_by_role(Role::TextInput).all(|n| n.is_disabled()),
             "{what}/{os}: a secret field is enabled"
         );
     };
@@ -1626,7 +1630,7 @@ fn codex_gui_child_argv_env_off_linux_every_secret_field_is_disabled_with_its_lo
             assert!(rows_of(h.state(), "--secret").iter().all(|r| r.is_empty()), "{os}: kept");
         } else {
             assert!(h.get_all_by_label(LOAD_LABEL).all(|n| !n.is_disabled()));
-            assert!(h.query_all_by_role(Role::PasswordInput).all(|n| !n.is_disabled()));
+            assert!(h.query_all_by_role(Role::TextInput).all(|n| !n.is_disabled()));
         }
         // a secret slot row
         let mut h = slot_harness("bundle", slots(&[(0, SlotSubkey::Phrase, PHRASE)]));
@@ -1636,7 +1640,7 @@ fn codex_gui_child_argv_env_off_linux_every_secret_field_is_disabled_with_its_lo
             all_disabled(&h, "slot", os);
             assert!(h.state().slots.rows[0].value.is_empty(), "{os}: slot kept");
         } else {
-            assert!(h.query_all_by_role(Role::PasswordInput).all(|n| !n.is_disabled()));
+            assert!(h.query_all_by_role(Role::TextInput).all(|n| !n.is_disabled()));
         }
         // a secret composite node
         let mut h = flag_harness(CliTab::Mnemonic, "convert", "--from", convert_from("phrase", PHRASE));
@@ -1646,7 +1650,7 @@ fn codex_gui_child_argv_env_off_linux_every_secret_field_is_disabled_with_its_lo
             all_disabled(&h, "composite", os);
             assert!(composite(h.state(), "--from").1.is_empty(), "{os}: composite kept");
         } else {
-            assert!(h.query_all_by_role(Role::PasswordInput).all(|n| !n.is_disabled()));
+            assert!(h.query_all_by_role(Role::TextInput).all(|n| !n.is_disabled()));
         }
     }
 }

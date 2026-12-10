@@ -113,13 +113,10 @@ fn render_inner(
                     // mutually exclusive (.password never combines with
                     // hint_text).
                     if row.subkey.is_secret_bearing() {
-                        // v0.57.0: secret slot rows get the reveal (👁) eye
-                        // (site #2, secret arm ONLY — the `(Path, hint)` arm
-                        // below stays eye-free). Per-row stable id via this
-                        // row's `ui.id()`.
+                        // FIX seed-visible S3: a seed slot value is shown as
+                        // typed and draws no reveal eye (no slot subkey is a
+                        // passphrase).
                         let ctx = ui.ctx().clone();
-                        let reveal =
-                            crate::form::secret_widget::reveal_toggle(ui, &ctx, field_id);
                         // Policy P3 (B1 on every tab): off Linux the secret slot
                         // value is read-only and anything held is dropped.
                         let secret_off = !crate::form::secret_file::secrets_enabled(&ctx);
@@ -129,11 +126,9 @@ fn render_inner(
                         let resp = ui.add_enabled(
                             !secret_off,
                             egui::TextEdit::singleline(&mut row.value)
-                                .id(field_id)
-                                .password(!reveal),
+                                .id(field_id),
                         );
                         crate::form::secret_widget::clear_private_undo(&ctx, field_id);
-                        crate::form::secret_widget::clear_reveal_on_blur(&ctx, field_id, &resp);
                         // gui-slot-field-paste-warn-uncovered: same trigger as
                         // SecretLineEdit::show / widget.rs — an over-threshold
                         // paste attributed to THIS field (response.changed())

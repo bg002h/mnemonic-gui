@@ -1,6 +1,6 @@
 //! A `stdin_secret` verb's one multi-line secret field (SPEC_gui_mr_mt_me_tabs
-//! §4.1, Decision B1): the verb's input is typed here, masked with a reveal
-//! eye, never persisted (it lives in `FormState.secret_widgets["stdin"]`), and
+//! §4.1, Decision B1): the verb's input is typed here, shown as typed (no eye),
+//! never persisted (it lives in `FormState.secret_widgets["stdin"]`), and
 //! sent on the child's stdin. Off Linux there is no private channel, so the
 //! field is disabled and names `--in`. There is no "Load from file..." on it:
 //! the one-line loader refuses multi-line text, and `--in` is the file route.
@@ -60,10 +60,11 @@ pub fn render(ui: &mut egui::Ui, bin: &str, sub: &SubcommandSchema, state: &mut 
     rows[0].show_multiline_with_id(
         ui,
         LABEL,
-        "The verb reads this from stdin when no --in file is named. It is masked, never saved, \
-         and never on the command line.",
+        "The verb reads this from stdin when no --in file is named. It shows what you type, is \
+         never saved, and is never on the command line.",
         id,
         on,
+        false,
     );
     if !on {
         ui.weak(OFF_LINUX_TEXT);

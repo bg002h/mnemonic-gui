@@ -61,16 +61,50 @@ fn eye_count<S>(h: &Harness<'static, S>) -> usize {
 fn secret_field_harness(initial: &str) -> Harness<'static, SecretLineEdit> {
     Harness::new_ui_state(
         |ui, st: &mut SecretLineEdit| {
-            st.show(ui, "secret", "the secret");
+            st.show(ui, "secret", "the secret", true);
         },
         SecretLineEdit::from_text(initial),
     )
 }
 
-/// Two-secret-field state for the single-revealed-field invariant cell.
-struct TwoSecrets {
-    a: SecretLineEdit,
-    b: SecretLineEdit,
+/// FIX seed-visible S3: only a passphrase field keeps the eye, so the eye cells
+/// drive the real `mnemonic convert --passphrase` flag widget.
+fn flag_harness(
+    tab: CliTab,
+    sub_name: &'static str,
+    flag_names: &'static [&'static str],
+    initial: &str,
+) -> Harness<'static, FormState> {
+    let sch = match tab {
+        CliTab::Ms => &schema::ms::SCHEMA,
+        _ => &schema::mnemonic::SCHEMA,
+    };
+    let sub = sch
+        .subcommands
+        .iter()
+        .find(|s| s.name == sub_name)
+        .unwrap_or_else(|| panic!("subcommand {sub_name}"));
+    let mut st = FormState::default();
+    for name in flag_names {
+        st.secret_widgets
+            .insert((*name).to_string(), vec![SecretLineEdit::from_text(initial)]);
+    }
+    let mut h = Harness::new_ui_state(
+        move |ui, state: &mut FormState| {
+            for name in flag_names {
+                let f = sub.flags.iter().find(|f| f.name == *name).expect("flag");
+                render_with_dispatch(ui, tab, sub_name, f, state, &[]);
+            }
+        },
+        st,
+    );
+    h.run();
+    h
+}
+
+/// One passphrase field (`mnemonic convert --passphrase`).
+fn passphrase_harness(initial: &str) -> Harness<'static, FormState> {
+    flag_harness(CliTab::Mnemonic, "convert", &["--passphrase"], initial)
 }
 
 /// Click the eye at tree-position `idx` (there may be several) then settle.
@@ -88,19 +122,24 @@ fn click_eye<S>(h: &mut Harness<'static, S>, idx: usize) {
 
 #[test]
 fn cell1_masking_is_the_unactuated_default() {
-    let mut h = secret_field_harness("alpha bravo charlie");
-    h.run();
+    // A passphrase field is MASKED on load, with the eye.
+    let h = passphrase_harness("alpha bravo charlie");
     assert_eq!(
         count_role(&h, Role::PasswordInput),
         1,
-        "a secret field renders MASKED (PasswordInput) by default, unactuated"
+        "a passphrase field renders MASKED (PasswordInput) by default, unactuated"
     );
     assert_eq!(
         count_role(&h, Role::TextInput),
         0,
         "no revealed (TextInput) field before any actuation"
     );
-    assert_eq!(eye_count(&h), 1, "the reveal (👁) eye is present on the secret field");
+    assert_eq!(eye_count(&h), 1, "the reveal (👁) eye is present on the passphrase field");
+    // A seed field (`ms encode --phrase`) is SHOWN on load, with no eye (S3).
+    let h = flag_harness(CliTab::Ms, "encode", &["--phrase"], "alpha bravo charlie");
+    assert_eq!(count_role(&h, Role::PasswordInput), 0, "a seed field is never masked");
+    assert_eq!(count_role(&h, Role::TextInput), 1, "a seed field is a plain text input");
+    assert_eq!(eye_count(&h), 0, "a seed field has no reveal eye");
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -139,15 +178,12 @@ fn cell2_accesskit_click_reveals_and_buffer_is_unchanged() {
 
 #[test]
 fn cell3_single_revealed_field_invariant() {
-    let mut h = Harness::new_ui_state(
-        |ui, st: &mut TwoSecrets| {
-            st.a.show(ui, "A", "");
-            st.b.show(ui, "B", "");
-        },
-        TwoSecrets {
-            a: SecretLineEdit::from_text("alpha aaaa"),
-            b: SecretLineEdit::from_text("bravo bbbb"),
-        },
+    // Two passphrase fields: `--passphrase` and `--bip38-passphrase` of `mnemonic convert`.
+    let mut h = flag_harness(
+        CliTab::Mnemonic,
+        "convert",
+        &["--passphrase", "--bip38-passphrase"],
+        "alpha aaaa",
     );
     h.run();
     assert_eq!(count_role(&h, Role::PasswordInput), 2, "both fields masked on load");
@@ -181,8 +217,7 @@ fn cell3_single_revealed_field_invariant() {
 
 #[test]
 fn cell4b_auto_hide_on_field_blur() {
-    let mut h = secret_field_harness("alpha aaaa");
-    h.run();
+    let mut h = passphrase_harness("alpha aaaa");
     click_eye(&mut h, 0); // latch armed → revealed
     assert_eq!(count_role(&h, Role::TextInput), 1, "revealed after arming");
 
@@ -209,8 +244,7 @@ fn cell4b_auto_hide_on_field_blur() {
 
 #[test]
 fn cell4c_auto_hide_on_window_focus_loss() {
-    let mut h = secret_field_harness("alpha aaaa");
-    h.run();
+    let mut h = passphrase_harness("alpha aaaa");
     click_eye(&mut h, 0);
     assert_eq!(count_role(&h, Role::TextInput), 1, "revealed after arming");
 
@@ -235,8 +269,7 @@ fn cell4c_auto_hide_on_window_focus_loss() {
 
 #[test]
 fn cell5_accesskit_latches_pointer_tap_does_not() {
-    let mut h = secret_field_harness("alpha aaaa");
-    h.run();
+    let mut h = passphrase_harness("alpha aaaa");
 
     // ── AccessKit Click LATCHES (persists across frames without re-clicking) ──
     click_eye(&mut h, 0);
@@ -387,16 +420,17 @@ fn slot_harness(rows: Vec<SlotRow>) -> Harness<'static, SlotState> {
 }
 
 #[test]
-fn cell8a_slot_secret_arm_has_eye_path_arm_does_not() {
-    // A secret-bearing slot value (phrase) → masked + eye.
+fn cell8a_slot_arms_have_no_eye() {
+    // A secret-bearing slot value (phrase) is a seed field → shown, no eye (S3).
     let mut secret = slot_harness(vec![SlotRow {
         index: 0,
         subkey: SlotSubkey::Phrase,
         value: String::new(),
     }]);
     secret.run();
-    assert_eq!(count_role(&secret, Role::PasswordInput), 1, "secret slot value is masked");
-    assert_eq!(eye_count(&secret), 1, "the secret slot arm carries the reveal eye");
+    assert_eq!(count_role(&secret, Role::PasswordInput), 0, "a seed slot value is not masked");
+    assert_eq!(count_role(&secret, Role::TextInput), 1, "a seed slot value is a text input");
+    assert_eq!(eye_count(&secret), 0, "the seed slot arm carries no reveal eye");
 
     // A non-secret (Path) slot value → NO mask, NO eye (the (Path,hint) arm).
     let mut path = slot_harness(vec![SlotRow {
@@ -410,7 +444,7 @@ fn cell8a_slot_secret_arm_has_eye_path_arm_does_not() {
 }
 
 #[test]
-fn cell8b_composite_eye_tracks_is_secret_node_and_clears_stale_latch() {
+fn cell8b_composite_has_no_eye_for_any_node() {
     // `convert --from` is a NodeValueComposite over secret nodes (phrase) and
     // public nodes (xpub).
     let sub = schema::mnemonic::SCHEMA
@@ -439,17 +473,12 @@ fn cell8b_composite_eye_tracks_is_secret_node_and_clears_stale_latch() {
         state,
     );
     h.run();
-    // Secret node → masked value field + eye.
-    assert_eq!(count_role(&h, Role::PasswordInput), 1, "a secret composite node masks its value");
-    assert_eq!(eye_count(&h), 1, "the secret composite arm carries the eye");
+    // Secret node → shown value field, no eye (S3).
+    assert_eq!(count_role(&h, Role::PasswordInput), 0, "a seed composite node is not masked");
+    assert_eq!(count_role(&h, Role::TextInput), 1, "a seed composite node is a text input");
+    assert_eq!(eye_count(&h), 0, "the seed composite arm carries no eye");
 
-    // Arm the latch on the composite field.
-    click_eye(&mut h, 0);
-    assert!(revealed_field(&h.ctx).is_some(), "composite reveal armed");
-    assert_eq!(count_role(&h, Role::TextInput), 1, "revealed");
-
-    // Switch the node to a non-secret (xpub) — the eye must disappear AND the
-    // stale latch must clear (composite gating, spec §8 test #8).
+    // Switch the node to a non-secret (xpub) — still no eye and no latch.
     h.get_by_role(Role::ComboBox).click();
     h.run();
     h.get_by_label("xpub").click();
@@ -459,6 +488,7 @@ fn cell8b_composite_eye_tracks_is_secret_node_and_clears_stale_latch() {
             if node == "xpub" && value.is_empty())
     }));
     assert_eq!(eye_count(&h), 0, "a non-secret (xpub) node has NO reveal eye");
+    assert_eq!(count_role(&h, Role::TextInput), 1);
     assert_eq!(
         count_role(&h, Role::PasswordInput),
         0,
@@ -466,7 +496,7 @@ fn cell8b_composite_eye_tracks_is_secret_node_and_clears_stale_latch() {
     );
     assert!(
         revealed_field(&h.ctx).is_none(),
-        "the stale latch for the now-non-secret field is cleared"
+        "no latch is ever set on a composite field"
     );
 }
 
@@ -500,15 +530,14 @@ fn app_on_sub(sub: &str) -> Harness<'static, MnemonicGuiApp> {
 
 #[test]
 fn cell4a_auto_hide_on_run_dispatch() {
-    // `mnemonic inspect` has one secret scalar field (`--ms1` → one eye) and,
-    // below the flags, the blank "Cards (any kind)" intake row (a second eye;
-    // SPEC_gui_positional_intake). A blank intake row does not block Run.
-    let mut h = app_on_sub("inspect");
+    // `mnemonic convert` has two passphrase fields (`--passphrase`,
+    // `--bip38-passphrase`: two eyes); a seed field has no eye (S3).
+    let mut h = app_on_sub("convert");
     h.run();
-    assert_eq!(eye_count(&h), 2, "inspect renders the --ms1 eye and the intake row's eye");
+    assert_eq!(eye_count(&h), 2, "convert renders the --passphrase and --bip38-passphrase eyes");
 
     click_eye(&mut h, 0);
-    assert!(revealed_field(&h.ctx).is_some(), "the --ms1 eye armed the latch");
+    assert!(revealed_field(&h.ctx).is_some(), "the --passphrase eye armed the latch");
 
     // Click Run — a secret is present so this opens the (masked) confirm modal;
     // the reveal must clear on Run DISPATCH regardless (§4.5-1).
@@ -524,10 +553,10 @@ fn cell4a_auto_hide_on_run_dispatch() {
 
 #[test]
 fn cell4d_auto_hide_on_subcommand_switch() {
-    let mut h = app_on_sub("inspect");
+    let mut h = app_on_sub("convert");
     h.run();
     click_eye(&mut h, 0);
-    assert!(revealed_field(&h.ctx).is_some(), "armed on inspect");
+    assert!(revealed_field(&h.ctx).is_some(), "armed on convert");
 
     // Switch to another subcommand (the user picks a different form).
     {

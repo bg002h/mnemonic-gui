@@ -37,7 +37,6 @@ use egui_kittest::{Harness, SnapshotOptions};
 
 use mnemonic_gui::app::{AppState, CliTab};
 use mnemonic_gui::app_window::MnemonicGuiApp;
-use mnemonic_gui::form::secret_widget::{revealed_field, REVEAL_EYE_GLYPH};
 use mnemonic_gui::form::slot_editor::SlotSubkey;
 use mnemonic_gui::path_detect::Detected;
 
@@ -152,47 +151,11 @@ fn secret_values_are_allowlisted() {
     );
 }
 
-/// P1.4 RULING 1 — the reveal marker set is RULE-derived (`Drive::secret_value()
-/// .is_some()` over `capture: true` steps), fail-closed both ways, and is
-/// EXACTLY the four designated steps.
-#[test]
-fn reveal_markers_are_rule_derived() {
-    let violations = tutorial::reveal_marker_violations();
-    assert!(
-        violations.is_empty(),
-        "reveal-marker census violation(s) ({}):\n{}",
-        violations.len(),
-        violations.join("\n")
-    );
-    let mut marked = tutorial::reveal_marked_stems();
-    marked.sort();
-    assert_eq!(
-        marked,
-        vec![
-            "tut-j1-01-bundle-single-sig",
-            "tut-j2-02-convert-fingerprint",
-            "tut-j2-03-convert-xpub",
-            "tut-j2-07-bundle-all-seeds",
-        ],
-        "the reveal-marked set must be EXACTLY the four capture:true secret-value steps \
-         (the six restore steps type a PUBLIC md1 card → no marker; the J2 devices-1/2 \
-         converts are capture:false → no marker)"
-    );
-}
-
 /// P1.4 RULING 2 — the ⊆-agreement: any field the widget masks (hence CAN reveal)
 /// is classified secret by the allowlist checker's taxonomy, so nothing
 /// revealable escapes the allowlist gate.
 #[test]
 fn reveal_in_scope_fields_are_checker_classified() {
-    // Every reveal-marked step reveals a checker-classified secret value.
-    for s in tutorial::MANIFEST.iter().filter(|s| s.reveal) {
-        assert!(
-            s.revealed_value().is_some(),
-            "{}: a reveal-marked step must reveal a checker-classified secret value",
-            s.stem
-        );
-    }
     // Slots: the widget-mask gate (`is_secret_bearing`) EQUALS the checker
     // taxonomy (`slot_subkey_is_secret`) for EVERY subkey. Composites mask on
     // `node_type_is_argv_secret` — the SAME fn `Drive::secret_value` classifies
@@ -222,13 +185,13 @@ fn synthetic_step(stem: &'static str, drives: &'static [Drive]) -> Step {
         capture: true,
         expect_exit: None,
         expect_stderr: false,
-        reveal: false,
     }
 }
 
 /// P1.4 RULING 2 negative — the allowlist checker BITES: a NON-allowlisted secret
-/// value routed to a secret widget is RED-flagged (whether or not the step is
-/// reveal-marked), and an allowlisted one is clean.
+/// value routed to a secret widget is RED-flagged, and an allowlisted one is
+/// clean (every typed seed is now SHOWN, so the allowlist is the only gate on
+/// which seed a shot may carry).
 #[test]
 fn allowlist_checker_bites_on_non_allowlisted_secret() {
     const LEAK: &str = "not a real seed but classified secret via the phrase node abc";
@@ -251,15 +214,6 @@ fn allowlist_checker_bites_on_non_allowlisted_secret() {
         v.iter().any(|m| m.contains("synthetic-leak")),
         "the allowlist checker must RED-flag a non-allowlisted secret drive: {v:?}"
     );
-    // A reveal-marked step with a non-allowlisted revealed value is caught by the
-    // SAME checker (the filled-form parameterization permits ONLY the field's own
-    // value, which check_allowlist gates first — so the reveal opens no hole).
-    let bad_reveal = Step { reveal: true, ..bad };
-    assert!(
-        !tutorial::check_allowlist(std::slice::from_ref(&bad_reveal)).is_empty(),
-        "a reveal-marked step with a non-allowlisted revealed value must still RED"
-    );
-
     // Positive control: an allowlisted secret (S0) is clean.
     let ok = synthetic_step("synthetic-ok", OK_DRIVES);
     assert!(
@@ -568,24 +522,14 @@ fn execute_step(
         assert_driven_fields_visible(&mut h, step);
     }
 
-    // (3.5) reveal marker (P1.4 RULING 1): actuate the LAST-driven secret field's
-    //       eye (AccessKit Click = the LATCH arm) so the `-form` teaching shot
-    //       shows the PUBLIC demo phrase. After the drives + visibility, BEFORE
-    //       the filled-form hygiene checkpoint + capture. The Run click (step 6)
-    //       auto-hides it, so the `-modal`/`-run` shots stay masked.
-    if step.reveal {
-        reveal_last_secret_field(&mut h, step);
-    }
-
-    // (4) secret-hygiene pre-run guards (SPEC §7): masked-by-construction +
-    //     whole-tree no-plaintext for every secret value driven (held for
-    //     `capture: false` secret steps too — masking must hold with or without
-    //     a shot). PARAMETERIZED at the FILLED-FORM checkpoint (RULING 2): for a
-    //     reveal-marked step the revealed field's OWN allowlisted value is
-    //     permitted HERE (the deliberate teaching reveal); every OTHER secret
-    //     stays strict (word-disjointness of S0/S1/S2 keeps the other probes
-    //     from false-matching the revealed text). The populated-pane (step 7) and
-    //     confirm-modal (`run_via_modal`) checkpoints stay UNCONDITIONALLY strict.
+    // (4) secret-hygiene pre-run guards (SPEC §7). FIX seed-visible: a typed
+    //     seed is SHOWN in its own field, so at the FILLED-FORM checkpoint each
+    //     seed drive asserts the OPPOSITE of the old mask check: the value is
+    //     present in a text input (and is allowlisted: `check_allowlist` gates
+    //     every typed seed to the public demo vectors) and appears NOWHERE ELSE
+    //     in the tree (Preview, labels, hover text). The populated-pane (step 7)
+    //     and confirm-modal (`run_via_modal`) checkpoints stay strict the same
+    //     way: the seed's own field is the only node allowed to hold it.
     if step.is_secret() {
         // DESIGN secret channels (Part A, §A7) re-pin, deliberate: on the
         // private-channel path the Preview carries NO secret at all — only the
@@ -603,14 +547,17 @@ fn execute_step(
                 .filter(|l| l.starts_with("Preview: ") || l.contains(" ← "))
                 .collect::<Vec<_>>()
         );
-        let revealed = step.revealed_value();
-        for val in step.drives.iter().filter_map(Drive::secret_value) {
-            if Some(val) == revealed {
-                continue; // the deliberately-revealed field's own allowlisted value
-            }
-            assert_no_plaintext(&h, val, &format!("{} filled form", step.stem));
+        let own = step_seed_values(step);
+        for val in &own {
+            assert_shown_in_field(&h, val, &format!("{} filled form", step.stem));
+            assert_no_plaintext(&h, val, &format!("{} filled form", step.stem), &own);
             if let Some(word) = val.split_whitespace().next() {
-                assert_no_plaintext(&h, word, &format!("{} filled form (word probe)", step.stem));
+                assert_no_plaintext(
+                    &h,
+                    word,
+                    &format!("{} filled form (word probe)", step.stem),
+                    &own,
+                );
             }
         }
     }
@@ -681,7 +628,12 @@ fn execute_step(
     if step.is_secret() {
         for val in step.drives.iter().filter_map(Drive::secret_value) {
             if let Some(word) = val.split_whitespace().next() {
-                assert_no_plaintext(&h, word, &format!("{} populated pane", step.stem));
+                assert_no_plaintext(
+                    &h,
+                    word,
+                    &format!("{} populated pane", step.stem),
+                    &step_seed_values(step),
+                );
             }
         }
     }
@@ -751,7 +703,12 @@ fn run_via_modal(
     // The modal's own masked token list carries no plaintext (SPEC §7(b)).
     for val in step.drives.iter().filter_map(Drive::secret_value) {
         if let Some(word) = val.split_whitespace().next() {
-            assert_no_plaintext(h, word, &format!("{} confirm modal", step.stem));
+            assert_no_plaintext(
+                h,
+                word,
+                &format!("{} confirm modal", step.stem),
+                &step_seed_values(step),
+            );
         }
     }
     if step.capture && step.modal_shot {
@@ -762,55 +719,6 @@ fn run_via_modal(
     modal_run.click();
     step_once_same_frame(h, &format!("{} (modal path)", step.stem));
     h.run();
-}
-
-/// P1.4 reveal marker (RULING 1): actuate the LAST-driven secret field's reveal
-/// (👁) eye via an AccessKit `Click` (the LATCH arm — the only harness-drivable
-/// reveal path). Under the single-revealed-field invariant exactly ONE field
-/// reveals; the eye persists (no blur — the AccessKit click does not steal the
-/// field's focus, verified) until the Run click auto-hides it. The target is the
-/// last drive whose `secret_value()` is `Some` — a masked slot row (its eye is
-/// the leftmost Button on the row) or the composite value field (its eye is the
-/// `👁`-labelled Button on the flag row).
-fn reveal_last_secret_field(h: &mut Harness<'static, MnemonicGuiApp>, step: &Step) {
-    let last = step
-        .drives
-        .iter()
-        .rev()
-        .find(|d| d.secret_value().is_some())
-        .unwrap_or_else(|| panic!("{}: reveal-marked step has no secret-value drive", step.stem));
-    {
-        let eye = match *last {
-            Drive::TypeSlot { anchor, occ, .. } => {
-                // Slot row layout: `@ N . combo = 👁 field ✕` — the eye is the
-                // leftmost Button; assert the label so a layout drift fails loud.
-                let btn = slot_row_widget(h, anchor, occ, Role::Button);
-                assert_eq!(
-                    btn.label().as_deref(),
-                    Some(REVEAL_EYE_GLYPH),
-                    "{}: the slot row's leftmost Button must be the reveal eye",
-                    step.stem
-                );
-                btn
-            }
-            Drive::TypeComposite { flag, .. } => {
-                on_row_of_opt(h, flag, Role::Button, REVEAL_EYE_GLYPH).unwrap_or_else(|| {
-                    panic!("{}: no reveal eye (👁) on the {flag} composite row", step.stem)
-                })
-            }
-            other => panic!(
-                "{}: reveal marker on an unsupported drive {other:?} — extend reveal_last_secret_field",
-                step.stem
-            ),
-        };
-        eye.click();
-    }
-    h.run();
-    assert!(
-        revealed_field(&h.ctx).is_some(),
-        "{}: the reveal marker must latch a revealed secret field",
-        step.stem
-    );
 }
 
 /// Interpret one drive against the whole window — the additive P1.5 interpreter
@@ -953,8 +861,8 @@ fn apply_drive(
         }
         Drive::TypeComposite { flag, node, value } => {
             // Select the node type in the composite combo (row-anchored), then
-            // type the value (masked PasswordInput for a secret node such as
-            // `phrase`; plain TextInput for a public node).
+            // type the value (a plain TextInput for every node: a seed such as
+            // `phrase` is shown as typed).
             if h.query_all_by_label(node).next().is_none() {
                 on_row_of(h, flag, Role::ComboBox, 0).click();
                 h.run();
@@ -963,12 +871,8 @@ fn apply_drive(
             h.get_by_label(node).click();
             h.run();
             close_popup(h);
-            let role = if drive.secret_value().is_some() {
-                Role::PasswordInput
-            } else {
-                Role::TextInput
-            };
-            on_row_of(h, flag, role, 0).type_text(value);
+            // (a typed seed is a plain TextInput like a public value)
+            on_row_of(h, flag, Role::TextInput, 0).type_text(value);
             h.run();
             h.run();
             let form = &h.state().form_state[&step.form_key()];
@@ -1264,13 +1168,11 @@ fn reset_scroll(h: &mut Harness<'static, MnemonicGuiApp>) {
     wheel_scroll_form(h, 100_000.0);
 }
 
-/// The expected value-editor role for a slot drive: `PasswordInput` for a
-/// secret subkey (masked-by-construction), `TextInput` for a public one.
-fn slot_value_role(drive: &Drive) -> Role {
-    match drive.secret_value() {
-        Some(_) => Role::PasswordInput,
-        None => Role::TextInput,
-    }
+/// The expected value-editor role for a slot drive: `TextInput` for every
+/// subkey (a seed field shows what is typed; FIX seed-visible R1). No tutorial
+/// step drives a passphrase field, the only masked (`PasswordInput`) one.
+fn slot_value_role(_drive: &Drive) -> Role {
+    Role::TextInput
 }
 
 // ─── the 5-rule lookup discipline (spike-ratified; authored fresh) ───────────
@@ -1504,15 +1406,46 @@ fn has_private_channel_preview(h: &Harness<'static, MnemonicGuiApp>) -> bool {
         })
 }
 
+/// The seed values a step types (every drive `Drive::secret_value` classifies).
+fn step_seed_values(step: &Step) -> Vec<&'static str> {
+    step.drives.iter().filter_map(Drive::secret_value).collect()
+}
+
+/// A seed drive's value is shown in a text input (FIX seed-visible R1).
+fn assert_shown_in_field(h: &Harness<'static, MnemonicGuiApp>, val: &str, ctx_msg: &str) {
+    let found = h
+        .query_all_by_role(Role::TextInput)
+        .chain(h.query_all_by_role(Role::MultilineTextInput))
+        .any(|n| n.value().as_deref() == Some(val));
+    assert!(found, "seed not shown in its field ({ctx_msg})");
+}
+
 /// Whole-tree no-plaintext assertion (SPEC §7): no AccessKit node label OR
-/// value may contain the secret substring. egui masks password values before
-/// AccessKit, so this is global with zero exclusions.
-fn assert_no_plaintext(h: &Harness<'static, MnemonicGuiApp>, needle: &str, ctx_msg: &str) {
+/// value may contain the secret substring, EXCEPT the seed's own text input
+/// (a node of role `TextInput` whose value is exactly one of `own_fields`: a
+/// typed seed is shown in its field, FIX seed-visible). Everything else (the
+/// Preview, labels, the confirm modal, the output pane) stays strict.
+fn assert_no_plaintext(
+    h: &Harness<'static, MnemonicGuiApp>,
+    needle: &str,
+    ctx_msg: &str,
+    own_fields: &[&'static str],
+) {
     let needle = needle.to_string();
+    let own: Vec<&'static str> = own_fields.to_vec();
     let hits: Vec<String> = h
         .query_all_by(move |n: &Node<'_>| {
-            n.label().map(|l| l.contains(&needle)).unwrap_or(false)
-                || n.value().map(|v| v.contains(&needle)).unwrap_or(false)
+            let is_own = |m: &Node<'_>| {
+                matches!(m.role(), Role::TextInput | Role::MultilineTextInput)
+                    && m.value().is_some_and(|v| own.contains(&v.as_str()))
+            };
+            // The field's own text-run child (AccessKit mirrors the text in a
+            // `TextRun` under the input) is part of the same widget.
+            let is_own_field = is_own(n)
+                || (n.role() == Role::TextRun && n.parent().is_some_and(|p| is_own(&p)));
+            !is_own_field
+                && (n.label().map(|l| l.contains(&needle)).unwrap_or(false)
+                    || n.value().map(|v| v.contains(&needle)).unwrap_or(false))
         })
         .map(|n| format!("{:?} {:?}/{:?}", n.role(), n.label(), n.value()))
         .collect();

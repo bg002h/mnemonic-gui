@@ -1,0 +1,2011 @@
+diff --git a/docs/manual-gui/src/10-foundations/12-relation-to-cli.md b/docs/manual-gui/src/10-foundations/12-relation-to-cli.md
+--- a/docs/manual-gui/src/10-foundations/12-relation-to-cli.md
++++ b/docs/manual-gui/src/10-foundations/12-relation-to-cli.md
+@@ -31,8 +31,8 @@ When you click **Run**, the GUI:
+ 3. Captures stdout, stderr, and exit code; renders them into the
+    output panel at the bottom of the window.
+ 
+-Secrets enter through the GUI's `SecretLineEdit` widget (a masked
+-text field). On Linux the GUI never puts one on the command line: it
++Secrets enter through the GUI's `SecretLineEdit` widget (a text field
++that shows a typed seed and masks a passphrase). On Linux the GUI never puts one on the command line: it
+ hands each secret to the CLI through the CLI's own private spellings —
+ standard input (`--passphrase-stdin`), a pipe, or, last, an
+ environment variable of the child (`--passphrase @env:MNEMONIC_GUI_S0`).
+diff --git a/docs/manual-gui/src/10-foundations/14-secret-handling.md b/docs/manual-gui/src/10-foundations/14-secret-handling.md
+--- a/docs/manual-gui/src/10-foundations/14-secret-handling.md
++++ b/docs/manual-gui/src/10-foundations/14-secret-handling.md
+@@ -147,7 +147,7 @@ GUI itself does not call `mlock` on its secret buffers today
+ (FOLLOWUP `gui-mlock-secret-buffers`). At start the GUI also sets
+ `RLIMIT_CORE` to 0 (and `PR_SET_DUMPABLE` to 0 on Linux, the Windows
+ Error Reporting no-heap flag on Windows), so a crash leaves no heap dump;
+-if that fails it only warns. The undo history of a masked secret field
++if that fails it only warns. The undo history of every secret field
+ is scrubbed on every frame.
+ 
+ ## Defense 4 — OS-snapshot occlusion
+@@ -370,7 +370,7 @@ the CLI refuses it). Remove it"*, and nothing is sent:
+   [`md shape-key --descriptor`](#md-shape-key-descriptor) and the
+   [`md decompose`](#md-decompose) positional.
+ 
+-The field masks the key on screen and never saves it. Before v0.68.0
++The field shows the key as typed and never saves it. Before v0.68.0
+ the md fields asked you to confirm and then ran with the key on the
+ command line; that path is gone.
+ 
+@@ -455,17 +455,26 @@ the all-`abandon` phrase and the passphrase `TREZOR` (fingerprint
+ The GUI never relies on your typing `-` at such a prompt: it has no
+ terminal to prompt on, which is why a `-` in a GUI field is refused.
+ 
+-## The reveal toggle — deliberate, display-only exposure {#secret-reveal-toggle}
++## The reveal toggle on passphrase fields {#secret-reveal-toggle}
+ 
+-Every secret-class field masks its value on load (see Defense 2's
+-"masked dots"). Since `mnemonic-gui-v0.57.0` each such field also carries
+-a small **reveal button** so you can *deliberately* check what you
+-typed — verifying a long BIP-39 phrase or passphrase against a paper
+-backup is a real need, and forcing a re-type is worse UX than a bounded,
+-opt-in reveal. In the structural form renders (the `.gui` gallery) the
+-affordance shows as a trailing `[reveal]` marker on each masked secret
+-row, e.g. `--passphrase text (secret) -> <masked> [reveal]`; that marker
+-is the eye button, not part of the value.
++A seed field shows what you type, and has no reveal button because there is
++nothing to reveal: BIP-39 words, an `ms1` card or share, entropy hex, a
++SeedQR digit string, an xprv, a WIF, a Casascius minikey, a BIP-38 string,
++the `ms hashlock` phrase and preimage, and the stdin field of the `mt` and
++`me` tabs. Brian, 2026-12-09: "A user must be able to see a seed they type
++anywhere and everywhere. Otherwise they will make a mistake." A typed seed
++is still never saved, never on the command line, never in the run-confirm
++modal, the `argv:` echo or a copied command, and is wiped on exit.
++
++A passphrase field (`--passphrase`, `--bip38-passphrase`,
++`--decrypt-password`) masks its value on load, as a password field. Since `mnemonic-gui-v0.57.0` each passphrase field
++also carries a small **reveal button** so you can *deliberately* check what
++you typed — verifying a passphrase against a paper backup is a real need,
++and forcing a re-type is worse UX than a bounded, opt-in reveal. In the
++structural form renders (the `.gui` gallery) the affordance shows as a
++trailing `[reveal]` marker on each masked passphrase row, e.g.
++`--passphrase text (secret) -> <masked> [reveal]`; that marker is the eye
++button, not part of the value.
+ 
+ The reveal is **bounded and opt-in by construction**:
+ 
+@@ -498,11 +507,7 @@ surface.** Regardless of whether a field is revealed:
+   the reveal state is transient UI chrome, not part of `FormState`, so it
+   cannot reach disk.
+ 
+-The reveal appears on the primary masked-secret widgets — single-line
+-secret fields, secret slot rows, and secret composite value fields. It is
+-deliberately **not** wired to the build-descriptor tree key fields yet
+-(those mask value-conditionally on an xprv-shaped key; tracked as a
+-fast-follow), so a masked tree key has no eye at v0.57.0.
++The reveal appears on the single-line passphrase fields only.
+ 
+ ## Pasting secrets — the paste-warn modal
+ 
+@@ -529,7 +534,7 @@ Beside a secret field the GUI draws a **Load from file…** button. It
+ opens the OS file dialog, reads the chosen file and makes its text the
+ field's value, so a card or phrase kept in a file never has to pass
+ through the clipboard. From then on the value is treated as a typed one:
+-the mask, the reveal toggle, the run-confirm modal, persistence
++the passphrase mask and reveal toggle, the run-confirm modal, persistence
+ redaction, the exit sweep and the private channel all apply. The button
+ sits beside every secret text field, every row of a repeating secret
+ flag or positional, each [Cards (any kind)](#gui-cards-intake) row, a
+@@ -565,7 +570,7 @@ Linux, and the line names the CLI's file flag where the field has one.
+ 
+ ## The stdin field and masked output on the `mt` and `me` tabs {#secret-stdin-field}
+ 
+-The `mt` and `me` tabs have a secret channel the other tabs do not: a verb that reads its main input on stdin, where that input is secret or bearer text, gets **one multi-line masked field** instead of a flag row. The verbs are `mt encode`, `mt decode`, `mt verify` and `mt inspect`, and `me ndef`, `me seal` and `me sysw-pack`. The field's text is sent on the child's standard input, never on the command line, and is never persisted. One trailing line end is dropped and a second is refused. A filled field disables `--in`, because those CLIs read `--in` and ignore stdin when given both. Off Linux the field is disabled and says to give the file in `--in`. These forms never offer `--allow-argv-secret`, and the `seal` and `sysw-pack` argument positionals (records on the command line) are not on the forms. See [the `mt` tab](#mt-stdin-field) and [the `me` tab](#me-stdin-field).
++The `mt` and `me` tabs have a secret channel the other tabs do not: a verb that reads its main input on stdin, where that input is secret or bearer text, gets **one multi-line field that shows what you type** instead of a flag row. The verbs are `mt encode`, `mt decode`, `mt verify` and `mt inspect`, and `me ndef`, `me seal` and `me sysw-pack`. The field's text is sent on the child's standard input, never on the command line, and is never persisted. One trailing line end is dropped and a second is refused. A filled field disables `--in`, because those CLIs read `--in` and ignore stdin when given both. Off Linux the field is disabled and says to give the file in `--in`. These forms never offer `--allow-argv-secret`, and the `seal` and `sysw-pack` argument positionals (records on the command line) are not on the forms. See [the `mt` tab](#mt-stdin-field) and [the `me` tab](#me-stdin-field).
+ 
+ The output pane hides what these verbs print that is bearer text, with a **Reveal** box and nothing saved: the stdout of `mt encode` and `mt decode`, of `me ndef` with `--hex` or `--base64`, and of `me sysw-show`. `me seal` and `me sysw-pack` print a generated passphrase on stderr; the pane always shows it, with a write-it-down note. **Copy** asks before it writes any of this to the clipboard. `me ndef --echo` is not on the form, because it would echo the input to stderr, unmasked.
+ 
+@@ -603,14 +608,18 @@ never opens already revealed.
+ 
+ ## What the GUI deliberately does NOT do
+ 
+-- The GUI does not **echo** typed secrets back to you in plaintext by
+-  default. Secret text fields render as masked dots; the passive
++- The GUI does not **echo** a typed passphrase back to you in plaintext by
++  default. Passphrase fields render as masked dots; the passive
+   confirmation is the count of characters typed. The one exception is the
+   deliberate, opt-in [reveal toggle](#secret-reveal-toggle) — a
+   hold-to-reveal affordance you actuate on a single field; it is
+   display-only and never widens any other surface (the run-confirm modal,
+   the `argv:` echo / copy-command, persistence, and the exit sweep all
+-  stay masked regardless).
++  stay masked regardless). A typed seed is the opposite case, by design:
++  every seed field shows what you type, so you can see a typing mistake. A
++  seed is still never saved, never on the command line, never shown in the
++  run-confirm modal, the `argv:` echo or a copied command, and is wiped on
++  exit.
+ - The GUI does not log secrets. Tracing output to stderr (via
+   `--debug` or `RUST_LOG`) strips secret values from log lines;
+   the test suite verifies no secret literals survive the tracing
+diff --git a/docs/manual-gui/src/30-tour/31-first-launch.md b/docs/manual-gui/src/30-tour/31-first-launch.md
+--- a/docs/manual-gui/src/30-tour/31-first-launch.md
++++ b/docs/manual-gui/src/30-tour/31-first-launch.md
+@@ -17,7 +17,7 @@ first launch the window opens with three panels — a top **tab strip**,
+ a central **form**, and an **output panel** (each described below). The
+ default tab is `mnemonic` with the `bundle` subcommand selected; the
+ central form's generated structural render (from the pinned
+-`gui-render`, secret fields masked) is:
++`gui-render`, seed fields shown, passphrase fields masked) is:
+ 
+ ```{.text include="gui/mnemonic-bundle.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+diff --git a/docs/manual-gui/src/40-mnemonic/42-bundle.md b/docs/manual-gui/src/40-mnemonic/42-bundle.md
+--- a/docs/manual-gui/src/40-mnemonic/42-bundle.md
++++ b/docs/manual-gui/src/40-mnemonic/42-bundle.md
+@@ -14,7 +14,7 @@ The worked examples in this chapter use the canonical all-`abandon`
+ BIP-39 test vector. **Never engrave or fund** a wallet derived
+ from this phrase — chain watchers have swept it continuously since
+ 2017. The literal secret — including a BIP-39 phrase on the slot editor's
+-secret-bearing rows — is never drawn on screen: on Linux each goes to
++secret-bearing rows — is never drawn in the Preview or the run-confirm modal: on Linux each goes to
+ `mnemonic` privately and the run-confirm modal shows only a reference
+ (`--slot @0.phrase=-`, or `@env:MNEMONIC_GUI_S1` and so on for a second secret); on macOS and Windows the field is disabled (see [§14 Defense 2](#secret-handling) for the exact
+ masking semantics and the residual flag-name exposure). The
+@@ -609,7 +609,7 @@ have the cosigner's public material only).
+    templates (FOLLOWUP `gui-bundle-multisig-flags-conditional`).
+ 4. In the slot editor, the seeded default row is `@0` with
+    subkey `xpub`. Change subkey to `phrase` (the row's value
+-   field flips to a masked `SecretLineEdit`).
++   field flips to a `SecretLineEdit` that shows what you type).
+ 5. Type or paste the canonical phrase into the value field:
+ 
+    ```text
+diff --git a/docs/manual-gui/src/40-mnemonic/43-verify-bundle.md b/docs/manual-gui/src/40-mnemonic/43-verify-bundle.md
+--- a/docs/manual-gui/src/40-mnemonic/43-verify-bundle.md
++++ b/docs/manual-gui/src/40-mnemonic/43-verify-bundle.md
+@@ -15,7 +15,7 @@ The worked examples reuse the canonical all-`abandon` BIP-39 test
+ vector. **Never engrave or fund** the wallets verified here — the
+ phrase is public. The literal secret — the master `ms1`, any `--passphrase`, any
+ secret-bearing `--slot` row, and the `--from` own-seed — is never
+-drawn on screen: on Linux each goes to `mnemonic` privately and the
++drawn in the Preview or the run-confirm modal: on Linux each goes to `mnemonic` privately and the
+ run-confirm modal shows only references; on macOS and Windows the field is disabled (see
+ [§14 Defense 2](#secret-handling) for the masking semantics). The
+ cold-node operational practice remains good hygiene for every
+@@ -25,7 +25,7 @@ load-bearing element of the on-screen security model.
+ 
+ > **GUI form:** see [GUI Forms › mnemonic › verify-bundle](#gui-form-mnemonic-verify-bundle).
+ 
+-**Cards (any kind).** The form also has a block of masked rows where you can paste cards of any kind and press **Sort into fields**; each card moves to the end of its `--ms1`, `--mk1` or `--md1` field, and the order of the cards is the cosigner order (see [Cards (any kind)](#gui-cards-intake)). While `--bundle-json` is set the three card fields are disabled and a sort is refused; clear `--bundle-json` first.
++**Cards (any kind).** The form also has a block of rows (they show what you type) where you can paste cards of any kind and press **Sort into fields**; each card moves to the end of its `--ms1`, `--mk1` or `--md1` field, and the order of the cards is the cosigner order (see [Cards (any kind)](#gui-cards-intake)). While `--bundle-json` is set the three card fields are disabled and a sort is refused; clear `--bundle-json` first.
+ 
+ ## Outline {#mnemonic-verify-bundle-outline}
+ 
+@@ -390,7 +390,7 @@ The GUI renders this as a Text widget.
+ 
+ Per-slot `ms1` card. Repeating flag — one occurrence per slot.
+ Schema-`secret: true`. The card encodes the BIP-39 entropy plus a
+-checksum; the secret is never drawn on screen (a private reference in
++checksum; the card is never drawn in the Preview or the run-confirm modal (a private reference in
+ the run-confirm modal on Linux; on macOS and Windows the field is disabled).
+ 
+ The empty string is the **watch-only sentinel** (`--ms1 ""` for
+diff --git a/docs/manual-gui/src/40-mnemonic/4c-import-wallet.md b/docs/manual-gui/src/40-mnemonic/4c-import-wallet.md
+--- a/docs/manual-gui/src/40-mnemonic/4c-import-wallet.md
++++ b/docs/manual-gui/src/40-mnemonic/4c-import-wallet.md
+@@ -184,7 +184,7 @@ stderr NOTICE; cosigner stays watch-only).
+ The GUI renders this as a Text widget with `repeatable: true` and
+ `secret: true`. The `secret: true` flag triggers the paste-warn
+ modal at paste time and opens the run-confirm modal before
+-subprocess spawn. The seed is never drawn on screen, and on Linux it
++subprocess spawn. The seed is never drawn in the Preview or the run-confirm modal, and on Linux it
+ never reaches argv either: each `--ms1` row goes to the toolkit
+ through the GUI's own environment variable (see
+ [Env-var seed channel](#iw-env-var-channel) below).
+@@ -366,7 +366,7 @@ embedded in the descriptor's key sources.
+      run-confirm modal opens. On Linux its argv shows only
+      `--ms1 @env:MNEMONIC_GUI_S0`, and its **Secrets:** line names the
+      channel; on macOS and Windows these rows are disabled. The
+-     seed is never drawn on screen. Confirm.
++     seed is never drawn in the Preview or the run-confirm modal. Confirm.
+    - Output panel renders the synthesized engraving cards (stdout)
+      and the BSMS 2-line WARNING (stderr).
+ 
+diff --git a/docs/manual-gui/src/40-mnemonic/4d-restore.md b/docs/manual-gui/src/40-mnemonic/4d-restore.md
+--- a/docs/manual-gui/src/40-mnemonic/4d-restore.md
++++ b/docs/manual-gui/src/40-mnemonic/4d-restore.md
+@@ -25,7 +25,7 @@ TEMPLATE `md1`** (no concrete keys, from
+ The worked example uses the canonical all-`abandon` BIP-39 test vector.
+ **Never engrave or fund** a wallet derived from this phrase — chain
+ watchers have swept it continuously since 2017. The literal secret — the `--from` own-seed and any `--passphrase` —
+-is never drawn on screen: on Linux both go to `mnemonic` privately
++is never drawn in the Preview or the run-confirm modal: on Linux both go to `mnemonic` privately
+ (`phrase=@env:MNEMONIC_GUI_S0`, `--passphrase-stdin`) and the
+ run-confirm modal shows only those references; on macOS and Windows the field is disabled (see [§14 Defense 2](#secret-handling) for the
+ masking semantics and the residual flag-name exposure). Restore is
+@@ -655,7 +655,7 @@ the recorded value looks wrong.
+ 1. Switch to **mnemonic** tab; pick **Restore (watch-only document)**
+    in the subcommand selector.
+ 2. In the `--from` composite, choose node `phrase` and paste the
+-   canonical phrase into the (masked) value field:
++   canonical phrase into the value field (it shows the words):
+ 
+    ```text
+    abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about
+diff --git a/docs/manual-gui/src/40-mnemonic/4d-seedqr-encode.md b/docs/manual-gui/src/40-mnemonic/4d-seedqr-encode.md
+--- a/docs/manual-gui/src/40-mnemonic/4d-seedqr-encode.md
++++ b/docs/manual-gui/src/40-mnemonic/4d-seedqr-encode.md
+@@ -17,7 +17,7 @@ this phrase — chain watchers have swept it continuously since 2017.
+ The `--from phrase=` field is a secret-bearing input: pasting a real
+ phrase into it produces a SeedQR that reconstructs the same wallet,
+ so the QR payload is secret-equivalent to the seed. The literal phrase
+-is never drawn on screen: on Linux it reaches `mnemonic` privately and
++is never drawn in the Preview or the run-confirm modal: on Linux it reaches `mnemonic` privately and
+ the run-confirm modal shows only a reference; on macOS and Windows the field is disabled (see [Secret channels](#secret-channels)). Treat the emitted SeedQR string — and
+ any QR rendered from it — as master-seed material.
+ :::
+@@ -42,8 +42,8 @@ through stdin. The toolkit refuses any non-`phrase` node type.
+ 
+ Standard accepts 12 / 15 / 18 / 21 / 24-word phrases; Compact accepts
+ only 12- or 24-word phrases (see [`--variant compact`](#mnemonic-seedqr-encode-variant-compact)).
+-The value editor renders as a masked `SecretLineEdit` because the
+-phrase is secret-bearing; any non-empty value triggers the run-confirm
++The value editor renders as a `SecretLineEdit` that shows what you type; the
++phrase is secret-bearing, so any non-empty value triggers the run-confirm
+ modal at click-Run time.
+ 
+ ### `phrase` {#mnemonic-seedqr-encode-from-phrase}
+@@ -100,7 +100,7 @@ on encrypted, access-controlled storage.
+    subcommand selector.
+ 2. Leave `--variant` at its seeded default `standard`.
+ 3. In the `--from` field, keep the node selector at `phrase` and type
+-   or paste the canonical phrase into the masked value editor:
++   or paste the canonical phrase into the value editor (it shows the words):
+ 
+    ```text
+    abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about
+diff --git a/docs/manual-gui/src/40-mnemonic/4d-xpub-search-account-of-descriptor.md b/docs/manual-gui/src/40-mnemonic/4d-xpub-search-account-of-descriptor.md
+--- a/docs/manual-gui/src/40-mnemonic/4d-xpub-search-account-of-descriptor.md
++++ b/docs/manual-gui/src/40-mnemonic/4d-xpub-search-account-of-descriptor.md
+@@ -11,8 +11,8 @@ range knobs; output is the matched cosigner index/path on stdout
+ \index{mnemonic xpub-search account-of-descriptor}
+ 
+ This mode takes secret seed material. The GUI renders the secret
+-inputs as masked `SecretLineEdit` widgets, and the literal seed is never
+-drawn on screen — it goes over `--phrase-stdin` on Linux; on macOS and Windows the field is disabled (see
++inputs as `SecretLineEdit` widgets that show what you type, and the literal seed is never
++drawn in the Preview or the run-confirm modal — it goes over `--phrase-stdin` on Linux; on macOS and Windows the field is disabled (see
+ [§14 Defense 2](#secret-handling) for the masking semantics and the
+ residual flag-name exposure). Read-only search: **no private keys
+ reach stdout and `mnemonic` never signs.**
+@@ -49,7 +49,7 @@ The master BIP-39 phrase, supplied inline. Part of the seed-intake
+ mutex — exactly one of `--phrase` / `--phrase-stdin` / `--ms1` /
+ `--ms1-stdin` (or a positional `ms1`) is required. Inline use emits
+ the argv-leakage advisory; prefer `--phrase-stdin`. The GUI renders
+-this as a masked `SecretLineEdit`; schema-`secret: true`.
++this as a `SecretLineEdit` that shows what you type; schema-`secret: true`.
+ 
+ ## `--phrase-stdin` {#mnemonic-xpub-search-account-of-descriptor-phrase-stdin}
+ 
+@@ -64,7 +64,7 @@ An `ms1` card carrying BIP-39 entropy, supplied inline. Inline use
+ emits the argv-leakage advisory; prefer `--ms1-stdin`. Auto-fire BCH
+ repair applies only to the `--ms1` decode-failure path (a BIP-39
+ phrase parse failure routes a direct exit 2 — phrases have no BCH
+-primitive). The GUI renders this as a masked `SecretLineEdit`.
++primitive). The GUI renders this as a `SecretLineEdit` that shows what you type.
+ 
+ ## `--ms1-stdin` {#mnemonic-xpub-search-account-of-descriptor-ms1-stdin}
+ 
+diff --git a/docs/manual-gui/src/40-mnemonic/4e-seedqr-decode.md b/docs/manual-gui/src/40-mnemonic/4e-seedqr-decode.md
+--- a/docs/manual-gui/src/40-mnemonic/4e-seedqr-decode.md
++++ b/docs/manual-gui/src/40-mnemonic/4e-seedqr-decode.md
+@@ -12,7 +12,7 @@ decodes to the canonical all-`abandon` test vector. **Never engrave or
+ fund** any wallet recovered from a demonstration payload. A real SeedQR
+ payload IS secret-equivalent to the seed it encodes; the value pasted
+ into `--from seedqr=` (and the recovered phrase on stdout) is master
+-key material. The secret is never drawn on screen — a private reference
++key material. The secret is never drawn in the Preview or the run-confirm modal — a private reference
+ in the run-confirm modal on Linux; on macOS and Windows the field is disabled (see
+ [Secret channels](#secret-channels));
+ the cold/airgapped operational practice remains good hygiene for every
+@@ -41,7 +41,7 @@ Under `--variant standard` (default) the value is a numeric digit
+ string (48 / 60 / 72 / 84 / 96 ASCII digits — 12 / 15 / 18 / 21 /
+ 24-word phrases). Under `--variant compact` the value is lowercase hex
+ of the raw BIP-39 entropy bytes (32 hex chars = 12-word; 64 hex chars =
+-24-word). The value editor renders as a masked `SecretLineEdit`; the
++24-word). The value editor renders as a `SecretLineEdit` that shows what you type; the
+ composite paste-warn, argv-mask, and run-confirm protections key on the
+ secret-bearing `seedqr` node type.
+ 
+@@ -83,7 +83,7 @@ editor.
+ **DEPRECATED** (v0.31.6). The original digit-string input (Standard
+ variant only). Still accepted, but the toolkit emits a stderr
+ deprecation notice directing to `--from seedqr=`. The GUI renders this
+-as a masked `SecretLineEdit` (the digit string is secret-bearing) but
++as a `SecretLineEdit` that shows what you type (the digit string is secret-bearing) but
+ the field is retained only for backward compatibility — prefer the
+ `--from seedqr=` composite. Mutually exclusive with `--from` (clap-level
+ `conflicts_with`; exit 64). Exactly one of `--from seedqr=` or
+diff --git a/docs/manual-gui/src/40-mnemonic/4e-xpub-search-passphrase-of-xpub.md b/docs/manual-gui/src/40-mnemonic/4e-xpub-search-passphrase-of-xpub.md
+--- a/docs/manual-gui/src/40-mnemonic/4e-xpub-search-passphrase-of-xpub.md
++++ b/docs/manual-gui/src/40-mnemonic/4e-xpub-search-passphrase-of-xpub.md
+@@ -12,8 +12,8 @@ form under the **mnemonic** tab's subcommand selector.
+ \index{mnemonic xpub-search passphrase-of-xpub}
+ 
+ This mode takes secret seed + passphrase material. The GUI renders the
+-secret inputs as masked `SecretLineEdit` widgets, and the literal
+-secret is never drawn on screen — private channels on Linux; on macOS and Windows the field is disabled (see
++seed inputs as `SecretLineEdit` widgets that show what you type, the passphrase input as a masked one, and the literal
++secret is never drawn in the Preview or the run-confirm modal — private channels on Linux; on macOS and Windows the field is disabled (see
+ [§14 Defense 2](#secret-handling)). Read-only verification: **no
+ private keys reach stdout.**
+ 
+@@ -49,7 +49,7 @@ The master BIP-39 phrase, supplied inline. Part of the seed-intake
+ mutex — exactly one of `--phrase` / `--phrase-stdin` / `--ms1` /
+ `--ms1-stdin` (or a positional `ms1`) is required. Inline use emits
+ the argv-leakage advisory; prefer `--phrase-stdin`. The GUI renders
+-this as a masked `SecretLineEdit`.
++this as a `SecretLineEdit` that shows what you type.
+ 
+ ## `--phrase-stdin` {#mnemonic-xpub-search-passphrase-of-xpub-phrase-stdin}
+ 
+@@ -61,7 +61,7 @@ other seed-intake rows; single-stdin-per-invocation.
+ An `ms1` card carrying BIP-39 entropy, supplied inline. Inline use
+ emits the argv-leakage advisory; prefer `--ms1-stdin`. Auto-fire BCH
+ repair applies only to the `--ms1` decode-failure path. The GUI
+-renders this as a masked `SecretLineEdit`.
++renders this as a `SecretLineEdit` that shows what you type.
+ 
+ ## `--ms1-stdin` {#mnemonic-xpub-search-passphrase-of-xpub-ms1-stdin}
+ 
+diff --git a/docs/manual-gui/src/40-mnemonic/4f-ms-shares-split.md b/docs/manual-gui/src/40-mnemonic/4f-ms-shares-split.md
+--- a/docs/manual-gui/src/40-mnemonic/4f-ms-shares-split.md
++++ b/docs/manual-gui/src/40-mnemonic/4f-ms-shares-split.md
+@@ -19,7 +19,7 @@ The worked example uses the canonical zero-entropy 24-word master
+ (`abandon × 23 + art`). **Never engrave or fund** a wallet derived from
+ it. The whole N-share SET is secret-equivalent to the master seed, and
+ the `--from` input is master key material. The secret is never drawn
+-on screen — a private reference in the run-confirm modal on Linux; on macOS and Windows the field is disabled (see [Secret channels](#secret-channels)). Engrave each share on its own backup
++in the Preview or the run-confirm modal — a private reference in the run-confirm modal on Linux; on macOS and Windows the field is disabled (see [Secret channels](#secret-channels)). Engrave each share on its own backup
+ medium; storing K shares together re-creates a single point of failure.
+ :::
+ 
+@@ -67,7 +67,7 @@ The secret to split. Required. The GUI renders this as a
+ NodeValueComposite field: a node-type selector (`phrase` or `entropy`)
+ plus a value editor. Grammar `phrase=<value-or->` or
+ `entropy=<hex-or->`; `=-` routes the value through stdin. The value
+-editor renders as a masked `SecretLineEdit`; any non-empty inline value
++editor renders as a `SecretLineEdit` that shows what you type; any non-empty inline value
+ triggers the run-confirm modal.
+ 
+ ### Outline {#mnemonic-ms-shares-split-from-outline}
+@@ -177,7 +177,7 @@ share strings in the JSON are always unbroken (the `--group-size` /
+ 1. Switch to the **mnemonic** tab; pick **ms-shares Split** in the
+    subcommand selector.
+ 2. In the `--from` field, set the node selector to `phrase` and paste
+-   the canonical 24-word master into the masked value editor:
++   the canonical 24-word master into the value editor (it shows the words):
+ 
+    ```text
+    abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art
+diff --git a/docs/manual-gui/src/40-mnemonic/4f-xpub-search-path-of-xpub.md b/docs/manual-gui/src/40-mnemonic/4f-xpub-search-path-of-xpub.md
+--- a/docs/manual-gui/src/40-mnemonic/4f-xpub-search-path-of-xpub.md
++++ b/docs/manual-gui/src/40-mnemonic/4f-xpub-search-path-of-xpub.md
+@@ -11,8 +11,8 @@ selector.
+ \index{mnemonic xpub-search path-of-xpub}
+ 
+ This mode takes secret seed material. The GUI renders the secret
+-inputs as masked `SecretLineEdit` widgets, and the seed is never drawn
+-on screen — it goes over `--phrase-stdin` on Linux; on macOS and Windows the field is disabled (see [Secret channels](#secret-channels)). Read-only search: **no private
++inputs as `SecretLineEdit` widgets that show what you type, and the seed is never drawn
++in the Preview or the run-confirm modal — it goes over `--phrase-stdin` on Linux; on macOS and Windows the field is disabled (see [Secret channels](#secret-channels)). Read-only search: **no private
+ keys reach stdout.**
+ 
+ :::danger
+@@ -46,7 +46,7 @@ The master BIP-39 phrase, supplied inline. Part of the seed-intake
+ mutex — exactly one of `--phrase` / `--phrase-stdin` / `--ms1` /
+ `--ms1-stdin` (or a positional `ms1`) is required. Inline use emits
+ the argv-leakage advisory; prefer `--phrase-stdin`. The GUI renders
+-this as a masked `SecretLineEdit`.
++this as a `SecretLineEdit` that shows what you type.
+ 
+ ## `--phrase-stdin` {#mnemonic-xpub-search-path-of-xpub-phrase-stdin}
+ 
+@@ -58,7 +58,7 @@ other seed-intake rows; single-stdin-per-invocation.
+ An `ms1` card carrying BIP-39 entropy, supplied inline. Inline use
+ emits the argv-leakage advisory; prefer `--ms1-stdin`. Auto-fire BCH
+ repair applies only to the `--ms1` decode-failure path. The GUI
+-renders this as a masked `SecretLineEdit`.
++renders this as a `SecretLineEdit` that shows what you type.
+ 
+ ## `--ms1-stdin` {#mnemonic-xpub-search-path-of-xpub-ms1-stdin}
+ 
+diff --git a/docs/manual-gui/src/40-mnemonic/4g-ms-shares-combine.md b/docs/manual-gui/src/40-mnemonic/4g-ms-shares-combine.md
+--- a/docs/manual-gui/src/40-mnemonic/4g-ms-shares-combine.md
++++ b/docs/manual-gui/src/40-mnemonic/4g-ms-shares-combine.md
+@@ -14,8 +14,8 @@ Combine** form on the `mnemonic` tab. A recovered single-string `ms1`
+ The worked example recombines the shares of the canonical zero-entropy
+ master. **Never engrave or fund** any recovered wallet from a
+ demonstration share set. Each `--share` input, and the recovered secret
+-on stdout, is master key material. The shares are never drawn on
+-screen — private references in the run-confirm modal on Linux; on macOS and Windows the field is disabled (see [Secret channels](#secret-channels)). Combining shares re-materialises the single point
++on stdout, is master key material. The shares are never drawn in
++the Preview or the run-confirm modal — private references in the run-confirm modal on Linux; on macOS and Windows the field is disabled (see [Secret channels](#secret-channels)). Combining shares re-materialises the single point
+ of failure — do it on an airgapped machine and re-disperse afterward.
+ :::
+ 
+@@ -56,11 +56,11 @@ ASCII space between groups (default).
+ ## `--share` {#mnemonic-ms-shares-combine-share}
+ 
+ The repeating share input. Required; supply at least K shares. The GUI
+-renders this as a repeating row of masked `SecretLineEdit` fields with
++renders this as a repeating row of `SecretLineEdit` fields that show what you type, with
+ a **+ Add share** button — one share string per row. At most ONE share
+ may be `-` (read that share from stdin). Each inline value emits a
+-per-occurrence argv-leakage advisory; the value editors are masked
+-because the share SET is secret-equivalent.
++per-occurrence argv-leakage advisory; the value editors are
++secret fields because the share SET is secret-equivalent.
+ 
+ `combine` rejects: fewer than K shares (a codex32 "threshold not passed"
+ refusal), a repeated share index, a mixed identifier / threshold /
+@@ -169,7 +169,7 @@ plain recovered-secret line.
+    subcommand selector.
+ 2. Add two `--share` rows and paste two of the three shares emitted by
+    the [`ms-shares-split`](#mnemonic-ms-shares-split) worked example into
+-   the masked value editors.
++   the value editors (they show the shares).
+ 3. Leave `--to` at its default `phrase` and `--language` at `english`.
+ 4. On Linux the `Preview:` line resembles (the first share goes over stdin,
+    the next through its own environment variable; on macOS and Windows the
+diff --git a/docs/manual-gui/src/40-mnemonic/4g-xpub-search-address-of-seed.md b/docs/manual-gui/src/40-mnemonic/4g-xpub-search-address-of-seed.md
+--- a/docs/manual-gui/src/40-mnemonic/4g-xpub-search-address-of-seed.md
++++ b/docs/manual-gui/src/40-mnemonic/4g-xpub-search-address-of-seed.md
+@@ -9,7 +9,7 @@ exposes this as one form under the **mnemonic** tab's subcommand
+ selector.
+ \index{mnemonic xpub-search address-of-seed}
+ 
+-**This mode takes seed material.** In the GUI, type the phrase (masked,
++**This mode takes seed material.** In the GUI, type the phrase (shown as you type,
+ sent over a private channel on Linux) or use `@env:VAR`; the stdin
+ checkboxes are greyed out because the GUI picks the channel itself (on Linux it turns a typed secret into stdin, a pipe or an environment entry as needed). On the command
+ line, use `@env:VAR` or stdin: the CLI refuses an inline secret unless
+@@ -57,7 +57,7 @@ Boolean flag. One seed: read the BIP-39 phrase from stdin. Secret. The GUI rende
+ 
+ ## `--ms1` {#mnemonic-xpub-search-address-of-seed-ms1}
+ 
+-One seed: an `ms1` card carrying BIP-39 entropy. Type the value, or `@env:VAR`. Secret: the field is masked.
++One seed: an `ms1` card carrying BIP-39 entropy. Type the value, or `@env:VAR`. Secret: the field shows what you type.
+ 
+ ## `--ms1-stdin` {#mnemonic-xpub-search-address-of-seed-ms1-stdin}
+ 
+@@ -69,7 +69,7 @@ Two or more seeds, in `<node>=<value>` form, repeatable. Seeds are
+ numbered from 0 in the order given. The GUI renders this as a
+ NodeValueComposite widget (a Dropdown selecting the node and a text
+ field for the value). Every node is secret-bearing, so the value field
+-is masked. Type the value, or `@env:VAR`; a value that is `-` or
++shows what you type (it is never saved). Type the value, or `@env:VAR`; a value that is `-` or
+ starts with `@env` is refused in this field. Conflicts with the
+ one-seed flags.
+ 
+diff --git a/docs/manual-gui/src/40-mnemonic/4h-addresses.md b/docs/manual-gui/src/40-mnemonic/4h-addresses.md
+--- a/docs/manual-gui/src/40-mnemonic/4h-addresses.md
++++ b/docs/manual-gui/src/40-mnemonic/4h-addresses.md
+@@ -18,7 +18,7 @@ account path; for an `xpub=` source the xpub *is* the account key, so
+ The worked example in this chapter uses a public account-level xpub —
+ no secret material. When you supply a `phrase=` / `entropy=` /
+ `seedqr=` seed source instead, the GUI renders the secret value as a
+-masked `SecretLineEdit`, and the run-confirm modal shows only a private
++`SecretLineEdit` that shows what you type, and the run-confirm modal shows only a private
+ reference on Linux; on macOS and Windows the field is disabled (see
+ [Secret channels](#secret-channels)). Use the
+ canonical all-`abandon` test vector for practice; **never fund** a
+@@ -50,8 +50,8 @@ secret values support `@env:VAR` and `-` (stdin). In a GUI field, `@env:VAR` is
+ supplying them is an error). `electrum-phrase=` (v0.47.0+) derives
+ Electrum's own native-seed addresses (not BIP-39/BIP-44); the script
+ type is fixed by the Electrum seed version. The GUI renders this as a
+-Text widget; for a secret source the value sub-field flips to a masked
+-`SecretLineEdit`.
++Text widget; for a secret source the value sub-field flips to a
++`SecretLineEdit` that shows what you type.
+ 
+ ## `--address-type` {#mnemonic-addresses-address-type}
+ 
+diff --git a/docs/manual-gui/src/40-mnemonic/4h-inspect.md b/docs/manual-gui/src/40-mnemonic/4h-inspect.md
+--- a/docs/manual-gui/src/40-mnemonic/4h-inspect.md
++++ b/docs/manual-gui/src/40-mnemonic/4h-inspect.md
+@@ -27,7 +27,7 @@ The worked example uses a canonical zero-entropy `ms1` card. **Never
+ engrave or fund** any wallet derived from a demonstration card. An
+ `ms1` card is master key material; the `--ms1` field is secret-bearing
+ and [`--reveal-secret`](#mnemonic-inspect-reveal-secret) prints the raw
+-entropy hex on stdout. The card is never drawn on screen — on Linux it
++entropy hex on stdout. The card is never drawn in the Preview or the run-confirm modal — on Linux it
+ goes over stdin (`--ms1 -`), on macOS and Windows the field is disabled (see [Secret channels](#secret-channels)). `mk1` and `md1` carry no secret material.
+ :::
+ 
+@@ -35,7 +35,7 @@ goes over stdin (`--ms1 -`), on macOS and Windows the field is disabled (see [Se
+ >
+ > **Output:** the output pane masks this verb's stdout, when an `--ms1` is given, until you tick **reveal** (see [Masked output](#secret-output-masking)); **Clear result** drops it.
+ 
+-**Cards (any kind).** The form also has a block of masked rows where you can paste cards of any kind and press **Sort into fields**; each card moves to its `--ms1`, `--mk1` or `--md1` field (see [Cards (any kind)](#gui-cards-intake)).
++**Cards (any kind).** The form also has a block of rows (they show what you type) where you can paste cards of any kind and press **Sort into fields**; each card moves to its `--ms1`, `--mk1` or `--md1` field (see [Cards (any kind)](#gui-cards-intake)).
+ 
+ **At-least-one input (not a conjunction).** The `(required)` markers on `--ms1` / `--mk1` / `--md1` in the GUI form linked above are conditional-sourced: the form marks all three required only until you fill *any one* of them. Supply at least one card to run; you need not provide all three.
+ 
+@@ -52,8 +52,8 @@ goes over stdin (`--ms1 -`), on macOS and Windows the field is disabled (see [Se
+ Text field. A single `ms1` chunk to inspect. Use `-` to read one chunk
+ from stdin. Combinable with `--mk1` / `--md1` (the toolkit's D35 rule
+ requires at least one card across the three flags). The GUI renders the
+-value editor as a masked `SecretLineEdit` because an `ms1` card is
+-secret-bearing; pasting a real card triggers the run-confirm modal.
++value editor as a `SecretLineEdit` that shows what you type; an `ms1` card is
++secret-bearing, so pasting a real card triggers the run-confirm modal.
+ 
+ ## `--mk1` {#mnemonic-inspect-mk1}
+ 
+@@ -95,7 +95,7 @@ leaving it in the output panel.
+ 
+ 1. Switch to the **mnemonic** tab; pick **Inspect** in the subcommand
+    selector.
+-2. Paste a zero-entropy `ms1` card into the `--ms1` masked field:
++2. Paste a zero-entropy `ms1` card into the `--ms1` field (it shows the card):
+ 
+    ```text
+    ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f
+diff --git a/docs/manual-gui/src/40-mnemonic/4i-repair.md b/docs/manual-gui/src/40-mnemonic/4i-repair.md
+--- a/docs/manual-gui/src/40-mnemonic/4i-repair.md
++++ b/docs/manual-gui/src/40-mnemonic/4i-repair.md
+@@ -18,8 +18,8 @@ engraved card against its source bundle before committing to steel.
+ The worked example repairs a deliberately-corrupted zero-entropy `ms1`
+ card. **Never engrave or fund** any wallet recovered from a
+ demonstration card. A corrected `ms1` is master key material; the
+-`--ms1` field is secret-bearing. The card is never drawn on
+-screen — on Linux it goes over stdin
++`--ms1` field is secret-bearing. The card is never drawn in
++the Preview or the run-confirm modal — on Linux it goes over stdin
+ (`--ms1 -`), on macOS and Windows the field is disabled (see [Secret channels](#secret-channels)). `mk1` and `md1` carry no secret material.
+ :::
+ 
+@@ -68,7 +68,7 @@ chapter.
+ Text field. A single `ms1` chunk to repair. Use `-` to read one chunk
+ from stdin. Combinable with `--mk1` / `--md1` (at least one card across
+ the three flags is required, per the toolkit's D35 rule). The GUI
+-renders the value editor as a masked `SecretLineEdit` because an `ms1`
++renders the value editor as a `SecretLineEdit` that shows what you type; an `ms1`
+ card is secret-bearing — note the argv-leakage advisory fires for
+ `--ms1` even under `--max-indel` relaxation, where the corrupted value
+ no longer HRP-classifies.
+@@ -209,7 +209,7 @@ output panel](#run-and-read-the-output-panel)).
+ 1. Switch to the **mnemonic** tab; pick **Repair** in the subcommand
+    selector.
+ 2. Paste a corrupted `ms1` chunk (position 17 `q` → `z`) into the
+-   `--ms1` masked field:
++   `--ms1` field (it shows the chunk):
+ 
+    ```text
+    ms10entrsqqqqqqqqqqqzqqqqqqqqqqqqqqqqcj9sxraq34v7f
+diff --git a/docs/manual-gui/src/40-mnemonic/4i-silent-payment.md b/docs/manual-gui/src/40-mnemonic/4i-silent-payment.md
+--- a/docs/manual-gui/src/40-mnemonic/4i-silent-payment.md
++++ b/docs/manual-gui/src/40-mnemonic/4i-silent-payment.md
+@@ -18,7 +18,7 @@ chain scanning are out of scope.
+ :::danger
+ The worked example uses the canonical all-`abandon` BIP-39 test
+ vector. **Never engrave or fund** a wallet derived from this phrase.
+-The GUI renders the secret input as a masked `SecretLineEdit`; the
++The GUI renders the secret input as a `SecretLineEdit` that shows what you type; the
+ secret goes over `--secret-stdin` on Linux; on macOS and Windows the field is disabled (see
+ [Secret channels](#secret-channels)). The command
+ emits the **spend private key** (`b_spend`, the COLD key with full
+@@ -124,7 +124,7 @@ xprv, supplied inline. A single private key (WIF/minikey) is refused —
+ it cannot derive `m/352'`. Inline use emits the argv-leakage advisory;
+ prefer `--secret-file` / `--secret-stdin`. Exactly one of `--secret` /
+ `--secret-file` / `--secret-stdin` is required (clap arg-group). The
+-GUI renders this as a masked `SecretLineEdit`.
++GUI renders this as a `SecretLineEdit` that shows what you type.
+ 
+ ## `--secret-file` {#mnemonic-silent-payment-secret-file}
+ 
+diff --git a/docs/manual-gui/src/40-mnemonic/4j-nostr.md b/docs/manual-gui/src/40-mnemonic/4j-nostr.md
+--- a/docs/manual-gui/src/40-mnemonic/4j-nostr.md
++++ b/docs/manual-gui/src/40-mnemonic/4j-nostr.md
+@@ -17,8 +17,8 @@ normalization negates the key.
+ 
+ :::danger
+ The worked examples use public NIP-19 test keys (no funds). When you
+-supply an `nsec` via `--secret`, the GUI renders it as a masked
+-`SecretLineEdit` and the run-confirm modal shows only a private reference on Linux; on macOS and Windows the field is disabled (see [Secret channels](#secret-channels)). WIF output is private-key material
++supply an `nsec` via `--secret`, the GUI renders it as a
++`SecretLineEdit` that shows what you type, and the run-confirm modal shows only a private reference on Linux; on macOS and Windows the field is disabled (see [Secret channels](#secret-channels)). WIF output is private-key material
+ — the toolkit emits the `warning: stdout carries private key material`
+ advisory. **Never engrave or fund** a wallet from a published-key
+ example.
+@@ -112,8 +112,8 @@ The address/descriptor script type: `p2pkh` / `p2wpkh` /
+ The secret key: `nsec1…` (NIP-19 bech32) or 64-hex scalar. Adds a
+ WIF + `electrum:` line (non-taproot script types only). Inline use emits
+ the argv-leakage advisory; prefer `--secret-stdin` / `--secret-file`.
+-One of the required key-source group. The GUI renders this as a masked
+-`SecretLineEdit`.
++One of the required key-source group. The GUI renders this as a
++`SecretLineEdit` that shows what you type.
+ 
+ ## `--secret-file` {#mnemonic-nostr-secret-file}
+ 
+diff --git a/docs/manual-gui/src/40-mnemonic/4p-verify-nonce.md b/docs/manual-gui/src/40-mnemonic/4p-verify-nonce.md
+--- a/docs/manual-gui/src/40-mnemonic/4p-verify-nonce.md
++++ b/docs/manual-gui/src/40-mnemonic/4p-verify-nonce.md
+@@ -60,8 +60,8 @@ the JSON shape are in the CLI manual's `mnemonic verify-nonce` section.
+ ## `--from` {#mnemonic-verify-nonce-from}
+ 
+ The test seed, in the same forms as `restore`: `phrase=`, `entropy=`,
+-`ms1=` or `seedqr=`. In a GUI field type the value (the field is
+-masked, the value is never saved and goes to `mnemonic` over a private
++`ms1=` or `seedqr=`. In a GUI field type the value (the field shows
++what you type, the value is never saved and goes to `mnemonic` over a private
+ channel on Linux) or `@env:VAR`, read by the GUI; `-` is refused (the
+ GUI has no stdin to forward). On the command line `-` reads stdin and a
+ literal secret on argv is refused (exit 8).
+diff --git a/docs/manual-gui/src/50-md/51-overview.md b/docs/manual-gui/src/50-md/51-overview.md
+--- a/docs/manual-gui/src/50-md/51-overview.md
++++ b/docs/manual-gui/src/50-md/51-overview.md
+@@ -66,7 +66,7 @@ does not fire for public input. The one exception is by content: a
+ private extended key (`xprv`, `tprv`, …) pasted into
+ [`md shape-key --descriptor`](#md-shape-key-descriptor),
+ [`md descriptor --key`](#md-descriptor-key) or the
+-[`md decompose`](#md-decompose) positional is masked, never saved, and
++[`md decompose`](#md-decompose) positional is shown as typed, never saved, and
+ makes the run ask for confirmation, even though md itself will refuse
+ it.
+ 
+diff --git a/docs/manual-gui/src/50-md/5D-shape-key.md b/docs/manual-gui/src/50-md/5D-shape-key.md
+--- a/docs/manual-gui/src/50-md/5D-shape-key.md
++++ b/docs/manual-gui/src/50-md/5D-shape-key.md
+@@ -31,7 +31,7 @@ compared (a card cannot carry one).
+ (`md: shape-key: not a descriptor: public keys must be …`, exit 2),
+ but by then the key would already have been on screen. So the GUI
+ checks the field's content: when any key-shaped part of it reads as a
+-private extended key (`xprv`, `tprv`, …), the field is masked, never
++private extended key (`xprv`, `tprv`, …), the field shows it as typed, never
+ saved with the session, shown as `••••` in the Preview, and **Run is
+ refused** with `private-key-in-public-field` (before v0.68.0 the run asked
+ for confirmation and went ahead). The **Copy command**
+diff --git a/docs/manual-gui/src/50-md/5E-descriptor.md b/docs/manual-gui/src/50-md/5E-descriptor.md
+--- a/docs/manual-gui/src/50-md/5E-descriptor.md
++++ b/docs/manual-gui/src/50-md/5E-descriptor.md
+@@ -70,7 +70,7 @@ Repeating Text widget, `@i=XPUB` or the origin-notated
+ there until one row is filled.
+ 
+ **Public keys only.** A row holding a private extended key (`xprv`,
+-`tprv`, …) is masked in the field, never saved with the session, shown
++`tprv`, …) is shown as typed in the field, never saved with the session, shown
+ as `••••` in the Preview, and **Run is refused** with
+ `private-key-in-public-field` (*"this field takes public values only; it
+ holds a private key or an ms1 card, which would go to the CLI on its
+@@ -256,4 +256,4 @@ cannot carry one (the key and chain code are unchanged). Tick
+ | `--template` without a `--key` | `md: --key @i=<XPUB> required when --template is supplied`, exit 64 (the GUI marks `--key` Required) |
+ | `--emit md1` outside mode C | md, exit 64 (the GUI greys `--emit`) |
+ | `--chain` and `--change` together | clap, exit 64 (the GUI greys the other) |
+-| A private key in `--key` | md refuses it (exit 2; a key of the other network, exit 8); the GUI masks it first |
++| A private key in `--key` | md refuses it (exit 2; a key of the other network, exit 8); the GUI refuses the run first |
+diff --git a/docs/manual-gui/src/50-md/5F-decompose.md b/docs/manual-gui/src/50-md/5F-decompose.md
+--- a/docs/manual-gui/src/50-md/5F-decompose.md
++++ b/docs/manual-gui/src/50-md/5F-decompose.md
+@@ -116,7 +116,7 @@ before it, so a descriptor can never be read as a flag.
+ (`md: decompose: this is not a descriptor md can parse …`, exit 2), but
+ by then it would have been on screen. So when any key-shaped part of
+ the value reads as a private extended key (`xprv`, `tprv`, …), the GUI
+-masks the field, never saves it with the session (no positional is
++shows the field as typed, never saves it with the session (no positional is
+ saved), shows it as `••••` in the Preview, and **refuses Run** with
+ `private-key-in-public-field` (the same refusal as the `mnemonic`
+ public fields; before v0.68.0 it asked for confirmation and ran). The
+@@ -153,4 +153,4 @@ wpkh(@0/84'/0'/0'/<0;1>/*)
+ | Both | clap `cannot be used with`, exit 64 (the GUI greys `--in`) |
+ | Two descriptors (a receive/change pair) | `md: decompose: decompose takes ONE descriptor and 2 were supplied. …`, exit 2 — combine them into one `<0;1>` descriptor first |
+ | A BIP-388 template (`@0`, `@1`, …) instead of a descriptor | md, exit 2: a template goes to `md encode` |
+-| A private key in the descriptor | md, exit 2; the GUI masks it first |
++| A private key in the descriptor | md, exit 2; the GUI refuses the run first |
+diff --git a/docs/manual-gui/src/60-ms/63-encode.md b/docs/manual-gui/src/60-ms/63-encode.md
+--- a/docs/manual-gui/src/60-ms/63-encode.md
++++ b/docs/manual-gui/src/60-ms/63-encode.md
+@@ -78,7 +78,7 @@ canonical chunked-card form.
+ The BIP-39 mnemonic phrase to encode. **Secret-bearing** —
+ schema-`secret: true`. Mutually exclusive with
+ [`--hex`](#ms-encode-hex). The GUI renders this as a
+-`SecretLineEdit` widget (masked text field). When non-empty, the
++`SecretLineEdit` widget (a text field that shows what you type). When non-empty, the
+ run-confirm modal fires at click-Run time. A literal `-` value
+ reads the phrase from stdin (rarely useful from the GUI; intended
+ for `mnemonic verify-bundle` and other piped workflows).
+@@ -221,7 +221,7 @@ directory.
+ ## Worked example — phrase → ms1
+ 
+ 1. **ms** tab; pick **Encode (phrase/hex → ms1)**.
+-2. `--phrase` (masked): paste
++2. `--phrase` (it shows the words): paste
+ 
+    ```text
+    abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about
+@@ -250,7 +250,7 @@ passphrase: not stored in ms1 (record separately if used)
+ ## Worked example — hex → ms1
+ 
+ 1. **ms** tab; pick **Encode (phrase/hex → ms1)**.
+-2. `--hex` (masked): enter `00000000000000000000000000000000`
++2. `--hex` (it shows the digits): enter `00000000000000000000000000000000`
+    (16 bytes of zero = the canonical 12-word all-`abandon`
+    entropy).
+ 3. Note that the conditional-visibility engine `Hides`
+diff --git a/docs/manual-gui/src/60-ms/65-verify.md b/docs/manual-gui/src/60-ms/65-verify.md
+--- a/docs/manual-gui/src/60-ms/65-verify.md
++++ b/docs/manual-gui/src/60-ms/65-verify.md
+@@ -27,8 +27,8 @@ wordlist, derives a phrase from the entropy via
+ Mismatch returns **exit 1** with `error: phrase mismatch (decoded
+ does not match --phrase)`.
+ 
+-The GUI renders this as a `SecretLineEdit` widget (masked text
+-field). Any non-empty value triggers the run-confirm modal at
++The GUI renders this as a `SecretLineEdit` widget (a text
++field that shows what you type). Any non-empty value triggers the run-confirm modal at
+ click-Run time. On the command line a literal `-` reads the phrase
+ from stdin, and supplying both `ms1` and `--phrase` as `-` is refused
+ (exit 64 with `error: cannot read both ms1 and --phrase from stdin`).
+@@ -157,7 +157,7 @@ OK: valid v0.1 entr (12 words, 50 chars)
+ 
+ 1. **ms** tab; pick **Verify (phrase ↔ ms1 round-trip)**.
+ 2. Paste the canonical `ms1` into the `ms1` positional field.
+-3. `--phrase` (masked): paste
++3. `--phrase` (it shows the words): paste
+ 
+    ```text
+    abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about
+diff --git a/docs/manual-gui/src/60-ms/67-split.md b/docs/manual-gui/src/60-ms/67-split.md
+--- a/docs/manual-gui/src/60-ms/67-split.md
++++ b/docs/manual-gui/src/60-ms/67-split.md
+@@ -75,7 +75,7 @@ ASCII-space (`U+0020`) between chunks — the default.
+ The BIP-39 mnemonic phrase to split. **Secret-bearing** —
+ schema-`secret: true`. Mutually exclusive with
+ [`--hex`](#ms-split-hex). The GUI renders this as a
+-`SecretLineEdit` widget (masked text field); a non-empty value
++`SecretLineEdit` widget (a text field that shows what you type); a non-empty value
+ triggers the run-confirm modal at click-Run time. A literal `-`
+ value reads the phrase from stdin.
+ 
+@@ -212,7 +212,7 @@ any wallet derived from it.
+ 
+ 1. **ms** tab; pick **Split (BIP-93 codex32 K-of-N share
+    splitter)**.
+-2. `--hex` (masked): enter `00000000000000000000000000000000`.
++2. `--hex` (it shows the digits): enter `00000000000000000000000000000000`.
+    The conditional engine disables `--phrase` and ignores
+    `--language`.
+ 3. `--threshold`: `2`. `--shares`: `3`.
+diff --git a/docs/manual-gui/src/60-ms/6a-repair.md b/docs/manual-gui/src/60-ms/6a-repair.md
+--- a/docs/manual-gui/src/60-ms/6a-repair.md
++++ b/docs/manual-gui/src/60-ms/6a-repair.md
+@@ -107,7 +107,7 @@ derived from it.
+ :::
+ 
+ 1. **ms** tab; pick **Repair (BCH error correction)**.
+-2. [`--ms1`](#ms-repair-ms1) (masked): paste a valid canonical
++2. [`--ms1`](#ms-repair-ms1) (it shows the card): paste a valid canonical
+    `ms1` with one character corrupted (here position 17 `q` → `z`):
+ 
+    ```text
+diff --git a/docs/manual-gui/src/60-ms/6c-hashlock.md b/docs/manual-gui/src/60-ms/6c-hashlock.md
+--- a/docs/manual-gui/src/60-ms/6c-hashlock.md
++++ b/docs/manual-gui/src/60-ms/6c-hashlock.md
+@@ -9,7 +9,7 @@ the preimage is the secret that later unlocks that path.
+ The form handles a secret, and treats it as one:
+ 
+ - The phrase, [`--hex`](#ms-hashlock-hex) and the `ms1` positional
+-  are secret fields: masked and never saved, and a run with one of
++  are secret fields: they show what you type, are never saved, and a run with one of
+   them filled asks for confirmation.
+ - On Linux each goes to `ms` over standard input, never on the
+   command line (see [Secret channels](#secret-channels)): the phrase
+diff --git a/docs/manual-gui/src/73-mt/731-overview.md b/docs/manual-gui/src/73-mt/731-overview.md
+--- a/docs/manual-gui/src/73-mt/731-overview.md
++++ b/docs/manual-gui/src/73-mt/731-overview.md
+@@ -17,7 +17,7 @@ The four subcommands follow the form scaffolding described in [chapter 31](#firs
+ 
+ ## The stdin field {#mt-stdin-field}
+ 
+-A signed transaction, and the `mt1` strings made from it, are bearer material, so every `mt` verb reads its main input on stdin. Each form has one multi-line **masked** field for it (a row marked `[ stdin field ]` in the render): what you type or paste is sent on the child's standard input and never on the command line, and is never saved. One trailing line end is dropped; a second one is refused. While the field holds text, `--in` is greyed out, because the CLI would read the `--in` file and ignore what you typed. Off Linux the field is disabled and says to give the file in `--in`.
++A signed transaction, and the `mt1` strings made from it, are bearer material, so every `mt` verb reads its main input on stdin. Each form has one multi-line field that shows what you type for it (a row marked `[ stdin field ]` in the render): what you type or paste is sent on the child's standard input and never on the command line, and is never saved. One trailing line end is dropped; a second one is refused. While the field holds text, `--in` is greyed out, because the CLI would read the `--in` file and ignore what you typed. Off Linux the field is disabled and says to give the file in `--in`.
+ 
+ ## Output masking {#mt-output-masking}
+ 
+diff --git a/docs/manual-gui/src/73-mt/732-encode.md b/docs/manual-gui/src/73-mt/732-encode.md
+--- a/docs/manual-gui/src/73-mt/732-encode.md
++++ b/docs/manual-gui/src/73-mt/732-encode.md
+@@ -91,7 +91,7 @@ Text field. Free-text destination label.
+ 
+ ## The stdin field
+ 
+-This verb reads its main input on stdin, and that input is secret or bearer text, so the form has one multi-line **masked** field (a row marked `[ stdin field ]` in the render) instead of a flag row. What you type or paste there is sent on the child's standard input and never on the command line, and it is never saved. One trailing line end is dropped; a second one is refused. While the field holds text, `--in` is greyed out, because the CLI would read the `--in` file and ignore what you typed. Off Linux the field is disabled and says to give the file in `--in`. As for any secret field, the run-confirm question appears before **Run**. See [Secret handling](#secret-channels).
++This verb reads its main input on stdin, and that input is secret or bearer text, so the form has one multi-line field that shows what you type (a row marked `[ stdin field ]` in the render) instead of a flag row. What you type or paste there is sent on the child's standard input and never on the command line, and it is never saved. One trailing line end is dropped; a second one is refused. While the field holds text, `--in` is greyed out, because the CLI would read the `--in` file and ignore what you typed. Off Linux the field is disabled and says to give the file in `--in`. As for any secret field, the run-confirm question appears before **Run**. See [Secret handling](#secret-channels).
+ 
+ ## Output masking
+ 
+diff --git a/docs/manual-gui/src/73-mt/733-decode.md b/docs/manual-gui/src/73-mt/733-decode.md
+--- a/docs/manual-gui/src/73-mt/733-decode.md
++++ b/docs/manual-gui/src/73-mt/733-decode.md
+@@ -46,7 +46,7 @@ Path field with a **Browse…** button (an open-file dialog). Compare against a
+ 
+ ## The stdin field
+ 
+-This verb reads its main input on stdin, and that input is secret or bearer text, so the form has one multi-line **masked** field (a row marked `[ stdin field ]` in the render) instead of a flag row. What you type or paste there is sent on the child's standard input and never on the command line, and it is never saved. One trailing line end is dropped; a second one is refused. While the field holds text, `--in` is greyed out, because the CLI would read the `--in` file and ignore what you typed. Off Linux the field is disabled and says to give the file in `--in`. As for any secret field, the run-confirm question appears before **Run**. See [Secret handling](#secret-channels).
++This verb reads its main input on stdin, and that input is secret or bearer text, so the form has one multi-line field that shows what you type (a row marked `[ stdin field ]` in the render) instead of a flag row. What you type or paste there is sent on the child's standard input and never on the command line, and it is never saved. One trailing line end is dropped; a second one is refused. While the field holds text, `--in` is greyed out, because the CLI would read the `--in` file and ignore what you typed. Off Linux the field is disabled and says to give the file in `--in`. As for any secret field, the run-confirm question appears before **Run**. See [Secret handling](#secret-channels).
+ 
+ ## Output masking
+ 
+diff --git a/docs/manual-gui/src/73-mt/734-verify.md b/docs/manual-gui/src/73-mt/734-verify.md
+--- a/docs/manual-gui/src/73-mt/734-verify.md
++++ b/docs/manual-gui/src/73-mt/734-verify.md
+@@ -46,4 +46,4 @@ Path field with a **Browse…** button (an open-file dialog). Compare against a
+ 
+ ## The stdin field
+ 
+-This verb reads its main input on stdin, and that input is secret or bearer text, so the form has one multi-line **masked** field (a row marked `[ stdin field ]` in the render) instead of a flag row. What you type or paste there is sent on the child's standard input and never on the command line, and it is never saved. One trailing line end is dropped; a second one is refused. While the field holds text, `--in` is greyed out, because the CLI would read the `--in` file and ignore what you typed. Off Linux the field is disabled and says to give the file in `--in`. As for any secret field, the run-confirm question appears before **Run**. See [Secret handling](#secret-channels).
++This verb reads its main input on stdin, and that input is secret or bearer text, so the form has one multi-line field that shows what you type (a row marked `[ stdin field ]` in the render) instead of a flag row. What you type or paste there is sent on the child's standard input and never on the command line, and it is never saved. One trailing line end is dropped; a second one is refused. While the field holds text, `--in` is greyed out, because the CLI would read the `--in` file and ignore what you typed. Off Linux the field is disabled and says to give the file in `--in`. As for any secret field, the run-confirm question appears before **Run**. See [Secret handling](#secret-channels).
+diff --git a/docs/manual-gui/src/73-mt/735-inspect.md b/docs/manual-gui/src/73-mt/735-inspect.md
+--- a/docs/manual-gui/src/73-mt/735-inspect.md
++++ b/docs/manual-gui/src/73-mt/735-inspect.md
+@@ -46,4 +46,4 @@ Path field with a **Browse…** button (an open-file dialog). Compare against a
+ 
+ ## The stdin field
+ 
+-This verb reads its main input on stdin, and that input is secret or bearer text, so the form has one multi-line **masked** field (a row marked `[ stdin field ]` in the render) instead of a flag row. What you type or paste there is sent on the child's standard input and never on the command line, and it is never saved. One trailing line end is dropped; a second one is refused. While the field holds text, `--in` is greyed out, because the CLI would read the `--in` file and ignore what you typed. Off Linux the field is disabled and says to give the file in `--in`. As for any secret field, the run-confirm question appears before **Run**. See [Secret handling](#secret-channels).
++This verb reads its main input on stdin, and that input is secret or bearer text, so the form has one multi-line field that shows what you type (a row marked `[ stdin field ]` in the render) instead of a flag row. What you type or paste there is sent on the child's standard input and never on the command line, and it is never saved. One trailing line end is dropped; a second one is refused. While the field holds text, `--in` is greyed out, because the CLI would read the `--in` file and ignore what you typed. Off Linux the field is disabled and says to give the file in `--in`. As for any secret field, the run-confirm question appears before **Run**. See [Secret handling](#secret-channels).
+diff --git a/docs/manual-gui/src/74-me/741-overview.md b/docs/manual-gui/src/74-me/741-overview.md
+--- a/docs/manual-gui/src/74-me/741-overview.md
++++ b/docs/manual-gui/src/74-me/741-overview.md
+@@ -21,7 +21,7 @@ The six subcommands follow the form scaffolding described in [chapter 31](#first
+ 
+ ## The stdin field {#me-stdin-field}
+ 
+-`me ndef`, `me seal` and `me sysw-pack` read input that can be secret or bearer text, so each form has one multi-line **masked** field for it (a row marked `[ stdin field ]` in the render): what you type or paste is sent on the child's standard input and never on the command line, and is never saved. One trailing line end is dropped; a second one is refused. While the field holds text, `--in` is greyed out, because the CLI would read the `--in` file and ignore what you typed. Off Linux the field is disabled and says to give the file in `--in`. The `[PAYLOAD]` and `[RECORDS]` argument positionals of `seal` and `sysw-pack` are not on the forms, because they would put records on the command line.
++`me ndef`, `me seal` and `me sysw-pack` read input that can be secret or bearer text, so each form has one multi-line field that shows what you type for it (a row marked `[ stdin field ]` in the render): what you type or paste is sent on the child's standard input and never on the command line, and is never saved. One trailing line end is dropped; a second one is refused. While the field holds text, `--in` is greyed out, because the CLI would read the `--in` file and ignore what you typed. Off Linux the field is disabled and says to give the file in `--in`. The `[PAYLOAD]` and `[RECORDS]` argument positionals of `seal` and `sysw-pack` are not on the forms, because they would put records on the command line.
+ 
+ ## Output {#me-output}
+ 
+diff --git a/docs/manual-gui/src/74-me/742-ndef.md b/docs/manual-gui/src/74-me/742-ndef.md
+--- a/docs/manual-gui/src/74-me/742-ndef.md
++++ b/docs/manual-gui/src/74-me/742-ndef.md
+@@ -46,7 +46,7 @@ Checkbox. Write raw NDEF bytes to stdout. **Not shown in the form.** The form do
+ 
+ ## The stdin field
+ 
+-This verb reads its main input on stdin, and that input is secret or bearer text, so the form has one multi-line **masked** field (a row marked `[ stdin field ]` in the render) instead of a flag row. What you type or paste there is sent on the child's standard input and never on the command line, and it is never saved. One trailing line end is dropped; a second one is refused. While the field holds text, `--in` is greyed out, because the CLI would read the `--in` file and ignore what you typed. Off Linux the field is disabled and says to give the file in `--in`. As for any secret field, the run-confirm question appears before **Run**. See [Secret handling](#secret-channels).
++This verb reads its main input on stdin, and that input is secret or bearer text, so the form has one multi-line field that shows what you type (a row marked `[ stdin field ]` in the render) instead of a flag row. What you type or paste there is sent on the child's standard input and never on the command line, and it is never saved. One trailing line end is dropped; a second one is refused. While the field holds text, `--in` is greyed out, because the CLI would read the `--in` file and ignore what you typed. Off Linux the field is disabled and says to give the file in `--in`. As for any secret field, the run-confirm question appears before **Run**. See [Secret handling](#secret-channels).
+ 
+ ## Output masking
+ 
+diff --git a/docs/manual-gui/src/74-me/744-seal.md b/docs/manual-gui/src/74-me/744-seal.md
+--- a/docs/manual-gui/src/74-me/744-seal.md
++++ b/docs/manual-gui/src/74-me/744-seal.md
+@@ -41,7 +41,7 @@ Checkbox. Required to encrypt seed material — an ms1 record or a BIP-39 mnemon
+ 
+ ## The stdin field
+ 
+-This verb reads its main input on stdin, and that input is secret or bearer text, so the form has one multi-line **masked** field (a row marked `[ stdin field ]` in the render) instead of a flag row. What you type or paste there is sent on the child's standard input and never on the command line, and it is never saved. One trailing line end is dropped; a second one is refused. While the field holds text, `--in` is greyed out, because the CLI would read the `--in` file and ignore what you typed. Off Linux the field is disabled and says to give the file in `--in`. As for any secret field, the run-confirm question appears before **Run**. See [Secret handling](#secret-channels).
++This verb reads its main input on stdin, and that input is secret or bearer text, so the form has one multi-line field that shows what you type (a row marked `[ stdin field ]` in the render) instead of a flag row. What you type or paste there is sent on the child's standard input and never on the command line, and it is never saved. One trailing line end is dropped; a second one is refused. While the field holds text, `--in` is greyed out, because the CLI would read the `--in` file and ignore what you typed. Off Linux the field is disabled and says to give the file in `--in`. As for any secret field, the run-confirm question appears before **Run**. See [Secret handling](#secret-channels).
+ 
+ ## The generated passphrase
+ 
+diff --git a/docs/manual-gui/src/74-me/745-sysw-pack.md b/docs/manual-gui/src/74-me/745-sysw-pack.md
+--- a/docs/manual-gui/src/74-me/745-sysw-pack.md
++++ b/docs/manual-gui/src/74-me/745-sysw-pack.md
+@@ -91,7 +91,7 @@ Checkbox. Pad the container out to a full `REGION_LEN` image, ready to write at
+ 
+ ## The stdin field
+ 
+-This verb reads its main input on stdin, and that input is secret or bearer text, so the form has one multi-line **masked** field (a row marked `[ stdin field ]` in the render) instead of a flag row. What you type or paste there is sent on the child's standard input and never on the command line, and it is never saved. One trailing line end is dropped; a second one is refused. While the field holds text, `--in` is greyed out, because the CLI would read the `--in` file and ignore what you typed. Off Linux the field is disabled and says to give the file in `--in`. As for any secret field, the run-confirm question appears before **Run**. See [Secret handling](#secret-channels).
++This verb reads its main input on stdin, and that input is secret or bearer text, so the form has one multi-line field that shows what you type (a row marked `[ stdin field ]` in the render) instead of a flag row. What you type or paste there is sent on the child's standard input and never on the command line, and it is never saved. One trailing line end is dropped; a second one is refused. While the field holds text, `--in` is greyed out, because the CLI would read the `--in` file and ignore what you typed. Off Linux the field is disabled and says to give the file in `--in`. As for any secret field, the run-confirm question appears before **Run**. See [Secret handling](#secret-channels).
+ 
+ ## The generated passphrase
+ 
+diff --git a/docs/manual-gui/src/75-gui-forms/750-overview.md b/docs/manual-gui/src/75-gui-forms/750-overview.md
+--- a/docs/manual-gui/src/75-gui-forms/750-overview.md
++++ b/docs/manual-gui/src/75-gui-forms/750-overview.md
+@@ -19,20 +19,20 @@ Each render is produced by the pinned headless `gui-render` (the egui-free `--no
+ - `-> <unset>` / `-> <empty>` / `-> [ ] off` are the empty-number, empty-text, and unchecked-checkbox initial states.
+ - `[disabled]` marks a control the conditional-visibility engine has greyed out for the default field combination.
+ - `[ slot editor: N rows ]` appears for subcommands that accept the repeating `--slot` flag.
+-- `[reveal]` trails a masked secret row (`… -> <masked> [reveal]`) and stands for the reveal button beside that field in the live GUI — it is a control, not part of the value.
++- `[reveal]` trails a masked passphrase row (`… -> <masked> [reveal]`) and stands for the reveal button beside that field in the live GUI — it is a control, not part of the value. A seed row ends `-> <shown>` and has no `[reveal]`: a seed field shows what you type and has no reveal button.
+ - `[browse:open]`, `[browse:save]` or `[browse:dir]` trails a scalar path row and stands for the **Browse…** button beside that field in the live GUI: an open dialog for a file the CLI reads, a save dialog for a file it writes, a folder dialog for a directory. It is a control, not part of the value; the path field itself stays editable. The button writes the chosen path into the field and never opens or reads the file.
+-- `[load]` follows `[reveal]` on a secret row and stands for the **Load from file…** button (see [Secret handling §14](#secret-load-from-file)).
++- `[load]` ends a secret row (after `[reveal]` on a passphrase row, after `<shown>` on a seed row) and stands for the **Load from file…** button (see [Secret handling §14](#secret-load-from-file)).
+ - `[ card intake: N rows ]` appears on `mnemonic inspect`, `repair` and `verify-bundle` and stands for the **Cards (any kind)** rows (see [Cards (any kind)](#gui-cards-intake)).
+ 
+-## Secret fields are masked (with a deliberate reveal)
++## Seed fields are shown, passphrase fields are masked
+ 
+-A flag the schema classifies secret renders its value as `<masked>` — never the real bytes — so every render reproduced in this manual carries no live key material. The worked examples in the subcommand chapters use only the canonical all-`abandon` BIP-39 test vector, which must never be funded.
++A passphrase flag (`--passphrase`, `--bip38-passphrase`, `--decrypt-password`) renders its value as `<masked>`; any other secret flag or positional (a seed, an `ms1` card or share, a key) renders `<shown>`, because the live GUI shows what you type there. Neither sentinel is the real bytes — so every render reproduced in this manual carries no live key material. The worked examples in the subcommand chapters use only the canonical all-`abandon` BIP-39 test vector, which must never be funded.
+ 
+-Each masked secret row also carries a trailing `[reveal]` marker in the render (`--passphrase text (secret) -> <masked> [reveal]`). That marker depicts the **reveal toggle** the live GUI draws beside every on-load-masked secret field: a deliberate, hold-to-reveal affordance for checking what you typed. It is display-only and does not change the masked default — see [Secret handling §14](#secret-reveal-toggle) for the full reveal model (hold-to-reveal, keyboard latch, auto-hide, and why every other surface stays masked regardless). The marker is the control's depiction; the value itself is still `<masked>`.
++Each masked passphrase row also carries a trailing `[reveal]` marker in the render (`--passphrase text (secret) -> <masked> [reveal]`). That marker depicts the **reveal toggle** the live GUI draws beside every on-load-masked passphrase field: a deliberate, hold-to-reveal affordance for checking what you typed. It is display-only and does not change the masked default — see [Secret handling §14](#secret-reveal-toggle) for the full reveal model (hold-to-reveal, keyboard latch, auto-hide, and why every other surface stays masked regardless). The marker is the control's depiction; the value itself is still `<masked>`. A seed row (`--ms1 text (required, secret) -> <shown> [load]`) has no `[reveal]` marker: the live GUI draws no reveal button beside a seed field.
+ 
+ ## Cards (any kind) {#gui-cards-intake}
+ 
+-`mnemonic inspect`, `mnemonic repair` and `mnemonic verify-bundle` also take cards as positional arguments on the command line, where each card finds its own kind. A positional has no private channel, so the GUI never emits one. Instead the form shows a **Cards (any kind)** block of masked rows: paste one card per row and press **Sort into fields**. Each card goes to the end of its `--ms1`, `--mk1` or `--md1` field, after the cards already there (on `verify-bundle` the order of the cards is the cosigner order), and from then on the field's own channel, mask and conditionals apply, so a sorted `ms1` card travels over a private channel as a typed one does.
++`mnemonic inspect`, `mnemonic repair` and `mnemonic verify-bundle` also take cards as positional arguments on the command line, where each card finds its own kind. A positional has no private channel, so the GUI never emits one. Instead the form shows a **Cards (any kind)** block of rows (they show what you type): paste one card per row and press **Sort into fields**. Each card goes to the end of its `--ms1`, `--mk1` or `--md1` field, after the cards already there (on `verify-bundle` the order of the cards is the cosigner order), and from then on the field's own channel and conditionals apply, so a sorted `ms1` card travels over a private channel as a typed one does.
+ 
+ The sort is all or nothing, and a refusal names the row number, never the text. A row is refused if it holds a line break, more than one card, no `1` separator or an unknown prefix; if it is a second `ms1` card on `inspect` or `repair`, or an `--ms1` already holds one; and if its field is disabled (on `verify-bundle`, while `--bundle-json` is set). A row holding an `mk1` or `md1` card is also refused if it is not plain ASCII, if a later group starts with `ms` (an `ms1` card whose `1` was misread as `l` or `I`), or if it is longer than any card of its kind, so a damaged `ms1` card cannot ride along into the public field. **Run** and **Copy** are disabled while rows are unsorted. The rows are never saved, and the on-exit zeroize sweep clears them. The `xpub-search` positional `ms1` is not mirrored: `--ms1` and `--ms1-stdin` take the same input over a private channel.
+ 
+diff --git a/docs/manual-gui/src/75-gui-forms/751-mnemonic.md b/docs/manual-gui/src/75-gui-forms/751-mnemonic.md
+--- a/docs/manual-gui/src/75-gui-forms/751-mnemonic.md
++++ b/docs/manual-gui/src/75-gui-forms/751-mnemonic.md
+@@ -1,12 +1,12 @@
+ # `mnemonic` GUI forms {#gui-forms-mnemonic}
+ 
+-Screenshots and structural form renders for all 34 subcommands on the **`mnemonic`** tab. See the [GUI Forms reference overview](#gui-forms-reference) for how to read a screenshot and a render and what `<masked>`, `(required)`, and `[disabled]` mean. Each form's prose, per-flag reference, and worked example live in its own subcommand chapter, reached from the `> **GUI form:**` cross-link there.
++Screenshots and structural form renders for all 34 subcommands on the **`mnemonic`** tab. See the [GUI Forms reference overview](#gui-forms-reference) for how to read a screenshot and a render and what `<masked>`, `<shown>`, `(required)`, and `[disabled]` mean. Each form's prose, per-flag reference, and worked example live in its own subcommand chapter, reached from the `> **GUI form:**` cross-link there.
+ 
+ ## `mnemonic addresses` {#gui-form-mnemonic-addresses}
+ 
+ ![mnemonic addresses — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-addresses.png)
+ 
+-Structural render of the `mnemonic addresses` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic addresses` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-addresses.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -16,7 +16,7 @@ Structural render of the `mnemonic addresses` form — every flag and positional
+ 
+ ![mnemonic build-descriptor — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-build-descriptor.png)
+ 
+-Structural render of the `mnemonic build-descriptor` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic build-descriptor` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-build-descriptor.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -26,7 +26,7 @@ Structural render of the `mnemonic build-descriptor` form — every flag and pos
+ 
+ ![mnemonic bundle — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-bundle.png)
+ 
+-Structural render of the `mnemonic bundle` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic bundle` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-bundle.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -36,7 +36,7 @@ Structural render of the `mnemonic bundle` form — every flag and positional wi
+ 
+ ![mnemonic compare-cost — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-compare-cost.png)
+ 
+-Structural render of the `mnemonic compare-cost` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic compare-cost` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-compare-cost.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -46,7 +46,7 @@ Structural render of the `mnemonic compare-cost` form — every flag and positio
+ 
+ ![mnemonic convert — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-convert.png)
+ 
+-Structural render of the `mnemonic convert` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic convert` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-convert.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -56,7 +56,7 @@ Structural render of the `mnemonic convert` form — every flag and positional w
+ 
+ ![mnemonic decode-address — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-decode-address.png)
+ 
+-Structural render of the `mnemonic decode-address` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic decode-address` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-decode-address.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -66,7 +66,7 @@ Structural render of the `mnemonic decode-address` form — every flag and posit
+ 
+ ![mnemonic derive-child — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-derive-child.png)
+ 
+-Structural render of the `mnemonic derive-child` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic derive-child` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-derive-child.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -76,7 +76,7 @@ Structural render of the `mnemonic derive-child` form — every flag and positio
+ 
+ ![mnemonic electrum-decrypt — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-electrum-decrypt.png)
+ 
+-Structural render of the `mnemonic electrum-decrypt` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic electrum-decrypt` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-electrum-decrypt.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -86,7 +86,7 @@ Structural render of the `mnemonic electrum-decrypt` form — every flag and pos
+ 
+ ![mnemonic export-wallet — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-export-wallet.png)
+ 
+-Structural render of the `mnemonic export-wallet` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic export-wallet` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-export-wallet.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -96,7 +96,7 @@ Structural render of the `mnemonic export-wallet` form — every flag and positi
+ 
+ ![mnemonic final-word — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-final-word.png)
+ 
+-Structural render of the `mnemonic final-word` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic final-word` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-final-word.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -106,7 +106,7 @@ Structural render of the `mnemonic final-word` form — every flag and positiona
+ 
+ ![mnemonic gen-man — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-gen-man.png)
+ 
+-Structural render of the `mnemonic gen-man` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic gen-man` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-gen-man.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -116,7 +116,7 @@ Structural render of the `mnemonic gen-man` form — every flag and positional w
+ 
+ ![mnemonic import-wallet — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-import-wallet.png)
+ 
+-Structural render of the `mnemonic import-wallet` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic import-wallet` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-import-wallet.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -126,7 +126,7 @@ Structural render of the `mnemonic import-wallet` form — every flag and positi
+ 
+ ![mnemonic inspect — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-inspect.png)
+ 
+-Structural render of the `mnemonic inspect` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic inspect` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-inspect.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -136,7 +136,7 @@ Structural render of the `mnemonic inspect` form — every flag and positional w
+ 
+ ![mnemonic ms-shares-combine — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-ms-shares-combine.png)
+ 
+-Structural render of the `mnemonic ms-shares-combine` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic ms-shares-combine` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-ms-shares-combine.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -146,7 +146,7 @@ Structural render of the `mnemonic ms-shares-combine` form — every flag and po
+ 
+ ![mnemonic ms-shares-split — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-ms-shares-split.png)
+ 
+-Structural render of the `mnemonic ms-shares-split` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic ms-shares-split` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-ms-shares-split.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -156,7 +156,7 @@ Structural render of the `mnemonic ms-shares-split` form — every flag and posi
+ 
+ ![mnemonic nostr — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-nostr.png)
+ 
+-Structural render of the `mnemonic nostr` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic nostr` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-nostr.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -166,7 +166,7 @@ Structural render of the `mnemonic nostr` form — every flag and positional wit
+ 
+ ![mnemonic repair — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-repair.png)
+ 
+-Structural render of the `mnemonic repair` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic repair` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-repair.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -176,7 +176,7 @@ Structural render of the `mnemonic repair` form — every flag and positional wi
+ 
+ ![mnemonic restore — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-restore.png)
+ 
+-Structural render of the `mnemonic restore` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic restore` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-restore.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -186,7 +186,7 @@ Structural render of the `mnemonic restore` form — every flag and positional w
+ 
+ ![mnemonic seed-xor-combine — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-seed-xor-combine.png)
+ 
+-Structural render of the `mnemonic seed-xor-combine` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic seed-xor-combine` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-seed-xor-combine.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -196,7 +196,7 @@ Structural render of the `mnemonic seed-xor-combine` form — every flag and pos
+ 
+ ![mnemonic seed-xor-split — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-seed-xor-split.png)
+ 
+-Structural render of the `mnemonic seed-xor-split` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic seed-xor-split` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-seed-xor-split.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -206,7 +206,7 @@ Structural render of the `mnemonic seed-xor-split` form — every flag and posit
+ 
+ ![mnemonic seedqr-decode — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-seedqr-decode.png)
+ 
+-Structural render of the `mnemonic seedqr-decode` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic seedqr-decode` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-seedqr-decode.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -216,7 +216,7 @@ Structural render of the `mnemonic seedqr-decode` form — every flag and positi
+ 
+ ![mnemonic seedqr-encode — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-seedqr-encode.png)
+ 
+-Structural render of the `mnemonic seedqr-encode` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic seedqr-encode` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-seedqr-encode.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -226,7 +226,7 @@ Structural render of the `mnemonic seedqr-encode` form — every flag and positi
+ 
+ ![mnemonic silent-payment — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-silent-payment.png)
+ 
+-Structural render of the `mnemonic silent-payment` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic silent-payment` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-silent-payment.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -236,7 +236,7 @@ Structural render of the `mnemonic silent-payment` form — every flag and posit
+ 
+ ![mnemonic slip39-combine — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-slip39-combine.png)
+ 
+-Structural render of the `mnemonic slip39-combine` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic slip39-combine` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-slip39-combine.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -246,7 +246,7 @@ Structural render of the `mnemonic slip39-combine` form — every flag and posit
+ 
+ ![mnemonic slip39-split — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-slip39-split.png)
+ 
+-Structural render of the `mnemonic slip39-split` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic slip39-split` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-slip39-split.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -256,7 +256,7 @@ Structural render of the `mnemonic slip39-split` form — every flag and positio
+ 
+ ![mnemonic verify-bundle — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-verify-bundle.png)
+ 
+-Structural render of the `mnemonic verify-bundle` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic verify-bundle` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-verify-bundle.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -266,7 +266,7 @@ Structural render of the `mnemonic verify-bundle` form — every flag and positi
+ 
+ ![mnemonic verify-message — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-verify-message.png)
+ 
+-Structural render of the `mnemonic verify-message` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic verify-message` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-verify-message.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -276,7 +276,7 @@ Structural render of the `mnemonic verify-message` form — every flag and posit
+ 
+ ![mnemonic verify-nonce — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-verify-nonce.png)
+ 
+-Structural render of the `mnemonic verify-nonce` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic verify-nonce` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-verify-nonce.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -286,7 +286,7 @@ Structural render of the `mnemonic verify-nonce` form — every flag and positio
+ 
+ ![mnemonic word-card — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-word-card.png)
+ 
+-Structural render of the `mnemonic word-card` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic word-card` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-word-card.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -296,7 +296,7 @@ Structural render of the `mnemonic word-card` form — every flag and positional
+ 
+ ![mnemonic xpub-search-account-of-descriptor — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-xpub-search-account-of-descriptor.png)
+ 
+-Structural render of the `mnemonic xpub-search-account-of-descriptor` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic xpub-search-account-of-descriptor` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-xpub-search-account-of-descriptor.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -306,7 +306,7 @@ Structural render of the `mnemonic xpub-search-account-of-descriptor` form — e
+ 
+ ![mnemonic xpub-search-address-of-seed — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-xpub-search-address-of-seed.png)
+ 
+-Structural render of the `mnemonic xpub-search-address-of-seed` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic xpub-search-address-of-seed` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-xpub-search-address-of-seed.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -316,7 +316,7 @@ Structural render of the `mnemonic xpub-search-address-of-seed` form — every f
+ 
+ ![mnemonic xpub-search-address-of-xpub — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-xpub-search-address-of-xpub.png)
+ 
+-Structural render of the `mnemonic xpub-search-address-of-xpub` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic xpub-search-address-of-xpub` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-xpub-search-address-of-xpub.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -326,7 +326,7 @@ Structural render of the `mnemonic xpub-search-address-of-xpub` form — every f
+ 
+ ![mnemonic xpub-search-passphrase-of-xpub — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-xpub-search-passphrase-of-xpub.png)
+ 
+-Structural render of the `mnemonic xpub-search-passphrase-of-xpub` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic xpub-search-passphrase-of-xpub` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-xpub-search-passphrase-of-xpub.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -336,7 +336,7 @@ Structural render of the `mnemonic xpub-search-passphrase-of-xpub` form — ever
+ 
+ ![mnemonic xpub-search-path-of-xpub — GUI form screenshot (dark theme, 2x)](../../figures/gui/mnemonic-xpub-search-path-of-xpub.png)
+ 
+-Structural render of the `mnemonic xpub-search-path-of-xpub` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mnemonic xpub-search-path-of-xpub` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mnemonic-xpub-search-path-of-xpub.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+diff --git a/docs/manual-gui/src/75-gui-forms/752-md.md b/docs/manual-gui/src/75-gui-forms/752-md.md
+--- a/docs/manual-gui/src/75-gui-forms/752-md.md
++++ b/docs/manual-gui/src/75-gui-forms/752-md.md
+@@ -1,12 +1,12 @@
+ # `md` GUI forms {#gui-forms-md}
+ 
+-Screenshots and structural form renders for all 13 subcommands on the **`md`** tab. See the [GUI Forms reference overview](#gui-forms-reference) for how to read a screenshot and a render and what `<masked>`, `(required)`, and `[disabled]` mean. Each form's prose, per-flag reference, and worked example live in its own subcommand chapter, reached from the `> **GUI form:**` cross-link there.
++Screenshots and structural form renders for all 13 subcommands on the **`md`** tab. See the [GUI Forms reference overview](#gui-forms-reference) for how to read a screenshot and a render and what `<masked>`, `<shown>`, `(required)`, and `[disabled]` mean. Each form's prose, per-flag reference, and worked example live in its own subcommand chapter, reached from the `> **GUI form:**` cross-link there.
+ 
+ ## `md address` {#gui-form-md-address}
+ 
+ ![md address — GUI form screenshot (dark theme, 2x)](../../figures/gui/md-address.png)
+ 
+-Structural render of the `md address` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `md address` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/md-address.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -16,7 +16,7 @@ Structural render of the `md address` form — every flag and positional with it
+ 
+ ![md bytecode — GUI form screenshot (dark theme, 2x)](../../figures/gui/md-bytecode.png)
+ 
+-Structural render of the `md bytecode` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `md bytecode` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/md-bytecode.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -26,7 +26,7 @@ Structural render of the `md bytecode` form — every flag and positional with i
+ 
+ ![md compile — GUI form screenshot (dark theme, 2x)](../../figures/gui/md-compile.png)
+ 
+-Structural render of the `md compile` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `md compile` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/md-compile.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -36,7 +36,7 @@ Structural render of the `md compile` form — every flag and positional with it
+ 
+ ![md compose — GUI form screenshot (dark theme, 2x)](../../figures/gui/md-compose.png)
+ 
+-Structural render of the `md compose` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `md compose` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/md-compose.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -46,7 +46,7 @@ Structural render of the `md compose` form — every flag and positional with it
+ 
+ ![md decode — GUI form screenshot (dark theme, 2x)](../../figures/gui/md-decode.png)
+ 
+-Structural render of the `md decode` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `md decode` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/md-decode.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -56,7 +56,7 @@ Structural render of the `md decode` form — every flag and positional with its
+ 
+ ![md decompose — GUI form screenshot (dark theme, 2x)](../../figures/gui/md-decompose.png)
+ 
+-Structural render of the `md decompose` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `md decompose` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/md-decompose.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -66,7 +66,7 @@ Structural render of the `md decompose` form — every flag and positional with
+ 
+ ![md descriptor — GUI form screenshot (dark theme, 2x)](../../figures/gui/md-descriptor.png)
+ 
+-Structural render of the `md descriptor` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `md descriptor` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/md-descriptor.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -76,7 +76,7 @@ Structural render of the `md descriptor` form — every flag and positional with
+ 
+ ![md encode — GUI form screenshot (dark theme, 2x)](../../figures/gui/md-encode.png)
+ 
+-Structural render of the `md encode` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `md encode` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/md-encode.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -86,7 +86,7 @@ Structural render of the `md encode` form — every flag and positional with its
+ 
+ ![md gen-man — GUI form screenshot (dark theme, 2x)](../../figures/gui/md-gen-man.png)
+ 
+-Structural render of the `md gen-man` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `md gen-man` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/md-gen-man.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -96,7 +96,7 @@ Structural render of the `md gen-man` form — every flag and positional with it
+ 
+ ![md inspect — GUI form screenshot (dark theme, 2x)](../../figures/gui/md-inspect.png)
+ 
+-Structural render of the `md inspect` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `md inspect` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/md-inspect.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -106,7 +106,7 @@ Structural render of the `md inspect` form — every flag and positional with it
+ 
+ ![md shape-key — GUI form screenshot (dark theme, 2x)](../../figures/gui/md-shape-key.png)
+ 
+-Structural render of the `md shape-key` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `md shape-key` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/md-shape-key.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -116,7 +116,7 @@ Structural render of the `md shape-key` form — every flag and positional with
+ 
+ ![md vectors — GUI form screenshot (dark theme, 2x)](../../figures/gui/md-vectors.png)
+ 
+-Structural render of the `md vectors` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `md vectors` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/md-vectors.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -126,7 +126,7 @@ Structural render of the `md vectors` form — every flag and positional with it
+ 
+ ![md verify — GUI form screenshot (dark theme, 2x)](../../figures/gui/md-verify.png)
+ 
+-Structural render of the `md verify` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `md verify` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/md-verify.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+diff --git a/docs/manual-gui/src/75-gui-forms/753-ms.md b/docs/manual-gui/src/75-gui-forms/753-ms.md
+--- a/docs/manual-gui/src/75-gui-forms/753-ms.md
++++ b/docs/manual-gui/src/75-gui-forms/753-ms.md
+@@ -1,12 +1,12 @@
+ # `ms` GUI forms {#gui-forms-ms}
+ 
+-Screenshots and structural form renders for all 11 subcommands on the **`ms`** tab. See the [GUI Forms reference overview](#gui-forms-reference) for how to read a screenshot and a render and what `<masked>`, `(required)`, and `[disabled]` mean. Each form's prose, per-flag reference, and worked example live in its own subcommand chapter, reached from the `> **GUI form:**` cross-link there.
++Screenshots and structural form renders for all 11 subcommands on the **`ms`** tab. See the [GUI Forms reference overview](#gui-forms-reference) for how to read a screenshot and a render and what `<masked>`, `<shown>`, `(required)`, and `[disabled]` mean. Each form's prose, per-flag reference, and worked example live in its own subcommand chapter, reached from the `> **GUI form:**` cross-link there.
+ 
+ ## `ms combine` {#gui-form-ms-combine}
+ 
+ ![ms combine — GUI form screenshot (dark theme, 2x)](../../figures/gui/ms-combine.png)
+ 
+-Structural render of the `ms combine` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `ms combine` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/ms-combine.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -16,7 +16,7 @@ Structural render of the `ms combine` form — every flag and positional with it
+ 
+ ![ms decode — GUI form screenshot (dark theme, 2x)](../../figures/gui/ms-decode.png)
+ 
+-Structural render of the `ms decode` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `ms decode` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/ms-decode.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -26,7 +26,7 @@ Structural render of the `ms decode` form — every flag and positional with its
+ 
+ ![ms derive — GUI form screenshot (dark theme, 2x)](../../figures/gui/ms-derive.png)
+ 
+-Structural render of the `ms derive` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `ms derive` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/ms-derive.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -36,7 +36,7 @@ Structural render of the `ms derive` form — every flag and positional with its
+ 
+ ![ms encode — GUI form screenshot (dark theme, 2x)](../../figures/gui/ms-encode.png)
+ 
+-Structural render of the `ms encode` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `ms encode` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/ms-encode.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -46,7 +46,7 @@ Structural render of the `ms encode` form — every flag and positional with its
+ 
+ ![ms gen-man — GUI form screenshot (dark theme, 2x)](../../figures/gui/ms-gen-man.png)
+ 
+-Structural render of the `ms gen-man` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `ms gen-man` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/ms-gen-man.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -56,7 +56,7 @@ Structural render of the `ms gen-man` form — every flag and positional with it
+ 
+ ![ms hashlock — GUI form screenshot (dark theme, 2x)](../../figures/gui/ms-hashlock.png)
+ 
+-Structural render of the `ms hashlock` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `ms hashlock` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/ms-hashlock.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -66,7 +66,7 @@ Structural render of the `ms hashlock` form — every flag and positional with i
+ 
+ ![ms inspect — GUI form screenshot (dark theme, 2x)](../../figures/gui/ms-inspect.png)
+ 
+-Structural render of the `ms inspect` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `ms inspect` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/ms-inspect.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -76,7 +76,7 @@ Structural render of the `ms inspect` form — every flag and positional with it
+ 
+ ![ms repair — GUI form screenshot (dark theme, 2x)](../../figures/gui/ms-repair.png)
+ 
+-Structural render of the `ms repair` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `ms repair` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/ms-repair.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -86,7 +86,7 @@ Structural render of the `ms repair` form — every flag and positional with its
+ 
+ ![ms split — GUI form screenshot (dark theme, 2x)](../../figures/gui/ms-split.png)
+ 
+-Structural render of the `ms split` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `ms split` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/ms-split.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -96,7 +96,7 @@ Structural render of the `ms split` form — every flag and positional with its
+ 
+ ![ms vectors — GUI form screenshot (dark theme, 2x)](../../figures/gui/ms-vectors.png)
+ 
+-Structural render of the `ms vectors` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `ms vectors` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/ms-vectors.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -106,7 +106,7 @@ Structural render of the `ms vectors` form — every flag and positional with it
+ 
+ ![ms verify — GUI form screenshot (dark theme, 2x)](../../figures/gui/ms-verify.png)
+ 
+-Structural render of the `ms verify` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `ms verify` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/ms-verify.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+diff --git a/docs/manual-gui/src/75-gui-forms/754-mk.md b/docs/manual-gui/src/75-gui-forms/754-mk.md
+--- a/docs/manual-gui/src/75-gui-forms/754-mk.md
++++ b/docs/manual-gui/src/75-gui-forms/754-mk.md
+@@ -1,12 +1,12 @@
+ # `mk` GUI forms {#gui-forms-mk}
+ 
+-Screenshots and structural form renders for all 8 subcommands on the **`mk`** tab. See the [GUI Forms reference overview](#gui-forms-reference) for how to read a screenshot and a render and what `<masked>`, `(required)`, and `[disabled]` mean. Each form's prose, per-flag reference, and worked example live in its own subcommand chapter, reached from the `> **GUI form:**` cross-link there.
++Screenshots and structural form renders for all 8 subcommands on the **`mk`** tab. See the [GUI Forms reference overview](#gui-forms-reference) for how to read a screenshot and a render and what `<masked>`, `<shown>`, `(required)`, and `[disabled]` mean. Each form's prose, per-flag reference, and worked example live in its own subcommand chapter, reached from the `> **GUI form:**` cross-link there.
+ 
+ ## `mk address` {#gui-form-mk-address}
+ 
+ ![mk address — GUI form screenshot (dark theme, 2x)](../../figures/gui/mk-address.png)
+ 
+-Structural render of the `mk address` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mk address` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mk-address.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -16,7 +16,7 @@ Structural render of the `mk address` form — every flag and positional with it
+ 
+ ![mk decode — GUI form screenshot (dark theme, 2x)](../../figures/gui/mk-decode.png)
+ 
+-Structural render of the `mk decode` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mk decode` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mk-decode.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -26,7 +26,7 @@ Structural render of the `mk decode` form — every flag and positional with its
+ 
+ ![mk derive — GUI form screenshot (dark theme, 2x)](../../figures/gui/mk-derive.png)
+ 
+-Structural render of the `mk derive` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mk derive` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mk-derive.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -36,7 +36,7 @@ Structural render of the `mk derive` form — every flag and positional with its
+ 
+ ![mk encode — GUI form screenshot (dark theme, 2x)](../../figures/gui/mk-encode.png)
+ 
+-Structural render of the `mk encode` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mk encode` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mk-encode.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -46,7 +46,7 @@ Structural render of the `mk encode` form — every flag and positional with its
+ 
+ ![mk gen-man — GUI form screenshot (dark theme, 2x)](../../figures/gui/mk-gen-man.png)
+ 
+-Structural render of the `mk gen-man` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mk gen-man` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mk-gen-man.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -56,7 +56,7 @@ Structural render of the `mk gen-man` form — every flag and positional with it
+ 
+ ![mk inspect — GUI form screenshot (dark theme, 2x)](../../figures/gui/mk-inspect.png)
+ 
+-Structural render of the `mk inspect` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mk inspect` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mk-inspect.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -66,7 +66,7 @@ Structural render of the `mk inspect` form — every flag and positional with it
+ 
+ ![mk vectors — GUI form screenshot (dark theme, 2x)](../../figures/gui/mk-vectors.png)
+ 
+-Structural render of the `mk vectors` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mk vectors` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mk-vectors.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -76,7 +76,7 @@ Structural render of the `mk vectors` form — every flag and positional with it
+ 
+ ![mk verify — GUI form screenshot (dark theme, 2x)](../../figures/gui/mk-verify.png)
+ 
+-Structural render of the `mk verify` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mk verify` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mk-verify.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+diff --git a/docs/manual-gui/src/75-gui-forms/755-mr.md b/docs/manual-gui/src/75-gui-forms/755-mr.md
+--- a/docs/manual-gui/src/75-gui-forms/755-mr.md
++++ b/docs/manual-gui/src/75-gui-forms/755-mr.md
+@@ -1,12 +1,12 @@
+ # `mr` GUI forms {#gui-forms-mr}
+ 
+-Screenshots and structural form renders for all 10 subcommands on the **`mr`** tab. See the [GUI Forms reference overview](#gui-forms-reference) for how to read a screenshot and a render and what `<masked>`, `(required)`, and `[disabled]` mean. Each form's prose and per-flag reference live in its own subcommand chapter, reached from the `> **GUI form:**` cross-link there.
++Screenshots and structural form renders for all 10 subcommands on the **`mr`** tab. See the [GUI Forms reference overview](#gui-forms-reference) for how to read a screenshot and a render and what `<masked>`, `<shown>`, `(required)`, and `[disabled]` mean. Each form's prose and per-flag reference live in its own subcommand chapter, reached from the `> **GUI form:**` cross-link there.
+ 
+ ## `mr address` {#gui-form-mr-address}
+ 
+ ![mr address — GUI form screenshot (dark theme, 2x)](../../figures/gui/mr-address.png)
+ 
+-Structural render of the `mr address` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mr address` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mr-address.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -16,7 +16,7 @@ Structural render of the `mr address` form — every flag and positional with it
+ 
+ ![mr current — GUI form screenshot (dark theme, 2x)](../../figures/gui/mr-current.png)
+ 
+-Structural render of the `mr current` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mr current` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mr-current.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -26,7 +26,7 @@ Structural render of the `mr current` form — every flag and positional with it
+ 
+ ![mr decode — GUI form screenshot (dark theme, 2x)](../../figures/gui/mr-decode.png)
+ 
+-Structural render of the `mr decode` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mr decode` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mr-decode.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -36,7 +36,7 @@ Structural render of the `mr decode` form — every flag and positional with its
+ 
+ ![mr export — GUI form screenshot (dark theme, 2x)](../../figures/gui/mr-export.png)
+ 
+-Structural render of the `mr export` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mr export` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mr-export.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -46,7 +46,7 @@ Structural render of the `mr export` form — every flag and positional with its
+ 
+ ![mr lost-or-stolen — GUI form screenshot (dark theme, 2x)](../../figures/gui/mr-lost-or-stolen.png)
+ 
+-Structural render of the `mr lost-or-stolen` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mr lost-or-stolen` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mr-lost-or-stolen.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -56,7 +56,7 @@ Structural render of the `mr lost-or-stolen` form — every flag and positional
+ 
+ ![mr member — GUI form screenshot (dark theme, 2x)](../../figures/gui/mr-member.png)
+ 
+-Structural render of the `mr member` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mr member` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mr-member.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -66,7 +66,7 @@ Structural render of the `mr member` form — every flag and positional with its
+ 
+ ![mr procedure — GUI form screenshot (dark theme, 2x)](../../figures/gui/mr-procedure.png)
+ 
+-Structural render of the `mr procedure` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mr procedure` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mr-procedure.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -76,7 +76,7 @@ Structural render of the `mr procedure` form — every flag and positional with
+ 
+ ![mr repair — GUI form screenshot (dark theme, 2x)](../../figures/gui/mr-repair.png)
+ 
+-Structural render of the `mr repair` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mr repair` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mr-repair.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -86,7 +86,7 @@ Structural render of the `mr repair` form — every flag and positional with its
+ 
+ ![mr units — GUI form screenshot (dark theme, 2x)](../../figures/gui/mr-units.png)
+ 
+-Structural render of the `mr units` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mr units` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mr-units.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -96,7 +96,7 @@ Structural render of the `mr units` form — every flag and positional with its
+ 
+ ![mr verify — GUI form screenshot (dark theme, 2x)](../../figures/gui/mr-verify.png)
+ 
+-Structural render of the `mr verify` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mr verify` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mr-verify.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+diff --git a/docs/manual-gui/src/75-gui-forms/756-mt.md b/docs/manual-gui/src/75-gui-forms/756-mt.md
+--- a/docs/manual-gui/src/75-gui-forms/756-mt.md
++++ b/docs/manual-gui/src/75-gui-forms/756-mt.md
+@@ -1,12 +1,12 @@
+ # `mt` GUI forms {#gui-forms-mt}
+ 
+-Screenshots and structural form renders for all 4 subcommands on the **`mt`** tab. See the [GUI Forms reference overview](#gui-forms-reference) for how to read a screenshot and a render and what `<masked>`, `(required)`, and `[disabled]` mean. Each form's prose and per-flag reference live in its own subcommand chapter, reached from the `> **GUI form:**` cross-link there. A `[ stdin field ]` row in a render stands for the masked multi-line field at the bottom of the live form (see [The stdin field](#mt-stdin-field)).
++Screenshots and structural form renders for all 4 subcommands on the **`mt`** tab. See the [GUI Forms reference overview](#gui-forms-reference) for how to read a screenshot and a render and what `<masked>`, `<shown>`, `(required)`, and `[disabled]` mean. Each form's prose and per-flag reference live in its own subcommand chapter, reached from the `> **GUI form:**` cross-link there. A `[ stdin field ]` row in a render stands for the masked multi-line field at the bottom of the live form (see [The stdin field](#mt-stdin-field)).
+ 
+ ## `mt decode` {#gui-form-mt-decode}
+ 
+ ![mt decode — GUI form screenshot (dark theme, 2x)](../../figures/gui/mt-decode.png)
+ 
+-Structural render of the `mt decode` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mt decode` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mt-decode.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -16,7 +16,7 @@ Structural render of the `mt decode` form — every flag and positional with its
+ 
+ ![mt encode — GUI form screenshot (dark theme, 2x)](../../figures/gui/mt-encode.png)
+ 
+-Structural render of the `mt encode` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mt encode` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mt-encode.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -26,7 +26,7 @@ Structural render of the `mt encode` form — every flag and positional with its
+ 
+ ![mt inspect — GUI form screenshot (dark theme, 2x)](../../figures/gui/mt-inspect.png)
+ 
+-Structural render of the `mt inspect` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mt inspect` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mt-inspect.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -36,7 +36,7 @@ Structural render of the `mt inspect` form — every flag and positional with it
+ 
+ ![mt verify — GUI form screenshot (dark theme, 2x)](../../figures/gui/mt-verify.png)
+ 
+-Structural render of the `mt verify` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `mt verify` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/mt-verify.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+diff --git a/docs/manual-gui/src/75-gui-forms/757-me.md b/docs/manual-gui/src/75-gui-forms/757-me.md
+--- a/docs/manual-gui/src/75-gui-forms/757-me.md
++++ b/docs/manual-gui/src/75-gui-forms/757-me.md
+@@ -1,12 +1,12 @@
+ # `me` GUI forms {#gui-forms-me}
+ 
+-Screenshots and structural form renders for all 6 subcommands on the **`me`** tab. See the [GUI Forms reference overview](#gui-forms-reference) for how to read a screenshot and a render and what `<masked>`, `(required)`, and `[disabled]` mean. Each form's prose and per-flag reference live in its own subcommand chapter, reached from the `> **GUI form:**` cross-link there. A `[ stdin field ]` row in a render stands for the masked multi-line field at the bottom of the live form (see [The stdin field](#me-stdin-field)).
++Screenshots and structural form renders for all 6 subcommands on the **`me`** tab. See the [GUI Forms reference overview](#gui-forms-reference) for how to read a screenshot and a render and what `<masked>`, `<shown>`, `(required)`, and `[disabled]` mean. Each form's prose and per-flag reference live in its own subcommand chapter, reached from the `> **GUI form:**` cross-link there. A `[ stdin field ]` row in a render stands for the masked multi-line field at the bottom of the live form (see [The stdin field](#me-stdin-field)).
+ 
+ ## `me bundle` {#gui-form-me-bundle}
+ 
+ ![me bundle — GUI form screenshot (dark theme, 2x)](../../figures/gui/me-bundle.png)
+ 
+-Structural render of the `me bundle` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `me bundle` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/me-bundle.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -16,7 +16,7 @@ Structural render of the `me bundle` form — every flag and positional with its
+ 
+ ![me ndef — GUI form screenshot (dark theme, 2x)](../../figures/gui/me-ndef.png)
+ 
+-Structural render of the `me ndef` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `me ndef` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/me-ndef.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -26,7 +26,7 @@ Structural render of the `me ndef` form — every flag and positional with its c
+ 
+ ![me seal — GUI form screenshot (dark theme, 2x)](../../figures/gui/me-seal.png)
+ 
+-Structural render of the `me seal` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `me seal` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/me-seal.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -36,7 +36,7 @@ Structural render of the `me seal` form — every flag and positional with its c
+ 
+ ![me sysw-pack — GUI form screenshot (dark theme, 2x)](../../figures/gui/me-sysw-pack.png)
+ 
+-Structural render of the `me sysw-pack` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `me sysw-pack` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/me-sysw-pack.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -46,7 +46,7 @@ Structural render of the `me sysw-pack` form — every flag and positional with
+ 
+ ![me sysw-show — GUI form screenshot (dark theme, 2x)](../../figures/gui/me-sysw-show.png)
+ 
+-Structural render of the `me sysw-show` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `me sysw-show` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/me-sysw-show.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+@@ -56,7 +56,7 @@ Structural render of the `me sysw-show` form — every flag and positional with
+ 
+ ![me sysw-wipe — GUI form screenshot (dark theme, 2x)](../../figures/gui/me-sysw-wipe.png)
+ 
+-Structural render of the `me sysw-wipe` form — every flag and positional with its control kind and on-load default value (secret fields masked).
++Structural render of the `me sysw-wipe` form — every flag and positional with its control kind and on-load default value (seed fields shown, passphrase fields masked).
+ 
+ ```{.text include="gui/me-sysw-wipe.gui"}
+ (structural form render — generated from the pinned renderer at build time)
+diff --git a/docs/manual-gui/src/80-troubleshooting/81-overview.md b/docs/manual-gui/src/80-troubleshooting/81-overview.md
+--- a/docs/manual-gui/src/80-troubleshooting/81-overview.md
++++ b/docs/manual-gui/src/80-troubleshooting/81-overview.md
+@@ -18,7 +18,7 @@ companion CLI manual's appendix G (`mnemonic` /
+   you don't expect it to (or doesn't fire when you do).
+ - The OS surfaces something concerning — a screenshot taker
+   caught a secret, the clipboard\index{clipboard} retained a
+-  pasted phrase, a screenreader announced an unmasked value.
++  pasted phrase, a screenreader announced a typed seed or an unmasked passphrase.
+ 
+ ## Chapter map
+ 
+diff --git a/docs/manual-gui/src/80-troubleshooting/84-secrets-and-os.md b/docs/manual-gui/src/80-troubleshooting/84-secrets-and-os.md
+--- a/docs/manual-gui/src/80-troubleshooting/84-secrets-and-os.md
++++ b/docs/manual-gui/src/80-troubleshooting/84-secrets-and-os.md
+@@ -3,8 +3,9 @@
+ Secret-bearing inputs — BIP-39 phrases, `ms1` strings,
+ passphrases, SLIP-39 shares, XOR shares — leave the GUI through
+ two narrow channels: the
+-**SecretLineEdit**\index{SecretLineEdit} widget masks them in
+-the form (with a deliberate, hold-to-reveal toggle for
++**SecretLineEdit**\index{SecretLineEdit} widget shows a typed seed
++and masks a passphrase in
++the form (a passphrase field has a deliberate, hold-to-reveal toggle for
+ verification — see [§14](#secret-reveal-toggle)), and the
+ **run-confirm modal**\index{run-confirm
+ modal} requires explicit confirmation before spawning the
+@@ -61,7 +62,8 @@ residual exposure surface.
+   Linux GUI's lack of occlusion; close all recording software
+   before launching.
+ - **Accessibility tools / screenreader\index{screenreader}**:
+-  the `SecretLineEdit` widget renders via egui's password mode
++  a seed field is a plain text input, so a screenreader reads the
++  typed seed aloud; a passphrase field renders via egui's password mode
+   (`TextEdit::password(true)`), which advertises a
+   password-input role through AccessKit. Each screenreader
+   (Orca / NVDA / VoiceOver) applies its own per-app policy for
+@@ -80,9 +82,10 @@ residual exposure surface.
+   `kwin_wayland`'s window-thumbnail feature and GNOME's
+   switcher previews CAN surface a low-resolution snapshot of
+   the GUI window — the snapshot does not include a masked
+-  `SecretLineEdit`'s underlying value (those characters only
++  passphrase field's underlying value (those characters only
+   exist in egui's internal buffer, not the rendered frame),
+-  **unless the field is revealed via the toggle**, in which
++  **unless the field is revealed via the toggle** (a seed field
++  is always drawn in plaintext), in which
+   case the plaintext is drawn to the frame and can be captured
+   like any other visible widget (re-mask before you look away);
+   adjacent form widgets (dropdowns, plain-text fields) ARE
+diff --git a/docs/manual-gui/src/90-appendices/91-glossary.md b/docs/manual-gui/src/90-appendices/91-glossary.md
+--- a/docs/manual-gui/src/90-appendices/91-glossary.md
++++ b/docs/manual-gui/src/90-appendices/91-glossary.md
+@@ -119,8 +119,9 @@ rationale and the v0.3.0 redaction gap.
+ 
+ ## SecretLineEdit\index{SecretLineEdit}
+ 
+-The form widget for `secret: true` flag inputs. Wraps egui's
+-`TextEdit::password(true)` to mask the rendered characters; the
++The form widget for `secret: true` flag inputs. A seed field shows
++what you type; a passphrase field wraps egui's
++`TextEdit::password(true)` to mask the rendered characters. The
+ underlying value lives only in egui's internal buffer and is
+ never persisted to disk by the GUI.
+ 
+@@ -175,8 +176,8 @@ on X11; see [§84 screenshots](#secrets-and-os).
+ ## screenreader\index{screenreader}
+ 
+ OS-level assistive-tech voice-output. Orca (Linux), NVDA
+-(Windows), VoiceOver (macOS). The `SecretLineEdit` widget
+-advertises itself as a password-input via AccessKit; per-app
++(Windows), VoiceOver (macOS). A passphrase field of the `SecretLineEdit` widget
++advertises itself as a password-input via AccessKit (a seed field is a plain text input); per-app
+ screenreader policy varies. See [§84](#secrets-and-os).
+ 
+ ## clipboard\index{clipboard}
+diff --git a/docs/manual-gui/tests/verify-examples-gui.sh b/docs/manual-gui/tests/verify-examples-gui.sh
+--- a/docs/manual-gui/tests/verify-examples-gui.sh
++++ b/docs/manual-gui/tests/verify-examples-gui.sh
+@@ -22,8 +22,8 @@
+ #      `.out` goldens.
+ #   4. SECRET HYGIENE: defensively asserts no render leaks a cleartext
+ #      secret — every flag/positional row marked `(... secret ...)` must
+-#      carry the `<masked>` sentinel (or be the always-disabled secret
+-#      `*-stdin` checkbox). The renderer masks by construction; this is a
++#      carry the `<masked>` or `<shown>` sentinel (or be the always-disabled secret
++#      `*-stdin` checkbox). The renderer never prints a value; this is a
+ #      belt-and-braces check on the committed + regenerated bytes.
+ #
+ # Args (NAME=value):
+@@ -89,13 +89,13 @@ fi
+ rm -f /tmp/_gui_diff
+ 
+ # --- SECRET HYGIENE ---------------------------------------------------------
+-# A row flagged `(... secret ...)` must show the <masked> sentinel, OR be the
++# A row flagged `(... secret ...)` must show the <masked> or <shown> sentinel, OR be the
+ # always-disabled secret `*-stdin` checkbox ([disabled]). Anything else means
+ # a render leaked a cleartext secret value.
+ leak=$(grep -rnE '\(([a-z]+, )*secret([, ][a-z]+)*\)' "$TRANSCRIPTS_GUI" "$regen" \
+-         | grep -vE '<masked>|\[disabled\]' || true)
++         | grep -vE '<masked>|<shown>|\[disabled\]' || true)
+ if [ -n "$leak" ]; then
+-  echo "[verify-examples-gui] FAIL: secret-marked render row without <masked>/[disabled] (possible cleartext secret leak):" >&2
++  echo "[verify-examples-gui] FAIL: secret-marked render row without <masked>/<shown>/[disabled] (possible cleartext secret leak):" >&2
+   echo "$leak" | sed 's/^/    /' >&2
+   fail=1
+ fi
+diff --git a/docs/manual-gui/tutorial/00-frontmatter.md b/docs/manual-gui/tutorial/00-frontmatter.md
+--- a/docs/manual-gui/tutorial/00-frontmatter.md
++++ b/docs/manual-gui/tutorial/00-frontmatter.md
+@@ -37,6 +37,6 @@ wallet derived from them has been swept by chain watchers.
+ > **Never engrave these phrases. Never fund them. Never type a real
+ > seed into a networked machine.** They exist here only so the book —
+ > and its CI corpus — is fully reproducible. When you run these
+-> journeys for real, you substitute your own seed; the GUI masks it in
+-> every field, preview, modal, and output line, exactly as the
++> journeys for real, you substitute your own seed; the GUI shows it as you type, in the
++> input field only, and masks it in every preview, modal, and output line, exactly as the
+ > Orientation chapter describes.
+diff --git a/docs/manual-gui/tutorial/10-ch0-orientation.md b/docs/manual-gui/tutorial/10-ch0-orientation.md
+--- a/docs/manual-gui/tutorial/10-ch0-orientation.md
++++ b/docs/manual-gui/tutorial/10-ch0-orientation.md
+@@ -94,16 +94,16 @@ gallery renders each form in one un-clipped image.
+ 
+ The three demo phrases are public, so this book prints their derived
+ material freely. Your own seed is different: the GUI is built to keep it
+-off the screen. Watch for four masking surfaces, all visible in the
++out of every place but the field you type it in. Watch for four
++surfaces that never show it, all visible in the
+ Journey 1 shots:
+ 
+-- **Masked fields.** A seed typed into a phrase slot or a `--from
+-  phrase=` composite renders as `••••` in the input box, never as
+-  words — unless you deliberately hold the **reveal** button beside
+-  the field to check what you typed (hold-to-reveal; it re-masks the
+-  moment you release, click **Run**, switch fields, or leave the
+-  window). Several filled-form shots in this book hold that toggle on
+-  purpose (see *Revealed demo phrases* below).
++- **Seed fields show what you type.** A seed typed into a phrase slot or a `--from
++  phrase=` composite appears as words in the input box, so you can
++  see a typing mistake (there is no reveal button on a seed field; a
++  passphrase field still masks what you type, with a hold-to-reveal
++  button). The words stay in that box only: see *Demo phrases in this
++  book* below.
+ - **The private preview.** On Linux the GUI never puts a secret on the
+   command line. The `Preview:` line shows the argument vector with a
+   private reference where the secret goes (for example
+@@ -140,16 +140,16 @@ reveal off, and the transcript blocks below each shot print the text
+ that reveal would show. Clicking **Clear result**, running again, and
+ closing the window each put the reveal box back to off.
+ 
+-## Revealed demo phrases in this book
++## Demo phrases in this book
+ 
+-A few filled-form shots in Journeys 1 and 2 show the demo seed phrase in
+-plaintext, not `••••`. That is deliberate: those steps hold the **reveal** toggle so you can see exactly what to type into the field. Every
+-phrase shown that way is one of the three **public** test vectors — safe
+-to print, never to fund. With your *own* seed, use the reveal only to
+-verify against a paper backup, then release it (or Alt-Tab away) to
+-re-mask before anyone can read the screen; the reveal is display-only, so
+-it never puts the phrase into the preview, the confirm modal, the
+-`argv:` echo, or the saved session state.
++Every filled-form shot in Journeys 1 and 2 shows the demo seed phrase in
++plaintext in its field, because a seed field always shows what you
++type. Every
++phrase shown is one of the three **public** test vectors — safe
++to print, never to fund. With your *own* seed the field shows it the
++same way, so check it against your paper backup and take care who can
++read the screen; the field never puts the phrase into the preview, the
++confirm modal, the `argv:` echo, or the saved session state.
+ 
+ ## What the panel's `argv:` line really contains
+ 
+diff --git a/docs/manual-gui/tutorial/20-j1-single-sig.md b/docs/manual-gui/tutorial/20-j1-single-sig.md
+--- a/docs/manual-gui/tutorial/20-j1-single-sig.md
++++ b/docs/manual-gui/tutorial/20-j1-single-sig.md
+@@ -18,15 +18,14 @@ Start from the demo-seed baseline: the `bundle` form already carries
+ single-sig template — the alternatives are `bip44`, `bip49`, and
+ `bip86`). The only change is the seed. In the **Slot rows** block, flip
+ the single row's subkey drop-down from `xpub` to `phrase` and type the
+-demo phrase into its value box. The box masks it as `••••` by default;
+-the filled-form shot below holds the row's **reveal** toggle so you
+-can read the exact public phrase to type (it re-masks the instant you
+-release, or click **Run**). Notice the `Preview:` line reads
++demo phrase into its value box. The box shows the words as you type;
++the filled-form shot below shows the exact public phrase to type.
++Notice the `Preview:` line reads
+ `… --slot '@0.phrase=-'`, with a line under it,
+ `` --slot @N.phrase= ← stdin via `-` + '\r\n' (typed) ``: on Linux the GUI
+ sends the phrase to `mnemonic` on its standard input (the one secret of
+ this run takes stdin), so the words never appear on the command line or
+-on screen. The reveal is display-only and changes none of this. The
++in the Preview. Showing the words in the field changes none of this. The
+ filled form is below.
+ 
+ Clicking **Run** does not spawn immediately — the form carries a
+diff --git a/docs/manual-gui/tutorial/30-j2-multisig.md b/docs/manual-gui/tutorial/30-j2-multisig.md
+--- a/docs/manual-gui/tutorial/30-j2-multisig.md
++++ b/docs/manual-gui/tutorial/30-j2-multisig.md
+@@ -34,9 +34,8 @@ in full.
+ On cosigner 0's device, `convert` derives that cosigner's BIP-87
+ multisig **fingerprint** from their seed alone. Select **Convert
+ (between formats)**, set the composite **`--from`** selector to
+-`phrase` and type the demo phrase (masked `••••` by default; the
+-filled-form shot below holds the composite's **reveal** so you can
+-read the public phrase), choose **`--to`** `fingerprint`, and set
++`phrase` and type the demo phrase (the field shows the words; the
++filled-form shot below shows the public phrase), choose **`--to`** `fingerprint`, and set
+ **`--template`** `wsh-sortedmulti` (which implies the `m/87'/0'/0'`
+ path). The filled form is below; the run panel returns
+ `fingerprint: 73c5da0a`.
+@@ -47,7 +46,7 @@ privately, on its standard input
+ words), so the tool has no argv warning to print (the reference
+ manual's *Secret handling* chapter explains the channels). `Examples.pdf` keeps the phrase off the command line its own way
+ (`< seed0.txt`); the fingerprint is identical either way. The phrase is
+-never drawn on screen unless you deliberately reveal it in its field.
++never drawn anywhere on screen but its field.
+ 
+ ![GUI form (screenshot)](../figures/tutorial/tut-j2-02-convert-fingerprint-form.png)
+ 
+@@ -67,7 +66,7 @@ never drawn on screen unless you deliberately reveal it in its field.
+ 
+ ## Convert the xpub {#tut-j2-03-convert-xpub}
+ 
+-Same form, same seed (the **`--from`** phrase field is revealed in the
++Same form, same seed (the **`--from`** phrase field shows the words in the
+ shot again, as in the previous step), **`--to`** set to `xpub`: this
+ returns cosigner 0's account **public** key,
+ `xpub6DBjiYnc4ewKti13Q1L35…VqqzrXvicM`. Standard error carries one
+@@ -216,10 +215,8 @@ the whole set. This is the **convenient but less-safe** path from
+ **`+ Add slot`** twice to reach three rows, set their `@N` indices to
+ `0`, `1`, `2`, and set **`--threshold`** to `2`. Then flip each row's
+ subkey to `phrase` and type the three demo seeds. In the filled-form
+-shot below the **last** row holds its **reveal** so you can read that
+-public seed; the other two rows stay masked `••••` — a live picture of
+-the single-revealed-field rule, where revealing one secret field
+-re-masks any other. The filled form is below.
++shot below all three rows show their public seeds as typed. The
++filled form is below.
+ 
+ Clicking **Run** raises the same "Confirm secret-bearing run" modal as
+ Journey 1 (three private references this time, one per slot: the first row goes

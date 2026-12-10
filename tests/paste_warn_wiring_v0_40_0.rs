@@ -21,7 +21,7 @@ use mnemonic_gui::secrets::{self, PASTE_WARN_THRESHOLD};
 fn paste_harness() -> Harness<'static, SecretLineEdit> {
     Harness::new_ui_state(
         |ui, w: &mut SecretLineEdit| {
-            w.show(ui, "secret", "help");
+            w.show(ui, "secret", "help", false);
         },
         SecretLineEdit::new(),
     )
@@ -37,8 +37,8 @@ fn bus_flag(h: &mut Harness<'static, SecretLineEdit>) -> Option<bool> {
 fn t_b2_over_threshold_paste_into_focused_secret_sets_bus_flag() {
     let mut h = paste_harness();
     h.run();
-    // Focus the masked field (click is processed on the next frame).
-    h.get_by_role(egui::accesskit::Role::PasswordInput).focus();
+    // Focus the field (click is processed on the next frame).
+    h.get_by_role(egui::accesskit::Role::TextInput).focus();
     h.run();
     // Inject an over-threshold paste; the focused TextEdit consumes it
     // (buffer changes → response.changed()) and `show` raises the flag.
@@ -56,7 +56,7 @@ fn t_b2_over_threshold_paste_into_focused_secret_sets_bus_flag() {
 fn t_b2b_under_threshold_paste_does_not_set_bus_flag() {
     let mut h = paste_harness();
     h.run();
-    h.get_by_role(egui::accesskit::Role::PasswordInput).focus();
+    h.get_by_role(egui::accesskit::Role::TextInput).focus();
     h.run();
     let small = "x".repeat(PASTE_WARN_THRESHOLD - 1);
     h.input_mut().events.push(egui::Event::Paste(small));

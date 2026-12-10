@@ -146,6 +146,17 @@ pub const SECRET_FLAG_NAMES: &[&str] = &[
     "--passphrase-stdin",
 ];
 
+/// The passphrase-class flags: the only secret fields that stay masked on
+/// screen (design/FIX_seed_visible.md R2/R4). Every other secret field is a
+/// seed field and shows what the holder types.
+pub const PASSPHRASE_FLAG_NAMES: &[&str] =
+    &["--passphrase", "--bip38-passphrase", "--decrypt-password"];
+
+/// True iff `flag` is a passphrase-class field (masked, with the reveal eye).
+pub fn flag_is_passphrase(flag: &FlagSchema) -> bool {
+    PASSPHRASE_FLAG_NAMES.contains(&flag.name)
+}
+
 /// True iff `flag` is secret-bearing in v0.1. Checks both
 /// `FlagSchema.secret` and the hand-maintained `SECRET_FLAG_NAMES` set.
 pub fn flag_is_secret(flag: &FlagSchema) -> bool {
@@ -183,8 +194,8 @@ pub fn node_type_is_argv_secret(node: &str) -> bool {
 /// content. What the value MEANS — `-` or `@env:VAR` name a channel, and the
 /// GUI resolves or refuses them — is C1's business (`form::channels`), not
 /// this classifier's; `ms1=-` is a source that C1 refuses. Used by the argv
-/// mask, [`should_confirm_run`], `persistence::redact_for_persistence` and the
-/// Text widget's `.password` mask. Node matching is exact, as the toolkit's
+/// mask, [`should_confirm_run`] and `persistence::redact_for_persistence`;
+/// the Text widget no longer masks it (FIX seed-visible R1). Node matching is exact, as the toolkit's
 /// is (`MS1=` is refused upstream as an unknown node).
 pub fn text_value_is_secret_source(value: &str) -> bool {
     crate::form::channels::text_value_names_secret_node(value).is_some()

@@ -69,7 +69,7 @@ impl CopyState {
 
 /// Whether the Copy text carries a masked value that is NOT a planner source
 /// (review M2): a private key pasted into a public md field (DESIGN
-/// §B2–B4). It is content-masked on screen, but md takes it only on argv,
+/// §B2–B4). It is shown as typed on screen (FIX seed-visible), but md takes it only on argv,
 /// so the copied command reveals it; the button says so.
 pub fn copy_reveals_secret(
     schema: &Schema,
