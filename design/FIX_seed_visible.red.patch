@@ -1,16 +1,18 @@
 diff --git i/tests/seed_visible.rs w/tests/seed_visible.rs
 new file mode 100644
-index 0000000..935c86d
+index 0000000..031628d
 --- /dev/null
 +++ w/tests/seed_visible.rs
-@@ -0,0 +1,398 @@
+@@ -0,0 +1,517 @@
 +//! FIX seed-visible (design/FIX_seed_visible.md), Brian 2026-12-09: "A user
 +//! must be able to see a seed they type anywhere and everywhere. Otherwise
 +//! they will make a mistake." Every field where a holder types a seed (BIP-39
 +//! words, ms1 or a share, entropy hex, a hashlock phrase or preimage, a pasted
 +//! xprv) shows the typed text on load: its AccessKit role is a plain text
 +//! input (never `PasswordInput`) and its value is the typed text. Passphrase
-+//! fields stay masked (pins SV-P1..SV-P3).
++//! fields stay masked (pins SV-P1..SV-P3). SV-13..SV-16: coordinator rulings
++//! S1 (WIF, minikey, BIP-38, `--secret` shown), S2 (mt stdin shown), S3 (no eye
++//! on seed fields).
 +//!
 +//! Test vectors are public: the BIP-39 all-`abandon` vector, the BIP-93
 +//! ms1 entropy vector, the BIP-32 test-vector-1 master xprv, passphrase
@@ -25,7 +27,7 @@ index 0000000..935c86d
 +use mnemonic_gui::app_window::MnemonicGuiApp;
 +use mnemonic_gui::form::card_intake::INTAKE_KEY;
 +use mnemonic_gui::form::conditional::STDIN_FIELD_KEY;
-+use mnemonic_gui::form::secret_widget::SecretLineEdit;
++use mnemonic_gui::form::secret_widget::{SecretLineEdit, REVEAL_EYE_GLYPH};
 +use mnemonic_gui::form::slot_editor::{self, SlotRow, SlotState, SlotSubkey};
 +use mnemonic_gui::form::tree_model::{TreeNode, TreeState};
 +use mnemonic_gui::form::{card_intake_widget, stdin_field, tree_form, widget};
@@ -37,6 +39,13 @@ index 0000000..935c86d
 +const HEX: &str = "00000000000000000000000000000000";
 +const XPRV: &str = "xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LNnd5vjUBGRTb5rYs2PwEAaRS9CBYg5ZEDc";
 +const PASSPHRASE: &str = "TREZOR";
++// S1 vectors (public): testnet WIF of private key 1 (compressed), the Casascius
++// published minikey test vector, the BIP-38 spec's no-EC-multiply vector.
++const WIF: &str = "cMahea7zqjxrtgAbB7LSGbcQUr1uX1ojuat9jZodMN87JcbXMTcA";
++const MINIKEY: &str = "S6c56bnXQiBjk9mqSYE7ykVQ7NzrRy";
++const BIP38: &str = "6PRVWUbkzzsbcVac2qwfssoUJAN1Xhrg6bNk8J7Nzm5H7kxEbn2Nh2ZoGg";
++// S2: any bearer text typed into the mt stdin field (a transaction hex prefix).
++const MT_TEXT: &str = "0200000001abcdef";
 +
 +fn sub(s: &'static Schema, name: &str) -> &'static SubcommandSchema {
 +    s.subcommands
@@ -245,22 +254,26 @@ index 0000000..935c86d
 +    }
 +}
 +
-+#[test]
-+fn sv_9_md_positional_pasted_xprv_shows_typed_text() {
-+    let typed = format!("wpkh({XPRV}/<0;1>/*)");
++fn md_decompose_census(typed: &str) -> (usize, Vec<String>) {
 +    let mut app = MnemonicGuiApp::new_headless(found(), None, None);
 +    app.app_state.active_tab = CliTab::Md;
 +    app.active_subcommand.insert(CliTab::Md, "decompose".to_string());
 +    app.form_state.insert(
 +        "md:decompose".to_string(),
-+        FormState::default().with_positionals([typed.clone()]),
++        FormState::default().with_positionals([typed.to_string()]),
 +    );
 +    let mut h = Harness::builder()
 +        .with_size(egui::Vec2::new(1400.0, 2400.0))
 +        .with_max_steps(64)
 +        .build_state(|ctx, app: &mut MnemonicGuiApp| app.ui(ctx), app);
 +    h.run();
-+    let (masked, shown) = census(&h);
++    census(&h)
++}
++
++#[test]
++fn sv_9_md_positional_pasted_xprv_shows_typed_text() {
++    let typed = format!("wpkh({XPRV}/<0;1>/*)");
++    let (masked, shown) = md_decompose_census(&typed);
 +    println!("md decompose positional: masked={masked} shown_has_typed={}", shown.contains(&typed));
 +    assert_eq!(masked, 0, "md decompose positional: a pasted xprv is masked");
 +    assert!(shown.contains(&typed), "md decompose positional: the typed text is not shown");
@@ -298,11 +311,6 @@ index 0000000..935c86d
 +/// The passphrase-class flags: the ruling leaves these masked.
 +const PASSPHRASE_FLAGS: &[&str] = &["--passphrase", "--bip38-passphrase", "--decrypt-password"];
 +
-+/// `mnemonic --secret` takes a phrase, ms1, xprv, WIF or BIP-38 key: its
-+/// class waits on FIX_seed_visible open point S1, so neither census row
-+/// covers it.
-+const OPEN_S1_FLAGS: &[&str] = &["--secret"];
-+
 +fn form_flag_harness(
 +    tab: CliTab,
 +    s: &'static SubcommandSchema,
@@ -333,7 +341,6 @@ index 0000000..935c86d
 +        for f in s.flags.iter() {
 +            if mnemonic_gui::secrets::flag_is_secret(f)
 +                && matches!(f.kind, FlagKind::Text)
-+                && !OPEN_S1_FLAGS.contains(&f.name)
 +                && PASSPHRASE_FLAGS.contains(&f.name) == passphrase
 +            {
 +                out.push((tab, s, f));
@@ -401,4 +408,116 @@ index 0000000..935c86d
 +    );
 +    h.run();
 +    assert_shown(&h, "convert --from xpub=", xpub);
++}
++
++// ---- S1 (coordinator ruling 12-09): WIF, minikey, BIP-38 and `--secret` are shown ----
++
++#[test]
++fn sv_13_wif_minikey_bip38_show_typed_text() {
++    let state = SlotState {
++        rows: vec![SlotRow { index: 0, subkey: SlotSubkey::Wif, value: WIF.to_string() }],
++    };
++    let mut h =
++        Harness::new_ui_state(|ui, s: &mut SlotState| slot_editor::render(ui, s, None), state);
++    h.run();
++    assert_shown(&h, "slot @0.wif", WIF);
++    let f = flag(&schema::mnemonic::SCHEMA, "convert", "--from");
++    for (node, typed) in [("wif", WIF), ("minikey", MINIKEY), ("bip38", BIP38)] {
++        let initial = FlagValue::NodeValueComposite { node: node.into(), value: typed.into() };
++        let mut h = Harness::new_ui_state(
++            move |ui, value: &mut FlagValue| {
++                let state = FormState::default();
++                widget::render(ui, CliTab::Mnemonic, "convert", f, value, &state, &[]);
++            },
++            initial,
++        );
++        h.run();
++        assert_shown(&h, &format!("convert --from {node}="), typed);
++    }
++}
++
++#[test]
++fn sv_14_secret_flag_and_wif_content_show_typed_text() {
++    for sub_name in ["nostr", "silent-payment"] {
++        let h = secret_flag_harness(CliTab::Mnemonic, &schema::mnemonic::SCHEMA, sub_name, "--secret", &[WIF]);
++        assert_shown(&h, &format!("mnemonic {sub_name} --secret"), WIF);
++    }
++    let f = flag(&schema::md::SCHEMA, "descriptor", "--key");
++    let typed = format!("@0={WIF}");
++    let initial = FlagValue::Text(typed.clone());
++    let mut h = Harness::new_ui_state(
++        move |ui, value: &mut FlagValue| {
++            let state = FormState::default();
++            widget::render(ui, CliTab::Md, "descriptor", f, value, &state, &[]);
++        },
++        initial,
++    );
++    h.run();
++    assert_shown(&h, "md descriptor --key @0=WIF", &typed);
++    let typed = format!("wpkh({WIF})");
++    let (masked, shown) = md_decompose_census(&typed);
++    println!("md decompose positional WIF: masked={masked} shown_has_typed={}", shown.contains(&typed));
++    assert_eq!(masked, 0, "md decompose positional: a pasted WIF is masked");
++    assert!(shown.contains(&typed), "md decompose positional: the typed WIF is not shown");
++}
++
++// ---- S2: the mt stdin field is shown ----
++
++#[test]
++fn sv_15_mt_stdin_field_shows_typed_text() {
++    let s = sub(&schema::mt::SCHEMA, "decode");
++    let mut st = FormState::default();
++    st.secret_widgets
++        .insert(STDIN_FIELD_KEY.to_string(), vec![SecretLineEdit::from_text(MT_TEXT)]);
++    let mut h = Harness::new_ui_state(
++        move |ui, st: &mut FormState| stdin_field::render(ui, "mt", s, st),
++        st,
++    );
++    h.run();
++    assert_shown(&h, "mt decode stdin field", MT_TEXT);
++}
++
++// ---- S3: seed fields have no eye; passphrase fields keep it ----
++
++fn eyes<S>(h: &Harness<'static, S>) -> usize {
++    h.query_all_by_label(REVEAL_EYE_GLYPH).count()
++}
++
++#[test]
++fn sv_16_seed_fields_have_no_eye_passphrase_keeps_it() {
++    let h = secret_flag_harness(CliTab::Ms, &schema::ms::SCHEMA, "encode", "--phrase", &[PHRASE]);
++    println!("ms encode --phrase: eyes={}", eyes(&h));
++    assert_eq!(eyes(&h), 0, "a seed flag carries an eye");
++    let h = secret_flag_harness(CliTab::Mnemonic, &schema::mnemonic::SCHEMA, "nostr", "--secret", &[WIF]);
++    println!("mnemonic nostr --secret: eyes={}", eyes(&h));
++    assert_eq!(eyes(&h), 0, "--secret carries an eye");
++    let state = SlotState {
++        rows: vec![SlotRow { index: 0, subkey: SlotSubkey::Phrase, value: PHRASE.to_string() }],
++    };
++    let mut h =
++        Harness::new_ui_state(|ui, s: &mut SlotState| slot_editor::render(ui, s, None), state);
++    h.run();
++    println!("slot @0.phrase: eyes={}", eyes(&h));
++    assert_eq!(eyes(&h), 0, "a seed slot value carries an eye");
++    let f = flag(&schema::mnemonic::SCHEMA, "convert", "--from");
++    let initial = FlagValue::NodeValueComposite { node: "phrase".into(), value: PHRASE.into() };
++    let mut h = Harness::new_ui_state(
++        move |ui, value: &mut FlagValue| {
++            let state = FormState::default();
++            widget::render(ui, CliTab::Mnemonic, "convert", f, value, &state, &[]);
++        },
++        initial,
++    );
++    h.run();
++    println!("convert --from phrase=: eyes={}", eyes(&h));
++    assert_eq!(eyes(&h), 0, "a seed composite value carries an eye");
++    let h = secret_flag_harness(
++        CliTab::Mnemonic,
++        &schema::mnemonic::SCHEMA,
++        "bundle",
++        "--passphrase",
++        &[PASSPHRASE],
++    );
++    println!("mnemonic bundle --passphrase: eyes={}", eyes(&h));
++    assert_eq!(eyes(&h), 1, "a passphrase field must keep its eye");
 +}
