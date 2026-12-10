@@ -289,12 +289,14 @@ fn sv_9_md_positional_pasted_xprv_shows_typed_text() {
 
 #[test]
 fn sv_10_tree_key_pasted_xprv_shows_typed_text() {
-    let mut st = FormState::default();
-    st.tree = Some(TreeState {
-        enabled: true,
-        root: TreeNode { kind: "pk".into(), key: XPRV.into(), ..TreeNode::default() },
-        ..TreeState::default()
-    });
+    let st = FormState {
+        tree: Some(TreeState {
+            enabled: true,
+            root: TreeNode { kind: "pk".into(), key: XPRV.into(), ..TreeNode::default() },
+            ..TreeState::default()
+        }),
+        ..FormState::default()
+    };
     let mut h = Harness::builder()
         .with_size(egui::Vec2::new(1200.0, 800.0))
         .build_ui_state(|ui, st: &mut FormState| tree_form::render(ui, st, "mnemonic"), st);
