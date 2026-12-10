@@ -3,7 +3,11 @@
 All notable changes to `mnemonic-gui` are recorded here. Follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
-## Unreleased
+## mnemonic-gui [0.71.0] — 2026-12-09
+
+Upgrading the GUI alone is not enough: before a secret-bearing Run the GUI refuses a `mnemonic` older than 0.111.0, an `md` older than 0.23.0, an `ms` older than 0.24.0, an `mk` older than 0.19.0, an `mr` older than 0.1.0-alpha.3, an `mt` older than 0.4.0 or an `me` older than 0.15.0 (all seven floors are unchanged from 0.70.0). Install the pinned CLI versions listed in the README's "Install" section. `mr` has no public install: mnemonic-refugium is a private repository with no release archive, so neither the constellation installer nor a public `cargo install` gets it, and the `mr` tab stays disabled until an `mr` that passes the identity probe is on `PATH`.
+
+No pin changes: every pin in `pinned-upstream.toml` is as in 0.70.0.
 
 - **Typed seeds are shown** (Brian 2026-12-09: "A user must be able to see a seed they type anywhere and everywhere. Otherwise they will make a mistake."). Every field where you type or paste a seed shows what you type: BIP-39 words, an `ms1` card or share, entropy hex, a SeedQR digit string, the `ms hashlock` phrase or preimage, a WIF, a minikey, a BIP-38 string, the `--secret` field of `mnemonic nostr` and `silent-payment`, the `me` and `mt` stdin fields, and an xprv or WIF pasted into a public field or a tree key. Seed fields have no reveal button. Passphrase fields (`--passphrase`, `--bip38-passphrase`, `--decrypt-password`) stay masked with the hold-to-reveal eye. Nothing else changes: a seed is still never saved, never on the command line on Linux, never shown in the run-confirm modal, the `argv:` echo or a copied command, and is wiped on exit; a private key pasted into a public field still refuses Run.
 
