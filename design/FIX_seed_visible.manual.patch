@@ -138,6 +138,15 @@ diff --git a/docs/manual-gui/src/30-tour/31-first-launch.md b/docs/manual-gui/sr
 diff --git a/docs/manual-gui/src/40-mnemonic/42-bundle.md b/docs/manual-gui/src/40-mnemonic/42-bundle.md
 --- a/docs/manual-gui/src/40-mnemonic/42-bundle.md
 +++ b/docs/manual-gui/src/40-mnemonic/42-bundle.md
+@@ -14,7 +14,7 @@ The worked examples in this chapter use the canonical all-`abandon`
+ BIP-39 test vector. **Never engrave or fund** a wallet derived
+ from this phrase — chain watchers have swept it continuously since
+ 2017. The literal secret — including a BIP-39 phrase on the slot editor's
+-secret-bearing rows — is never drawn on screen: on Linux each goes to
++secret-bearing rows — is never drawn in the Preview or the run-confirm modal: on Linux each goes to
+ `mnemonic` privately and the run-confirm modal shows only a reference
+ (`--slot @0.phrase=-`, or `@env:MNEMONIC_GUI_S1` and so on for a second secret); on macOS and Windows the field is disabled (see [§14 Defense 2](#secret-handling) for the exact
+ masking semantics and the residual flag-name exposure). The
 @@ -609,7 +609,7 @@ have the cosigner's public material only).
     templates (FOLLOWUP `gui-bundle-multisig-flags-conditional`).
  4. In the slot editor, the seeded default row is `@0` with
@@ -150,6 +159,15 @@ diff --git a/docs/manual-gui/src/40-mnemonic/42-bundle.md b/docs/manual-gui/src/
 diff --git a/docs/manual-gui/src/40-mnemonic/43-verify-bundle.md b/docs/manual-gui/src/40-mnemonic/43-verify-bundle.md
 --- a/docs/manual-gui/src/40-mnemonic/43-verify-bundle.md
 +++ b/docs/manual-gui/src/40-mnemonic/43-verify-bundle.md
+@@ -15,7 +15,7 @@ The worked examples reuse the canonical all-`abandon` BIP-39 test
+ vector. **Never engrave or fund** the wallets verified here — the
+ phrase is public. The literal secret — the master `ms1`, any `--passphrase`, any
+ secret-bearing `--slot` row, and the `--from` own-seed — is never
+-drawn on screen: on Linux each goes to `mnemonic` privately and the
++drawn in the Preview or the run-confirm modal: on Linux each goes to `mnemonic` privately and the
+ run-confirm modal shows only references; on macOS and Windows the field is disabled (see
+ [§14 Defense 2](#secret-handling) for the masking semantics). The
+ cold-node operational practice remains good hygiene for every
 @@ -25,7 +25,7 @@ load-bearing element of the on-screen security model.
  
  > **GUI form:** see [GUI Forms › mnemonic › verify-bundle](#gui-form-mnemonic-verify-bundle).
@@ -159,9 +177,48 @@ diff --git a/docs/manual-gui/src/40-mnemonic/43-verify-bundle.md b/docs/manual-g
  
  ## Outline {#mnemonic-verify-bundle-outline}
  
+@@ -390,7 +390,7 @@ The GUI renders this as a Text widget.
+ 
+ Per-slot `ms1` card. Repeating flag — one occurrence per slot.
+ Schema-`secret: true`. The card encodes the BIP-39 entropy plus a
+-checksum; the secret is never drawn on screen (a private reference in
++checksum; the card is never drawn in the Preview or the run-confirm modal (a private reference in
+ the run-confirm modal on Linux; on macOS and Windows the field is disabled).
+ 
+ The empty string is the **watch-only sentinel** (`--ms1 ""` for
+diff --git a/docs/manual-gui/src/40-mnemonic/4c-import-wallet.md b/docs/manual-gui/src/40-mnemonic/4c-import-wallet.md
+--- a/docs/manual-gui/src/40-mnemonic/4c-import-wallet.md
++++ b/docs/manual-gui/src/40-mnemonic/4c-import-wallet.md
+@@ -184,7 +184,7 @@ stderr NOTICE; cosigner stays watch-only).
+ The GUI renders this as a Text widget with `repeatable: true` and
+ `secret: true`. The `secret: true` flag triggers the paste-warn
+ modal at paste time and opens the run-confirm modal before
+-subprocess spawn. The seed is never drawn on screen, and on Linux it
++subprocess spawn. The seed is never drawn in the Preview or the run-confirm modal, and on Linux it
+ never reaches argv either: each `--ms1` row goes to the toolkit
+ through the GUI's own environment variable (see
+ [Env-var seed channel](#iw-env-var-channel) below).
+@@ -366,7 +366,7 @@ embedded in the descriptor's key sources.
+      run-confirm modal opens. On Linux its argv shows only
+      `--ms1 @env:MNEMONIC_GUI_S0`, and its **Secrets:** line names the
+      channel; on macOS and Windows these rows are disabled. The
+-     seed is never drawn on screen. Confirm.
++     seed is never drawn in the Preview or the run-confirm modal. Confirm.
+    - Output panel renders the synthesized engraving cards (stdout)
+      and the BSMS 2-line WARNING (stderr).
+ 
 diff --git a/docs/manual-gui/src/40-mnemonic/4d-restore.md b/docs/manual-gui/src/40-mnemonic/4d-restore.md
 --- a/docs/manual-gui/src/40-mnemonic/4d-restore.md
 +++ b/docs/manual-gui/src/40-mnemonic/4d-restore.md
+@@ -25,7 +25,7 @@ TEMPLATE `md1`** (no concrete keys, from
+ The worked example uses the canonical all-`abandon` BIP-39 test vector.
+ **Never engrave or fund** a wallet derived from this phrase — chain
+ watchers have swept it continuously since 2017. The literal secret — the `--from` own-seed and any `--passphrase` —
+-is never drawn on screen: on Linux both go to `mnemonic` privately
++is never drawn in the Preview or the run-confirm modal: on Linux both go to `mnemonic` privately
+ (`phrase=@env:MNEMONIC_GUI_S0`, `--passphrase-stdin`) and the
+ run-confirm modal shows only those references; on macOS and Windows the field is disabled (see [§14 Defense 2](#secret-handling) for the
+ masking semantics and the residual flag-name exposure). Restore is
 @@ -655,7 +655,7 @@ the recorded value looks wrong.
  1. Switch to **mnemonic** tab; pick **Restore (watch-only document)**
     in the subcommand selector.
@@ -174,6 +231,15 @@ diff --git a/docs/manual-gui/src/40-mnemonic/4d-restore.md b/docs/manual-gui/src
 diff --git a/docs/manual-gui/src/40-mnemonic/4d-seedqr-encode.md b/docs/manual-gui/src/40-mnemonic/4d-seedqr-encode.md
 --- a/docs/manual-gui/src/40-mnemonic/4d-seedqr-encode.md
 +++ b/docs/manual-gui/src/40-mnemonic/4d-seedqr-encode.md
+@@ -17,7 +17,7 @@ this phrase — chain watchers have swept it continuously since 2017.
+ The `--from phrase=` field is a secret-bearing input: pasting a real
+ phrase into it produces a SeedQR that reconstructs the same wallet,
+ so the QR payload is secret-equivalent to the seed. The literal phrase
+-is never drawn on screen: on Linux it reaches `mnemonic` privately and
++is never drawn in the Preview or the run-confirm modal: on Linux it reaches `mnemonic` privately and
+ the run-confirm modal shows only a reference; on macOS and Windows the field is disabled (see [Secret channels](#secret-channels)). Treat the emitted SeedQR string — and
+ any QR rendered from it — as master-seed material.
+ :::
 @@ -42,8 +42,8 @@ through stdin. The toolkit refuses any non-`phrase` node type.
  
  Standard accepts 12 / 15 / 18 / 21 / 24-word phrases; Compact accepts
@@ -229,6 +295,15 @@ diff --git a/docs/manual-gui/src/40-mnemonic/4d-xpub-search-account-of-descripto
 diff --git a/docs/manual-gui/src/40-mnemonic/4e-seedqr-decode.md b/docs/manual-gui/src/40-mnemonic/4e-seedqr-decode.md
 --- a/docs/manual-gui/src/40-mnemonic/4e-seedqr-decode.md
 +++ b/docs/manual-gui/src/40-mnemonic/4e-seedqr-decode.md
+@@ -12,7 +12,7 @@ decodes to the canonical all-`abandon` test vector. **Never engrave or
+ fund** any wallet recovered from a demonstration payload. A real SeedQR
+ payload IS secret-equivalent to the seed it encodes; the value pasted
+ into `--from seedqr=` (and the recovered phrase on stdout) is master
+-key material. The secret is never drawn on screen — a private reference
++key material. The secret is never drawn in the Preview or the run-confirm modal — a private reference
+ in the run-confirm modal on Linux; on macOS and Windows the field is disabled (see
+ [Secret channels](#secret-channels));
+ the cold/airgapped operational practice remains good hygiene for every
 @@ -41,7 +41,7 @@ Under `--variant standard` (default) the value is a numeric digit
  string (48 / 60 / 72 / 84 / 96 ASCII digits — 12 / 15 / 18 / 21 /
  24-word phrases). Under `--variant compact` the value is lowercase hex
@@ -282,6 +357,15 @@ diff --git a/docs/manual-gui/src/40-mnemonic/4e-xpub-search-passphrase-of-xpub.m
 diff --git a/docs/manual-gui/src/40-mnemonic/4f-ms-shares-split.md b/docs/manual-gui/src/40-mnemonic/4f-ms-shares-split.md
 --- a/docs/manual-gui/src/40-mnemonic/4f-ms-shares-split.md
 +++ b/docs/manual-gui/src/40-mnemonic/4f-ms-shares-split.md
+@@ -19,7 +19,7 @@ The worked example uses the canonical zero-entropy 24-word master
+ (`abandon × 23 + art`). **Never engrave or fund** a wallet derived from
+ it. The whole N-share SET is secret-equivalent to the master seed, and
+ the `--from` input is master key material. The secret is never drawn
+-on screen — a private reference in the run-confirm modal on Linux; on macOS and Windows the field is disabled (see [Secret channels](#secret-channels)). Engrave each share on its own backup
++in the Preview or the run-confirm modal — a private reference in the run-confirm modal on Linux; on macOS and Windows the field is disabled (see [Secret channels](#secret-channels)). Engrave each share on its own backup
+ medium; storing K shares together re-creates a single point of failure.
+ :::
+ 
 @@ -67,7 +67,7 @@ The secret to split. Required. The GUI renders this as a
  NodeValueComposite field: a node-type selector (`phrase` or `entropy`)
  plus a value editor. Grammar `phrase=<value-or->` or
@@ -335,6 +419,17 @@ diff --git a/docs/manual-gui/src/40-mnemonic/4f-xpub-search-path-of-xpub.md b/do
 diff --git a/docs/manual-gui/src/40-mnemonic/4g-ms-shares-combine.md b/docs/manual-gui/src/40-mnemonic/4g-ms-shares-combine.md
 --- a/docs/manual-gui/src/40-mnemonic/4g-ms-shares-combine.md
 +++ b/docs/manual-gui/src/40-mnemonic/4g-ms-shares-combine.md
+@@ -14,8 +14,8 @@ Combine** form on the `mnemonic` tab. A recovered single-string `ms1`
+ The worked example recombines the shares of the canonical zero-entropy
+ master. **Never engrave or fund** any recovered wallet from a
+ demonstration share set. Each `--share` input, and the recovered secret
+-on stdout, is master key material. The shares are never drawn on
+-screen — private references in the run-confirm modal on Linux; on macOS and Windows the field is disabled (see [Secret channels](#secret-channels)). Combining shares re-materialises the single point
++on stdout, is master key material. The shares are never drawn in
++the Preview or the run-confirm modal — private references in the run-confirm modal on Linux; on macOS and Windows the field is disabled (see [Secret channels](#secret-channels)). Combining shares re-materialises the single point
+ of failure — do it on an airgapped machine and re-disperse afterward.
+ :::
+ 
 @@ -56,11 +56,11 @@ ASCII space between groups (default).
  ## `--share` {#mnemonic-ms-shares-combine-share}
  
@@ -415,6 +510,15 @@ diff --git a/docs/manual-gui/src/40-mnemonic/4h-addresses.md b/docs/manual-gui/s
 diff --git a/docs/manual-gui/src/40-mnemonic/4h-inspect.md b/docs/manual-gui/src/40-mnemonic/4h-inspect.md
 --- a/docs/manual-gui/src/40-mnemonic/4h-inspect.md
 +++ b/docs/manual-gui/src/40-mnemonic/4h-inspect.md
+@@ -27,7 +27,7 @@ The worked example uses a canonical zero-entropy `ms1` card. **Never
+ engrave or fund** any wallet derived from a demonstration card. An
+ `ms1` card is master key material; the `--ms1` field is secret-bearing
+ and [`--reveal-secret`](#mnemonic-inspect-reveal-secret) prints the raw
+-entropy hex on stdout. The card is never drawn on screen — on Linux it
++entropy hex on stdout. The card is never drawn in the Preview or the run-confirm modal — on Linux it
+ goes over stdin (`--ms1 -`), on macOS and Windows the field is disabled (see [Secret channels](#secret-channels)). `mk1` and `md1` carry no secret material.
+ :::
+ 
 @@ -35,7 +35,7 @@ goes over stdin (`--ms1 -`), on macOS and Windows the field is disabled (see [Se
  >
  > **Output:** the output pane masks this verb's stdout, when an `--ms1` is given, until you tick **reveal** (see [Masked output](#secret-output-masking)); **Clear result** drops it.
@@ -447,6 +551,17 @@ diff --git a/docs/manual-gui/src/40-mnemonic/4h-inspect.md b/docs/manual-gui/src
 diff --git a/docs/manual-gui/src/40-mnemonic/4i-repair.md b/docs/manual-gui/src/40-mnemonic/4i-repair.md
 --- a/docs/manual-gui/src/40-mnemonic/4i-repair.md
 +++ b/docs/manual-gui/src/40-mnemonic/4i-repair.md
+@@ -18,8 +18,8 @@ engraved card against its source bundle before committing to steel.
+ The worked example repairs a deliberately-corrupted zero-entropy `ms1`
+ card. **Never engrave or fund** any wallet recovered from a
+ demonstration card. A corrected `ms1` is master key material; the
+-`--ms1` field is secret-bearing. The card is never drawn on
+-screen — on Linux it goes over stdin
++`--ms1` field is secret-bearing. The card is never drawn in
++the Preview or the run-confirm modal — on Linux it goes over stdin
+ (`--ms1 -`), on macOS and Windows the field is disabled (see [Secret channels](#secret-channels)). `mk1` and `md1` carry no secret material.
+ :::
+ 
 @@ -68,7 +68,7 @@ chapter.
  Text field. A single `ms1` chunk to repair. Use `-` to read one chunk
  from stdin. Combinable with `--mk1` / `--md1` (at least one card across

@@ -88,13 +88,19 @@ LIST; they bind this document; coordinator `memory/seed-input-always-visible-120
 
 ### 4.2 Holder-visible texts in this repo
 
-- T1 (`src/form/stdin_field.rs:63-64`, the stdin field's hover text, shared by the `me` and `mt` tabs). Old:
+- T1 (`src/form/stdin_field.rs:63-64`, the stdin field's hover text, shared by the `me` and `mt` tabs). The source splits the
+  string with a Rust `\` continuation, so the old text is the two source lines (each matches once, `grep -c -x -F`, after removing the 6-space markdown indent: 1/1). Old:
 
-      The verb reads this from stdin when no --in file is named. It is masked, never saved, and never on the command line.
+              "The verb reads this from stdin when no --in file is named. It is masked, never saved, \
+               and never on the command line.",
 
-  New (decided, both tabs):
+  New (decided, both tabs; the same two-line shape, the runtime string is below):
 
-      The verb reads this from stdin when no --in file is named. It shows what you type, is never saved, and is never on the command line.
+              "The verb reads this from stdin when no --in file is named. It shows what you type, is \
+               never saved, and is never on the command line.",
+
+  Runtime text, old: `The verb reads this from stdin when no --in file is named. It is masked, never saved, and never on the command line.`
+  New: `The verb reads this from stdin when no --in file is named. It shows what you type, is never saved, and is never on the command line.`
 
 - T2 (`src/form/render_emit.rs`, the structural form render). Old (every secret row, flag, composite and positional):
   `-> <masked> [reveal]` then `[load]` where the row has the Load button. New for a seed row (R1, S1): `-> <shown>` and no
@@ -117,10 +123,32 @@ LIST; they bind this document; coordinator `memory/seed-input-always-visible-120
 
       - **Typed seeds are shown** (Brian 2026-12-09: "A user must be able to see a seed they type anywhere and everywhere. Otherwise they will make a mistake."). Every field where you type or paste a seed shows what you type: BIP-39 words, an `ms1` card or share, entropy hex, a SeedQR digit string, the `ms hashlock` phrase or preimage, a WIF, a minikey, a BIP-38 string, the `--secret` field of `mnemonic nostr` and `silent-payment`, the `me` and `mt` stdin fields, and an xprv or WIF pasted into a public field or a tree key. Seed fields have no reveal button. Passphrase fields (`--passphrase`, `--bip38-passphrase`, `--decrypt-password`) stay masked with the hold-to-reveal eye. Nothing else changes: a seed is still never saved, never on the command line on Linux, never shown in the run-confirm modal, the `argv:` echo or a copied command, and is wiped on exit; a private key pasted into a public field still refuses Run.
 
+- T5 (`src/schema/md.rs`, three field help texts, shown as the label hover `ui.label(flag.name).on_hover_text(flag.help)`,
+  `widget.rs:624`). Each says a pasted xprv "is masked and never persisted"; after R1/S1 it is drawn as typed. Three exact
+  one-line replacements; each old line matches once (`grep -c -x -F`: 1/1/1 at 35a0762). "refuses Run" is true for all
+  three (`refuse_private_key_in_public_field`, `src/form/channels/mod.rs:1182-1219`, covers `md shape-key --descriptor`,
+  `md descriptor --key` and the `positional:descriptors` field of `md decompose`; `tests/part_b_forms.rs:347-351` pins it):
+
+  - `md shape-key --descriptor` (`:826-827`). Old: `           is masked and never persisted). Mutually exclusive with phrases.",`
+    New: `           is shown as typed, never saved, and refuses Run). Mutually exclusive with phrases.",`
+  - `md descriptor --key` (`:869-870`). Old: `               keys only (a pasted xprv is masked and never persisted).",`
+    New: `               keys only (a pasted xprv is shown as typed, never saved, and refuses Run).",`
+  - `md decompose` positional `descriptors` (`:1121-1122`). Old: `           xprv is masked and never persisted). Mutually exclusive with --in.",`
+    New: `           xprv is shown as typed, never saved, and refuses Run). Mutually exclusive with --in.",`
+
+- T6 (`design/DESIGN_secret_channels_and_new_forms.md:890`, the `*` paragraph "One divergence across B2-B4", which says the
+  classifier "should mask and redact these Text/positional values"; cited by `secrets.rs:192` and `app_window.rs:971`). The
+  builder adds one line directly under that paragraph (blank line between):
+
+      > Superseded 2026-12-09 for the masking half by `design/FIX_seed_visible.md` (a typed or pasted seed, xprv or WIF is shown as typed, everywhere; it is still never saved and still refuses Run). The "never persisted" and "refuse at Run" parts stand.
+
 - Code comments that state the old rule (`secret_widget.rs:1-14`, `:46-66`, `:145`, `:254-256`;
   `stdin_field.rs:1-5`; `render_emit.rs:20-24`, `:670-674`, `:804-805`; `widget.rs:636-643`, `:800-815`;
-  `tree_form.rs:713-716`, `:737-738`; `app_window.rs:971-972`) are rewritten by the builder (not holder-visible).
-  `README.md:44-51` is about masked OUTPUT and stays (recon §E).
+  `tree_form.rs:713-716`, `:737-738`; `app_window.rs:971-972`, `:1042-1043`; `src/form/channels/copy.rs:72`;
+  `src/form/channels/mod.rs:1176`; `secrets.rs:192-195`; `tests/part_b_forms.rs:8` (the doc comment "a pasted xprv is masked
+  and never persisted"); `tests/ui_harness/mod.rs:494-497`) are rewritten by the builder (not holder-visible).
+  `README.md:44-51` stays: it is release history, and `:50` (the v0.67.0 entry, "a masked stdin field") records what that
+  release did, so it is not rewritten; the rest of the range is about masked OUTPUT (recon §E).
 
 ## 5. Tests that change
 
@@ -186,8 +214,9 @@ passphrase field (R5).
   `slot_form_renders_slot_editor_placeholder` (its `--passphrase` row) is unchanged.
 - `secret_reveal_toggle`: `cell4a_auto_hide_on_run_dispatch` and `cell4d_auto_hide_on_subcommand_switch` drive the eye of
   `mnemonic inspect --ms1`, a seed field; they drive `mnemonic convert` (eyes: `--passphrase`, `--bip38-passphrase`)
-  instead. `cell2_accesskit_click_reveals_and_buffer_is_unchanged` is re-pointed at a passphrase field too if the whole-suite
-  run finds it failing (it drives the bare `SecretLineEdit`).
+  instead. `cell2_accesskit_click_reveals_and_buffer_is_unchanged` drives the bare `SecretLineEdit` (`secret_field_harness`); under R4
+  the widget gets its mask decision from the caller, so the harness passes "mask" explicitly (it stands for a passphrase
+  field); the assertions stay.
 
 ### C. The tutorial harness (`tests/gui_tutorial_snapshots.rs`, `tests/tutorial/{mod,manifest}.rs`; always-run tests and the gated journey test)
 
@@ -206,8 +235,11 @@ passphrase field (R5).
 Not run here (CI jobs `snapshots` and `tutorial-snapshots`, software rasterizer): `gui_form_snapshots` (86 PNGs,
 `tests/snapshots/forms`) and `gui_tutorial_snapshots` (50 PNGs, `tests/snapshots/tutorial`). The build regenerates both
 sets (`GUI_SNAPSHOTS=1 UPDATE_SNAPSHOTS=1 cargo +stable test --locked --test gui_form_snapshots` and
-`GUI_TUTORIAL_SNAPSHOTS=1 UPDATE_SNAPSHOTS=1 cargo +stable test --locked --test gui_tutorial_snapshots`, as
-`build.yml:123-124` and `:202`). Every form with a seed field loses its eye (the form PNGs); every tutorial step that
+`PATH=$HOME/.cargo/bin:$PATH GUI_TUTORIAL_SNAPSHOTS=1 UPDATE_SNAPSHOTS=1 cargo +stable test --locked --test
+gui_tutorial_snapshots -- --include-ignored --nocapture`, as `build.yml:123-124` and `:202`; the tutorial one adds
+`-- --include-ignored`, as `build.yml:263`). The journey test is `#[ignore]`d; without `-- --include-ignored` the run passes
+and writes nothing. It needs the pinned CLIs (`pinned-upstream.toml`) first on PATH (here: in `~/.cargo/bin`). Run as given at
+845ac4b with the RED patch applied: exit 0, `12 passed; 0 failed; 0 ignored`, `test gui_tutorial_snapshots ... ok`, 43.6 s. Every form with a seed field loses its eye (the form PNGs); every tutorial step that
 types the public demo phrase now shows its words and the `reveal`-marked steps stop holding an eye.
 
 ## 6. RED rows (run on 35a0762)
@@ -219,7 +251,11 @@ from the worktree, `PATH=$HOME/.cargo/bin:...`, `TMPDIR=/scratch/cache/tmp/fix-s
 --build-jobs 6 -j 6 --no-fail-fast --success-output immediate --failure-output immediate --test seed_visible`. Vectors:
 BIP-39 all-`abandon`, BIP-93 ms1 entropy vector, BIP-32 test vector 1 master xprv/xpub, passphrase `TREZOR`, plus (S1) a
 WIF, a Casascius minikey and a BIP-38 string, and (S2) a transaction hex for `mt`. Each row prints
-`<what>: masked=<n> shown=[<values of every plain text input>]` (SV-16 prints `eyes=<n>`).
+`<what>: masked=<n> shown=[<values of every plain text input>]` (SV-16 prints `eyes=<n>`). Review r1 M2 widened three rows
+(each is one more case in the same test fn, so the row names and the 16 + 3 tally do not change): SV-6 adds slot `seedqr`;
+SV-7 adds composites `seedqr=` and `electrum-phrase=`; SV-16 adds the three seed fields named in its row. The builder adds
+these cases to `tests/seed_visible.rs` in its first commit and sees them RED at 35a0762 (the unchanged earlier text of this
+section and the printed RED outputs are for the rows as the RED patch has them).
 
 | Row (test fn) | Field | RED output at 35a0762 (expected after fix) |
 |---|---|---|
@@ -228,8 +264,8 @@ WIF, a Casascius minikey and a BIP-38 string, and (S2) a transaction hex for `mt
 | SV-3 `sv_3_secret_positional_shows_typed_text` | ms decode positional | `masked=1 shown=[]` FAIL |
 | SV-4 `sv_4_me_stdin_field_shows_typed_text` | me seal stdin field | `masked=1 shown=[]` FAIL |
 | SV-5 `sv_5_card_intake_row_shows_typed_text` | mnemonic inspect card row | `masked=1 shown=[]` FAIL |
-| SV-6 `sv_6_slot_seed_values_show_typed_text` | slot `@0.phrase`, `ms1`, `entropy`, `xprv` | `slot @0.phrase: masked=1 shown=[]` FAIL |
-| SV-7 `sv_7_composite_seed_nodes_show_typed_text` | convert `--from` phrase, ms1, entropy, xprv | `convert --from phrase=: masked=1 shown=[]` FAIL |
+| SV-6 `sv_6_slot_seed_values_show_typed_text` | slot `@0.phrase`, `ms1`, `entropy`, `xprv`, `seedqr` | `slot @0.phrase: masked=1 shown=[]` FAIL |
+| SV-7 `sv_7_composite_seed_nodes_show_typed_text` | convert `--from` phrase, ms1, entropy, xprv, `seedqr=`, `electrum-phrase=` | `convert --from phrase=: masked=1 shown=[]` FAIL |
 | SV-8 `sv_8_text_flag_seed_content_shows_typed_text` | restore `--from ms1=...`; md descriptor `--key @0=xprv...` | `restore --from: masked=1 shown=[]` FAIL |
 | SV-9 `sv_9_md_positional_pasted_xprv_shows_typed_text` | md decompose positional (full app) | `masked=1 shown_has_typed=false` FAIL |
 | SV-10 `sv_10_tree_key_pasted_xprv_shows_typed_text` | tree `pk` key | `masked=1 shown=[]` FAIL |
@@ -238,7 +274,7 @@ WIF, a Casascius minikey and a BIP-38 string, and (S2) a transaction hex for `mt
 | SV-13 `sv_13_wif_minikey_bip38_show_typed_text` (S1) | slot `@0.wif`; convert `--from` `wif=`, `minikey=`, `bip38=` | `slot @0.wif: masked=1 shown=[]` FAIL |
 | SV-14 `sv_14_secret_flag_and_wif_content_show_typed_text` (S1) | `mnemonic nostr --secret` and `silent-payment --secret`; WIF pasted in a public field and in a tree key | `mnemonic nostr --secret: masked=1 shown=[]` FAIL |
 | SV-15 `sv_15_mt_stdin_field_shows_typed_text` (S2) | mt decode stdin field | `mt decode stdin field: masked=1 shown=[]` FAIL |
-| SV-16 `sv_16_seed_fields_have_no_eye_passphrase_keeps_it` (S3) | eye on a seed field (ms encode `--phrase`, a `phrase` slot value, a `phrase=` composite, the `me` stdin field, a card-intake row) absent; on `convert --passphrase` and `--bip38-passphrase` present | `ms encode --phrase: eyes=1` FAIL (`eyes=0`; passphrase `eyes=1` unchanged) |
+| SV-16 `sv_16_seed_fields_have_no_eye_passphrase_keeps_it` (S3) | eye on a seed field (ms encode `--phrase`, a `phrase` slot value, a `phrase=` composite, the `me` stdin field, a card-intake row, the `ms decode` secret positional, a `restore --from ms1=...` Text-by-content field, a repeating seed row (`mnemonic verify-bundle --ms1`)) absent; on `convert --passphrase` and `--bip38-passphrase` present | `ms encode --phrase: eyes=1` FAIL (`eyes=0`; passphrase `eyes=1` unchanged) |
 | SV-P1 `sv_p1_every_passphrase_flag_stays_masked` (pin, §C) | the 18 passphrase flags | `passphrase flags: 18` / `unmasked passphrase flags: 0: []` PASS, stays PASS |
 | SV-P2 `sv_p2_mnemonic_bundle_passphrase_stays_masked` (pin, §C) | mnemonic bundle `--passphrase` | `masked=1 shown=[]` PASS, stays PASS |
 | SV-P3 `sv_p3_public_xpub_composite_stays_plain` (pin, §B) | convert `--from xpub=` | `masked=0 shown=["xpub661My...cet8"]` PASS, stays PASS |
@@ -268,17 +304,20 @@ argv-mask, run-confirm and output-masking test (they passed under the prototype)
 
 ## 8. Manual lockstep (mnemonic-toolkit `docs/manual-gui`, a separate tk PR)
 
-The tk PR pins the GUI tag that carries this fix (`scripts/install.sh:44`) and applies everything below. Measured at tk
+The tk PR pins the GUI tag that carries this fix and applies everything below. The tag sits at five tk sites at `3484cc22`: `scripts/install.sh:71`, `docs/manual-gui/pinned-upstream.toml:172` (the renderer and figure pin), and the install pages `docs/manual-gui/src/20-install/21-linux.md:67`, `22-macos.md:53`, `23-windows.md:58`. Measured at tk
 `3484cc22` by running every edit against the pristine tree (script `/scratch/cache/fold-sv-1209/apply.py`, each old text
 counted exactly as listed). Three parts: (a) the text edits, as a patch that applies; (b) the regenerated sets, each with
 its command; (c) the one script edit.
 
 ### 8a. Text edits: `design/FIX_seed_visible.manual.patch`
 
-`design/FIX_seed_visible.manual.patch` is the exact change to 54 files under `docs/manual-gui` (49 `src`, 4 `tutorial`, 1
+`design/FIX_seed_visible.manual.patch` is the exact change to 55 files under `docs/manual-gui` (50 `src`, 4 `tutorial`, 1
 `tests`), made against tk `3484cc22`. Check: from a tk checkout at `3484cc22` (or a later commit that did not touch these
-lines), `git apply --check <this repo>/design/FIX_seed_visible.manual.patch`, exit 0 (run here on a pristine extract: exit 0, and
-applying it gives the tree the edit lists give). The table below lists every edit once, as
+lines), `git apply --check <this repo>/design/FIX_seed_visible.manual.patch`, exit 0 (run here on a pristine extract of tk `3484cc22`: exit 0,
+and applying it gives the tree the edit lists give; review r1 I2 added 12 edits and `4c-import-wallet.md`, regenerated by
+applying the old patch to the extract, making the 12 replacements below, and diffing against the pristine tree; the new
+patch differs from the old only by added lines. After it, `grep -rn -E 'never drawn on|drawn on screen|drawn on$' docs/manual-gui`
+prints nothing). The table below lists every edit once, as
 page, line at `3484cc22`, old text -> new text (the changed span, widened to whole words; the patch has the full context;
 `⏎` is a line break). The reveal section of `14-secret-handling.md` (`## The reveal toggle`, the anchor
 `#secret-reveal-toggle` stays) is rewritten as a whole: it keeps the passphrase-only model (hold-to-reveal, keyboard
@@ -300,14 +339,27 @@ button; the patch holds its full text.
 
 `src/40-mnemonic/42-bundle.md`
 
+- line 17: `secret-bearing rows — is never drawn on screen: on Linux` → `secret-bearing rows — is never drawn in the Preview or the run-confirm modal: on Linux`
 - line 611: ``masked `SecretLineEdit`).`` → `` `SecretLineEdit` that shows what you type). ``
 
 `src/40-mnemonic/43-verify-bundle.md`
 
+- line 17: `own-seed — is never⏎drawn on screen: on Linux` → `own-seed — is never⏎drawn in the Preview or the run-confirm modal: on Linux`
 - line 28: `masked rows` → `rows (they show what you type)`
+- line 393: `checksum; the secret is never drawn on screen (a private reference in` → `checksum; the card is never drawn in the Preview or the run-confirm modal (a private reference in`
+
+`src/40-mnemonic/4c-import-wallet.md`
+
+- line 187: `subprocess spawn. The seed is never drawn on screen, and on Linux it` → `subprocess spawn. The seed is never drawn in the Preview or the run-confirm modal, and on Linux it`
+- line 369: `     seed is never drawn on screen. Confirm.` → `     seed is never drawn in the Preview or the run-confirm modal. Confirm.`
+
+`src/40-mnemonic/4d-restore.md`
+
+- line 28: `is never drawn on screen: on Linux both go to` → `is never drawn in the Preview or the run-confirm modal: on Linux both go to`
 
 `src/40-mnemonic/4d-seedqr-encode.md`
 
+- line 20: `is never drawn on screen: on Linux it reaches` → `is never drawn in the Preview or the run-confirm modal: on Linux it reaches`
 - line 45: ``masked `SecretLineEdit` because the⏎phrase is secret-bearing;`` → `` `SecretLineEdit` that shows what you type; the⏎phrase is secret-bearing, so ``
 - line 103: `masked value editor:` → `value editor (it shows the words):`
 
@@ -319,6 +371,7 @@ button; the patch holds its full text.
 
 `src/40-mnemonic/4e-seedqr-decode.md`
 
+- line 15: `The secret is never drawn on screen — a private reference` → `The secret is never drawn in the Preview or the run-confirm modal — a private reference`
 - line 44: ``masked `SecretLineEdit`;`` → `` `SecretLineEdit` that shows what you type; ``
 - line 86: `` masked `SecretLineEdit` `` → `` `SecretLineEdit` that shows what you type ``
 
@@ -330,6 +383,7 @@ button; the patch holds its full text.
 
 `src/40-mnemonic/4f-ms-shares-split.md`
 
+- line 21: `The secret is never drawn⏎on screen — a private reference` → `The secret is never drawn⏎in the Preview or the run-confirm modal — a private reference`
 - line 70: ``masked `SecretLineEdit`;`` → `` `SecretLineEdit` that shows what you type; ``
 - line 180: `masked value editor:` → `value editor (it shows the words):`
 
@@ -341,6 +395,7 @@ button; the patch holds its full text.
 
 `src/40-mnemonic/4g-ms-shares-combine.md`
 
+- line 17: `The shares are never drawn on⏎screen — private references` → `The shares are never drawn in⏎the Preview or the run-confirm modal — private references`
 - line 59: ``masked `SecretLineEdit` fields`` → `` `SecretLineEdit` fields that show what you type, ``
 - line 62: `are masked⏎because` → `are⏎secret fields because`
 - line 172: `masked value editors.` → `value editors (they show the shares).`
@@ -358,12 +413,14 @@ button; the patch holds its full text.
 
 `src/40-mnemonic/4h-inspect.md`
 
+- line 30: `The card is never drawn on screen — on Linux it` → `The card is never drawn in the Preview or the run-confirm modal — on Linux it`
 - line 38: `masked rows` → `rows (they show what you type)`
 - line 55: ``masked `SecretLineEdit` because an `ms1` card is⏎secret-bearing;`` → `` `SecretLineEdit` that shows what you type; an `ms1` card is⏎secret-bearing, so ``
 - line 98: `masked field:` → `field (it shows the card):`
 
 `src/40-mnemonic/4i-repair.md`
 
+- line 21: `The card is never drawn on⏎screen — on Linux it` → `The card is never drawn in⏎the Preview or the run-confirm modal — on Linux it`
 - line 71: ``masked `SecretLineEdit` because`` → `` `SecretLineEdit` that shows what you type; ``
 - line 212: `masked field:` → `field (it shows the chunk):`
 
@@ -572,8 +629,9 @@ button; the patch holds its full text.
   `tests/snapshots/forms/*.png` of the GUI tag (GUI side: `GUI_SNAPSHOTS=1 UPDATE_SNAPSHOTS=1 cargo +stable test --locked
   --test gui_form_snapshots`). Every form that has a seed field changes (the eye button and the dots go).
 - **The 50 `figures/tutorial/*.png`** (lint phase 10, `verify-tutorial-figures`): copy the regenerated
-  `tests/snapshots/tutorial/*.png` (GUI side: `GUI_TUTORIAL_SNAPSHOTS=1 UPDATE_SNAPSHOTS=1 cargo +stable test --locked --test
-  gui_tutorial_snapshots`). Steps that type a seed show its words; the four former `reveal` steps lose their held eye.
+  `tests/snapshots/tutorial/*.png` (GUI side: `PATH=$HOME/.cargo/bin:$PATH GUI_TUTORIAL_SNAPSHOTS=1 UPDATE_SNAPSHOTS=1 cargo +stable test --locked --test
+  gui_tutorial_snapshots -- --include-ignored --nocapture`; the journey test is `#[ignore]`d, so without `-- --include-ignored`
+  the run passes and writes nothing; it needs the pinned CLIs first on PATH). Steps that type a seed show its words; the four former `reveal` steps lose their held eye.
 - **`transcripts/tutorial/*`** (lint phase 11, `verify-tutorial-transcripts`): rerun that target against the new pin. The
   files hold the CLI's stdout, stderr and exit codes, which this change does not touch; expect no change, and the lint
   decides.
@@ -586,7 +644,7 @@ and the comment and message lines name `<shown>` too. Without this the check wou
 
 ## 9. WORDING_REVIEW rows (proposed)
 
-- **SEEDVIS-W1** (`src/form/stdin_field.rs:63-64` me and mt hover text; status: PROPOSED): T1 new text.
+- **SEEDVIS-W1** (`src/form/stdin_field.rs:63-64` me and mt hover text, and the three `src/schema/md.rs` field helps of T5; status: PROPOSED): T1 new text and the three T5 new texts.
 - **SEEDVIS-W2** (`src/form/render_emit.rs` seed-row sentinel and dropped ` [reveal]`; status: PROPOSED): `<shown>` (T2).
 - **SEEDVIS-W3** (`CHANGELOG.md` Unreleased; status: PROPOSED): T4 text.
 - **SEEDVIS-W4** (tk `docs/manual-gui`, `FIX_seed_visible.manual.patch`; status: PROPOSED): §8 texts.
