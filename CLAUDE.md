@@ -13,14 +13,17 @@ This file is auto-loaded by Claude Code when starting a session in this reposito
 
 ## What this is
 
-`mnemonic-gui` is the cross-platform GUI overlay for the **m-format constellation** CLIs (`mnemonic`, `md`, `ms`, `mk`). Built with [`egui`](https://github.com/emilk/egui); single statically-linked binary per platform (Linux x86_64/aarch64, macOS x86_64/ARM, Windows x86_64).
+`mnemonic-gui` is the cross-platform GUI overlay for the **m-format constellation** CLIs (`mnemonic`, `md`, `ms`, `mk`, `mr`, `mt`, `me`). Built with [`egui`](https://github.com/emilk/egui); a single binary per platform (Linux x86_64/aarch64, macOS x86_64/ARM, Windows x86_64).
 
-The GUI does not implement CLI logic itself — it assembles flag-argv arrays and spawns the toolkit/codec binaries pinned in `pinned-upstream.toml`. The constellation source repos are:
+The GUI does not implement CLI logic itself — it assembles flag-argv arrays and spawns the CLI binaries pinned in `pinned-upstream.toml`. The constellation source repos are:
 
 - [`mnemonic-toolkit`](https://github.com/bg002h/mnemonic-toolkit) — top-level integration crate + `mnemonic` CLI; the primary upstream.
 - [`md-codec`](https://github.com/bg002h/descriptor-mnemonic) — wallet descriptor codec; CLI `md`.
 - [`mk-codec`](https://github.com/bg002h/mnemonic-key) — xpub codec; CLI `mk`.
 - [`ms-codec`](https://github.com/bg002h/mnemonic-secret) — BIP-39 entropy codec; CLI `ms`.
+- [`mnemonic-transaction`](https://github.com/bg002h/mnemonic-transaction) — engravable backups of signed transactions; CLI `mt`.
+- [`mnemonic-engrave`](https://github.com/bg002h/mnemonic-engrave) — SeedHammer II engraving and NFC payloads; CLI `me`.
+- `mnemonic-refugium` (private) — CLI `mr`.
 
 ## Cross-repo follow-ups
 
