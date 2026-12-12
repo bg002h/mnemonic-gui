@@ -62,7 +62,7 @@ test seed, no real funds) rather than fixtures.
 
 **Maintenance contract (the LEADING drift gate the slug wants):** the captured
 goldens are valid ONLY at the `Cargo.toml` `[dependencies] mnemonic-toolkit` pin
-(currently `mnemonic-toolkit-v0.70.0`). Every future toolkit-pin bump MUST
+(currently `mnemonic-toolkit-v0.111.0`). Every future toolkit-pin bump MUST
 re-run the 8 `wire_shape_snapshot` cells against the new binary IN THE SAME
 cycle (`MNEMONIC_BIN=$(which mnemonic) cargo test --test wire_shape_snapshot`);
 a changed key-set is an intentional wire-shape evolution → update the assertion
