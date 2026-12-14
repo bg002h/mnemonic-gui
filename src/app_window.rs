@@ -102,7 +102,7 @@ pub struct MnemonicGuiApp {
     /// re-resolving could diverge if the env mutated mid-run). `None` →
     /// never save.
     state_path: Option<PathBuf>,
-    draft_warning: Option<&'static str>,
+    draft_warning: Option<String>,
     /// v0.36.0 — autosave timer (seeded `now` at construction: first
     /// autosave only after a full interval) + the content-compare cache
     /// for `save_if_changed` (debounce-by-content; cache updates only
@@ -248,19 +248,31 @@ impl MnemonicGuiApp {
     ) -> Self {
         // Only a confirmed missing file is safe to treat as a fresh draft.
         // Neither autosave nor on_exit may overwrite a failed load.
-        let mut draft_warning = None;
+        let mut draft_warning: Option<String> = None;
         let state_path = state_path.filter(|path| {
             let missing = |p: &std::path::Path| {
                 matches!(std::fs::symlink_metadata(p), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
             };
+            let mut lines: Vec<String> = Vec::new();
+            let mut keep = true;
             if loaded.is_none() && !missing(path) {
-                draft_warning = Some("Draft saving is off. The existing state.json could not be loaded. Keep it and any state.json.bak private. Review them offline before starting a new draft.");
-                return false;
+                lines.push(format!(
+                    "Draft saving is off: this version of mnemonic-gui cannot read {}, and it never overwrites that file. Versions before 0.68.0 saved some secret values in drafts, so keep the file private. To save drafts again, delete it or move it out of that folder, then restart mnemonic-gui.",
+                    path.display()
+                ));
+                keep = false;
             }
-            if !missing(&path.with_extension("json.bak")) {
-                draft_warning = Some("A previous state.json.bak may contain secrets. Keep it private and review it offline.");
+            let bak = path.with_extension("json.bak");
+            if !missing(&bak) {
+                lines.push(format!(
+                    "{} was left by an earlier version of mnemonic-gui. Versions before 0.68.0 saved some secret values in drafts, so keep it private, and delete it once you no longer need it. This line goes away when the file is gone.",
+                    bak.display()
+                ));
             }
-            true
+            if !lines.is_empty() {
+                draft_warning = Some(lines.join("\n"));
+            }
+            keep
         });
         // v0.35.0 Phase-8 wiring (SPEC Decision 2): restore the persisted
         // selections / form state / toggles / geometry. The default (no
@@ -461,8 +473,8 @@ impl MnemonicGuiApp {
 
         // ── Top tab strip ────────────────────────────────────────────────
         egui::TopBottomPanel::top("tabs").show(ctx, |ui| {
-            if let Some(warning) = self.draft_warning {
-                ui.colored_label(ui.visuals().warn_fg_color, warning);
+            if let Some(warning) = &self.draft_warning {
+                ui.colored_label(ui.visuals().warn_fg_color, warning.as_str());
             }
             ui.horizontal(|ui| {
                 ui.heading("mnemonic-gui");

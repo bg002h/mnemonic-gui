@@ -275,7 +275,11 @@ fn incompatible_draft_disables_session_writes_and_warns_without_echo() {
         .with_max_steps(64)
         .build_state(|ctx, app: &mut MnemonicGuiApp| app.ui(ctx), app);
     h.run();
-    assert!(h.query_by_label_contains("Draft saving is off").is_some());
+    let want = format!(
+        "Draft saving is off: this version of mnemonic-gui cannot read {}, and it never overwrites that file. Versions before 0.68.0 saved some secret values in drafts, so keep the file private. To save drafts again, delete it or move it out of that folder, then restart mnemonic-gui.",
+        path.display()
+    );
+    assert!(h.query_by_label(&want).is_some());
     assert!(h.query_by_label_contains("PRIVATE-DRAFT").is_none());
     eframe::App::on_exit(h.state_mut());
     assert_eq!(std::fs::read_to_string(&path).unwrap(), "{broken PRIVATE-DRAFT");
@@ -294,7 +298,11 @@ fn existing_backup_warns_but_does_not_block_a_fresh_draft() {
         .with_max_steps(64)
         .build_state(|ctx, app: &mut MnemonicGuiApp| app.ui(ctx), app);
     h.run();
-    assert!(h.query_by_label_contains("state.json.bak").is_some());
+    let want = format!(
+        "{} was left by an earlier version of mnemonic-gui. Versions before 0.68.0 saved some secret values in drafts, so keep it private, and delete it once you no longer need it. This line goes away when the file is gone.",
+        bak.display()
+    );
+    assert!(h.query_by_label(&want).is_some());
     assert!(h.query_by_label_contains("OLD-BACKUP").is_none());
     eframe::App::on_exit(h.state_mut());
     assert!(mnemonic_gui::persistence::load(&path).is_some());
