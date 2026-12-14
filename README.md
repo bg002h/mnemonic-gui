@@ -14,7 +14,7 @@ beyond display. The CLI remains the byte-exact source of truth.
 
 ## Status
 
-Latest release: `mnemonic-gui-v0.71.0` (2026-12-09), tracking
+Latest release: `mnemonic-gui-v0.72.0` (2026-12-14), tracking
 `mnemonic-toolkit-v0.111.0`. The GUI is a mature cross-platform overlay for
 all seven constellation CLIs (`mnemonic` / `md` / `ms` / `mk` / `mr` / `mt` / `me`): every
 subcommand is form-driven from a hand-maintained `gui-schema` mirror, guarded
@@ -25,6 +25,7 @@ merge.
 
 Recent releases:
 
+- **v0.72.0** — md-cli v0.24.0 and mk-cli v0.20.0 pins; see CHANGELOG.
 - **v0.71.0** — seeds you type are now shown as you type them, in every field
   that takes a seed (BIP-39 words, `ms1` cards and shares, entropy hex, SeedQR
   digits, WIF, minikey, BIP-38 strings, the `me` and `mt` stdin fields and the
@@ -150,7 +151,7 @@ rather than failing the whole install.
 To install just the GUI from source at the latest release:
 
 ```sh
-cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.71.0 mnemonic-gui
+cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.72.0 mnemonic-gui
 ```
 
 The GUI subprocess-runs the seven CLIs (`mnemonic`, `md`, `ms`, `mk`, `mr`, `mt`, `me`). If you skip the
@@ -159,9 +160,9 @@ release pins (its `pinned-upstream.toml`):
 
 ```sh
 cargo install --locked --git https://github.com/bg002h/mnemonic-toolkit     --tag mnemonic-toolkit-v0.111.0           mnemonic-toolkit
-cargo install --locked --git https://github.com/bg002h/descriptor-mnemonic  --tag descriptor-mnemonic-md-cli-v0.23.0  md-cli
+cargo install --locked --git https://github.com/bg002h/descriptor-mnemonic  --tag descriptor-mnemonic-md-cli-v0.24.0  md-cli
 cargo install --locked --git https://github.com/bg002h/mnemonic-secret      --tag ms-cli-v0.24.0                      ms-cli
-cargo install --locked --git https://github.com/bg002h/mnemonic-key         --tag mk-cli-v0.19.0                      mk-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-key         --tag mk-cli-v0.20.0                      mk-cli
 # mr: needs access to the private mnemonic-refugium repository; no public install
 cargo install --locked --git https://github.com/bg002h/mnemonic-refugium    --tag mr-cli-v0.1.0-alpha.3               mr-cli
 cargo install --locked --git https://github.com/bg002h/mnemonic-transaction --tag mt-cli-v0.4.0                       mt-cli

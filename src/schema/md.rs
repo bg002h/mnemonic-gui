@@ -150,7 +150,7 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Override the inferred origin path with a single shared path. Accepts named \
-               (bip44|48|49|84|86), hex (0xNN), or literal (m/...) forms.",
+               (bip44|48|49|84|86), hex (0xNN), or literal (m/...) forms. Named forms use coin type 0' on mainnet and 1' on testnet, signet and regtest.",
         secret: false,
         default_value: None,
         global: false,
@@ -372,7 +372,7 @@ const VERIFY_FLAGS: &[FlagSchema] = &[
         repeating: false,
         help: "Override the inferred origin path with a single shared path \
                (named bip44|48|49|84|86, hex 0xNN, or literal m/...). Mirrors \
-               `md encode --path`.",
+               `md encode --path`. Named forms use coin type 0' on mainnet and 1' on testnet, signet and regtest.",
         secret: false,
         default_value: None,
         global: false,
@@ -618,7 +618,7 @@ const ADDRESS_FLAGS: &[FlagSchema] = &[
         repeating: false,
         help: "Shared origin path applied PER SLOT to any @i the template gave \
                no inline origin (an inline origin always wins). Named, hex or \
-               literal (m/...) forms.",
+               literal (m/...) forms. Named forms use coin type 0' on mainnet and 1' on testnet, signet and regtest.",
         secret: false,
         default_value: None,
         global: false,
@@ -888,7 +888,7 @@ const DESCRIPTOR_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Shared origin path, applied PER SLOT to whichever @i the template gave \
-               no inline origin (an inline origin always wins). Named, hex or literal forms.",
+               no inline origin (an inline origin always wins). Named, hex or literal forms. Named forms use coin type 0' on mainnet and 1' on testnet, signet and regtest.",
         secret: false,
         default_value: None,
         global: false,
@@ -1261,6 +1261,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 
 pub const SCHEMA: Schema = Schema {
     cli_name: "md",
-    pinned_version: "md 0.23.0",
+    pinned_version: "md 0.24.0",
     subcommands: SUBCOMMANDS,
 };
