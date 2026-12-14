@@ -900,3 +900,68 @@ fn mt_from_wallet_id_survives_only_in_its_own_context() {
     assert!(forms["mnemonic:addresses"].values.is_empty());
     assert!(matches!(&forms["mt:encode"].values[..], [(k, FlagValue::Text(v))] if k == "--from" && v == "path=wallet-a"));
 }
+
+#[test]
+fn bare_seed_words_in_public_text_are_refused_and_excluded_from_drafts() {
+    use mnemonic_gui::form::channels::{copy::copy_commands, plan};
+    use mnemonic_gui::form::invocation::assemble_argv_with_secret_mask;
+    use mnemonic_gui::schema::{md, mnemonic};
+
+    // Public, synthetic word-list entries. The shape guard must not depend
+    // on a correct checksum, or on the phrase being in English.
+    assert_eq!(bip39::Language::ALL.len(), 10);
+    for lang in bip39::Language::ALL {
+        let words = [lang.word_list()[0]; 12].join("\u{3000}").to_uppercase();
+        let form = FormState::from_pairs(vec![("--descriptor", FlagValue::Text(words))]);
+        assert!(redact_for_persistence(&form).values.is_empty());
+    }
+    let words = ["abandon"; 12].join(" ");
+    for (schema, verb, flag) in [
+        (&mnemonic::SCHEMA, "addresses", "--from"),
+        (&mnemonic::SCHEMA, "xpub-search-address-of-seed", "--cosigner"),
+        (&md::SCHEMA, "shape-key", "--descriptor"),
+    ] {
+        let sub = schema.subcommands.iter().find(|s| s.name == verb).unwrap();
+        let form = FormState::from_pairs(vec![(flag, FlagValue::Text(words.clone()))]);
+        assert!(redact_for_persistence(&form).values.is_empty());
+        for os in ["linux", "macos", "windows"] {
+            let r = plan(schema, sub, &form, &|_| None, os).unwrap_err();
+            assert_eq!(r.code, "invalid-public-input");
+            assert!(!r.to_string().contains("abandon"));
+            assert_eq!(
+                r.why,
+                "this looks like seed words; a public field never takes a seed, and this value is not run, copied or saved: clear the field"
+            );
+        }
+        let (a, b) = copy_commands(schema, sub, &form, &|_| None);
+        assert!(a.text().is_none() && b.text().is_none());
+        let (argv, mask) = assemble_argv_with_secret_mask(schema, sub, &form);
+        let index = argv.iter().position(|s| s == &words).unwrap();
+        assert!(mask[index]);
+    }
+    let mut draft = PersistedState { schema_version: SCHEMA_VERSION, ..Default::default() };
+    draft.form_state_per_subcommand.insert("md:shape-key".into(), FormState::from_pairs(vec![
+        ("--descriptor", FlagValue::Text(words)),
+    ]));
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("state.json");
+    fs::write(&path, serde_json::to_vec(&draft).unwrap()).unwrap();
+    assert!(load(&path).unwrap().form_state_per_subcommand["md:shape-key"].values.is_empty());
+    assert!(!fs::read_to_string(&path).unwrap().contains("abandon"));
+    let ordinary = FormState::from_pairs(vec![("--from", FlagValue::Text(
+        "A public wallet label with more than twelve words for an example test".into(),
+    ))]);
+    assert_eq!(redact_for_persistence(&ordinary).values.len(), 1);
+}
+
+#[test]
+fn invalid_public_node_keeps_its_own_refusal_text() {
+    use mnemonic_gui::form::channels::plan;
+    use mnemonic_gui::schema::mnemonic;
+
+    let sub = mnemonic::SCHEMA.subcommands.iter().find(|s| s.name == "addresses").unwrap();
+    let form = FormState::from_pairs(vec![("--from", FlagValue::Text("xpub=not-a-node".into()))]);
+    let r = plan(&mnemonic::SCHEMA, sub, &form, &|_| None, "linux").unwrap_err();
+    assert_eq!(r.code, "invalid-public-input");
+    assert_eq!(r.why, "the input does not parse as the selected public node type");
+}
