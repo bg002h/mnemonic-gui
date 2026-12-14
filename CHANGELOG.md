@@ -3,7 +3,7 @@
 All notable changes to `mnemonic-gui` are recorded here. Follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
-## Unreleased
+## mnemonic-gui [0.72.0] — 2026-12-14
 
 Upgrading the GUI alone is not enough: before a secret-bearing Run the GUI refuses a `mnemonic` older than 0.111.0, an `md` older than 0.24.0, an `ms` older than 0.24.0, an `mk` older than 0.20.0, an `mr` older than 0.1.0-alpha.3, an `mt` older than 0.4.0 or an `me` older than 0.15.0 (the `md` floor moves from 0.23.0 to 0.24.0 and the `mk` floor from 0.19.0 to 0.20.0; the other five are unchanged from 0.71.0). Install the pinned CLI versions listed in the README's "Install" section. `mr` has no public install: mnemonic-refugium is a private repository with no release archive, so neither the constellation installer nor a public `cargo install` gets it, and the `mr` tab stays disabled until an `mr` that passes the identity probe is on `PATH`.
 

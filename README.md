@@ -14,7 +14,7 @@ beyond display. The CLI remains the byte-exact source of truth.
 
 ## Status
 
-Latest release: `mnemonic-gui-v0.71.0` (2026-12-09), tracking
+Latest release: `mnemonic-gui-v0.72.0` (2026-12-14), tracking
 `mnemonic-toolkit-v0.111.0`. The GUI is a mature cross-platform overlay for
 all seven constellation CLIs (`mnemonic` / `md` / `ms` / `mk` / `mr` / `mt` / `me`): every
 subcommand is form-driven from a hand-maintained `gui-schema` mirror, guarded
@@ -25,6 +25,7 @@ merge.
 
 Recent releases:
 
+- **v0.72.0** — md-cli v0.24.0 and mk-cli v0.20.0 pins; see CHANGELOG.
 - **v0.71.0** — seeds you type are now shown as you type them, in every field
   that takes a seed (BIP-39 words, `ms1` cards and shares, entropy hex, SeedQR
   digits, WIF, minikey, BIP-38 strings, the `me` and `mt` stdin fields and the
@@ -150,7 +151,7 @@ rather than failing the whole install.
 To install just the GUI from source at the latest release:
 
 ```sh
-cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.71.0 mnemonic-gui
+cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.72.0 mnemonic-gui
 ```
 
 The GUI subprocess-runs the seven CLIs (`mnemonic`, `md`, `ms`, `mk`, `mr`, `mt`, `me`). If you skip the
