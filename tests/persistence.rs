@@ -8,7 +8,7 @@
 //!     constants DYNAMICALLY (not hard-coded literals) so adding new
 //!     upstream secret-bearing variants automatically extends the audit.
 //!   - Schema-version migration: write a state with the wrong version;
-//!     assert load returns None AND renames the file to `<path>.bak`.
+//!     assert load returns None and leaves the original in place.
 //!   - Schema-load round-trip / flag-name stability: serialize then
 //!     deserialize a populated FormState; assert in-place stability.
 
@@ -254,7 +254,7 @@ fn cell_3_watch_only_values_survive_redaction() {
 }
 
 #[test]
-fn cell_4_schema_version_mismatch_renames_bak() {
+fn cell_4_schema_version_mismatch_preserves_original() {
     let dir = tempfile::TempDir::new().unwrap();
     let path = dir.path().join("state.json");
     let bak = path.with_extension("json.bak");
@@ -268,8 +268,8 @@ fn cell_4_schema_version_mismatch_renames_bak() {
 
     let result = load(&path);
     assert!(result.is_none(), "stale-version load must return None");
-    assert!(bak.exists(), "stale state.json must be renamed to .bak");
-    assert!(!path.exists(), "primary state.json must be gone after rename");
+    assert!(!bak.exists(), "a legacy draft must not become a backup");
+    assert_eq!(fs::read_to_string(&path).unwrap(), raw);
 }
 
 #[test]
@@ -279,8 +279,7 @@ fn cell_5_missing_file_yields_none() {
     assert!(load(&path).is_none(), "missing file → None");
 }
 
-// v0.35.0: load() now ALSO renames a malformed file to .bak — the rename
-// leg is pinned by persistence_wiring_v0_35_0 T3; this cell pins only None.
+// Preservation is pinned by persistence_wiring_v0_35_0 T3.
 #[test]
 fn cell_6_malformed_json_yields_none() {
     let dir = tempfile::TempDir::new().unwrap();
@@ -351,8 +350,7 @@ fn cell_9_redact_persisted_state_idempotent() {
 #[test]
 fn cell_11_save_stamps_current_schema_version_even_with_default_input() {
     // R1 I-1 fold regression guard. PersistedState::default() has
-    // schema_version: 0; pre-fold save() would write 0 → load() rename
-    // to .bak + None → state lost on every cold start.
+    // schema_version: 0 would make load() refuse the saved draft.
     let dir = tempfile::TempDir::new().unwrap();
     let path = dir.path().join("state.json");
     let default_state = PersistedState::default();
@@ -854,4 +852,51 @@ fn codex_gui_conv_persist_text_from_public_values_and_env_references_still_run()
     let form = FormState::from_pairs(vec![("--from", FlagValue::Text("path=wallet-a".into()))]);
     let r = mnemonic_gui::form::channels::plan(mt, enc, &form, &|_| None, "linux");
     assert!(r.is_ok(), "mt encode --from is a free-text wallet id: {:?}", r.err().map(|e| e.code));
+}
+
+#[test]
+fn public_node_prefix_variants_never_leave_the_form() {
+    use mnemonic_gui::form::channels::{copy::copy_commands, plan};
+    let schema = &mnemonic_gui::schema::mnemonic::SCHEMA;
+    let sub = schema.subcommands.iter().find(|s| s.name == "addresses").unwrap();
+    let mut draft = PersistedState { schema_version: SCHEMA_VERSION, ..Default::default() };
+    for label in ["XPUB", " xpub", "xpub ", "x pub", "FINGERPRINT", "pa th", "Mk1", "Address"] {
+        let marker = "private draft marker";
+        let form = FormState::from_pairs(vec![("--from", FlagValue::Text(format!("{label}={marker}")))]);
+        assert!(redact_for_persistence(&form).values.is_empty());
+        for os in ["linux", "macos", "windows"] {
+            let refusal = plan(schema, sub, &form, &|_| None, os).unwrap_err();
+            assert_eq!(refusal.code, "invalid-public-input");
+            assert!(!refusal.to_string().contains(marker));
+        }
+        let (a, b) = copy_commands(schema, sub, &form, &|_| None);
+        assert!(a.text().is_none() && b.text().is_none());
+        let (argv, mask) = mnemonic_gui::form::invocation::assemble_argv_with_secret_mask(schema, sub, &form);
+        let index = argv.iter().position(|s| s.contains(marker)).unwrap();
+        assert!(mask[index]);
+        draft.form_state_per_subcommand.insert(format!("mnemonic:{label}"), form);
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("state.json");
+    fs::write(&path, serde_json::to_vec(&draft).unwrap()).unwrap();
+    let restored = load(&path).unwrap();
+    assert!(restored.form_state_per_subcommand.values().all(|s| s.values.is_empty()));
+    assert!(!fs::read_to_string(&path).unwrap().contains("private draft marker"));
+}
+
+#[test]
+fn mt_from_wallet_id_survives_only_in_its_own_context() {
+    let mut draft = PersistedState { schema_version: SCHEMA_VERSION, ..Default::default() };
+    for key in ["mt:encode", "mnemonic:addresses"] {
+        draft.form_state_per_subcommand.insert(key.into(), FormState::from_pairs(vec![
+            ("--from", FlagValue::Text("path=wallet-a".into())),
+        ]));
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("state.json");
+    save(&draft, &path).unwrap();
+    let restored = load(&path).unwrap();
+    let forms = &restored.form_state_per_subcommand;
+    assert!(forms["mnemonic:addresses"].values.is_empty());
+    assert!(matches!(&forms["mt:encode"].values[..], [(k, FlagValue::Text(v))] if k == "--from" && v == "path=wallet-a"));
 }

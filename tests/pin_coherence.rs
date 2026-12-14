@@ -44,18 +44,21 @@ fn cargo_toolkit_pin_matches_pinned_upstream_mnemonic_tag() {
 /// drift, not a cosmetic one.
 #[test]
 fn g5_every_pinned_tag_matches_the_schema_pinned_version() {
-    use mnemonic_gui::cli_version::{parse_version, parse_version_line, pinned_version_for};
+    use mnemonic_gui::cli_version::{check_reported, pinned_version_for};
     let pinned: toml::Value = toml::from_str(&read("pinned-upstream.toml")).unwrap();
     for cli in ["mnemonic", "md", "ms", "mk", "mr", "mt", "me"] {
         let tag = pinned[cli]["tag"].as_str().expect("tag");
-        let tag_version = tag.rsplit("-v").next().and_then(parse_version);
+        let version = tag
+            .rsplit_once("-v")
+            .map(|(_, v)| v)
+            .or_else(|| tag.strip_prefix('v'))
+            .expect("versioned tag");
         let schema = pinned_version_for(cli).unwrap();
-        let (name, schema_version) = parse_version_line(schema).unwrap();
-        assert_eq!(name, cli);
+        check_reported(schema, schema).expect("valid schema version");
         assert_eq!(
-            tag_version,
-            Some(schema_version),
-            "[{cli}].tag {tag:?} vs schema pinned_version {schema:?}"
+            schema,
+            format!("{cli} {version}"),
+            "[{cli}].tag {tag:?} vs schema"
         );
     }
 }

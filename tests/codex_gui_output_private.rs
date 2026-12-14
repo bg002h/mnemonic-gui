@@ -251,3 +251,52 @@ fn codex_gui_output_private_replacement_drops_pending_copy_buffer() {
     h.run();
     assert!(!h.state().copy_warn_pending(), "a replacement kept the staged copy buffer");
 }
+
+#[test]
+fn shutdown_drops_a_staged_copy_before_the_app_is_destroyed() {
+    let mut h = pane(CliTab::Ms, "decode", result(&["ms", "decode"], "STAGED-COPY", ""));
+    h.run();
+    h.get_by_label("Copy stdout").click();
+    h.run();
+    assert!(h.state().copy_warn_pending());
+    eframe::App::on_exit(h.state_mut());
+    assert!(!h.state().copy_warn_pending());
+}
+
+#[test]
+fn incompatible_draft_disables_session_writes_and_warns_without_echo() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("state.json");
+    std::fs::write(&path, "{broken PRIVATE-DRAFT").unwrap();
+    let loaded = mnemonic_gui::persistence::load(&path);
+    let app = MnemonicGuiApp::new_headless(found(), loaded, Some(path.clone()));
+    let mut h = Harness::builder()
+        .with_size(egui::Vec2::new(1400.0, 2400.0))
+        .with_max_steps(64)
+        .build_state(|ctx, app: &mut MnemonicGuiApp| app.ui(ctx), app);
+    h.run();
+    assert!(h.query_by_label_contains("Draft saving is off").is_some());
+    assert!(h.query_by_label_contains("PRIVATE-DRAFT").is_none());
+    eframe::App::on_exit(h.state_mut());
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "{broken PRIVATE-DRAFT");
+    assert!(!path.with_extension("json.bak").exists());
+}
+
+#[test]
+fn existing_backup_warns_but_does_not_block_a_fresh_draft() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("state.json");
+    let bak = path.with_extension("json.bak");
+    std::fs::write(&bak, "OLD-BACKUP").unwrap();
+    let app = MnemonicGuiApp::new_headless(found(), None, Some(path.clone()));
+    let mut h = Harness::builder()
+        .with_size(egui::Vec2::new(1400.0, 2400.0))
+        .with_max_steps(64)
+        .build_state(|ctx, app: &mut MnemonicGuiApp| app.ui(ctx), app);
+    h.run();
+    assert!(h.query_by_label_contains("state.json.bak").is_some());
+    assert!(h.query_by_label_contains("OLD-BACKUP").is_none());
+    eframe::App::on_exit(h.state_mut());
+    assert!(mnemonic_gui::persistence::load(&path).is_some());
+    assert_eq!(std::fs::read_to_string(&bak).unwrap(), "OLD-BACKUP");
+}

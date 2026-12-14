@@ -53,6 +53,34 @@ fn me_sysw_verbs_un_flatten_to_two_tokens() {
     }
 }
 
+#[test]
+fn me_passphrase_words_is_optional_and_mirrors_wire_bounds() {
+    let s = &schema::me::SCHEMA;
+    let pack = sub(s, "sysw-pack");
+    let f = pack
+        .flags
+        .iter()
+        .find(|f| f.name == "--passphrase-words")
+        .unwrap();
+    assert!(matches!(
+        f.kind,
+        schema::FlagKind::Number {
+            min: 2,
+            max: schema::NumberMax::Static(24)
+        }
+    ));
+    assert!(!assemble_argv(s, pack, &FormState::default())
+        .iter()
+        .any(|t| t == f.name));
+    for n in [2, 24] {
+        let state = FormState::from_pairs(vec![(f.name, FlagValue::Number(n))]);
+        let args = assemble_argv(s, pack, &state);
+        assert!(args
+            .windows(2)
+            .any(|w| w[0] == f.name && w[1] == n.to_string()));
+    }
+}
+
 fn mt_secret_plan() -> mnemonic_gui::form::channels::RunPlan {
     let mut st = FormState::default();
     st.secret_widgets
@@ -86,6 +114,8 @@ fn version_gate_on_the_new_clis_with_and_without_a_commit_suffix_and_on_a_mismat
     .expect("planned");
     assert!(!plain.has_secrets());
     assert_eq!(gate_secret_run(&plain, |_| panic!("no probe for a non-secret run")), Ok(()));
-    // mr pre-release suffix compares equal to its pinned alpha (see FOLLOWUP)
+    // A candidate for the same release is still below the stable floor.
+    assert!(gate_secret_run(&p, |_| Ok("mt 0.4.0-rc.1".into())).is_err());
+    assert!(check_reported("mr 0.1.0-alpha.3", "mr 0.1.0-alpha.1").is_err());
     assert!(check_reported("mr 0.1.0-alpha.3", "mr 0.1.0-alpha.3").is_ok());
 }

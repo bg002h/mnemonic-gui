@@ -102,6 +102,7 @@ pub struct MnemonicGuiApp {
     /// re-resolving could diverge if the env mutated mid-run). `None` →
     /// never save.
     state_path: Option<PathBuf>,
+    draft_warning: Option<&'static str>,
     /// v0.36.0 — autosave timer (seeded `now` at construction: first
     /// autosave only after a full interval) + the content-compare cache
     /// for `save_if_changed` (debounce-by-content; cache updates only
@@ -234,7 +235,7 @@ impl MnemonicGuiApp {
         Self::new_headless(app_state, loaded, state_path)
     }
 
-    /// Headless constructor — PURE field init only (the pre-extraction
+    /// Headless constructor. A supplied draft path is checked once (the pre-extraction
     /// `new()` body minus the three OS side-effects and minus
     /// `detect_all()`, which the caller injects). This is the harness
     /// entry point (SPEC §3.1(b)): tests pass a fixed [`AppState`] (no
@@ -245,6 +246,22 @@ impl MnemonicGuiApp {
         loaded: Option<PersistedState>,
         state_path: Option<PathBuf>,
     ) -> Self {
+        // Only a confirmed missing file is safe to treat as a fresh draft.
+        // Neither autosave nor on_exit may overwrite a failed load.
+        let mut draft_warning = None;
+        let state_path = state_path.filter(|path| {
+            let missing = |p: &std::path::Path| {
+                matches!(std::fs::symlink_metadata(p), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
+            };
+            if loaded.is_none() && !missing(path) {
+                draft_warning = Some("Draft saving is off. The existing state.json could not be loaded. Keep it and any state.json.bak private. Review them offline before starting a new draft.");
+                return false;
+            }
+            if !missing(&path.with_extension("json.bak")) {
+                draft_warning = Some("A previous state.json.bak may contain secrets. Keep it private and review it offline.");
+            }
+            true
+        });
         // v0.35.0 Phase-8 wiring (SPEC Decision 2): restore the persisted
         // selections / form state / toggles / geometry. The default (no
         // state file) path is unchanged: restore_selections on a default
@@ -323,6 +340,7 @@ impl MnemonicGuiApp {
             pending_paste_warn: false,
             last_template: BTreeMap::new(),
             state_path,
+            draft_warning,
             last_autosave: std::time::Instant::now(),
             last_saved_snapshot: None,
             window_size: loaded.window_size,
@@ -380,7 +398,7 @@ impl MnemonicGuiApp {
             form_state_per_subcommand: self
                 .form_state
                 .iter()
-                .map(|(k, v)| (k.clone(), persistence::redact_for_persistence(v)))
+                .map(|(k, v)| (k.clone(), persistence::redact_form(k, v)))
                 .collect(),
         }
     }
@@ -443,6 +461,9 @@ impl MnemonicGuiApp {
 
         // ── Top tab strip ────────────────────────────────────────────────
         egui::TopBottomPanel::top("tabs").show(ctx, |ui| {
+            if let Some(warning) = self.draft_warning {
+                ui.colored_label(ui.visuals().warn_fg_color, warning);
+            }
             ui.horizontal(|ui| {
                 ui.heading("mnemonic-gui");
                 ui.separator();

@@ -606,7 +606,10 @@ fn emit_one(
                 // md refuses it).
                 let private_key = crate::secrets::field_masks_private_key_content(base, flag.name)
                     && crate::secrets::text_holds_private_key(v);
-                mask.push(named.is_some() || private_key);
+                let invalid = crate::secrets::invalid_public_text(
+                    base.starts_with("mnemonic "), flag.name, v,
+                );
+                mask.push(named.is_some() || private_key || invalid);
                 if let Some((node, _)) = named {
                     sites.push(SourceSite {
                         key: format!("{base} {} {node}=", flag.name),

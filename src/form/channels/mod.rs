@@ -1132,10 +1132,7 @@ fn validate_public_inputs(
 ) -> Result<(), ChannelRefusal> {
     for (name, field) in &state.values {
         if let crate::schema::FlagValue::Text(s) = field {
-            if schema.cli_name == "mnemonic"
-                && name == "--from"
-                && crate::secrets::text_public_node_value_invalid(s)
-            {
+            if crate::secrets::invalid_public_text(schema.cli_name == "mnemonic", name, s) {
                 return Err(Refusal::new(
                     "invalid-public-input",
                     name,

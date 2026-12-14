@@ -15,6 +15,21 @@
 use mnemonic_gui::form::conditional::{classify_descriptor_canonicity, Canonicity};
 
 #[test]
+fn checksum_suffix_does_not_change_the_wrapper_shape() {
+    assert_eq!(
+        classify_descriptor_canonicity("sh(wpkh(@0))#209apqrz"),
+        Canonicity::Canonical
+    );
+    for d in [
+        "sh(wpkh(@0))#209apqr",
+        "sh(wpkh(@0))#209apqrzz",
+        "sh(wpkh(@0))#209apqr!",
+    ] {
+        assert_eq!(classify_descriptor_canonicity(d), Canonicity::NonCanonical);
+    }
+}
+
+#[test]
 fn classify_pkh_single_key_canonical() {
     assert_eq!(classify_descriptor_canonicity("pkh(@0)"), Canonicity::Canonical);
     assert_eq!(

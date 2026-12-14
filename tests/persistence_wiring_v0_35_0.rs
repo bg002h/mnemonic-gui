@@ -5,10 +5,8 @@
 //!   - T2: `restore_selections` validation — stale tab → Mnemonic, stale
 //!     subcommand → per-tab default, valid entries restore, unavailable
 //!     tab → default.
-//!   - T3: `.bak`-on-malformed symmetry — malformed JSON renames the file
-//!     to `.json.bak` and returns None (the version-mismatch leg already
-//!     did; this cell pins the new symmetric behavior + re-asserts the
-//!     version-mismatch leg).
+//!   - T3: malformed or incompatible drafts remain untouched in place.
+//!     No unredacted backup is created or overwritten.
 //!   - T5: end-to-end round-trip — save → load → restore_selections; all
 //!     six persisted field groups land; a seeded secret_widgets value
 //!     does NOT survive.
@@ -120,48 +118,27 @@ fn t2_default_persisted_state_yields_hardcoded_defaults() {
     assert_eq!(subs.get(&CliTab::Me).unwrap(), "ndef");
 }
 
-// ─── T3: `.bak`-on-malformed symmetry ────────────────────────────────────
+// ─── T3: incompatible drafts are preserved without creating a backup ────
 
 #[test]
-fn t3_malformed_json_renames_to_bak_and_returns_none() {
-    let dir = tempfile::TempDir::new().unwrap();
-    let path = dir.path().join("state.json");
-    let bak = path.with_extension("json.bak");
-    fs::write(&path, "{not valid json").unwrap();
-    assert!(!bak.exists(), "bak must not pre-exist");
-
-    let result = load(&path);
-    assert!(result.is_none(), "malformed JSON → None");
-    assert!(
-        bak.exists(),
-        "malformed state.json must be renamed to .bak (preserved for \
-         diagnosis, symmetric with the version-mismatch leg)"
-    );
-    assert!(
-        !path.exists(),
-        "primary state.json must be gone after the .bak rename"
-    );
-    let preserved = fs::read_to_string(&bak).unwrap();
-    assert_eq!(preserved, "{not valid json", "corrupt content preserved");
-}
-
-#[test]
-fn t3_version_mismatch_leg_still_renames_to_bak() {
-    // Re-assert the pre-existing version-mismatch leg alongside the new
-    // malformed leg (tests/persistence.rs cell_4 stays the canonical
-    // cell; this re-pins symmetry from the wiring suite's vantage).
-    let dir = tempfile::TempDir::new().unwrap();
-    let path = dir.path().join("state.json");
-    let bak = path.with_extension("json.bak");
+fn t3_unreadable_drafts_preserve_both_files() {
     let state = PersistedState {
         schema_version: SCHEMA_VERSION + 999,
         ..Default::default()
     };
-    fs::write(&path, serde_json::to_string_pretty(&state).unwrap()).unwrap();
-
-    assert!(load(&path).is_none(), "stale-version load must return None");
-    assert!(bak.exists(), "stale state.json must be renamed to .bak");
-    assert!(!path.exists());
+    for raw in [b"{not valid json".to_vec(), vec![0xff], serde_json::to_vec(&state).unwrap()] {
+        let dir = tempfile::TempDir::new().unwrap();
+        let path = dir.path().join("state.json");
+        let bak = path.with_extension("json.bak");
+        fs::write(&path, &raw).unwrap();
+        assert!(load(&path).is_none());
+        assert!(!bak.exists());
+        assert_eq!(fs::read(&path).unwrap(), raw);
+        fs::write(&bak, "prior backup").unwrap();
+        assert!(load(&path).is_none());
+        assert_eq!(fs::read(&bak).unwrap(), b"prior backup");
+        assert_eq!(fs::read(&path).unwrap(), raw);
+    }
 }
 
 #[test]

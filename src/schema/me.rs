@@ -401,8 +401,8 @@ const SYSW_PACK_FLAGS: &[FlagSchema] = &[
     FlagSchema {
         name: "--passphrase-words",
         kind: FlagKind::Number {
-            min: 0,
-            max: NumberMax::Static(4_294_967_295),
+            min: 2,
+            max: NumberMax::Static(24),
         },
         required: false,
         repeating: false,

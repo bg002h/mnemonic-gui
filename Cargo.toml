@@ -44,6 +44,7 @@ name = "gui-render"
 path = "src/bin/gui_render.rs"
 
 [dependencies]
+semver = "1"
 clap = { version = "4", features = ["derive"] }
 # P1: eframe + egui are OPTIONAL + enabled by the default-on `gui` feature —
 # NEVER list them under a non-`gui` path (that would re-pull the graphics stack
