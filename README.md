@@ -159,9 +159,9 @@ release pins (its `pinned-upstream.toml`):
 
 ```sh
 cargo install --locked --git https://github.com/bg002h/mnemonic-toolkit     --tag mnemonic-toolkit-v0.111.0           mnemonic-toolkit
-cargo install --locked --git https://github.com/bg002h/descriptor-mnemonic  --tag descriptor-mnemonic-md-cli-v0.23.0  md-cli
+cargo install --locked --git https://github.com/bg002h/descriptor-mnemonic  --tag descriptor-mnemonic-md-cli-v0.24.0  md-cli
 cargo install --locked --git https://github.com/bg002h/mnemonic-secret      --tag ms-cli-v0.24.0                      ms-cli
-cargo install --locked --git https://github.com/bg002h/mnemonic-key         --tag mk-cli-v0.19.0                      mk-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-key         --tag mk-cli-v0.20.0                      mk-cli
 # mr: needs access to the private mnemonic-refugium repository; no public install
 cargo install --locked --git https://github.com/bg002h/mnemonic-refugium    --tag mr-cli-v0.1.0-alpha.3               mr-cli
 cargo install --locked --git https://github.com/bg002h/mnemonic-transaction --tag mt-cli-v0.4.0                       mt-cli
