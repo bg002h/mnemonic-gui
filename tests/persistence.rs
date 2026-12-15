@@ -965,3 +965,46 @@ fn invalid_public_node_keeps_its_own_refusal_text() {
     assert_eq!(r.code, "invalid-public-input");
     assert_eq!(r.why, "the input does not parse as the selected public node type");
 }
+
+#[test]
+fn seed_word_counts_and_composed_forms() {
+    use mnemonic_gui::form::channels::plan;
+    use unicode_normalization::UnicodeNormalization;
+    let sub = mnemonic_gui::schema::mnemonic::SCHEMA.subcommands.iter().find(|s| s.name == "addresses").unwrap();
+    for (n, refused) in [(11, false), (12, true), (15, true), (18, true), (21, true), (24, true), (25, false)] {
+        let form = FormState::from_pairs(vec![("--from", FlagValue::Text(["abandon"; 30][..n].join(" ")))]);
+        let r = plan(&mnemonic_gui::schema::mnemonic::SCHEMA, sub, &form, &|_| None, "linux");
+        assert_eq!(r.is_err(), refused, "{n} words");
+        assert_eq!(redact_for_persistence(&form).values.is_empty(), refused, "{n} words saved");
+    }
+    let list = bip39::Language::French.word_list();
+    let w = list.iter().find(|w| w.nfc().collect::<String>() != **w).unwrap();
+    let nfc: String = w.nfc().collect();
+    let form = FormState::from_pairs(vec![("--descriptor", FlagValue::Text([nfc.as_str(); 12].join(" ")))]);
+    assert!(redact_for_persistence(&form).values.is_empty(), "composed (NFC) word {nfc}");
+}
+
+#[test]
+fn public_node_variant_with_a_valid_value_is_still_refused() {
+    use mnemonic_gui::secrets::text_public_node_value_invalid;
+    const XPUB: &str = "xpub6CatWdiZiodmUeTDp8LT5or8nmbKNcuyvz7WyksVFkKB4RHwCD3XyuvPEbvqAQY3rAPshWcMLoP2fMFMKHPJ4ZeZXYVUhLv1VMrjPC7PW6V";
+    assert!(!text_public_node_value_invalid(&format!("xpub={XPUB}")));
+    for label in ["XPUB", " xpub", "xpub ", "x pub"] {
+        assert!(text_public_node_value_invalid(&format!("{label}={XPUB}")), "{label}");
+    }
+}
+
+#[test]
+fn bare_seed_words_in_a_public_positional_are_refused() {
+    use mnemonic_gui::form::channels::copy::copy_commands;
+    use mnemonic_gui::form::channels::plan;
+    let md = &mnemonic_gui::schema::md::SCHEMA;
+    let sub = md.subcommands.iter().find(|s| s.name == "inspect").unwrap();
+    let mut form = FormState::default();
+    form.positionals = vec![["abandon"; 12].join(" ")];
+    let r = plan(md, sub, &form, &|_| None, "linux").unwrap_err();
+    assert_eq!(r.code, "invalid-public-input");
+    assert!(!r.to_string().contains("abandon"));
+    let (a, b) = copy_commands(md, sub, &form, &|_| None);
+    assert!(a.text().is_none() && b.text().is_none());
+}

@@ -1157,6 +1157,13 @@ fn validate_public_inputs(
             }
         }
     }
+    if state.positionals.iter().any(|v| crate::secrets::bare_seed_words(v)) {
+        return Err(Refusal::new(
+            "invalid-public-input",
+            "positional",
+            "this looks like seed words; a public field never takes a seed, and this value is not run, copied or saved: clear the field",
+        ));
+    }
     if sub.allows_slots
         && state
             .slots

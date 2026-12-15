@@ -308,3 +308,48 @@ fn existing_backup_warns_but_does_not_block_a_fresh_draft() {
     assert!(mnemonic_gui::persistence::load(&path).is_some());
     assert_eq!(std::fs::read_to_string(&bak).unwrap(), "OLD-BACKUP");
 }
+
+fn boot_draft(loaded: Option<PersistedState>, path: PathBuf) -> Harness<'static, MnemonicGuiApp> {
+    let app = MnemonicGuiApp::new_headless(found(), loaded, Some(path));
+    let mut h = Harness::builder()
+        .with_size(egui::Vec2::new(1400.0, 2400.0))
+        .with_max_steps(64)
+        .build_state(|ctx, app: &mut MnemonicGuiApp| app.ui(ctx), app);
+    h.run();
+    h
+}
+
+#[test]
+fn compatible_draft_keeps_saving_and_shows_no_warning() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("state.json");
+    mnemonic_gui::persistence::save(&PersistedState::default(), &path).unwrap();
+    let loaded = mnemonic_gui::persistence::load(&path);
+    assert!(loaded.is_some());
+    let mut h = boot_draft(loaded, path.clone());
+    assert!(h.query_by_label_contains("Draft saving is off").is_none());
+    std::fs::remove_file(&path).unwrap();
+    eframe::App::on_exit(h.state_mut());
+    assert!(path.exists(), "a compatible draft keeps saving at shutdown");
+}
+
+#[test]
+fn incompatible_draft_and_old_backup_show_both_lines() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("state.json");
+    std::fs::write(&path, "{broken").unwrap();
+    std::fs::write(path.with_extension("json.bak"), "OLD").unwrap();
+    let h = boot_draft(mnemonic_gui::persistence::load(&path), path.clone());
+    assert!(h.query_by_label_contains("Draft saving is off").is_some());
+    assert!(h.query_by_label_contains("was left by an earlier version").is_some());
+}
+
+#[test]
+fn unreachable_draft_location_pauses_saving() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("file.txt");
+    std::fs::write(&file, "x").unwrap();
+    let path = file.join("state.json");
+    let h = boot_draft(mnemonic_gui::persistence::load(&path), path);
+    assert!(h.query_by_label_contains("Draft saving is off").is_some());
+}

@@ -162,3 +162,13 @@ fn classify_empty_string_non_canonical() {
     // separately, so an empty value never triggers the info banner.
     assert_eq!(classify_descriptor_canonicity(""), Canonicity::NonCanonical);
 }
+
+#[test]
+fn checksummed_noncanonical_descriptor_stays_noncanonical() {
+    use mnemonic_gui::form::conditional::descriptor_non_canonical_default_path_notice;
+    let body = "wsh(@0)";
+    assert_eq!(classify_descriptor_canonicity(body), Canonicity::NonCanonical);
+    assert_eq!(classify_descriptor_canonicity(&format!("{body}#abcdefgh")), Canonicity::NonCanonical);
+    assert!(descriptor_non_canonical_default_path_notice(&format!("{body}#abcdefgh"), "signet", 0).is_some());
+    assert_eq!(classify_descriptor_canonicity("sh(wpkh(@0))#209APQRZ"), Canonicity::NonCanonical);
+}
