@@ -1000,8 +1000,7 @@ fn bare_seed_words_in_a_public_positional_are_refused() {
     use mnemonic_gui::form::channels::plan;
     let md = &mnemonic_gui::schema::md::SCHEMA;
     let sub = md.subcommands.iter().find(|s| s.name == "inspect").unwrap();
-    let mut form = FormState::default();
-    form.positionals = vec![["abandon"; 12].join(" ")];
+    let form = FormState { positionals: vec![["abandon"; 12].join(" ")], ..Default::default() };
     let r = plan(md, sub, &form, &|_| None, "linux").unwrap_err();
     assert_eq!(r.code, "invalid-public-input");
     assert!(!r.to_string().contains("abandon"));
