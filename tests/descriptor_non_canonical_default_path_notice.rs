@@ -80,3 +80,15 @@ fn empty_descriptor_returns_none() {
         "empty descriptor must not render banner; got: {banner:?}"
     );
 }
+
+/// Daybreak GUI-05 (R5a) — a checksummed canonical descriptor returns None
+/// (the `#checksum` must not make the classifier call it non-canonical).
+#[test]
+fn checksummed_canonical_descriptor_returns_none() {
+    let banner =
+        descriptor_non_canonical_default_path_notice("wpkh(@0/<0;1>/*)#77xs5dg6", "signet", 0);
+    assert!(
+        banner.is_none(),
+        "checksummed canonical descriptor must not render banner; got: {banner:?}"
+    );
+}

@@ -387,12 +387,40 @@ pub fn public_composite_value(node: &str, value: &str) -> bool {
 /// toolkit reads the variable itself) passes when `NAME` is a plain variable
 /// name; a value with surrounding spaces does not (the toolkit refuses it too).
 pub fn text_public_node_value_invalid(s: &str) -> bool {
-    match s.split_once('=') {
-        Some((n, v)) if ["xpub", "fingerprint", "path", "mk1", "address"].contains(&n) => {
-            !(is_env_reference(v) || public_composite_value(n, v))
-        }
-        _ => false,
+    let Some((label, value)) = s.split_once('=') else {
+        return false;
+    };
+    // Recognize a mistyped public label only to refuse it. Do not silently
+    // change the node chosen by the holder or the value sent to the CLI.
+    ["xpub", "fingerprint", "path", "mk1", "address"].into_iter().any(|node| {
+        let matches = label.chars().filter(|c| !c.is_whitespace())
+            .map(|c| c.to_ascii_lowercase()).eq(node.chars());
+        matches && (label != node || !(is_env_reference(value) || public_composite_value(node, value)))
+    })
+}
+
+/// A rejected public value is excluded from Run, Copy, previews and drafts.
+pub(crate) fn invalid_public_text(mnemonic: bool, flag: &str, value: &str) -> bool {
+    (mnemonic && flag == "--from" && text_public_node_value_invalid(value))
+        || bare_seed_words(value)
+}
+
+/// Guard a bare paste into a public Text field, including a phrase with a
+/// mistaken checksum. Never derive, validate or log a seed. This does not
+/// attempt to recognize prose containing a phrase or an incomplete entry.
+pub(crate) fn bare_seed_words(value: &str) -> bool {
+    use unicode_normalization::UnicodeNormalization;
+    if !(12..=24).contains(&value.split_whitespace().take(25).count()) {
+        return false;
     }
+    bip39::Language::ALL.iter().any(|lang| {
+        value.split_whitespace().all(|word| {
+            let normalized = zeroize::Zeroizing::new(
+                word.chars().flat_map(char::to_lowercase).nfkd().collect::<String>(),
+            );
+            lang.find_word(&normalized).is_some()
+        })
+    })
 }
 
 /// `@env:NAME` with a plain variable name (`[A-Za-z_][A-Za-z0-9_]*`): a pointer,

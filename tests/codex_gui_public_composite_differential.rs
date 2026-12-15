@@ -2,7 +2,7 @@
 //! parses with the bitcoin and mk-codec crates, not with the toolkit's parser. A
 //! spelling only the toolkit accepts would be falsely refused and its draft
 //! value silently scrubbed. This differential asks the PINNED toolkit
-//! (`MNEMONIC_BIN`; skipped, with a note, when unset) whether it accepts each
+//! (`MNEMONIC_BIN` required for this test) whether it accepts each
 //! spelling of `convert --from <node>=`, and requires the GUI to accept every
 //! spelling the toolkit accepts. Public vectors only (the BIP-84 account key
 //! of the all-"abandon" test phrase, and an mk1 card minted from it).
@@ -14,7 +14,8 @@ use mnemonic_gui::secrets::public_composite_value;
 
 const XPUB: &str = "xpub6CatWdiZiodmUeTDp8LT5or8nmbKNcuyvz7WyksVFkKB4RHwCD3XyuvPEbvqAQY3rAPshWcMLoP2fMFMKHPJ4ZeZXYVUhLv1VMrjPC7PW6V";
 const MK1_A: &str = "mk1qp4s45pqqsqsqqqqq9eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qt6j955srfjnxqr6";
-const MK1_B: &str = "mk1qp4s45pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nwkzksav2xvju354rlgm6";
+const MK1_B: &str =
+    "mk1qp4s45pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nwkzksav2xvju354rlgm6";
 
 /// The same key re-encoded under a SLIP-0132 (or BIP-32 testnet) version prefix.
 fn with_prefix(prefix: [u8; 4]) -> String {
@@ -34,12 +35,26 @@ fn toolkit_accepts(bin: &str, args: &[&str]) -> bool {
         .success()
 }
 
+const MISSING_TOOLKIT: &str =
+    "set MNEMONIC_BIN to the pinned mnemonic binary to run the public composite comparison";
+
 #[test]
-fn codex_gui_conv_persist_public_composite_accepts_every_spelling_the_toolkit_accepts() {
-    let Some(bin) = std::env::var("MNEMONIC_BIN").ok().filter(|b| !b.trim().is_empty()) else {
-        eprintln!("MNEMONIC_BIN unset: skipped");
-        return;
-    };
+fn composite_comparison_needs_a_configured_toolkit() {
+    for missing in [None, Some(""), Some(" \t")] {
+        assert_eq!(compare_with_toolkit(missing), Err(MISSING_TOOLKIT));
+    }
+}
+
+#[test]
+fn codex_gui_conv_persist_public_composite_accepts_every_spelling_the_toolkit_accepts(
+) -> Result<(), &'static str> {
+    compare_with_toolkit(std::env::var("MNEMONIC_BIN").as_deref().ok())
+}
+
+fn compare_with_toolkit(bin: Option<&str>) -> Result<(), &'static str> {
+    let bin = bin
+        .filter(|b| !b.trim().is_empty())
+        .ok_or(MISSING_TOOLKIT)?;
     let mut cases: Vec<(&str, String)> = vec![("xpub", XPUB.to_string())];
     // SLIP-0132 mainnet (ypub Ypub zpub Zpub) and testnet (tpub upub Upub vpub Vpub) prefixes.
     for p in [
@@ -74,10 +89,18 @@ fn codex_gui_conv_persist_public_composite_accepts_every_spelling_the_toolkit_ac
         let from = format!("{node}={value}");
         let ok = match *node {
             "path" | "fingerprint" => toolkit_accepts(
-                &bin,
-                &["convert", "--from", &format!("xpub={XPUB}"), "--from", &from, "--to", "fingerprint"],
+                bin,
+                &[
+                    "convert",
+                    "--from",
+                    &format!("xpub={XPUB}"),
+                    "--from",
+                    &from,
+                    "--to",
+                    "fingerprint",
+                ],
             ),
-            _ => toolkit_accepts(&bin, &["convert", "--from", &from, "--to", "fingerprint"]),
+            _ => toolkit_accepts(bin, &["convert", "--from", &from, "--to", "fingerprint"]),
         };
         if ok {
             accepted_by_toolkit += 1;
@@ -89,7 +112,11 @@ fn codex_gui_conv_persist_public_composite_accepts_every_spelling_the_toolkit_ac
         }
     }
     // The oracle must have said yes to the core spellings, or the test proves nothing.
-    assert!(accepted_by_toolkit >= 14, "oracle accepted only {accepted_by_toolkit} spellings");
+    assert!(
+        accepted_by_toolkit >= 14,
+        "oracle accepted only {accepted_by_toolkit} spellings"
+    );
+    Ok(())
 }
 
 #[test]
@@ -97,14 +124,25 @@ fn codex_gui_conv_persist_public_composite_refuses_private_and_unparsed_text() {
     let phrase = "synthetic private phrase words";
     for node in ["xpub", "fingerprint", "path", "mk1", "address"] {
         assert!(!public_composite_value(node, phrase), "{node}");
-        assert!(public_composite_value(node, ""), "{node}: an empty value is public");
+        assert!(
+            public_composite_value(node, ""),
+            "{node}: an empty value is public"
+        );
     }
-    for node in ["phrase", "xprv", "wif", "ms1", "entropy", "seedqr", "minikey", "bip38"] {
-        assert!(!public_composite_value(node, ""), "{node}: a private node is never public");
+    for node in [
+        "phrase", "xprv", "wif", "ms1", "entropy", "seedqr", "minikey", "bip38",
+    ] {
+        assert!(
+            !public_composite_value(node, ""),
+            "{node}: a private node is never public"
+        );
     }
     assert!(public_composite_value("fingerprint", "73c5da0a"));
     assert!(public_composite_value("path", "m/84'/0'/0'"));
-    assert!(public_composite_value("address", "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu"));
+    assert!(public_composite_value(
+        "address",
+        "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu"
+    ));
 }
 
 /// `public_composite_value` judges only the five public conversion nodes; any
@@ -129,9 +167,12 @@ fn public_node_vocabulary_covers_every_schema_node() {
                 if let FlagKind::NodeValueComposite(nodes) = f.kind {
                     for n in nodes {
                         assert!(
-                            mnemonic_gui::secrets::node_type_is_argv_secret(n) || public.contains(n),
+                            mnemonic_gui::secrets::node_type_is_argv_secret(n)
+                                || public.contains(n),
                             "{} {} {}: node {n} is neither argv-secret nor a judged public node",
-                            s.cli_name, sub.name, f.name
+                            s.cli_name,
+                            sub.name,
+                            f.name
                         );
                     }
                 }

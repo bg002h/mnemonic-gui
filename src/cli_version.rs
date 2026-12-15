@@ -17,34 +17,40 @@
 use crate::exit_badge::CodeScheme;
 use crate::form::channels::RunPlan;
 
-/// A `major.minor.patch` version. Pre-release and build suffixes
-/// (`0.1.0-dev`, `+abc`) are ignored: only the numeric triple is compared.
+/// The numeric core, retained for callers that display a version.
+/// Use `check_reported` for ordering, including pre-release precedence.
 pub type Version = (u64, u64, u64);
 
-/// Parse the leading numeric `X.Y.Z` of a version token (an optional leading
-/// `v` is accepted). `None` unless all three components are present.
-pub fn parse_version(token: &str) -> Option<Version> {
-    let t = token.trim().trim_start_matches('v');
-    let core = t.split(['-', '+']).next()?;
-    let mut parts = core.split('.');
-    let major = parts.next()?.parse().ok()?;
-    let minor = parts.next()?.parse().ok()?;
-    let patch = parts.next()?.parse().ok()?;
-    if parts.next().is_some() {
-        return None;
-    }
-    Some((major, minor, patch))
+struct Parsed<'a> {
+    token: &'a str,
+    version: semver::Version,
 }
 
-/// Parse clap's `--version` line (`"<name> <version>"`, e.g. `"ms 0.21.0"`)
-/// into the program name and its version. Only the first non-empty line is
-/// read.
-pub fn parse_version_line(text: &str) -> Option<(&str, Version)> {
+fn parse_token(token: &str) -> Option<Parsed<'_>> {
+    let token = token.trim();
+    let version = token.strip_prefix('v').unwrap_or(token).parse().ok()?;
+    Some(Parsed { token, version })
+}
+
+fn numeric_core(v: &semver::Version) -> Version {
+    (v.major, v.minor, v.patch)
+}
+
+fn parsed_line(text: &str) -> Option<(&str, Parsed<'_>)> {
     let line = text.lines().map(str::trim).find(|l| !l.is_empty())?;
     let mut toks = line.split_whitespace();
-    let name = toks.next()?;
-    let version = parse_version(toks.next()?)?;
-    Some((name, version))
+    Some((toks.next()?, parse_token(toks.next()?)?))
+}
+
+/// Validate a version token (optional `v`) and return its numeric core.
+pub fn parse_version(token: &str) -> Option<Version> {
+    Some(numeric_core(&parse_token(token)?.version))
+}
+
+/// Return the program name and numeric core from the first non-empty line.
+pub fn parse_version_line(text: &str) -> Option<(&str, Version)> {
+    let (name, version) = parsed_line(text)?;
+    Some((name, numeric_core(&version.version)))
 }
 
 /// The pinned `--version` string for one of the seven CLIs
@@ -69,9 +75,9 @@ pub fn pinned_version_for(cli_name: &str) -> Option<&'static str> {
 /// pinned one; otherwise `Err` with the short reason (the gate adds the
 /// platform-accurate context, [`refusal_text`]).
 pub fn check_reported(pinned: &str, reported: &str) -> Result<(), String> {
-    let (want_name, want) = parse_version_line(pinned)
+    let (want_name, want) = parsed_line(pinned)
         .ok_or_else(|| format!("internal error: unparseable pinned version {pinned:?}"))?;
-    let Some((got_name, got)) = parse_version_line(reported) else {
+    let Some((got_name, got)) = parsed_line(reported) else {
         let first = reported.lines().next().unwrap_or("").trim();
         return Err(format!(
             "`{want_name} --version` printed {first:?}, not a version this GUI recognises"
@@ -82,10 +88,10 @@ pub fn check_reported(pinned: &str, reported: &str) -> Result<(), String> {
             "the `{want_name}` this GUI runs reports itself as `{got_name}`, not `{want_name}`"
         ));
     }
-    if got < want {
+    if got.version.cmp_precedence(&want.version).is_lt() {
         return Err(format!(
-            "the `{want_name}` this GUI runs is version {}.{}.{}, older than the pinned {pinned}",
-            got.0, got.1, got.2
+            "the `{want_name}` this GUI runs is version {}, older than the pinned {pinned}",
+            got.token
         ));
     }
     Ok(())
@@ -346,6 +352,34 @@ mod tests {
         assert_eq!(check_reported("ms 0.21.0", "ms 1.0.0\n"), Ok(()));
         // 0.100.0 > 0.21.0 numerically (not lexically).
         assert_eq!(check_reported("ms 0.21.0", "ms 0.100.0\n"), Ok(()));
+    }
+
+    #[test]
+    fn check_reported_orders_prereleases_and_ignores_build_metadata() {
+        let pin = "mr 0.1.0-alpha.3";
+        let why = check_reported(pin, "mr 0.1.0-alpha.1").unwrap_err();
+        assert!(why.contains("0.1.0-alpha.1") && why.contains(pin));
+        assert!(check_reported(pin, "mr 0.1.0-alpha").is_err());
+        for got in ["alpha.3+001", "alpha.3.1", "alpha.10", "alpha.next", "beta"] {
+            assert_eq!(check_reported(pin, &format!("mr 0.1.0-{got}")), Ok(()));
+        }
+        assert_eq!(check_reported(pin, "mr v0.1.0 (abc123)"), Ok(()));
+        assert!(check_reported("ms 0.24.0", "ms 0.24.0-rc.1+build").is_err());
+        assert_eq!(check_reported("ms 0.24.0", "ms 0.24.0+build"), Ok(()));
+    }
+
+    #[test]
+    fn malformed_tokens_cannot_meet_the_floor() {
+        for got in [
+            "1.0.0-",
+            "1.0.0-a..x",
+            "1.0.0-a.01",
+            "1.0.0+",
+            "1.0.0+a+b",
+            "01.0.0",
+        ] {
+            assert!(check_reported("mr 0.1.0-alpha.3", &format!("mr {got}")).is_err());
+        }
     }
 
     #[test]

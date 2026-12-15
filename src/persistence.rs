@@ -17,8 +17,7 @@
 //!     (cycle-3 H3 — the wide argv/redaction set, incl. `minikey`)
 //!   - Slot rows whose subkey is in `SECRET_SLOT_SUBKEYS`
 //!
-//! Schema version mismatch → rename `state.json` to `state.json.bak` and
-//! a fresh default is loaded (non-fatal).
+//! Incompatible drafts remain in place. The GUI pauses saving and warns the holder.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -32,7 +31,7 @@ use crate::schema::{FlagKind, FlagValue, FormState};
 use crate::secrets::{SECRET_FLAG_NAMES, SECRET_SLOT_SUBKEYS};
 
 /// Current persistence schema version. Bump when the on-disk shape
-/// changes incompatibly; loader writes `.bak` on mismatch.
+/// changes incompatibly. A mismatched draft is never restored.
 pub const SCHEMA_VERSION: u32 = 1;
 
 /// On-disk shape — what's actually written to `state.json`.
@@ -75,6 +74,19 @@ fn default_show_true() -> bool {
 ///     (cycle-3 H3 — wide argv/redaction set: narrow + `minikey`)
 ///   - slot rows whose subkey is in `SECRET_SLOT_SUBKEYS`
 pub fn redact_for_persistence(state: &FormState) -> FormState {
+    redact_form("", state)
+}
+
+// Only mt encode uses --from as a free-form wallet label. Unknown form
+// keys and callers without a key retain the stricter public-node check.
+fn invalid_draft_text(key: &str, flag: &str, value: &str) -> bool {
+    let wallet_label = key == "mt:encode" && flag == "--from"
+        && !value.contains(char::is_whitespace)
+        && !crate::secrets::text_holds_private_key(value);
+    crate::secrets::invalid_public_text(!wallet_label, flag, value)
+}
+
+pub(crate) fn redact_form(key: &str, state: &FormState) -> FormState {
     let schema_secret_names = crate::secrets::schema_secret_flag_names();
     let values: Vec<(String, FlagValue)> = state
         .values
@@ -117,7 +129,7 @@ pub fn redact_for_persistence(state: &FormState) -> FormState {
                 if crate::secrets::text_value_is_secret_source(s) {
                     return false;
                 }
-                if k == "--from" && crate::secrets::text_public_node_value_invalid(s) {
+                if invalid_draft_text(key, k, s) {
                     return false;
                 }
                 // DESIGN §B2–B4: a private key (xprv or WIF) pasted into a
@@ -192,7 +204,7 @@ pub fn redact_persisted_state(state: &PersistedState) -> PersistedState {
     let form_state_per_subcommand: BTreeMap<String, FormState> = state
         .form_state_per_subcommand
         .iter()
-        .map(|(k, v)| (k.clone(), redact_for_persistence(v)))
+        .map(|(k, v)| (k.clone(), redact_form(k, v)))
         .collect();
     PersistedState {
         schema_version: state.schema_version,
@@ -282,8 +294,7 @@ pub fn restore_selections(
 /// R1 I-1 fold: `schema_version` is stamped to `SCHEMA_VERSION`
 /// unconditionally regardless of the caller-supplied value — callers
 /// cannot accidentally write a stale or zero version (which would cause
-/// the next `load()` to rename the file to `.bak` and silently discard
-/// state on cold start).
+/// the next launch to refuse the draft and pause saving).
 fn serialize_redacted(state: &PersistedState) -> std::io::Result<String> {
     let mut redacted = redact_persisted_state(state);
     redacted.schema_version = SCHEMA_VERSION;
@@ -303,7 +314,7 @@ fn serialize_redacted(state: &PersistedState) -> std::io::Result<String> {
 /// destination-absent window). A Windows sharing-violation failure
 /// surfaces as Err with the old file intact. Power loss before the
 /// rename leaves the old file intact; after, a non-ordered filesystem
-/// may expose partial bytes — load()'s malformed→.bak leg recovers.
+/// may expose partial bytes. Invalid drafts disable GUI saves.
 /// A crash between write and rename strands one inert `*.tmp` per
 /// crashed PID — accepted (tiny files; no glob-clean). fsync durability
 /// is a non-goal.
@@ -370,37 +381,21 @@ pub fn save(state: &PersistedState, path: &Path) -> std::io::Result<()> {
     write_atomic(path, &body)
 }
 
-/// Read + parse `state.json` from `path`. Returns `Some(state)` on
-/// success. On schema-version mismatch OR malformed JSON, renames
-/// `<path>` to `<path with .json.bak extension>` and returns `None`
-/// (caller writes a fresh default; the bad file is preserved for
-/// diagnosis instead of being silently overwritten at the next save —
-/// v0.35.0 SPEC Decision 5). A missing file returns plain `None`.
+/// Preserve an unreadable or incompatible draft in place. Renaming an
+/// unparsed draft would keep possible secrets in an unmanaged backup and
+/// could replace a previous backup. The GUI also pauses saving in this case.
 pub fn load(path: &Path) -> Option<PersistedState> {
     let raw = zeroize::Zeroizing::new(fs::read_to_string(path).ok()?);
-    let parsed: PersistedState = match serde_json::from_str(&raw) {
-        Ok(p) => p,
-        Err(_) => {
-            // v0.35.0: symmetric with the version-mismatch leg below —
-            // preserve the corrupt file (e.g. a save torn by the signal
-            // handler's 3 s process::exit grace) as `.json.bak`.
-            let bak = path.with_extension("json.bak");
-            let _ = fs::rename(path, &bak);
-            return None;
-        }
-    };
+    let mut parsed: PersistedState = serde_json::from_str(&raw).ok()?;
     if parsed.schema_version != SCHEMA_VERSION {
-        let bak = path.with_extension("json.bak");
-        let _ = fs::rename(path, &bak);
         return None;
     }
-    let mut parsed = parsed;
     normalize_loaded_form_values(&mut parsed);
     // codex-gui-slot-persist: a draft written before the save-side check can
     // hold a private phrase under a public slot label. Blank it in memory and
     // rewrite the file now, so it does not wait for the next autosave.
     let mut scrubbed = false;
-    for form in parsed.form_state_per_subcommand.values_mut() {
+    for (key, form) in &mut parsed.form_state_per_subcommand {
         form.values.retain_mut(|(k, v)| {
             if let FlagValue::NodeValueComposite { node, value } = v {
                 if !crate::secrets::public_composite_value(node, value) {
@@ -410,7 +405,7 @@ pub fn load(path: &Path) -> Option<PersistedState> {
                 }
             }
             if let FlagValue::Text(s) = v {
-                if k == "--from" && crate::secrets::text_public_node_value_invalid(s) {
+                if invalid_draft_text(key, k, s) {
                     zeroize::Zeroize::zeroize(s);
                     scrubbed = true;
                     return false;

@@ -170,5 +170,24 @@ fn readme_and_changelog_say_secret_runs_need_the_pinned_cli_versions() {
         first
     };
     let unreleased = &changelog[..end];
-    assert!(unreleased.contains("Upgrading the GUI alone is not enough:"));
+    let floors = unreleased
+        .lines()
+        .find(|line| line.starts_with("Upgrading the GUI alone is not enough:"))
+        .expect("active changelog must state runtime minimums");
+    for cli in ["mnemonic", "md", "ms", "mk", "mr", "mt", "me"] {
+        let pin = mnemonic_gui::cli_version::pinned_version_for(cli).unwrap();
+        let label = format!("`{cli}` older than ");
+        let mut values = floors.match_indices(label.as_str()).map(|(i, _)| {
+            floors[i + label.len()..]
+                .split_whitespace()
+                .next()
+                .unwrap()
+                .trim_end_matches([',', '.'])
+        });
+        let version = values
+            .next()
+            .unwrap_or_else(|| panic!("missing floor for {cli}"));
+        assert_eq!(format!("{cli} {version}"), pin, "wrong floor in CHANGELOG");
+        assert!(values.next().is_none(), "duplicate floor for {cli}");
+    }
 }

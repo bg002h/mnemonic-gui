@@ -283,3 +283,31 @@ fn argv_does_not_emit_unset_range_flag() {
         "argv must NOT contain --range when its value is Unset; got {argv:?}",
     );
 }
+
+#[test]
+fn sysw_words_set_click_seeds_twelve_and_out_of_range_shows_the_prompt() {
+    use egui_kittest::kittest::Queryable;
+    use egui_kittest::Harness;
+    use mnemonic_gui::app::CliTab;
+    let pack = mnemonic_gui::schema::me::SCHEMA.subcommands.iter().find(|s| s.name == "sysw-pack").unwrap();
+    let flag = pack.flags.iter().find(|f| f.name == "--passphrase-words").unwrap();
+    let mut h = Harness::new_ui_state(
+        move |ui, v: &mut FlagValue| {
+            mnemonic_gui::form::widget::render(ui, CliTab::Me, "sysw-pack", flag, v, &FormState::default(), &[]);
+        },
+        FlagValue::Unset,
+    );
+    h.run();
+    h.get_by_label("Set").click();
+    h.run();
+    assert!(matches!(h.state(), FlagValue::Number(12)));
+    let mut h = Harness::new_ui_state(
+        move |ui, v: &mut FlagValue| {
+            mnemonic_gui::form::widget::render(ui, CliTab::Me, "sysw-pack", flag, v, &FormState::default(), &[]);
+        },
+        FlagValue::Number(25),
+    );
+    h.run();
+    assert!(h.query_by_label("Choose 2–24 words or clear to use 12.").is_some());
+    assert!(matches!(h.state(), FlagValue::Number(25)));
+}

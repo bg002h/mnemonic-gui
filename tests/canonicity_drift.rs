@@ -144,6 +144,7 @@ const FIXTURES: &[(&str, Expect)] = &[
     // (toolkit v0.87.0); FOLLOWUP `canonical-origin-sh-wpkh-toolkit-mirror-divergence`.
     // Verdicts captured with `mnemonic gui-schema --classify-descriptor` at 0.108.0.
     ("sh(wpkh(@0))", Expect::Canonical),
+    ("sh(wpkh(@0))#209apqrz", Expect::Canonical),
     ("sh(wpkh(@0/<0;1>/*))", Expect::Canonical),
     ("sh(wpkh(@0/**))", Expect::Canonical),
     ("sh(wpkh([deadbeef/49h/0h/0h]@0/<0;1>/*))", Expect::Canonical),

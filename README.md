@@ -232,8 +232,7 @@ temp + rename — a crash loses at most the last interval). Secret material NEVE
 never-serialized widgets and the on-disk state passes a 4-class redaction
 (plus the positional drop-all belt and the tree extended-public allowlist).
 
-- **Reset:** delete `state.json` (a version-mismatched or corrupt file is
-  renamed `state.json.bak` automatically and a fresh default is written at the next exit).
+- **Reset:** delete `state.json`. A `state.json` this version cannot read (corrupt, or from an incompatible version) is left where it is, and draft saving stays off, with a line at the top of the window, until you delete or move it. Earlier versions renamed such a file `state.json.bak`; the window names that file until you delete it.
 - **Override the path:** set `MNEMONIC_GUI_STATE_PATH=/path/to/state.json`.
 - Caveats: on Wayland the window *position* cannot be captured (compositor-
   private) — size still restores; mixed-DPI multi-monitor setups may restore

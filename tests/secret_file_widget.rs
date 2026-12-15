@@ -1706,8 +1706,11 @@ fn parked_readers_are_capped_per_form() {
     for _ in 0..PARKED_CAP {
         gate.send(()).unwrap();
     }
+    // The first returning reader enables Load again, but the remaining
+    // workers may still be parked. Wait for all three independent returns.
     settle(&mut h, "R2-m2", |h| {
-        h.get_all_by_label(LOAD_LABEL).all(|n| !n.is_disabled())
+        reg.parked_on_form("ms", "combine") == 0
+            && h.get_all_by_label(LOAD_LABEL).all(|n| !n.is_disabled())
     });
     assert_eq!(reg.parked_on_form("ms", "combine"), 0);
     assert_eq!(

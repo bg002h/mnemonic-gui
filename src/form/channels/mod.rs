@@ -1132,15 +1132,17 @@ fn validate_public_inputs(
 ) -> Result<(), ChannelRefusal> {
     for (name, field) in &state.values {
         if let crate::schema::FlagValue::Text(s) = field {
-            if schema.cli_name == "mnemonic"
-                && name == "--from"
-                && crate::secrets::text_public_node_value_invalid(s)
+            if crate::secrets::invalid_public_text(schema.cli_name == "mnemonic", name, s)
+                && !sub.flags.iter().any(|flag| flag.name == name && crate::secrets::flag_is_secret(flag))
             {
-                return Err(Refusal::new(
-                    "invalid-public-input",
-                    name,
-                    "the input does not parse as the selected public node type",
-                ));
+                // Seed words get their own text (Daybreak R4a); an invalid
+                // public node keeps the original one.
+                let why = if crate::secrets::bare_seed_words(s) {
+                    "this looks like seed words; a public field never takes a seed, and this value is not run, copied or saved: clear the field"
+                } else {
+                    "the input does not parse as the selected public node type"
+                };
+                return Err(Refusal::new("invalid-public-input", name, why));
             }
         }
         if let crate::schema::FlagValue::NodeValueComposite { node, value } = field {
@@ -1154,6 +1156,13 @@ fn validate_public_inputs(
                 ));
             }
         }
+    }
+    if state.positionals.iter().any(|v| crate::secrets::bare_seed_words(v)) {
+        return Err(Refusal::new(
+            "invalid-public-input",
+            "positional",
+            "this looks like seed words; a public field never takes a seed, and this value is not run, copied or saved: clear the field",
+        ));
     }
     if sub.allows_slots
         && state

@@ -206,3 +206,12 @@ fn descriptor_other_disables_still_fire_regardless_of_canonicity() {
         }
     }
 }
+
+#[test]
+fn checksummed_canonical_descriptor_keeps_the_account_pin() {
+    let state = state_with_descriptor("sh(wpkh(@0))#209apqrz");
+    assert!(bundle(&state).iter().any(|(k, v)| {
+        *k == "--account"
+            && matches!(v, Visibility::PinValue { value } if value == &serde_json::json!(0))
+    }));
+}

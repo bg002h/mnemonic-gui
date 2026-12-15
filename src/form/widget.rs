@@ -579,6 +579,16 @@ pub fn seeded_value_for(kind: &FlagKind) -> FlagValue {
     }
 }
 
+fn on_set(tab: CliTab, subcommand: &str, flag: &FlagSchema) -> FlagValue {
+    // me sysw pack: start editing at the CLI's WORDS_DEFAULT. The lower
+    // bound of two words is an explicit override, never an initial choice.
+    if (tab, subcommand, flag.name) == (CliTab::Me, "sysw-pack", "--passphrase-words") {
+        FlagValue::Number(12)
+    } else {
+        seeded_value_for(&flag.kind)
+    }
+}
+
 /// Render the widget appropriate for `flag.kind`, mutating `value` in place.
 ///
 /// `tab` + `subcommand` are passed through to the per-flag `?` help-icon
@@ -651,7 +661,10 @@ fn render_row(
                 // seed-visible R1: no mask, no eye); the explicit id keeps the
                 // undo scrub keyed to this field. Only the undo history is
                 // scrubbed for such a value.
-                let is_secret_value = crate::secrets::text_value_is_secret_source(s)
+                let invalid = |v: &str| crate::secrets::invalid_public_text(
+                    tab.bin_name() == "mnemonic", flag.name, v,
+                );
+                let is_secret_value = invalid(s) || crate::secrets::text_value_is_secret_source(s)
                     || (crate::secrets::field_masks_private_key_content(
                         &format!("{} {}", tab.bin_name(), subcommand),
                         flag.name,
@@ -663,7 +676,7 @@ fn render_row(
                     edit = edit.hint_text(d);
                 }
                 ui.add(edit);
-                if is_secret_value || crate::secrets::text_value_is_secret_source(s)
+                if is_secret_value || invalid(s) || crate::secrets::text_value_is_secret_source(s)
                     || crate::secrets::text_holds_private_key(s) {
                     crate::form::secret_widget::clear_private_undo(&ctx, field_id);
                 }
@@ -685,12 +698,26 @@ fn render_row(
                     .on_hover_text("seed default + edit")
                     .clicked()
                 {
-                    transition = Some(seeded_value_for(&flag.kind));
+                    transition = Some(on_set(tab, subcommand, flag));
                 }
             }
             (FlagKind::Number { min, max }, FlagValue::Number(n)) => {
                 let resolved_max = max.resolve(state);
-                ui.add(egui::DragValue::new(n).range(*min..=resolved_max));
+                // A restored pre-bounds draft must never silently pick two
+                // words. Preserve the invalid value until explicitly edited.
+                let words = (tab, subcommand, flag.name)
+                    == (CliTab::Me, "sysw-pack", "--passphrase-words");
+                ui.add(
+                    egui::DragValue::new(&mut *n)
+                        .range(*min..=resolved_max)
+                        .clamp_existing_to_range(!words),
+                );
+                if words && !(*min..=resolved_max).contains(n) {
+                    ui.colored_label(
+                        ui.visuals().warn_fg_color,
+                        "Choose 2–24 words or clear to use 12.",
+                    );
+                }
                 if ui.small_button("✕").on_hover_text("clear (Unset)").clicked() {
                     transition = Some(FlagValue::Unset);
                 }
@@ -1089,5 +1116,35 @@ fn render_confirm_gated(
             Some(i) => state.values[i].1 = FlagValue::Boolean(b),
             None => state.values.push((flag.name.to_string(), FlagValue::Boolean(b))),
         }
+    }
+}
+
+#[test]
+fn setting_sysw_word_count_starts_at_the_cli_default() {
+    let pack = crate::schema::me::SCHEMA
+        .subcommands
+        .iter()
+        .find(|s| s.name == "sysw-pack")
+        .unwrap();
+    let flag = pack
+        .flags
+        .iter()
+        .find(|f| f.name == "--passphrase-words")
+        .unwrap();
+    assert!(matches!(
+        on_set(CliTab::Me, pack.name, flag),
+        FlagValue::Number(12)
+    ));
+    for original in [0, 1, 25] {
+        let mut value = FlagValue::Number(original);
+        let ctx = egui::Context::default();
+        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                render_row(
+                    ui, CliTab::Me, pack.name, flag, &mut value, &FormState::default(), &[], None,
+                );
+            });
+        });
+        assert!(matches!(value, FlagValue::Number(n) if n == original));
     }
 }

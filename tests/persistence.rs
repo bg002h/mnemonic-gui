@@ -8,7 +8,7 @@
 //!     constants DYNAMICALLY (not hard-coded literals) so adding new
 //!     upstream secret-bearing variants automatically extends the audit.
 //!   - Schema-version migration: write a state with the wrong version;
-//!     assert load returns None AND renames the file to `<path>.bak`.
+//!     assert load returns None and leaves the original in place.
 //!   - Schema-load round-trip / flag-name stability: serialize then
 //!     deserialize a populated FormState; assert in-place stability.
 
@@ -254,7 +254,7 @@ fn cell_3_watch_only_values_survive_redaction() {
 }
 
 #[test]
-fn cell_4_schema_version_mismatch_renames_bak() {
+fn cell_4_schema_version_mismatch_preserves_original() {
     let dir = tempfile::TempDir::new().unwrap();
     let path = dir.path().join("state.json");
     let bak = path.with_extension("json.bak");
@@ -268,8 +268,8 @@ fn cell_4_schema_version_mismatch_renames_bak() {
 
     let result = load(&path);
     assert!(result.is_none(), "stale-version load must return None");
-    assert!(bak.exists(), "stale state.json must be renamed to .bak");
-    assert!(!path.exists(), "primary state.json must be gone after rename");
+    assert!(!bak.exists(), "a legacy draft must not become a backup");
+    assert_eq!(fs::read_to_string(&path).unwrap(), raw);
 }
 
 #[test]
@@ -279,8 +279,7 @@ fn cell_5_missing_file_yields_none() {
     assert!(load(&path).is_none(), "missing file → None");
 }
 
-// v0.35.0: load() now ALSO renames a malformed file to .bak — the rename
-// leg is pinned by persistence_wiring_v0_35_0 T3; this cell pins only None.
+// Preservation is pinned by persistence_wiring_v0_35_0 T3.
 #[test]
 fn cell_6_malformed_json_yields_none() {
     let dir = tempfile::TempDir::new().unwrap();
@@ -351,8 +350,7 @@ fn cell_9_redact_persisted_state_idempotent() {
 #[test]
 fn cell_11_save_stamps_current_schema_version_even_with_default_input() {
     // R1 I-1 fold regression guard. PersistedState::default() has
-    // schema_version: 0; pre-fold save() would write 0 → load() rename
-    // to .bak + None → state lost on every cold start.
+    // schema_version: 0 would make load() refuse the saved draft.
     let dir = tempfile::TempDir::new().unwrap();
     let path = dir.path().join("state.json");
     let default_state = PersistedState::default();
@@ -854,4 +852,158 @@ fn codex_gui_conv_persist_text_from_public_values_and_env_references_still_run()
     let form = FormState::from_pairs(vec![("--from", FlagValue::Text("path=wallet-a".into()))]);
     let r = mnemonic_gui::form::channels::plan(mt, enc, &form, &|_| None, "linux");
     assert!(r.is_ok(), "mt encode --from is a free-text wallet id: {:?}", r.err().map(|e| e.code));
+}
+
+#[test]
+fn public_node_prefix_variants_never_leave_the_form() {
+    use mnemonic_gui::form::channels::{copy::copy_commands, plan};
+    let schema = &mnemonic_gui::schema::mnemonic::SCHEMA;
+    let sub = schema.subcommands.iter().find(|s| s.name == "addresses").unwrap();
+    let mut draft = PersistedState { schema_version: SCHEMA_VERSION, ..Default::default() };
+    for label in ["XPUB", " xpub", "xpub ", "x pub", "FINGERPRINT", "pa th", "Mk1", "Address"] {
+        let marker = "private draft marker";
+        let form = FormState::from_pairs(vec![("--from", FlagValue::Text(format!("{label}={marker}")))]);
+        assert!(redact_for_persistence(&form).values.is_empty());
+        for os in ["linux", "macos", "windows"] {
+            let refusal = plan(schema, sub, &form, &|_| None, os).unwrap_err();
+            assert_eq!(refusal.code, "invalid-public-input");
+            assert!(!refusal.to_string().contains(marker));
+        }
+        let (a, b) = copy_commands(schema, sub, &form, &|_| None);
+        assert!(a.text().is_none() && b.text().is_none());
+        let (argv, mask) = mnemonic_gui::form::invocation::assemble_argv_with_secret_mask(schema, sub, &form);
+        let index = argv.iter().position(|s| s.contains(marker)).unwrap();
+        assert!(mask[index]);
+        draft.form_state_per_subcommand.insert(format!("mnemonic:{label}"), form);
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("state.json");
+    fs::write(&path, serde_json::to_vec(&draft).unwrap()).unwrap();
+    let restored = load(&path).unwrap();
+    assert!(restored.form_state_per_subcommand.values().all(|s| s.values.is_empty()));
+    assert!(!fs::read_to_string(&path).unwrap().contains("private draft marker"));
+}
+
+#[test]
+fn mt_from_wallet_id_survives_only_in_its_own_context() {
+    let mut draft = PersistedState { schema_version: SCHEMA_VERSION, ..Default::default() };
+    for key in ["mt:encode", "mnemonic:addresses"] {
+        draft.form_state_per_subcommand.insert(key.into(), FormState::from_pairs(vec![
+            ("--from", FlagValue::Text("path=wallet-a".into())),
+        ]));
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("state.json");
+    save(&draft, &path).unwrap();
+    let restored = load(&path).unwrap();
+    let forms = &restored.form_state_per_subcommand;
+    assert!(forms["mnemonic:addresses"].values.is_empty());
+    assert!(matches!(&forms["mt:encode"].values[..], [(k, FlagValue::Text(v))] if k == "--from" && v == "path=wallet-a"));
+}
+
+#[test]
+fn bare_seed_words_in_public_text_are_refused_and_excluded_from_drafts() {
+    use mnemonic_gui::form::channels::{copy::copy_commands, plan};
+    use mnemonic_gui::form::invocation::assemble_argv_with_secret_mask;
+    use mnemonic_gui::schema::{md, mnemonic};
+
+    // Public, synthetic word-list entries. The shape guard must not depend
+    // on a correct checksum, or on the phrase being in English.
+    assert_eq!(bip39::Language::ALL.len(), 10);
+    for lang in bip39::Language::ALL {
+        let words = [lang.word_list()[0]; 12].join("\u{3000}").to_uppercase();
+        let form = FormState::from_pairs(vec![("--descriptor", FlagValue::Text(words))]);
+        assert!(redact_for_persistence(&form).values.is_empty());
+    }
+    let words = ["abandon"; 12].join(" ");
+    for (schema, verb, flag) in [
+        (&mnemonic::SCHEMA, "addresses", "--from"),
+        (&mnemonic::SCHEMA, "xpub-search-address-of-seed", "--cosigner"),
+        (&md::SCHEMA, "shape-key", "--descriptor"),
+    ] {
+        let sub = schema.subcommands.iter().find(|s| s.name == verb).unwrap();
+        let form = FormState::from_pairs(vec![(flag, FlagValue::Text(words.clone()))]);
+        assert!(redact_for_persistence(&form).values.is_empty());
+        for os in ["linux", "macos", "windows"] {
+            let r = plan(schema, sub, &form, &|_| None, os).unwrap_err();
+            assert_eq!(r.code, "invalid-public-input");
+            assert!(!r.to_string().contains("abandon"));
+            assert_eq!(
+                r.why,
+                "this looks like seed words; a public field never takes a seed, and this value is not run, copied or saved: clear the field"
+            );
+        }
+        let (a, b) = copy_commands(schema, sub, &form, &|_| None);
+        assert!(a.text().is_none() && b.text().is_none());
+        let (argv, mask) = assemble_argv_with_secret_mask(schema, sub, &form);
+        let index = argv.iter().position(|s| s == &words).unwrap();
+        assert!(mask[index]);
+    }
+    let mut draft = PersistedState { schema_version: SCHEMA_VERSION, ..Default::default() };
+    draft.form_state_per_subcommand.insert("md:shape-key".into(), FormState::from_pairs(vec![
+        ("--descriptor", FlagValue::Text(words)),
+    ]));
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("state.json");
+    fs::write(&path, serde_json::to_vec(&draft).unwrap()).unwrap();
+    assert!(load(&path).unwrap().form_state_per_subcommand["md:shape-key"].values.is_empty());
+    assert!(!fs::read_to_string(&path).unwrap().contains("abandon"));
+    let ordinary = FormState::from_pairs(vec![("--from", FlagValue::Text(
+        "A public wallet label with more than twelve words for an example test".into(),
+    ))]);
+    assert_eq!(redact_for_persistence(&ordinary).values.len(), 1);
+}
+
+#[test]
+fn invalid_public_node_keeps_its_own_refusal_text() {
+    use mnemonic_gui::form::channels::plan;
+    use mnemonic_gui::schema::mnemonic;
+
+    let sub = mnemonic::SCHEMA.subcommands.iter().find(|s| s.name == "addresses").unwrap();
+    let form = FormState::from_pairs(vec![("--from", FlagValue::Text("xpub=not-a-node".into()))]);
+    let r = plan(&mnemonic::SCHEMA, sub, &form, &|_| None, "linux").unwrap_err();
+    assert_eq!(r.code, "invalid-public-input");
+    assert_eq!(r.why, "the input does not parse as the selected public node type");
+}
+
+#[test]
+fn seed_word_counts_and_composed_forms() {
+    use mnemonic_gui::form::channels::plan;
+    use unicode_normalization::UnicodeNormalization;
+    let sub = mnemonic_gui::schema::mnemonic::SCHEMA.subcommands.iter().find(|s| s.name == "addresses").unwrap();
+    for (n, refused) in [(11, false), (12, true), (15, true), (18, true), (21, true), (24, true), (25, false)] {
+        let form = FormState::from_pairs(vec![("--from", FlagValue::Text(["abandon"; 30][..n].join(" ")))]);
+        let r = plan(&mnemonic_gui::schema::mnemonic::SCHEMA, sub, &form, &|_| None, "linux");
+        assert_eq!(r.is_err(), refused, "{n} words");
+        assert_eq!(redact_for_persistence(&form).values.is_empty(), refused, "{n} words saved");
+    }
+    let list = bip39::Language::French.word_list();
+    let w = list.iter().find(|w| w.nfc().collect::<String>() != **w).unwrap();
+    let nfc: String = w.nfc().collect();
+    let form = FormState::from_pairs(vec![("--descriptor", FlagValue::Text([nfc.as_str(); 12].join(" ")))]);
+    assert!(redact_for_persistence(&form).values.is_empty(), "composed (NFC) word {nfc}");
+}
+
+#[test]
+fn public_node_variant_with_a_valid_value_is_still_refused() {
+    use mnemonic_gui::secrets::text_public_node_value_invalid;
+    const XPUB: &str = "xpub6CatWdiZiodmUeTDp8LT5or8nmbKNcuyvz7WyksVFkKB4RHwCD3XyuvPEbvqAQY3rAPshWcMLoP2fMFMKHPJ4ZeZXYVUhLv1VMrjPC7PW6V";
+    assert!(!text_public_node_value_invalid(&format!("xpub={XPUB}")));
+    for label in ["XPUB", " xpub", "xpub ", "x pub"] {
+        assert!(text_public_node_value_invalid(&format!("{label}={XPUB}")), "{label}");
+    }
+}
+
+#[test]
+fn bare_seed_words_in_a_public_positional_are_refused() {
+    use mnemonic_gui::form::channels::copy::copy_commands;
+    use mnemonic_gui::form::channels::plan;
+    let md = &mnemonic_gui::schema::md::SCHEMA;
+    let sub = md.subcommands.iter().find(|s| s.name == "inspect").unwrap();
+    let form = FormState { positionals: vec![["abandon"; 12].join(" ")], ..Default::default() };
+    let r = plan(md, sub, &form, &|_| None, "linux").unwrap_err();
+    assert_eq!(r.code, "invalid-public-input");
+    assert!(!r.to_string().contains("abandon"));
+    let (a, b) = copy_commands(md, sub, &form, &|_| None);
+    assert!(a.text().is_none() && b.text().is_none());
 }

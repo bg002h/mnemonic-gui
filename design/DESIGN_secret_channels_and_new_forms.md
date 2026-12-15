@@ -684,7 +684,7 @@ Multi-line typed values (R3 Nm11): `'mid\nline'`: argv-exact 74db797b, `read` re
 | `value-ends-in-newline` | every path: the target's last byte is CR or LF (R4 NI9) |
 | `secret-field-linux-only` | an OS outside `private_channels_on`, any secret source (policy P1/P3; replaces the deleted interim path and its `value-starts-with-dash`) |
 | `stdin-field-linux-only` | the same, for a `stdin_secret` verb's field (Decision B1) |
-| `private-key-in-public-field` | a private key or an ms1 card typed into a public field, on mnemonic and md alike (policy P1: it would have to ride argv) |
+| `private-key-in-public-field` | a private key or an ms1 card typed into a public field listed in `PRIVATE_KEY_CONTENT_FIELDS` for mnemonic or md (policy P1: it would have to ride argv) |
 | `C1-env-rule-unknown` | `@env:` on an input whose CLI rule matched no known rule (R3 NI7) |
 | `no-table-entry` | an unmeasured source (§A2b), on every OS |
 | `value-not-byte-exact` | a non-clean value on an input whose channels are all lenient (§A3c) |

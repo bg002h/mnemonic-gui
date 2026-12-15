@@ -1,6 +1,7 @@
 //! `design/SPEC_gui_secret_from_file.md` §7 tests 19 and 20, against the
 //! PINNED binaries (`MNEMONIC_BIN`, `MS_BIN`; CI's schema-mirror job sets
-//! them). Each test prints a skip note and returns when its binary is unset.
+//! them). Only the two binary comparisons need these variables. The complete
+//! sibling mapping and Open dialogs are checked even without installed CLIs.
 //!
 //! A loaded value goes through the real reader and rules
 //! (`read_secret_file` + `validate_loaded`) and is moved into the field the
@@ -13,7 +14,8 @@ use std::path::{Path, PathBuf};
 
 use mnemonic_gui::form::channels;
 use mnemonic_gui::form::secret_file_read::{
-    read_secret_file, validate_loaded, ValidatedSecret, SIBLING_FILE_FLAGS,
+    read_secret_file, sibling_file_flag, sibling_file_flag_for_key, validate_loaded,
+    ValidatedSecret, SIBLING_FILE_FLAGS,
 };
 use mnemonic_gui::form::secret_model::SecretLineEdit;
 use mnemonic_gui::schema::{self, FlagValue, FormState, Schema};
@@ -231,12 +233,49 @@ fn loaded_equals_typed_against_the_binary() {
     }
 }
 
+/// SPEC_gui_secret_from_file §2.1, independent of the production table.
+/// Check the two lookups that drive the widget and the channel planner.
+/// Pin the input mapping, not the number of forms in a historical release.
 #[test]
-fn sibling_file_flags_against_the_binary() {
-    let (Some(mnemonic), Some(ms)) = (bin("MNEMONIC_BIN"), bin("MS_BIN")) else {
-        eprintln!("SKIP secret_file_realcli: MNEMONIC_BIN or MS_BIN is unset");
-        return;
-    };
+fn sibling_file_flags_cover_the_open_paths_in_the_spec() {
+    let expected = [
+        ("mnemonic", "nostr", "--secret", "--secret-file"),
+        ("mnemonic", "silent-payment", "--secret", "--secret-file"),
+        (
+            "mnemonic",
+            "electrum-decrypt",
+            "--decrypt-password",
+            "--decrypt-password-file",
+        ),
+        (
+            "mnemonic",
+            "import-wallet",
+            "--decrypt-password",
+            "--decrypt-password-file",
+        ),
+        ("ms", "decode", "positional:ms1", "--in"),
+        ("ms", "derive", "positional:ms1", "--in"),
+        ("ms", "inspect", "positional:ms1", "--in"),
+        ("ms", "verify", "positional:ms1", "--in"),
+        ("ms", "repair", "--ms1", "--in"),
+        ("ms", "hashlock", "positional:ms1", "--in"),
+        ("ms", "encode", "--phrase", "--in"),
+        ("ms", "split", "--phrase", "--in"),
+        ("ms", "combine", "positional:shares", "--in"),
+    ];
+    assert_eq!(SIBLING_FILE_FLAGS.len(), expected.len());
+    for (cli, sub, field, file) in expected {
+        let key = match field.strip_prefix("positional:") {
+            Some(name) => format!("{cli} {sub} <{name}>"),
+            None => format!("{cli} {sub} {field}"),
+        };
+        assert_eq!(sibling_file_flag(cli, sub, field), Some(file), "{key}");
+        assert_eq!(sibling_file_flag_for_key(&key), Some(file), "{key}");
+    }
+    // ms derive --in reads ms1. It cannot stand in for --phrase.
+    assert_eq!(sibling_file_flag("ms", "derive", "--phrase"), None);
+    assert_eq!(sibling_file_flag_for_key("ms derive --phrase"), None);
+
     // Every table row names a real secret field and a real Path flag.
     for (cli, sub_name, field, file_flag) in SIBLING_FILE_FLAGS {
         let s = schema_of(cli)
@@ -257,20 +296,25 @@ fn sibling_file_flags_against_the_binary() {
             ),
         }
         assert!(
-            s.flags
-                .iter()
-                .any(|f| f.name == *file_flag
-                    && matches!(
-                        f.kind,
-                        schema::FlagKind::Path {
-                            dialog: schema::PathDialog::Open,
-                            ..
-                        }
-                    )),
+            s.flags.iter().any(|f| f.name == *file_flag
+                && matches!(
+                    f.kind,
+                    schema::FlagKind::Path {
+                        dialog: schema::PathDialog::Open,
+                        ..
+                    }
+                )),
             "{cli} {sub_name} {file_flag}: no input (Open) Path flag"
         );
     }
+}
 
+#[test]
+fn sibling_file_flags_against_the_binary() {
+    let (Some(mnemonic), Some(ms)) = (bin("MNEMONIC_BIN"), bin("MS_BIN")) else {
+        eprintln!("SKIP secret_file_realcli: MNEMONIC_BIN or MS_BIN is unset");
+        return;
+    };
     let dir = tempfile::tempdir().expect("temp dir");
     let path_of = |p: &Path| p.to_string_lossy().to_string();
 

@@ -140,6 +140,17 @@ pub fn classify_descriptor_canonicity(desc: &str) -> Canonicity {
             regex::Regex::new(r"^sh\(wpkh\((?:\[[0-9a-fA-F]{8}(?:/\d+'?h?)*\])?@\d+(?:\[[0-9a-fA-F]{8}(?:/\d+'?h?)*\])?(?:/<[0-9;]+>)?(?:/\*+'?h?)?\)\)$").expect("static regex"),
         ]
     });
+    // Wrapper shape only. Keep the complete input for the toolkit to
+    // validate the checksum when the user runs the command.
+    let desc = match desc.split_once('#') {
+        Some((body, suffix))
+            if suffix.len() == 8
+                && suffix.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit()) =>
+        {
+            body
+        }
+        _ => desc,
+    };
     if desc.is_empty() {
         return Canonicity::NonCanonical;
     }
