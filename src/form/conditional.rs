@@ -220,6 +220,17 @@ fn template_is_in(state: &FormState, names: &[&str]) -> bool {
         .unwrap_or(false)
 }
 
+/// `--multisig-path-family` belongs to a multisig scheme (bundle, verify-bundle,
+/// export-wallet). Its list has no "(none)", so without this the first entry,
+/// `bip48`, went to the tool with every scheme, and with a one-key scheme the
+/// tool refuses the whole command (journey 2026-12-23 c2).
+fn path_family_needs_multisig(state: &FormState, vis: &mut FlagVisibility) {
+    let scheme_off = state.has_value("--descriptor");
+    if scheme_off || !template_is_in(state, MULTISIG_TEMPLATES) {
+        vis.push(("--multisig-path-family", Visibility::Disabled));
+    }
+}
+
 /// `bundle` subcommand conditionals.
 ///
 /// Upstream (`crates/mnemonic-toolkit/src/cmd/bundle.rs`):
@@ -288,8 +299,8 @@ pub fn bundle(state: &FormState) -> FlagVisibility {
     // bundle.rs::mode_text::{THRESHOLD_WITHOUT_MULTISIG, PATH_FAMILY_WITHOUT_MULTISIG}.
     if template_is_single_sig {
         vis.push(("--threshold", Visibility::Disabled));
-        vis.push(("--multisig-path-family", Visibility::Disabled));
     }
+    path_family_needs_multisig(state, &mut vis);
     // v0.7.1 introduced row 10/11 DisableOptions pushes here; v0.7.2
     // reverted them. Row 11 was a design flaw: slot_count == 1 is the
     // natural TRANSIENT state during multisig setup (slots added one
@@ -447,6 +458,7 @@ pub fn verify_bundle(state: &FormState) -> FlagVisibility {
     if template_is_single_sig {
         vis.push(("--threshold", Visibility::Disabled));
     }
+    path_family_needs_multisig(state, &mut vis);
 
     // Card-side mutual-exclusion: --bundle-json XOR (--ms1, --mk1, --md1).
     if has_bundle_json {
@@ -663,8 +675,8 @@ pub fn export_wallet(state: &FormState) -> FlagVisibility {
     // --multisig-path-family (mirrors bundle rule T1 + T2).
     if template_is_single_sig {
         vis.push(("--threshold", Visibility::Disabled));
-        vis.push(("--multisig-path-family", Visibility::Disabled));
     }
+    path_family_needs_multisig(state, &mut vis);
     vis
 }
 
