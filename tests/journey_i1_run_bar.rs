@@ -90,7 +90,9 @@ fn at(tab: CliTab, sub: &str, form: Option<FormState>, run: Option<RunResult>) -
     if let Some(f) = form {
         app.form_state.insert(format!("{}:{sub}", tab.bin_name()), f);
     }
-    app.last_run = run;
+    if let Some(r) = run {
+        app.set_last_run(r);
+    }
     app
 }
 

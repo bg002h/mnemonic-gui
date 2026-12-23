@@ -2,7 +2,7 @@
 //! pane masks bearer stdout (a reveal eye shows it), forces a generated
 //! passphrase on stderr visible and masked, and warns before Copy writes
 //! bearer text to the clipboard. The pane's text is never persisted: it
-//! lives in `RunResult` (scrubbed by `scrub_app_run_holders`), not in
+//! lives in `RunResult` (dropped by `MnemonicGuiApp::clear_result`), not in
 //! `PersistedState`.
 
 use crate::app::CliTab;

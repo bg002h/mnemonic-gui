@@ -40,8 +40,7 @@ use std::path::PathBuf;
 
 // cycle-15 Lane G: `PendingConfirm` was promoted from a bare tuple here to a
 // `Zeroize + Drop` struct in the `runner` lib module (so the app-level holder
-// scrubs whole on drop AND the `secrets::scrub_app_run_holders` exit-sweep seam
-// can name its type). Imported below.
+// scrubs whole on drop). Imported below.
 
 /// Top-level egui app. Holds AppState (per-CLI detect results + active
 /// tab), per-(cli, subcommand) FormState, and the captured last-run
@@ -575,7 +574,7 @@ impl MnemonicGuiApp {
                         ));
                     }
                     if resp.clicked() {
-                        self.app_state.active_tab = *tab;
+                        self.choose_tab(*tab);
                     }
                     if *tab == self.app_state.active_tab {
                         ui.label("◀");
@@ -615,8 +614,12 @@ impl MnemonicGuiApp {
             }
             ui.horizontal_wrapped(|ui| {
                 ui.checkbox(&mut self.show_cmdline, "show command-line");
-                ui.checkbox(&mut self.show_stdout, "show stdout");
-                ui.checkbox(&mut self.show_stderr, "show stderr");
+                let out = ui.checkbox(&mut self.show_stdout, "show stdout").changed();
+                let err = ui.checkbox(&mut self.show_stderr, "show stderr").changed();
+                if out || err {
+                    // A copy question stands only beside the text it is about.
+                    self.copy_warn = None;
+                }
                 // codex-gui-output-private: drop the captured result on
                 // demand (RunResult's Drop zeroizes both streams); the reveal
                 // box and any pending Copy buffer reset with it.
@@ -633,7 +636,7 @@ impl MnemonicGuiApp {
                 // deleted) and the related v0.10.0 cycle close.
             });
             // The bearer warning stays above the scrolling result.
-            if self.copy_warn.is_some() {
+            if self.copy_warn.is_some() && self.last_run.is_some() {
                 let mut copy_now = false;
                 let mut cancel_copy = false;
                 ui.colored_label(
@@ -770,8 +773,7 @@ impl MnemonicGuiApp {
                                 .selectable_label(active_sub == sub.name, sub.human_name)
                                 .clicked()
                             {
-                                self.active_subcommand
-                                    .insert(active_tab, sub.name.to_string());
+                                self.choose_form(active_tab, sub.name);
                             }
                         }
                     });
@@ -1756,11 +1758,8 @@ impl eframe::App for MnemonicGuiApp {
         // overwrite at shutdown (matching SecretBuffer's drop-ahead rationale).
         // These holders are NOT serialized (no Serialize on RunResult/
         // PendingConfirm) → order vs the state.json save is moot.
-        secrets::scrub_app_run_holders(&mut self.last_run, &mut self.pending_confirm_argv);
-        // codex-gui-output-private: the captured streams are gone; so is the
-        // reveal state and any pending Copy buffer (Zeroizing drops it).
-        self.reveal_output = false;
-        self.copy_warn = None;
+        self.clear_result();
+        self.pending_confirm_argv = None;
         drop(self.pending_replace.take()); // its PendingConfirm scrubs on drop
         // SPEC_gui_secret_from_file §4.7: cancel every pending load and
         // zeroize every answer not yet applied.
@@ -1769,25 +1768,38 @@ impl eframe::App for MnemonicGuiApp {
 }
 
 impl MnemonicGuiApp {
-    /// Install a finished run's result (codex-gui-output-private): the old
-    /// result drops (its `Drop` zeroizes argv, stdout and stderr), the reveal
-    /// box and any pending Copy buffer reset, so a new result never opens
-    /// already revealed.
+    /// Install a finished run's result in place of the old one.
     pub fn set_last_run(&mut self, result: runner::RunResult) {
+        self.clear_result();
         self.last_run = Some(result);
         self.result_no += 1;
+    }
+
+    /// The one way a result goes (a new or refused run, another form or tab,
+    /// "Clear result", closing): the captured streams (zeroized by
+    /// `RunResult`'s `Drop`), the staged copy, the reveal state and the
+    /// message of a failed run go together.
+    pub fn clear_result(&mut self) {
+        self.last_run = None;
         self.last_run_error = None;
         self.reveal_output = false;
         self.copy_warn = None;
     }
 
-    /// The "Clear result" action (codex-gui-output-private): drops the captured
-    /// result (both streams are zeroized by `RunResult`'s `Drop`), the
-    /// pending Copy buffer, and the reveal state.
-    pub fn clear_result(&mut self) {
-        self.last_run = None;
-        self.reveal_output = false;
-        self.copy_warn = None;
+    /// Show `tab`; a result belongs to the form that made it.
+    fn choose_tab(&mut self, tab: CliTab) {
+        if self.app_state.active_tab != tab {
+            self.clear_result();
+            self.app_state.active_tab = tab;
+        }
+    }
+
+    /// Show the form `sub` of `tab`; see [`Self::choose_tab`].
+    fn choose_form(&mut self, tab: CliTab, sub: &str) {
+        if self.active_subcommand.get(&tab).map(String::as_str) != Some(sub) {
+            self.clear_result();
+            self.active_subcommand.insert(tab, sub.to_string());
+        }
     }
 
     /// Whether the output pane's "reveal" box is ticked (tests).
@@ -1877,6 +1889,8 @@ struct ConfirmOrigin {
 /// exactly the downgrade the user reserved). See
 /// `mnemonic-toolkit/docs/manual-gui/design/SPEC_gui_example_tutorial.md`.
 fn spawn_and_capture(app: &mut MnemonicGuiApp, plan: crate::form::channels::RunPlan) {
+    // Whatever becomes of this run, the old result goes first.
+    app.clear_result();
     if plan.argv.is_empty() {
         return;
     }
@@ -1890,7 +1904,6 @@ fn spawn_and_capture(app: &mut MnemonicGuiApp, plan: crate::form::channels::RunP
     let program = match crate::path_detect::detect(bin) {
         Detected::Found(path) => path,
         Detected::NotFound | Detected::Rejected(_) => {
-            app.last_run = None;
             app.last_run_error = Some(format!("`{}` not found on $PATH", bin));
             return;
         }
@@ -1903,7 +1916,6 @@ fn spawn_and_capture(app: &mut MnemonicGuiApp, plan: crate::form::channels::RunP
     if let Err(why) =
         crate::cli_version::gate_secret_run(&plan, |_| crate::cli_version::probe(&program_str))
     {
-        app.last_run = None;
         app.last_run_error = Some(format!("Run refused — {why}"));
         return;
     }
@@ -1916,10 +1928,7 @@ fn spawn_and_capture(app: &mut MnemonicGuiApp, plan: crate::form::channels::RunP
     // binary, so the badge never reads an old code as a new sum.
     match runner::run_plan_decoded(&plan, &program) {
         Ok(result) => app.set_last_run(result),
-        Err(e) => {
-            app.clear_result();
-            app.last_run_error = Some(e.to_string());
-        }
+        Err(e) => app.last_run_error = Some(e.to_string()),
     }
 }
 

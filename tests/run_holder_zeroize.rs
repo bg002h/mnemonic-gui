@@ -4,13 +4,11 @@
 //! PendingConfirm`) carry the secret as a cleartext token inside a larger
 //! `Vec<String>` / `Vec<u8>`, OUTSIDE `FormState`, so the on-exit
 //! `zeroize_form_state` sweep never reaches them. This cycle scrubs them
-//! whole-holder on drop (zeroize-on-drop) + covers them in the exit sweep
-//! via the pure `secrets::scrub_app_run_holders` lib seam.
+//! whole-holder on drop (zeroize-on-drop) + covers them in the exit sweep.
 //!
 //! - T1 (pure logic): `RunResult::zeroize` empties argv/mask/stdout/stderr.
 //! - T3 (pure logic): `PendingConfirm::zeroize` empties argv/mask/stdin.
-//! - T4 (exit-sweep seam): `scrub_app_run_holders` takes both `Option`s to
-//!   `None` (the taken values drop → their `Drop` scrubs).
+//! - T4 (exit sweep): closing drops both holders (their `Drop` scrubs).
 //!
 //! Seam discipline (D7): `main.rs` app-state fields are private to
 //! integration tests (documented in `tests/widget_secret.rs`); each scrub is
@@ -20,7 +18,6 @@
 use zeroize::Zeroize;
 
 use mnemonic_gui::runner::{PendingConfirm, RunResult};
-use mnemonic_gui::secrets;
 
 fn secret_run_result() -> RunResult {
     RunResult {
@@ -83,23 +80,15 @@ fn t3_pending_confirm_zeroize_empties_argv_mask_stdin() {
     assert!(p.fds.is_empty(), "fd payloads must be cleared");
 }
 
-// ── T4 — exit-sweep seam coverage ────────────────────────────────────────────
+// ── T4 — the exit sweep ──────────────────────────────────────────────────────
 
 #[test]
-fn t4_scrub_app_run_holders_takes_both_to_none() {
-    let mut last_run = Some(secret_run_result());
-    let mut pending = Some(secret_pending());
-    secrets::scrub_app_run_holders(&mut last_run, &mut pending);
-    assert!(last_run.is_none(), "last_run must be taken to None after scrub");
-    assert!(pending.is_none(), "pending_confirm must be taken to None after scrub");
-}
-
-#[test]
-fn t4b_scrub_app_run_holders_is_a_noop_on_empty_holders() {
-    // Idempotent / no-panic on the already-empty case (the common exit path
-    // where no run has happened).
-    let mut last_run: Option<RunResult> = None;
-    let mut pending: Option<PendingConfirm> = None;
-    secrets::scrub_app_run_holders(&mut last_run, &mut pending);
-    assert!(last_run.is_none() && pending.is_none());
+fn t4_closing_drops_the_result_and_the_pending_confirm() {
+    // One function drops a result (journey i6); closing calls it and drops the
+    // pending confirm beside it. Behaviour: tests/journey_i6_result_gone.rs.
+    let src = include_str!("../src/app_window.rs");
+    let exit = &src[src.find("fn on_exit(").expect("on_exit")..];
+    let exit = &exit[..exit.find("\n    }\n").expect("its end")];
+    assert!(exit.contains("self.clear_result();"));
+    assert!(exit.contains("self.pending_confirm_argv = None;"));
 }
