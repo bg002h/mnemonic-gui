@@ -398,7 +398,14 @@ pub fn judge_flag(form: &str, flag: &str, value: &crate::schema::FlagValue) -> S
 /// [`judge_flag`] for the public positional `name` of `form`.
 pub fn judge_positional(form: &str, name: &str, value: &str) -> Standing {
     let refusal = labelled_secret(value)
-        .or_else(|| secret_shape(value, Shape::ANY))
+        .or_else(|| {
+            use crate::value_forms::{value_form, ValueForm};
+            let hex_from = match value_form(&canonical_form(form), &format!("<{name}>")) {
+                Some(ValueForm::Descriptor | ValueForm::Expression) => usize::MAX,
+                _ => Shape::ANY.hex_from,
+            };
+            secret_shape(value, Shape { hex_from, ..Shape::ANY })
+        })
         .or_else(|| {
             (field_masks_private_key_content(form, &format!("positional:{name}"))
                 && text_holds_private_key(value))
@@ -433,6 +440,7 @@ const HEX_VALUE_FIELDS: &[(&str, &str)] = &[
 ];
 
 fn judge_text(form: &str, flag: &str, value: &str) -> Standing {
+    use crate::value_forms::ValueForm;
     use PublicTextRefusal as R;
     if value.is_empty() {
         return Standing::Public;
@@ -474,8 +482,16 @@ fn judge_text(form: &str, flag: &str, value: &str) -> Standing {
     let shape = Shape {
         // Base64 text can hold a run that looks like base58.
         base58: !matches!(flag, "--ciphertext" | "--signature"),
-        hex: !HEX_VALUE_FIELDS.contains(&(canonical.as_str(), flag)),
+        hex_from: match crate::value_forms::value_form(&canonical, flag) {
+            Some(ValueForm::Descriptor | ValueForm::Expression) => usize::MAX,
+            _ if HEX_VALUE_FIELDS.contains(&(canonical.as_str(), flag)) => Shape::TX_HEX,
+            _ => Shape::ANY.hex_from,
+        },
         word_runs: flag != "--decode-plate",
+        digests: DIGEST_FIELDS
+            .iter()
+            .find(|(f, n, _)| *f == canonical && *n == flag)
+            .map_or(&[], |(_, _, d)| *d),
     };
     if let Some(r) = secret_shape(value, shape) {
         return Standing::Refused(r);
@@ -507,7 +523,10 @@ fn public_kind_refusal(kind: &str, rest: &str) -> Option<PublicTextRefusal> {
     if text_holds_private_key(rest) {
         return Some(PublicTextRefusal::PrivateKey);
     }
-    if let Some(r) = secret_shape(rest, Shape::ANY) {
+    // A descriptor's hex is judged by its place in the structure.
+    let structured = ["literal", "bip388"].iter().any(|k| kind.trim().eq_ignore_ascii_case(k));
+    let hex_from = if structured { usize::MAX } else { Shape::ANY.hex_from };
+    if let Some(r) = secret_shape(rest, Shape { hex_from, ..Shape::ANY }) {
         return Some(r);
     }
     let holds = match kind.trim().to_ascii_lowercase().as_str() {
@@ -730,16 +749,34 @@ fn labelled_secret(value: &str) -> Option<PublicTextRefusal> {
 struct Shape {
     /// A WIF or a BIP-38 string anywhere in the value (else only as the whole value).
     base58: bool,
-    /// A hex number of 32 digits or more, alone or after a label.
-    hex: bool,
+    /// How many hex digits that stand alone count: 32 (entropy, a raw key),
+    /// [`Shape::TX_HEX`] where a digest or a key id is a value, none where a
+    /// descriptor is (its structure is judged instead).
+    hex_from: usize,
     /// A phrase anywhere in the value (else only as the whole value: the words
     /// of a public word card come from the same lists).
     word_runs: bool,
+    /// The labels that name a digest in this field's grammar.
+    digests: &'static [&'static str],
 }
 
 impl Shape {
-    const ANY: Shape = Shape { base58: true, hex: true, word_runs: true };
+    const ANY: Shape = Shape { base58: true, hex_from: 32, word_runs: true, digests: &[] };
+    /// More digits than the longest public key.
+    const TX_HEX: usize = 131;
 }
+
+/// The fields whose grammar writes a digest after a label.
+const DIGEST_FIELDS: &[(&str, &str, &[&str])] = &[
+    ("md compose", "--spend-path", HASH_LABELS),
+    ("md compose", "--path", HASH_LABELS), // its old name, in older drafts
+    ("md compose", "--scheme", HASH_LABELS),
+    ("mr address", "--seat-check", &["sc:"]),
+    ("mr export", "--seat-check", &["sc:"]),
+    ("mr member", "--seat-check", &["sc:"]),
+    ("mr verify", "--seat-check", &["sc:"]),
+];
+const HASH_LABELS: &[&str] = &["sha256=", "hash256=", "hash160=", "ripemd160="];
 
 /// Does `value` hold the shape of a secret: as it is, after a label, in
 /// quotes, in groups, in capitals, or several at once?
@@ -754,7 +791,12 @@ fn secret_shape(value: &str, shape: Shape) -> Option<PublicTextRefusal> {
     if holds_whole_private_key(value, shape.base58) || is_checked_private_key(value.trim()) {
         return Some(PublicTextRefusal::PrivateKey);
     }
-    (shape.hex && longest_hex(value) >= 32).then_some(PublicTextRefusal::RawHex)
+    let hex = longest_hex(value, shape.digests);
+    (hex >= shape.hex_from).then_some(if hex >= Shape::TX_HEX {
+        PublicTextRefusal::Transaction
+    } else {
+        PublicTextRefusal::RawHex
+    })
 }
 
 /// The words of a text: what stands between spaces, digits and punctuation.
@@ -807,30 +849,23 @@ pub fn names_public_node(value: &str) -> bool {
     })
 }
 
-/// The most hex digits that stand alone in a value: the whole of it, or a part
-/// between labels and quotes, grouped or not, with or without `0x`. (Entropy,
-/// a raw key, the digits of a SeedQR.) A part named as a digest (`sha256=` in
-/// `md compose`, `sc:` in a seat check) does not count.
-fn longest_hex(value: &str) -> usize {
-    let named = |before: &str| {
-        ["sha256=", "hash256=", "hash160=", "ripemd160=", "sc:"].iter().any(|n| before.ends_with(n))
-    };
-    let mut at = 0;
+/// The most hex digits in a row that stand as words of their own, in groups or
+/// not, with or without `0x`: entropy, a raw key, the digits of a SeedQR. The
+/// one word right after a label of `digests` does not count, when the label is
+/// a whole word itself.
+fn longest_hex(value: &str, digests: &[&str]) -> usize {
+    let mut run = 0;
     let mut most = 0;
-    for part in value.split(['=', ':', '"', '\'']) {
-        let digest = named(&value[..at]);
-        at += part.len() + 1;
-        let mut digits = 0;
-        let hex = part
-            .split(|c: char| c.is_whitespace() || matches!(c, ',' | ';' | '-'))
-            .map(|w| w.strip_prefix("0x").unwrap_or(w))
-            .all(|w| {
-                digits += w.len();
-                w.bytes().all(|b| b.is_ascii_hexdigit())
-            });
-        if hex && !digest {
-            most = most.max(digits);
-        }
+    let mut at = 0;
+    for w in value.split(|c: char| c.is_whitespace() || "=:,;-\"'".contains(c)) {
+        let before = &value[..at];
+        at += w.len() + value[at + w.len()..].chars().next().map_or(0, char::len_utf8);
+        let digest = digests.iter().any(|d| {
+            before.strip_suffix(d).is_some_and(|b| !b.ends_with(|c: char| c.is_alphanumeric()))
+        });
+        let word = w.strip_prefix("0x").unwrap_or(w);
+        run = if !digest && word.bytes().all(|b| b.is_ascii_hexdigit()) { run + word.len() } else { 0 };
+        most = most.max(run);
     }
     most
 }
@@ -847,7 +882,7 @@ fn holds_slip39_share(value: &str) -> bool {
     })
 }
 
-/// An mt1 string, a base64 PSBT, or more hex digits than any key or seed has.
+/// An mt1 string, a base64 PSBT, or a word of more hex digits than a key has.
 fn holds_transaction(value: &str) -> bool {
     let psbt = |s: &str| {
         s.match_indices("cHNidP").any(|(i, _)| {
@@ -857,9 +892,8 @@ fn holds_transaction(value: &str) -> bool {
     };
     holds_card(value, "mt1")
         || psbt(value)
-        || regrouped(value).iter().any(|g| psbt(&g.concat()))
-        || longest_hex(value) > 128
-        || value.split(|c: char| !c.is_ascii_hexdigit()).any(|w| w.len() > 128)
+        || regrouped(value).iter().any(|g| psbt(g))
+        || value.split(|c: char| !c.is_ascii_hexdigit()).any(|w| w.len() >= Shape::TX_HEX)
 }
 
 /// A card with this prefix anywhere in the value, in groups or not: from each
@@ -878,31 +912,29 @@ fn holds_card(value: &str, prefix: &str) -> bool {
     })
 }
 
-/// The runs of three or more groups of one length (the last may be shorter),
-/// as a key or a PSBT is typed in groups.
-fn regrouped(value: &str) -> Vec<Vec<&str>> {
-    let mut runs = Vec::new();
-    for part in value.split(['=', ':', '"', '\'', ';']) {
-        let mut run: Vec<&str> = Vec::new();
-        for w in part.split(|c: char| c.is_whitespace() || matches!(c, '-' | ',')).filter(|w| !w.is_empty()) {
-            match run.first().map(|f| f.len()) {
-                Some(n) if w.len() == n => run.push(w),
-                Some(n) if w.len() < n => {
-                    run.push(w);
-                    runs.push(std::mem::take(&mut run));
-                }
-                _ => {
-                    runs.push(std::mem::take(&mut run));
-                    if (2..=10).contains(&w.len()) {
-                        run.push(w);
-                    }
-                }
-            }
+/// A key or a PSBT typed in groups, put together again from EVERY group on
+/// (the one before may be a label): three or more groups of one length, of
+/// which the last may be shorter.
+fn regrouped(value: &str) -> Vec<zeroize::Zeroizing<String>> {
+    let words: Vec<&str> = value
+        .split(|c: char| c.is_whitespace() || "=:;-,\"'".contains(c))
+        .filter(|w| !w.is_empty())
+        .collect();
+    let mut out = Vec::new();
+    for i in 0..words.len() {
+        let n = words[i].len();
+        if !(2..=10).contains(&n) {
+            continue;
         }
-        runs.push(run);
+        let full = words[i..].iter().take(64).take_while(|w| w.len() == n).count();
+        let last = words.get(i + full).filter(|w| full < 64 && w.len() < n);
+        if full + usize::from(last.is_some()) >= 3 {
+            let mut whole = zeroize::Zeroizing::new(words[i..i + full].concat());
+            whole.push_str(last.unwrap_or(&""));
+            out.push(whole);
+        }
     }
-    runs.retain(|r| r.len() >= 3);
-    runs
+    out
 }
 
 /// The whole value is a WIF or a BIP-38 string, checksum and all.
@@ -923,10 +955,10 @@ fn path_refusal(value: &str) -> Option<PublicTextRefusal> {
         return Some(r);
     }
     // The whole of it first: a PSBT has `/` of its own.
-    let hex = !t.contains(['/', '\\', '.']);
-    secret_shape(t, Shape { hex, ..Shape::ANY }).or_else(|| {
-        t.split(['/', '\\', '.']).find_map(|part| secret_shape(part, Shape { hex: false, ..Shape::ANY }))
-    })
+    let in_a_name = Shape { hex_from: Shape::TX_HEX, ..Shape::ANY };
+    let whole = if t.contains(['/', '\\', '.']) { in_a_name } else { Shape::ANY };
+    secret_shape(t, whole)
+        .or_else(|| t.split(['/', '\\', '.']).find_map(|part| secret_shape(part, in_a_name)))
 }
 
 /// Shortest xprv or ms1 word that counts as one in a field no kind guards
@@ -949,15 +981,14 @@ fn holds_whole_private_key(value: &str, base58: bool) -> bool {
         return true;
     }
     let in_groups = base58
-        && regrouped(value).iter().any(|g| {
-            let whole = zeroize::Zeroizing::new(g.concat());
-            (whole.len() >= WHOLE_KEY_MIN && crate::form::tree_model::is_xprv_like(&whole))
-                || word_holds_wif_shape(&whole)
-                || word_is_bip38_shaped(&whole)
-                || (0..g.len()).any(|i| {
-                    let rest = zeroize::Zeroizing::new(g[i..].concat());
-                    [22, 26, 30].iter().any(|n| rest.get(..*n).is_some_and(word_is_minikey))
-                })
+        && regrouped(value).iter().any(|whole| {
+            (whole.len() >= WHOLE_KEY_MIN && crate::form::tree_model::is_xprv_like(whole))
+                // One letter case throughout is a card in groups, not base58.
+                || (word_holds_wif_shape(whole)
+                    && whole.bytes().any(|b| b.is_ascii_uppercase())
+                    && whole.bytes().any(|b| b.is_ascii_lowercase()))
+                || word_is_bip38_shaped(whole)
+                || [22, 26, 30].iter().any(|n| whole.get(..*n).is_some_and(word_is_minikey))
         });
     in_groups || value.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| {
         (w.len() >= WHOLE_KEY_MIN

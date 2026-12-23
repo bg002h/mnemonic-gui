@@ -247,7 +247,18 @@ fn typed_ways(what: &str, v: &str) -> Vec<(&'static str, String, String)> {
         let g = groups(v, 5);
         out.push(("in groups", g.clone(), g.clone()));
         out.push(("in groups of 4, after x=", format!("x={}", groups(v, 4)), groups(v, 4)));
-        out.push(("in groups, twice", format!("{g} {g}"), g));
+        out.push(("in groups, twice", format!("{g} {g}"), g.clone()));
+        // A label shorter than, as long as and longer than a group.
+        out.push(("in groups, after `key`", format!("key {g}"), g.clone()));
+        out.push(("in groups, after `saved`", format!("saved {g}"), g.clone()));
+        out.push(("in groups, after `my old backup`", format!("my old backup {g}"), g.clone()));
+        out.push(("in groups, after `saved:`", format!("saved: {g}"), g));
+    }
+    // A digest label exempts its own digest, in its own fields.
+    if what.contains("hex") {
+        out.push(("after sha256=", format!("sha256={v} x"), v.to_string()));
+        out.push(("after mysc:", format!("mysc:{v}"), v.to_string()));
+        out.push(("second after sha256=", format!("sha256={HEX_32} {v}"), format!("{HEX_32} {v}")));
     }
     let any_case = v.contains(' ') || ["ms1", "mt1", "nsec", "hex"].iter().any(|k| what.contains(k));
     if any_case && v.to_uppercase() != *v {
@@ -310,6 +321,10 @@ fn walk(label: &str, what: &str, v: &str, needle: &str) -> (usize, Vec<String>) 
                     // More words than any phrase has, all from the seed word
                     // lists: that is what a public word card plate is.
                     if f.name == "--decode-plate" && what.contains("words") && v.split(' ').count() > 24 && !v.contains([',', ':', '"']) {
+                        continue;
+                    }
+                    // The one hex word after a digest label is the digest there.
+                    if form == "md compose" && ["--scheme", "--spend-path"].contains(&f.name) && label.ends_with(", after sha256=") {
                         continue;
                     }
                     let one = |fv: FlagValue| move || FormState::from_pairs(vec![(f.name, fv.clone())]);
