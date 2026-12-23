@@ -22,17 +22,71 @@ const HEX_32: &str = "7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f
 /// NIP-19's own example of a secret key.
 const NSEC: &str = "nsec1vl029mgpspedva04g90vltkh6fvh240zqtv9k0t9af8935ke9laqsnlfe5";
 
+/// One sample or more of every kind of secret the pinned tools take, all from
+/// their own tests or from the public texts that define them. The walk over
+/// all fields uses each; [`samples_of`] ties the tools' inputs to them.
 const SECRETS: &[(&str, &str)] = &[
     ("seed words", PHRASE),
+    ("seed words, French", "abaisser abaisser abaisser abaisser abaisser abaisser abaisser abaisser abaisser abaisser abaisser abeille"),
+    ("seed words but the last", "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon"),
+    ("Electrum words", "cram swing cover prefer miss modify ritual silly deliver chunk behind inform able"),
+    ("Electrum words, Spanish", "almíbar tibio superar vencer hacha peatón príncipe matar consejo polen vehículo odisea"),
+    ("Electrum words, Japanese", "なのか ひろい しなん まなぶ つぶす さがす おしゃれ かわく おいかける けさき かいとう さたん"),
+    ("Electrum words, Chinese", "眼 悲 叛 改 节 跃 衡 响 疆 股 遂 冬"),
+    ("SLIP-39 share", "duckling enlarge academic academic agency result length solution fridge kidney coal piece deal husband erode duke ajar critical decision keyboard"),
+    ("SLIP-39 share, 33 words", "western apart academic always artist resident briefing sugar woman oven coding club ajar merit pecan answer prisoner artist fraction amount desktop mild false necklace muscle photo wealthy alpha category unwrap spew losing making"),
     ("ms1", MS1),
     ("ms1 in groups", MS1_GROUPED),
+    ("ms1 share", "MS12NAMEA320ZYXWVUTSRQPNMLKJHGFEDCAXRPP870HKKQRM"),
+    ("SeedQR digits", "000000000000000000000000000000000000000000000003"),
     ("xprv", XPRV),
     ("WIF", WIF),
     ("BIP-38", BIP38),
+    ("minikey, 22", "SzavMBLoXU6kDrqtUVmffv"),
+    ("minikey, 26", "S2WSthnpsFbmS1btGUBjCNjG5r"),
+    ("minikey, 30", MINIKEY),
     ("nsec", NSEC),
     ("16-byte hex", HEX_16),
     ("32-byte hex", HEX_32),
+    // The mt and me tabs' own secret input: a transaction anyone can send.
+    ("transaction hex", "01000000010000000000000000000000000000000000000000000000000000000000000000ffffffff4d04ffff001d0104455468652054696d65732030332f4a616e2f32303039204368616e63656c6c6f72206f6e206272696e6b206f66207365636f6e64206261696c6f757420666f722062616e6b73ffffffff0100f2052a01000000434104678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5fac00000000"),
+    ("PSBT", "cHNidP8BAHUCAAAAASaBcTce3/KF6Tet7qSze3gADAVmy7OtZGQXE8pCFxv2AAAAAAD+////AtPf9QUAAAAA"),
+    ("mt1", "mt1p9h8jqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023skwkeud2229sax"),
 ];
+const MINIKEY: &str = "S6c56bnXQiBjk9mqSYE7ykVQ7NzrRy";
+
+/// Secret inputs whose text has no shape at all: a passphrase or a password is
+/// any text, so in a public field it cannot be told from one. (In its own
+/// field it is a secret by the field.)
+const FREE_TEXT: &[&str] = &["--passphrase", "--bip38-passphrase", "--decrypt-password", "--hashlock-phrase"];
+
+/// The names in [`SECRETS`] that sample the secret input `input` (a channel-table
+/// key, or one made from a schema the same way); `None` for one nobody knows.
+fn samples_of(input: &str) -> Option<&'static [&'static str]> {
+    const PHRASES: &[&str] = &["seed words", "seed words, French", "seed words but the last"];
+    const MS1S: &[&str] = &["ms1", "ms1 in groups", "ms1 share"];
+    const HEX: &[&str] = &["16-byte hex", "32-byte hex"];
+    let last = input.rsplit(' ').next().unwrap();
+    let kind = last.rsplit('.').next().unwrap().trim_end_matches('=');
+    Some(match (kind, last) {
+        (_, "--share") if input.contains("slip39") => &["SLIP-39 share", "SLIP-39 share, 33 words"],
+        (_, "--share") if input.contains("ms-shares") => MS1S,
+        ("phrase", _) | (_, "--phrase") => PHRASES,
+        ("electrum-phrase", _) => &["Electrum words", "Electrum words, Spanish", "Electrum words, Japanese", "Electrum words, Chinese"],
+        ("entropy", _) | (_, "--hex") => HEX,
+        ("seedqr", _) | (_, "--digits") => &["SeedQR digits"],
+        ("ms1", _) | (_, "--ms1" | "<ms1>" | "<shares>") => MS1S,
+        ("xprv", _) => &["xprv"],
+        ("wif", _) => &["WIF"],
+        ("bip38", _) => &["BIP-38"],
+        ("minikey", _) => &["minikey, 22", "minikey, 26", "minikey, 30"],
+        (_, "--secret") if input.contains("nostr") => &["nsec", "32-byte hex"],
+        (_, "--secret") => &["seed words", "ms1", "16-byte hex", "xprv"],
+        (_, "<stdin>") => &["transaction hex", "PSBT", "mt1"],
+        (_, l) if FREE_TEXT.contains(&l) => &[],
+        _ => return None,
+    })
+}
 
 // Public values of the toolkit's own tests (cli_bip388_policy_intake.rs) and
 // of `mnemonic bundle` for the all-zero test words.
@@ -43,6 +97,8 @@ const MD1: [&str; 3] = [
     "md1fgdxlpqf2zcgefcpupmel75q5435j7seugaj5jr7qyur6vt76es5cdeyrq7zdy0d",
     "md1fgdxlpq3xa2dk8vwpj7gx74hwqxqdp083jehp5tdrfa0n5zdfkqcdlrvnh5r62jn",
 ];
+/// BIP-341's point with no known private key.
+const NUMS: &str = "50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0";
 const MK1: &str = "mk1qprsqhpqqsq3cqtsleeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qp3yxg3dpe854wq4 mk1qprsqhpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nwa2n977sw6zh34rma0nh";
 
 fn none(_: &str) -> Option<String> {
@@ -123,8 +179,54 @@ const TAKES_HEX: &[(&str, &str)] = &[
     ("mt encode", "--to"),
 ];
 
-/// Every field of every form, with a seed, a seed card, an xprv, a WIF, a
-/// BIP-38 string and entropy hex.
+/// The list of secret kinds is the tools', not ours: every secret node, slot,
+/// flag, positional and stdin of the mirrored schemas, and every input of the
+/// measured channel table, has its samples in the walk below.
+#[test]
+fn c1_every_secret_kind_of_the_tools_is_sampled() {
+    let mut inputs: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    inputs.extend(mnemonic_gui::secrets::SECRET_NODE_TYPES_ARGV.iter().map(|n| format!("node {n}=")));
+    inputs.extend(mnemonic_gui::secrets::SECRET_SLOT_SUBKEYS.iter().map(|n| format!("slot @N.{n}=")));
+    inputs.extend(mnemonic_gui::form::channels::channel_table().keys().cloned());
+    for sch in schemas() {
+        for s in sch.subcommands {
+            let form = format!("{} {}", sch.cli_name, s.name);
+            for f in s.flags {
+                match f.kind {
+                    FlagKind::NodeValueComposite(nodes) => inputs.extend(
+                        nodes
+                            .iter()
+                            .filter(|n| mnemonic_gui::secrets::node_type_is_argv_secret(n))
+                            .map(|n| format!("{form} {} {n}=", f.name)),
+                    ),
+                    // `--passphrase-stdin` and the like name a channel.
+                    FlagKind::Boolean => {}
+                    _ if mnemonic_gui::secrets::flag_is_secret(f) => {
+                        inputs.insert(format!("{form} {}", f.name));
+                    }
+                    _ => {}
+                }
+            }
+            inputs.extend(s.positional_args.iter().filter(|p| p.secret).map(|p| format!("{form} <{}>", p.name)));
+            if s.stdin_secret {
+                inputs.insert(format!("{form} <stdin>"));
+            }
+        }
+    }
+    assert!(inputs.len() > 100, "{}", inputs.len());
+    let mut used = std::collections::BTreeSet::new();
+    for i in &inputs {
+        let names = samples_of(i).unwrap_or_else(|| panic!("{i}: a kind of secret without a sample"));
+        for n in names {
+            assert!(SECRETS.iter().any(|(k, _)| k == n), "{i}: no sample {n:?}");
+            used.insert(*n);
+        }
+    }
+    let idle: Vec<_> = SECRETS.iter().map(|(k, _)| *k).filter(|k| !used.contains(k)).collect();
+    assert!(idle.is_empty(), "samples of no input: {idle:?}");
+}
+
+/// Every field of every form, with every sample of [`SECRETS`].
 #[test]
 fn c1_no_secret_leaves_any_public_field_of_any_form() {
     let mut walked = 0;
@@ -140,7 +242,7 @@ fn c1_no_secret_leaves_any_public_field_of_any_form() {
                 }
             };
             for (what, v) in SECRETS {
-                let is_hex = what.ends_with("hex");
+                let is_hex = what.ends_with("byte hex") || *what == "SeedQR digits";
                 for f in s.flags {
                     if mnemonic_gui::secrets::flag_is_secret(f) || f.name == "--slot" {
                         continue;
@@ -270,6 +372,13 @@ fn c1_a_public_kind_holds_what_it_says() {
         format!("sh(wpkh({XPUB_A}/0/*))"),
         format!("tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,{{pk({XPUB_A}/0/*),and_v(v:pk({XPUB_B}/0/*),older(144))}})"),
         format!("wsh(andor(pk({XPUB_A}/0/*),sha256({HEX_32}),and_v(v:pkh({XPUB_B}/0/*),after(900000))))"),
+        // The shapes of the toolkit's own taproot tests.
+        format!("tr({NUMS},and_v(v:pk([73c5da0a/87'/0'/0']{XPUB_A}/<0;1>/*),after(12000000)))"),
+        format!("tr({NUMS},{{pk({XPUB_A}/<0;1>/*),{{pk({XPUB_B}/<0;1>/*),pk({NUMS})}}}})"),
+        format!("tr({NUMS},{{multi_a(2,{XPUB_A}/<0;1>/*,{XPUB_B}/<0;1>/*),and_v(v:pk({XPUB_B}/<0;1>/*),older(4032))}})"),
+        format!("tr({NUMS},sortedmulti_a(2,[b8688df1/86'/0'/0']{XPUB_A}/<0;1>/*,[5436d724/86'/0'/0']{XPUB_B}/<0;1>/*))"),
+        format!("rawtr({NUMS})"),
+        "wpkh(0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798)".to_string(),
     ] {
         good.push((account, "--descriptor-from", format!("literal={d}")));
     }
@@ -305,6 +414,17 @@ fn c1_a_public_kind_holds_what_it_says() {
         }
     }
     for v in [
+        // 64 hex digits are a key inside tr() only, and there only one that is a point.
+        format!("literal=wpkh({NUMS})"),
+        format!("literal=wsh(pk({NUMS}))"),
+        format!("literal=wsh(multi(1,{XPUB_A}/0/*,{NUMS}))"),
+        format!("literal=pk({HEX_32})"),
+        "literal=tr(ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff)".into(),
+        "literal=wpkh(02ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff)".into(),
+        format!("literal=wpkh({MINIKEY})"),
+        format!("bip388={}", single.replace(XPUB_A, NUMS)),
+        format!("bip388={}", policy.replace(XPUB_B, HEX_32)),
+        format!("bip388={}", policy.replace("test-vault", MINIKEY)),
         format!("literal=wpkh({HEX_16})"),
         format!("literal=wpkh({WIF})"),
         format!("literal=wpkh({BIP38})"),
@@ -334,6 +454,48 @@ fn c1_a_public_kind_holds_what_it_says() {
         }
     }
     assert!(leaked.is_empty(), "{}", leaked.join("\n"));
+}
+
+/// `@env:NAME` is public only when NAME is a name: a secret typed after it is
+/// a secret, in a public kind and in a secret one.
+#[test]
+fn c1_a_secret_after_env_is_no_reference() {
+    let tk = &schema::mnemonic::SCHEMA;
+    let mut texts: Vec<String> = SECRETS.iter().map(|(_, v)| v.to_string()).collect();
+    texts.extend([
+        MS1.to_uppercase(),
+        HEX_32.to_uppercase(),
+        "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF".into(),
+        PHRASE.replace(' ', "_").to_uppercase(),
+        "legal".into(),
+        "my_xpub".into(),
+        "legal winner".into(),
+        "1X".into(),
+        "A-B".into(),
+    ]);
+    let mut leaked = Vec::new();
+    for t in &texts {
+        for (name, flag, kind) in [
+            ("addresses", "--from", "xpub"),
+            ("xpub-search-account-of-descriptor", "--descriptor-from", "literal"),
+            ("xpub-search-address-of-seed", "--descriptor-from", "md1"),
+            ("addresses", "--from", "phrase"),
+            ("restore", "--from", "ms1"),
+        ] {
+            let v = format!("{kind}=@env:{t}");
+            let l = leaks(tk, sub(tk, name), || FormState::from_pairs(vec![(flag, FlagValue::Text(v.clone()))]), t);
+            if !l.is_empty() {
+                leaked.push(format!("{name} {v}: {}", l.join(", ")));
+            }
+        }
+    }
+    assert!(leaked.is_empty(), "{}", leaked.join("\n"));
+    for ok in ["MY_XPUB_1", "_FP", "TEST_SEED_PHRASE", "XPUB"] {
+        let v = format!("xpub=@env:{ok}");
+        let st = || FormState::from_pairs(vec![("--from", FlagValue::Text(v.clone()))]);
+        assert!(plan(tk, sub(tk, "addresses"), &st(), &none, "linux").is_ok(), "{v}");
+        assert!(saved_json("mnemonic:addresses", st()).contains(&v), "{v}");
+    }
 }
 
 /// A label in front does not make a positional or a path public.

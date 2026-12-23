@@ -328,6 +328,9 @@ pub enum PublicTextRefusal {
     PrivateKey,
     /// A long hex number: entropy or a raw private key.
     RawHex,
+    /// A transaction (hex, a PSBT or an mt1 string): the mt and me tabs take
+    /// one as a secret, for whoever has it can send it.
+    Transaction,
 }
 
 /// The answer to "is this value proven public for this field?".
@@ -564,7 +567,8 @@ fn is_public_descriptor(s: &str) -> bool {
         let Some(parent) = stack.last().copied() else {
             return false;
         };
-        if !word.is_empty() && !is_descriptor_argument(parent, word) {
+        let in_taproot = stack.iter().any(|n| matches!(*n, "tr" | "rawtr"));
+        if !word.is_empty() && !is_descriptor_argument(parent, word, in_taproot) {
             return false;
         }
         match c {
@@ -587,7 +591,7 @@ fn is_hex_of(s: &str, lens: &[usize]) -> bool {
     lens.contains(&s.len()) && s.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
-fn is_descriptor_argument(parent: &str, word: &str) -> bool {
+fn is_descriptor_argument(parent: &str, word: &str, in_taproot: bool) -> bool {
     match parent {
         "sha256" | "hash256" => is_hex_of(word, &[64]),
         "ripemd160" | "hash160" => is_hex_of(word, &[40]),
@@ -595,7 +599,7 @@ fn is_descriptor_argument(parent: &str, word: &str) -> bool {
             .parse::<bitcoin::Address<bitcoin::address::NetworkUnchecked>>()
             .is_ok(),
         _ => {
-            (word.len() <= 10 && word.bytes().all(|b| b.is_ascii_digit())) || is_public_key_text(word)
+            (word.len() <= 10 && word.bytes().all(|b| b.is_ascii_digit())) || is_public_key_text(word, in_taproot)
         }
     }
 }
@@ -611,8 +615,10 @@ fn split_origin(s: &str) -> Option<&str> {
 }
 
 /// A key as a descriptor writes it: an optional origin, then an extended
-/// public key, `@N` or a hex public key, then an optional derivation.
-fn is_public_key_text(s: &str) -> bool {
+/// public key, `@N` or a hex public key, then an optional derivation. 64 hex
+/// digits are a key only inside `tr()`/`rawtr()` (`in_taproot`), and only when
+/// they are a point: anywhere else they may be a private key.
+fn is_public_key_text(s: &str, in_taproot: bool) -> bool {
     let Some(rest) = split_origin(s.trim()) else {
         return false;
     };
@@ -628,9 +634,10 @@ fn is_public_key_text(s: &str) -> bool {
         None => {
             let at = rest.find('/').unwrap_or(rest.len());
             let key = &rest[..at];
-            let hex = is_hex_of(key, &[64])
-                || (is_hex_of(key, &[66]) && matches!(&key[..2], "02" | "03"))
-                || (is_hex_of(key, &[130]) && key.starts_with("04"));
+            let hex = (is_hex_of(key, &[66, 130]) && key.parse::<bitcoin::PublicKey>().is_ok())
+                || (in_taproot
+                    && is_hex_of(key, &[64])
+                    && key.parse::<bitcoin::XOnlyPublicKey>().is_ok());
             (hex || parses_as_extended_public_key(key), &rest[at..])
         }
     };
@@ -650,7 +657,7 @@ fn is_public_policy(s: &str) -> bool {
         .and_then(|v| v.as_str())
         .is_some_and(is_public_descriptor);
     let keys = o.get("keys_info").and_then(|v| v.as_array()).is_some_and(|ks| {
-        ks.iter().all(|k| k.as_str().is_some_and(is_public_key_text))
+        ks.iter().all(|k| k.as_str().is_some_and(|k| is_public_key_text(k, false)))
     });
     template
         && keys
@@ -692,8 +699,12 @@ impl Shape {
 /// Does `value`, or what follows its first `=`, have the shape of a secret?
 fn secret_shape(value: &str, shape: Shape) -> Option<PublicTextRefusal> {
     let (label, rest) = value.split_once('=').map_or(("", None), |(l, r)| (l, Some(r)));
-    if bare_seed_words(value) || rest.is_some_and(bare_seed_words) {
+    let words = |s: &str| bare_seed_words(s) || is_slip39_share(s);
+    if words(value) || rest.is_some_and(words) {
         return Some(PublicTextRefusal::SeedWords);
+    }
+    if holds_transaction(value) {
+        return Some(PublicTextRefusal::Transaction);
     }
     if holds_whole_private_key(value, shape.base58) || is_checked_private_key(value.trim()) {
         return Some(PublicTextRefusal::PrivateKey);
@@ -723,6 +734,40 @@ fn is_bare_hex(s: &str) -> bool {
     let s = s.strip_prefix("0x").unwrap_or(s);
     let digits = s.chars().filter(|c| !c.is_whitespace()).count();
     (32..=128).contains(&digits) && s.chars().all(|c| c.is_whitespace() || c.is_ascii_hexdigit())
+}
+
+/// A SLIP-39 share: 20 words or more, all of that list (which shares most of
+/// its words with no BIP-39 list).
+fn is_slip39_share(value: &str) -> bool {
+    let words: Vec<&str> = value.split_whitespace().take(60).collect();
+    (20..60).contains(&words.len())
+        && words.iter().all(|w| {
+            let w = zeroize::Zeroizing::new(w.to_lowercase());
+            mnemonic_toolkit::slip39::wordlist::word_to_index(&w).is_some()
+        })
+}
+
+/// An mt1 string (grouped or not), a base64 PSBT, or more hex digits than any
+/// key or seed has.
+fn holds_transaction(value: &str) -> bool {
+    let last = value.rsplit('=').find(|p| !p.trim().is_empty()).unwrap_or(value);
+    let digits = last.chars().filter(|c| !c.is_whitespace()).count();
+    is_card_shaped(&ungrouped(last), "mt1")
+        || value.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| is_card_shaped(w, "mt1"))
+        || value
+            .split(|c: char| c.is_whitespace() || c == ':')
+            .any(|w| w.len() >= WHOLE_KEY_MIN && w.starts_with("cHNidP"))
+        || (digits > 128
+            && last.rsplit(':').next().is_some_and(|h| {
+                h.chars().all(|c| c.is_whitespace() || c.is_ascii_hexdigit())
+            }))
+}
+
+/// A card typed in groups, put together again.
+fn ungrouped(s: &str) -> zeroize::Zeroizing<String> {
+    zeroize::Zeroizing::new(
+        s.chars().filter(|c| !c.is_whitespace() && !matches!(c, '-' | ',')).collect::<String>(),
+    )
 }
 
 /// The whole value is a WIF or a BIP-38 string, checksum and all.
@@ -767,12 +812,7 @@ fn is_card_shaped(word: &str, prefix: &str) -> bool {
 /// `ms encode` prints it.
 fn holds_whole_private_key(value: &str, base58: bool) -> bool {
     let last = value.rsplit('=').next().unwrap_or(value);
-    let grouped = zeroize::Zeroizing::new(
-        last.chars()
-            .filter(|c| !c.is_whitespace() && !matches!(c, '-' | ','))
-            .collect::<String>(),
-    );
-    if is_card_shaped(&grouped, "ms1") {
+    if is_card_shaped(&ungrouped(last), "ms1") {
         return true;
     }
     value.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| {
@@ -780,8 +820,21 @@ fn holds_whole_private_key(value: &str, base58: bool) -> bool {
             && (crate::form::tree_model::is_xprv_like(w)
                 || w.get(..3).is_some_and(|p| p.eq_ignore_ascii_case("ms1"))))
             || is_card_shaped(w, "nsec1")
+            || word_is_minikey(w)
             || (base58 && (word_holds_wif_shape(w) || word_is_bip38_shaped(w)))
     })
+}
+
+/// A Casascius mini private key, by the toolkit's own rule: 22, 26 or 30
+/// base58 characters from an `S`, whose SHA-256 with a `?` appended begins
+/// with a zero byte.
+fn word_is_minikey(word: &str) -> bool {
+    use bitcoin::hashes::{sha256, Hash};
+    if !matches!(word.len(), 22 | 26 | 30) || !word.starts_with('S') || !word.chars().all(is_base58_char) {
+        return false;
+    }
+    let text = zeroize::Zeroizing::new(format!("{word}?"));
+    sha256::Hash::hash(text.as_bytes()).as_byte_array()[0] == 0
 }
 
 /// `6P…`: a BIP-38 string (58 characters), or most of one.
@@ -804,12 +857,16 @@ fn holds_seed_word_run(value: &str) -> bool {
 /// - xprv-like by the tree form's classifier (`tree_model::is_xprv_like`:
 ///   `?prv` at the word's start);
 /// - an `ms1` card (any case; the seed's entropy, final review I2);
-/// - a WIF by shape ([`word_holds_wif_shape`]).
+/// - a WIF by shape ([`word_holds_wif_shape`]);
+/// - a BIP-38 string, an nsec or a minikey (the last by its own check).
 pub fn text_holds_private_key(value: &str) -> bool {
     value.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| {
         crate::form::tree_model::is_xprv_like(w)
             || w.get(..3).is_some_and(|p| p.eq_ignore_ascii_case("ms1"))
             || word_holds_wif_shape(w)
+            || word_is_bip38_shaped(w)
+            || is_card_shaped(w, "nsec1")
+            || word_is_minikey(w)
     })
 }
 
@@ -968,8 +1025,9 @@ pub fn text_public_node_value_invalid(s: &str) -> bool {
 /// mistaken checksum. Never derive, validate or log a seed. This does not
 /// attempt to recognize prose containing a phrase or an incomplete entry.
 pub(crate) fn bare_seed_words(value: &str) -> bool {
+    // 11: all words but the last, as `mnemonic final-word` takes them.
     let words: Vec<&str> = value.split_whitespace().take(25).collect();
-    (12..=24).contains(&words.len()) && all_seed_words(&words)
+    (11..=24).contains(&words.len()) && all_seed_words(&words)
 }
 
 /// Every word is in one BIP-39 word list (any language, any letter case).
@@ -985,14 +1043,19 @@ fn all_seed_words(words: &[&str]) -> bool {
     })
 }
 
-/// `@env:NAME` with a plain variable name (`[A-Za-z_][A-Za-z0-9_]*`): a pointer,
-/// never the value, so it carries no secret text.
+/// `@env:NAME`: a pointer, never the value, so it carries no secret text.
 fn is_env_reference(v: &str) -> bool {
-    v.strip_prefix("@env:").is_some_and(|name| {
-        let mut c = name.chars();
-        c.next().is_some_and(|f| f.is_ascii_alphabetic() || f == '_')
-            && c.all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
-    })
+    v.strip_prefix("@env:").is_some_and(is_env_name)
+}
+
+/// The name of an environment variable by the channel policy's own rule
+/// (`[A-Z_][A-Z0-9_]*`), and not a secret typed where the name belongs.
+pub(crate) fn is_env_name(name: &str) -> bool {
+    let mut c = name.chars();
+    c.next().is_some_and(|f| f.is_ascii_uppercase() || f == '_')
+        && c.all(|ch| ch.is_ascii_uppercase() || ch.is_ascii_digit() || ch == '_')
+        && secret_shape(name, Shape::ANY).is_none()
+        && secret_shape(&zeroize::Zeroizing::new(name.replace('_', " ")), Shape::ANY).is_none()
 }
 
 /// The shared tail of both paste-warn texts.

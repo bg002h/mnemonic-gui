@@ -983,7 +983,8 @@ fn seed_word_counts_and_composed_forms() {
     use unicode_normalization::UnicodeNormalization;
     // A field that takes no kind: there only a whole phrase is recognized.
     let sub = mnemonic_gui::schema::mnemonic::SCHEMA.subcommands.iter().find(|s| s.name == "export-wallet").unwrap();
-    for (n, refused) in [(11, false), (12, true), (15, true), (18, true), (21, true), (24, true), (25, false)] {
+    // 11 is what `mnemonic final-word` takes: all words but the last.
+    for (n, refused) in [(10, false), (11, true), (12, true), (15, true), (18, true), (21, true), (24, true), (25, false)] {
         let form = FormState::from_pairs(vec![("--wallet-name", FlagValue::Text(["abandon"; 30][..n].join(" ")))]);
         let r = plan(&mnemonic_gui::schema::mnemonic::SCHEMA, sub, &form, &|_| None, "linux");
         assert_eq!(r.is_err(), refused, "{n} words");

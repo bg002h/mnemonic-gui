@@ -347,7 +347,7 @@ pub fn resolve(
                         format!("{prefix}* names are the GUI's own"),
                     ));
                 }
-                if !name_rule.is_match(name) {
+                if !name_rule.is_match(name) || !crate::secrets::is_env_name(name) {
                     return Err(Refusal::new(
                         "C1-bad-name",
                         &s.key,
@@ -1157,8 +1157,12 @@ fn public_refusal(field: &str, r: crate::secrets::PublicTextRefusal) -> Refusal 
         ),
         P::PrivateKey => Refusal::new("private-key-in-public-field", field, PRIVATE_KEY_WHY),
         P::RawHex => Refusal::new("private-key-in-public-field", field, RAW_HEX_WHY),
+        P::Transaction => Refusal::new("transaction-in-public-field", field, TRANSACTION_WHY),
     }
 }
+
+const TRANSACTION_WHY: &str = "this looks like a transaction, which whoever has it can send; \
+this field does not take one, and this value is not run, copied or saved: clear the field";
 
 const RAW_HEX_WHY: &str = "this looks like a seed or a key written as a long hex number; a \
 public field never takes one, and this value is not run, copied or saved: clear the field";
