@@ -42,7 +42,8 @@ const SEED_SECRET: &str = "SLOTPHRASEsecret0002";
 const SHARE_POS_SECRET: &str = "ms1POSITIONALsecret0003";
 const SHARE_COMPOSITE_SECRET: &str = "SHAREcompositesecret0004";
 const CONVERT_SEED_SECRET: &str = "CONVERTphrasesecret0005";
-const WATCH_XPUB: &str = "xpubWATCHONLY0006";
+/// A real one: a text that is no xpub is masked too (journey 2026-12-23 c1).
+const WATCH_XPUB: &str = "xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8";
 
 fn sub_mnemonic(name: &str) -> &'static SubcommandSchema {
     schema::mnemonic::SCHEMA

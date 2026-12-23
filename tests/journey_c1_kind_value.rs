@@ -218,7 +218,8 @@ fn c1_a_seed_in_any_public_text_field_never_leaves_the_form() {
                     bad.push(format!("{key} {what}: saved"));
                 }
             };
-            for v in [PHRASE, MS1, XPRV] {
+            // The last one is a card as `ms encode` groups it.
+            for v in [PHRASE, MS1, XPRV, "ms10e ntrsq qqqqq qqqqq qqqqq qqqqq qqqqq qcj9s xraq3 4v7f"] {
                 for f in s.flags {
                     if mnemonic_gui::secrets::flag_is_secret(f) || f.name == "--slot" {
                         continue;

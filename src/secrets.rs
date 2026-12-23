@@ -313,9 +313,9 @@ impl KindValueField {
     }
 }
 
-/// Why a value typed into a PUBLIC text field is treated as a secret. Such a
-/// value is masked in every command display, refuses Run and both Copy
-/// buttons, and is never saved.
+/// Why a value typed into a PUBLIC field is treated as a secret. Such a value
+/// is masked in every command display, refuses Run and both Copy buttons, and
+/// is never saved.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PublicTextRefusal {
     /// A `<kind>=<value>` field without a kind it takes; the sentence asks for it.
@@ -324,96 +324,469 @@ pub enum PublicTextRefusal {
     InvalidNode,
     /// Seed words.
     SeedWords,
-    /// An xprv, a WIF or an ms1 card.
+    /// An xprv, a WIF, a BIP-38 string, an nsec or an ms1 card.
     PrivateKey,
+    /// A long hex number: entropy or a raw private key.
+    RawHex,
 }
 
-/// Judge `value`, typed into the public Text field `flag` of `form`
-/// (`"<cli> <subcommand>"`, either spelling). `None`: public, empty, or a
-/// named secret (`phrase=…`, which has its private route).
-pub fn public_text_refusal(form: &str, flag: &str, value: &str) -> Option<PublicTextRefusal> {
-    if value.is_empty() || text_value_is_secret_source(value) {
-        return None;
+/// The answer to "is this value proven public for this field?".
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Standing {
+    Public,
+    /// `phrase=…` and the like: a secret that names itself. Run sends it over
+    /// a private route or refuses it.
+    NamedSecret,
+    /// Not proven public: no Run, no Copy.
+    Refused(PublicTextRefusal),
+}
+
+impl Standing {
+    pub fn is_public(self) -> bool {
+        self == Standing::Public
+    }
+
+    pub fn refusal(self) -> Option<PublicTextRefusal> {
+        match self {
+            Standing::Refused(r) => Some(r),
+            _ => None,
+        }
+    }
+
+    fn of(r: Option<PublicTextRefusal>) -> Self {
+        r.map_or(Standing::Public, Standing::Refused)
+    }
+}
+
+/// THE judge of a flag value outside the secret fields (journey 2026-12-23
+/// c1). Run, the preview, the argv echo, both Copy buttons, the draft that is
+/// saved and the draft that is loaded all ask here, so they cannot differ; a
+/// slot row and a positional have [`judge_slot`] and [`judge_positional`].
+///
+/// `form` is `"<cli> <subcommand>"`, either spelling, or empty when the caller
+/// has no form (a kind-value flag then stays public only where at least one
+/// field of that name takes the value).
+pub fn judge_flag(form: &str, flag: &str, value: &crate::schema::FlagValue) -> Standing {
+    use crate::schema::{FlagValue, TaggedOrIndexedValue};
+    match value {
+        FlagValue::Text(s) => judge_text(form, flag, s),
+        FlagValue::Path(s) => Standing::of(path_refusal(s)),
+        // Lists offer no such value; a hand-edited draft could hold one.
+        FlagValue::Dropdown(s) | FlagValue::TaggedOrIndexed(TaggedOrIndexedValue::Tag(s)) => {
+            Standing::of(labelled_secret(s).or_else(|| secret_shape(s, Shape::ANY)))
+        }
+        FlagValue::NodeValueComposite { node, value } => {
+            if node_type_is_argv_secret(node) {
+                Standing::NamedSecret
+            } else if public_composite_value(node, value) {
+                Standing::Public
+            } else if is_seat_number(node) {
+                Standing::Refused(path_refusal(value).unwrap_or(PublicTextRefusal::InvalidNode))
+            } else {
+                Standing::Refused(PublicTextRefusal::InvalidNode)
+            }
+        }
+        _ => Standing::Public,
+    }
+}
+
+/// [`judge_flag`] for the public positional `name` of `form`.
+pub fn judge_positional(form: &str, name: &str, value: &str) -> Standing {
+    Standing::of(labelled_secret(value).or_else(|| secret_shape(value, Shape::ANY)).or_else(|| {
+        (field_masks_private_key_content(form, &format!("positional:{name}"))
+            && text_holds_private_key(value))
+        .then_some(PublicTextRefusal::PrivateKey)
+    }))
+}
+
+/// [`judge_flag`] for a slot row.
+pub fn judge_slot(row: &crate::form::slot_model::SlotRow) -> Standing {
+    if row.subkey.is_secret_bearing() {
+        Standing::NamedSecret
+    } else if row.valid_public_value() {
+        Standing::Public
+    } else {
+        Standing::Refused(PublicTextRefusal::InvalidNode)
+    }
+}
+
+/// The Text fields whose own values are long hex, by the tools' own help: a
+/// digest, an x-only key, a wallet id. Only the bare-hex check is off there.
+const HEX_VALUE_FIELDS: &[(&str, &str)] = &[
+    ("mnemonic build-descriptor", "--hash"),
+    ("mnemonic nostr", "--pubkey"),
+    ("mnemonic restore", "--expect-wallet-id"),
+    ("mnemonic verify-bundle", "--expect-wallet-id"),
+    ("md compile", "--unspendable-key"),
+    ("md encode", "--unspendable-key"),
+    ("mt encode", "--from"),
+    ("mt encode", "--to"),
+];
+
+fn judge_text(form: &str, flag: &str, value: &str) -> Standing {
+    use PublicTextRefusal as R;
+    if value.is_empty() {
+        return Standing::Public;
+    }
+    if text_value_is_secret_source(value) {
+        return Standing::NamedSecret;
     }
     let canonical = canonical_form(form);
-    if canonical.starts_with("mnemonic ") && flag == "--from" && text_public_node_value_invalid(value) {
-        return Some(PublicTextRefusal::InvalidNode);
+    let takes_no_kind = matches!(canonical.as_str(), "mt encode" | "mnemonic word-card");
+    // A wallet id for `mt encode` has no spaces; anything else there is judged as a node.
+    let judged_as_node = if canonical == "mt encode" {
+        value.contains(char::is_whitespace)
+    } else {
+        canonical.starts_with("mnemonic ")
+    };
+    if flag == "--from" && judged_as_node && text_public_node_value_invalid(value) {
+        return Standing::Refused(R::InvalidNode);
     }
     if let Some(f) = KIND_VALUE_FIELDS.iter().find(|f| f.form == canonical && f.flag == flag) {
         if f.is_unnamed(value) {
-            return Some(PublicTextRefusal::Unnamed(f.ask));
+            return Standing::Refused(R::Unnamed(f.ask));
         }
-        let rest = value.split_once('=').map_or("", |(_, r)| r);
-        if holds_seed_word_run(rest) {
-            return Some(PublicTextRefusal::SeedWords);
+        let (kind, rest) = value.split_once('=').unwrap_or(("", value));
+        if let Some(r) = public_kind_refusal(kind, rest) {
+            return Standing::Refused(r);
         }
-        if text_holds_private_key(rest) {
-            return Some(PublicTextRefusal::PrivateKey);
+    } else if !takes_no_kind && !canonical.contains(' ') {
+        // No form known: public if some field of this name takes it.
+        let mut same_flag = KIND_VALUE_FIELDS.iter().filter(|f| f.flag == flag).peekable();
+        if same_flag.peek().is_some() {
+            let first = same_flag.clone().next().map(|f| judge_text(f.form, flag, value));
+            return if same_flag.any(|f| judge_text(f.form, flag, value).is_public()) {
+                Standing::Public
+            } else {
+                first.unwrap_or(Standing::Public)
+            };
         }
     }
-    if bare_seed_words(value) {
-        return Some(PublicTextRefusal::SeedWords);
+    let shape = Shape {
+        // Base64 text can hold a run that looks like base58.
+        base58: !matches!(flag, "--ciphertext" | "--signature"),
+        hex: !HEX_VALUE_FIELDS.contains(&(canonical.as_str(), flag)),
+    };
+    if let Some(r) = secret_shape(value, shape) {
+        return Standing::Refused(r);
     }
-    let base64 = matches!(flag, "--ciphertext" | "--signature");
-    holds_whole_private_key(value, !base64).then_some(PublicTextRefusal::PrivateKey)
+    if field_masks_private_key_content(&canonical, flag) && text_holds_private_key(value) {
+        return Standing::Refused(R::PrivateKey);
+    }
+    Standing::Public
 }
 
-/// [`public_text_refusal`] for a public positional.
-pub fn public_positional_refusal(value: &str) -> Option<PublicTextRefusal> {
-    if bare_seed_words(value) {
-        Some(PublicTextRefusal::SeedWords)
-    } else {
-        holds_whole_private_key(value, true).then_some(PublicTextRefusal::PrivateKey)
-    }
-}
-
-/// [`public_text_refusal`] for a Path field: only a value that is itself a
-/// secret. A path that merely contains `ms1` (`cards/ms1-backup.txt`) is a path.
-pub fn path_refusal(value: &str) -> Option<PublicTextRefusal> {
-    let t = value.trim();
-    if t.contains(['/', '\\', '.']) {
+/// A public kind proves nothing by its name (`md1=<seed words>`): `rest` must
+/// be what the kind says. `-` and `@env:NAME` point at a value and hold none.
+fn public_kind_refusal(kind: &str, rest: &str) -> Option<PublicTextRefusal> {
+    if rest == "-" || is_env_reference(rest) {
         return None;
     }
-    public_positional_refusal(t)
+    if holds_seed_word_run(rest) {
+        return Some(PublicTextRefusal::SeedWords);
+    }
+    if text_holds_private_key(rest) {
+        return Some(PublicTextRefusal::PrivateKey);
+    }
+    if let Some(r) = secret_shape(rest, Shape::ANY) {
+        return Some(r);
+    }
+    let holds = match kind.trim().to_ascii_lowercase().as_str() {
+        "md1" => is_md1_cards(rest),
+        "literal" => is_public_descriptor(rest),
+        "bip388" => is_public_policy(rest),
+        node => public_composite_value(node, rest),
+    };
+    (!holds).then_some(PublicTextRefusal::InvalidNode)
 }
 
-/// Should the draft drop the Text `value` of `flag`? `key` is the form key
-/// `"<cli>:<subcommand>"`. With an unknown key a kind-value flag is judged by
-/// every field of that name: it stays only where at least one takes it.
-pub fn draft_text_is_secret(key: &str, flag: &str, value: &str) -> bool {
-    if text_value_is_secret_source(value) {
-        return true;
+/// One or more md1 strings by shape (a mistyped card stays a card, and the
+/// tool names the fault), grouped or not.
+fn is_md1_cards(s: &str) -> bool {
+    let mut cards = 0;
+    let shaped = s.split_whitespace().all(|w| {
+        let w = zeroize::Zeroizing::new(w.replace(['-', ','], "").to_ascii_lowercase());
+        let data = match w.strip_prefix("md1") {
+            Some(d) => {
+                cards += 1;
+                d
+            }
+            // A group of a card, not a word (`legal` is all card letters too).
+            None if all_seed_words(&[w.as_str()]) => return false,
+            None => w.as_str(),
+        };
+        cards > 0 && data.chars().all(|c| BECH32_CHARSET.contains(c))
+    });
+    shaped && cards > 0
+}
+
+/// Script and miniscript names, as a descriptor spells them.
+const DESCRIPTOR_NAMES: &[&str] = &[
+    "pkh", "wpkh", "sh", "wsh", "tr", "rawtr", "combo", "multi", "sortedmulti", "multi_a",
+    "sortedmulti_a", "pk", "pk_k", "pk_h", "older", "after", "sha256", "hash256", "ripemd160",
+    "hash160", "andor", "and_v", "and_b", "and_n", "or_b", "or_c", "or_d", "or_i", "thresh",
+    "musig", "addr",
+];
+
+/// The structure of a descriptor with public keys only: known names, balanced
+/// brackets, and every argument a number, a digest where one belongs, an
+/// address in `addr()`, or a public key.
+fn is_public_descriptor(s: &str) -> bool {
+    let s = s.trim();
+    let body = match s.rsplit_once('#') {
+        Some((b, sum)) if sum.len() == 8 && sum.chars().all(|c| c.is_ascii_alphanumeric()) => b,
+        Some(_) => return false,
+        None => s,
+    };
+    if !body.ends_with(')') {
+        return false;
     }
-    let form = key.replacen(':', " ", 1);
-    // A wallet label has no spaces; anything else there is judged as a node.
-    if form == "mt encode"
-        && flag == "--from"
-        && value.contains(char::is_whitespace)
-        && text_public_node_value_invalid(value)
-    {
-        return true;
+    let mut stack: Vec<&str> = Vec::new();
+    let mut from = 0;
+    for (i, c) in body.char_indices() {
+        if !matches!(c, '(' | ')' | '{' | '}' | ',') {
+            continue;
+        }
+        let word = body[from..i].trim();
+        from = i + 1;
+        if c == '(' {
+            let name = match word.split_once(':') {
+                Some((wrap, n)) if !wrap.is_empty() && wrap.chars().all(|c| "asctdvjnlu".contains(c)) => n,
+                Some(_) => return false,
+                None => word,
+            };
+            if !DESCRIPTOR_NAMES.contains(&name) {
+                return false;
+            }
+            stack.push(name);
+            continue;
+        }
+        let Some(parent) = stack.last().copied() else {
+            return false;
+        };
+        if !word.is_empty() && !is_descriptor_argument(parent, word) {
+            return false;
+        }
+        match c {
+            '{' if word.is_empty() => stack.push("{"),
+            '{' => return false,
+            '}' if parent == "{" => {
+                stack.pop();
+            }
+            ')' if parent != "{" => {
+                stack.pop();
+            }
+            ',' => {}
+            _ => return false,
+        }
     }
-    let known = KIND_VALUE_FIELDS.iter().any(|f| f.form == canonical_form(&form) && f.flag == flag);
-    let takes_no_kind = matches!(form.as_str(), "mt encode" | "mnemonic word-card");
-    let mut same_flag = KIND_VALUE_FIELDS.iter().filter(|f| f.flag == flag).peekable();
-    if !known && !takes_no_kind && same_flag.peek().is_some() {
-        return same_flag.all(|f| public_text_refusal(f.form, flag, value).is_some());
+    stack.is_empty() && body[from..].is_empty()
+}
+
+fn is_hex_of(s: &str, lens: &[usize]) -> bool {
+    lens.contains(&s.len()) && s.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+fn is_descriptor_argument(parent: &str, word: &str) -> bool {
+    match parent {
+        "sha256" | "hash256" => is_hex_of(word, &[64]),
+        "ripemd160" | "hash160" => is_hex_of(word, &[40]),
+        "addr" => word
+            .parse::<bitcoin::Address<bitcoin::address::NetworkUnchecked>>()
+            .is_ok(),
+        _ => {
+            (word.len() <= 10 && word.bytes().all(|b| b.is_ascii_digit())) || is_public_key_text(word)
+        }
     }
-    public_text_refusal(&form, flag, value).is_some()
+}
+
+/// `[fingerprint/path]` before a key (or after `@N`), then the rest.
+fn split_origin(s: &str) -> Option<&str> {
+    let Some(inner) = s.strip_prefix('[') else {
+        return Some(s);
+    };
+    let (origin, rest) = inner.split_once(']')?;
+    let (fp, path) = origin.split_once('/').unwrap_or((origin, ""));
+    (is_hex_of(fp, &[8]) && path.chars().all(|c| c.is_ascii_digit() || "/hH'".contains(c))).then_some(rest)
+}
+
+/// A key as a descriptor writes it: an optional origin, then an extended
+/// public key, `@N` or a hex public key, then an optional derivation.
+fn is_public_key_text(s: &str) -> bool {
+    let Some(rest) = split_origin(s.trim()) else {
+        return false;
+    };
+    let placeholder = rest.strip_prefix('@').map(|r| {
+        let digits = r.bytes().take_while(u8::is_ascii_digit).count();
+        (digits, &r[digits..])
+    });
+    let (is_key, tail) = match placeholder {
+        Some((digits, after)) => match split_origin(after) {
+            Some(tail) => ((1..=3).contains(&digits), tail),
+            None => return false,
+        },
+        None => {
+            let at = rest.find('/').unwrap_or(rest.len());
+            let key = &rest[..at];
+            let hex = is_hex_of(key, &[64])
+                || (is_hex_of(key, &[66]) && matches!(&key[..2], "02" | "03"))
+                || (is_hex_of(key, &[130]) && key.starts_with("04"));
+            (hex || parses_as_extended_public_key(key), &rest[at..])
+        }
+    };
+    is_key
+        && (tail.is_empty() || tail.starts_with('/'))
+        && tail.chars().all(|c| c.is_ascii_digit() || "/*<>;hH'".contains(c))
+}
+
+/// A BIP-388 policy JSON: a public template, public keys, and nothing beside
+/// them that has the shape of a secret.
+fn is_public_policy(s: &str) -> bool {
+    let Ok(serde_json::Value::Object(o)) = serde_json::from_str::<serde_json::Value>(s) else {
+        return false;
+    };
+    let template = o
+        .get("description_template")
+        .and_then(|v| v.as_str())
+        .is_some_and(is_public_descriptor);
+    let keys = o.get("keys_info").and_then(|v| v.as_array()).is_some_and(|ks| {
+        ks.iter().all(|k| k.as_str().is_some_and(is_public_key_text))
+    });
+    template
+        && keys
+        && o.iter().all(|(k, v)| {
+            matches!(k.as_str(), "description_template" | "keys_info")
+                || (secret_shape(k, Shape::ANY).is_none()
+                    && match v {
+                        serde_json::Value::String(t) => {
+                            labelled_secret(t).or_else(|| secret_shape(t, Shape::ANY)).is_none()
+                        }
+                        serde_json::Value::Array(_) | serde_json::Value::Object(_) => false,
+                        _ => true,
+                    })
+        })
+}
+
+/// `phrase=…`, `ms1=…` in a field that takes no kind.
+fn labelled_secret(value: &str) -> Option<PublicTextRefusal> {
+    let (node, _) = crate::form::channels::text_value_names_secret_node(value)?;
+    Some(match node {
+        "phrase" | "electrum-phrase" | "seedqr" => PublicTextRefusal::SeedWords,
+        _ => PublicTextRefusal::PrivateKey,
+    })
+}
+
+/// Which shapes [`secret_shape`] looks for beside seed words and cards.
+#[derive(Clone, Copy)]
+struct Shape {
+    /// A WIF or a BIP-38 string anywhere in the value (else only as the whole value).
+    base58: bool,
+    /// A bare hex number of 32 digits or more.
+    hex: bool,
+}
+
+impl Shape {
+    const ANY: Shape = Shape { base58: true, hex: true };
+}
+
+/// Does `value`, or what follows its first `=`, have the shape of a secret?
+fn secret_shape(value: &str, shape: Shape) -> Option<PublicTextRefusal> {
+    let (label, rest) = value.split_once('=').map_or(("", None), |(l, r)| (l, Some(r)));
+    if bare_seed_words(value) || rest.is_some_and(bare_seed_words) {
+        return Some(PublicTextRefusal::SeedWords);
+    }
+    if holds_whole_private_key(value, shape.base58) || is_checked_private_key(value.trim()) {
+        return Some(PublicTextRefusal::PrivateKey);
+    }
+    // `sha256=<hex>` (md compose) names a digest.
+    let digest = ["sha256", "hash256", "hash160", "ripemd160"].iter().any(|h| label.ends_with(h));
+    (shape.hex && (is_bare_hex(value) || (!digest && rest.is_some_and(is_bare_hex))))
+        .then_some(PublicTextRefusal::RawHex)
+}
+
+/// [`secret_shape`] as a yes or no, for a value that was dropped from a draft.
+pub fn text_has_secret_shape(value: &str) -> bool {
+    secret_shape(value, Shape::ANY).is_some()
+}
+
+/// Does `value` begin with one of the five public node names and a `=`?
+pub fn names_public_node(value: &str) -> bool {
+    value.split_once('=').is_some_and(|(l, _)| {
+        ["xpub", "fingerprint", "path", "mk1", "address"].iter().any(|n| l.trim().eq_ignore_ascii_case(n))
+    })
+}
+
+/// 32 to 128 hex digits, spaced or not, with or without `0x`: entropy, a raw
+/// key or the digits of a SeedQR.
+fn is_bare_hex(s: &str) -> bool {
+    let s = s.trim();
+    let s = s.strip_prefix("0x").unwrap_or(s);
+    let digits = s.chars().filter(|c| !c.is_whitespace()).count();
+    (32..=128).contains(&digits) && s.chars().all(|c| c.is_whitespace() || c.is_ascii_hexdigit())
+}
+
+/// The whole value is a WIF or a BIP-38 string, checksum and all.
+fn is_checked_private_key(s: &str) -> bool {
+    s.parse::<bitcoin::PrivateKey>().is_ok()
+        || (s.starts_with("6P")
+            && bitcoin::base58::decode_check(s)
+                .map(zeroize::Zeroizing::new)
+                .is_ok_and(|raw| raw.len() == 39))
+}
+
+/// [`secret_shape`] for a path. A name that only starts like a card
+/// (`cards/ms1-backup.txt`) is a name, and a file may be named by a digest; a
+/// folder or file named by a whole card, key or phrase is refused.
+fn path_refusal(value: &str) -> Option<PublicTextRefusal> {
+    let t = value.trim();
+    if let Some(r) = labelled_secret(t) {
+        return Some(r);
+    }
+    if !t.contains(['/', '\\', '.']) {
+        return secret_shape(t, Shape::ANY);
+    }
+    t.split(['/', '\\', '.'])
+        .find_map(|part| secret_shape(part, Shape { base58: true, hex: false }))
 }
 
 /// Shortest xprv or ms1 word that counts as one in a field no kind guards
 /// (`--wallet-name "ms1 backup"` is a label).
 const WHOLE_KEY_MIN: usize = 20;
 
-/// A word that is an xprv, an ms1 card or (when `wif`) a WIF, not just a start of one.
-fn holds_whole_private_key(value: &str, wif: bool) -> bool {
+/// `prefix` and then only bech32 data characters (a mistyped card is a card).
+fn is_card_shaped(word: &str, prefix: &str) -> bool {
+    word.len() >= WHOLE_KEY_MIN
+        && word.get(..prefix.len()).is_some_and(|p| p.eq_ignore_ascii_case(prefix))
+        && word[prefix.len()..]
+            .chars()
+            .all(|c| BECH32_CHARSET.contains(c.to_ascii_lowercase()))
+}
+
+/// A word that is an xprv, an ms1 card, an nsec or (when `base58`) a WIF or a
+/// BIP-38 string, not just a start of one; or an ms1 card in groups, as
+/// `ms encode` prints it.
+fn holds_whole_private_key(value: &str, base58: bool) -> bool {
+    let last = value.rsplit('=').next().unwrap_or(value);
+    let grouped = zeroize::Zeroizing::new(
+        last.chars()
+            .filter(|c| !c.is_whitespace() && !matches!(c, '-' | ','))
+            .collect::<String>(),
+    );
+    if is_card_shaped(&grouped, "ms1") {
+        return true;
+    }
     value.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| {
         (w.len() >= WHOLE_KEY_MIN
             && (crate::form::tree_model::is_xprv_like(w)
                 || w.get(..3).is_some_and(|p| p.eq_ignore_ascii_case("ms1"))))
-            || (wif && word_holds_wif_shape(w))
+            || is_card_shaped(w, "nsec1")
+            || (base58 && (word_holds_wif_shape(w) || word_is_bip38_shaped(w)))
     })
+}
+
+/// `6P…`: a BIP-38 string (58 characters), or most of one.
+fn word_is_bip38_shaped(word: &str) -> bool {
+    word.len() >= WIF_SHAPE_MIN && word.starts_with("6P") && word.chars().all(is_base58_char)
 }
 
 /// Three or more seed words in a row, in one language: no value of a public
@@ -471,10 +844,11 @@ fn is_base58_char(c: char) -> bool {
     c.is_ascii_alphanumeric() && !matches!(c, '0' | 'O' | 'I' | 'l')
 }
 
+const BECH32_CHARSET: &str = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+
 /// BIP-173 shape only (no checksum): one case throughout, a non-empty HRP
 /// before the last `1`, and a data part in the bech32 charset.
 fn is_bech32_shaped(word: &str) -> bool {
-    const CHARSET: &str = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
     let lower = word.bytes().all(|b| !b.is_ascii_uppercase());
     let upper = word.bytes().all(|b| !b.is_ascii_lowercase());
     if !(lower || upper) {
@@ -483,7 +857,7 @@ fn is_bech32_shaped(word: &str) -> bool {
     match word.rfind('1') {
         Some(i) if i > 0 => word[i + 1..]
             .chars()
-            .all(|c| CHARSET.contains(c.to_ascii_lowercase())),
+            .all(|c| BECH32_CHARSET.contains(c.to_ascii_lowercase())),
         _ => false,
     }
 }
@@ -530,13 +904,20 @@ pub fn public_composite_value(node: &str, value: &str) -> bool {
     if SECRET_NODE_TYPES_ARGV.contains(&node) {
         return false;
     }
+    // The mr/mt/me tabs' seat rows use the seat number as the "node" and hold
+    // a path, a language or nothing, never a node-labelled secret.
+    // `public_node_vocabulary_covers_every_schema_node` pins that every named
+    // node in a schema is a secret node or one of the five below.
+    if is_seat_number(node) {
+        return path_refusal(value).is_none();
+    }
     if value.is_empty() {
-        return true;
+        return ["xpub", "fingerprint", "path", "address", "mk1"].contains(&node);
     }
     match node {
         "xpub" => parses_as_extended_public_key(value),
         "fingerprint" => value.parse::<bitcoin::bip32::Fingerprint>().is_ok(),
-        "path" => value.parse::<bitcoin::bip32::DerivationPath>().is_ok(),
+        "path" => is_derivation_path(value),
         "address" => value
             .parse::<bitcoin::Address<bitcoin::address::NetworkUnchecked>>()
             .is_ok(),
@@ -546,13 +927,22 @@ pub fn public_composite_value(node: &str, value: &str) -> bool {
             let cleaned = zeroize::Zeroizing::new(value.replace(['-', ','], ""));
             mk_codec::decode(&cleaned.split_whitespace().collect::<Vec<_>>()).is_ok()
         }
-        // Not a conversion node type at all: the mr/mt/me tabs' seat rows use the
-        // seat number as the "node" and hold a path or a public value, never
-        // a node-labelled secret. `public_node_vocabulary_covers_every_schema_node`
-        // pins that every named node in a schema is a secret node or one of the
-        // five above.
-        _ => true,
+        // Neither a node nor a seat number: nothing says the value is public.
+        _ => false,
     }
+}
+
+/// A BIP-32 path whose steps are no longer than a step can be: `00…01` (seed
+/// entropy in hex) would otherwise parse as the one step 1.
+pub(crate) fn is_derivation_path(value: &str) -> bool {
+    value.parse::<bitcoin::bip32::DerivationPath>().is_ok()
+        && value.split('/').all(|step| step.len() <= "2147483647'".len())
+}
+
+/// The position of a seat row, as typed (empty while it is not filled in).
+fn is_seat_number(node: &str) -> bool {
+    let n = node.trim();
+    n.len() <= 3 && n.bytes().all(|b| b.is_ascii_digit())
 }
 
 /// A plain-Text `<node>=<value>` (`restore --from xpub=...`) whose node is one of

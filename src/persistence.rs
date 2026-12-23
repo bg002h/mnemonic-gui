@@ -96,62 +96,49 @@ fn draft_value_is_secret(key: &str, k: &str, v: &FlagValue) -> bool {
     if crate::secrets::schema_secret_flag_names().contains(k) {
         return true;
     }
-    match v {
-        // Drop secret-class NodeValueComposite entries. cycle-3 H3: the WIDE
-        // argv/redaction set (`SECRET_NODE_TYPES_ARGV` = narrow + minikey) —
-        // `minikey` is a Casascius mini PRIVATE KEY and must not persist
-        // plaintext to state.json. The delta over the narrow set is exactly
-        // {minikey}; nothing argv-secret-but-persist-safe exists.
-        // codex-gui-conv-persist: keep a node value only when it parses as
-        // the PUBLIC node type its label names (an argv-secret node never
-        // does), so a phrase left under a public label is not saved.
-        FlagValue::NodeValueComposite { node, value } => {
-            !crate::secrets::public_composite_value(node, value)
-        }
-        // A named secret (`restore --from ms1=<card>`; FOLLOWUP
-        // `restore-from-secret-node-unmasked-and-persisted`), and every value
-        // a public text field treats as a secret (journey 2026-12-23 c1).
-        FlagValue::Text(s) => {
-            if crate::secrets::draft_text_is_secret(key, k, s) {
-                return true;
-            }
-            // DESIGN §B2–B4: a private key (xprv or WIF) pasted into a
-            // public key / descriptor field never persists. This layer
-            // has no subcommand context, so it keys on the fields' NAMES
-            // (`--descriptor`, `--key`, `--cosigner`, `--xpub`,
-            // `--target-xpub`, `--target-address`, `--add-path`,
-            // `--descriptor-from`) wherever they occur — fail-closed.
-            crate::secrets::PRIVATE_KEY_CONTENT_FIELDS.iter().any(|(_, f)| *f == k)
-                && crate::secrets::text_holds_private_key(s)
-        }
-        FlagValue::Path(s) => crate::secrets::path_refusal(s).is_some(),
-        _ => false,
+    // Everything else is the one judge's answer (journey 2026-12-23 c1): kept
+    // only when proven public for this field.
+    if !crate::secrets::judge_flag(&key.replacen(':', " ", 1), k, v).is_public() {
+        return true;
     }
+    // DESIGN §B2–B4: a private key (xprv or WIF) pasted into a public key /
+    // descriptor field never persists, wherever a field of that NAME occurs —
+    // fail-closed.
+    matches!(v, FlagValue::Text(s)
+        if crate::secrets::PRIVATE_KEY_CONTENT_FIELDS.iter().any(|(_, f)| *f == k)
+            && crate::secrets::text_holds_private_key(s))
 }
 
 /// Did the holder see a SEED (or a key) in this dropped value? A public value
-/// that merely does not parse (a mistyped fingerprint) is dropped too, but
-/// saying "a seed was saved" about it would be false.
-fn dropped_value_may_be_a_seed(v: &FlagValue) -> bool {
-    match v {
-        FlagValue::NodeValueComposite { node, value } => {
-            !value.is_empty()
-                && (crate::secrets::node_type_is_argv_secret(node) || text_may_be_a_seed(value))
+/// that merely does not parse (a mistyped fingerprint or descriptor) is
+/// dropped too, but saying "a seed was saved" about it would be false.
+fn dropped_value_may_be_a_seed(key: &str, k: &str, v: &FlagValue) -> bool {
+    use crate::secrets::{PublicTextRefusal as R, Standing};
+    let (text, held) = match v {
+        FlagValue::NodeValueComposite { node, value } => (format!("{node} {value}"), !value.is_empty()),
+        FlagValue::Text(s) | FlagValue::Path(s) => (s.clone(), !s.is_empty()),
+        _ => return false,
+    };
+    let text = zeroize::Zeroizing::new(text);
+    if !held {
+        return false;
+    }
+    match crate::secrets::judge_flag(&key.replacen(':', " ", 1), k, v) {
+        Standing::Refused(R::InvalidNode) => text_may_be_a_seed(&text),
+        // A public kind this field does not take (`fingerprint=5436d724`).
+        Standing::Refused(R::Unnamed(_)) => {
+            !crate::secrets::names_public_node(&text) || text_may_be_a_seed(&text)
         }
-        FlagValue::Text(s) | FlagValue::Path(s) => {
-            !s.is_empty()
-                && (!crate::secrets::text_public_node_value_invalid(s) || text_may_be_a_seed(s))
-        }
-        _ => false,
+        // Dropped for the flag's name alone, or a secret by kind or shape.
+        _ => true,
     }
 }
 
-/// Several words, a private key, or a long value that is no extended public key.
+/// Several words, or the shape of a private key.
 fn text_may_be_a_seed(s: &str) -> bool {
-    let core = s.rsplit('=').next().unwrap_or(s).trim();
     crate::secrets::text_holds_private_key(s)
-        || core.split_whitespace().count() >= 3
-        || (core.len() >= 32 && core.get(1..4) != Some("pub"))
+        || crate::secrets::text_has_secret_shape(s)
+        || s.split_whitespace().count() >= 4
 }
 
 pub(crate) fn redact_form(key: &str, state: &FormState) -> FormState {
@@ -174,7 +161,7 @@ pub(crate) fn redact_form(key: &str, state: &FormState) -> FormState {
             subkey: r.subkey,
             // A public slot value that does not parse as its declared type may
             // be a private phrase typed under a public label: never saved.
-            value: if r.valid_public_value() { r.value.clone() } else { String::new() },
+            value: if crate::secrets::judge_slot(r).is_public() { r.value.clone() } else { String::new() },
         })
         .collect();
 
@@ -434,7 +421,7 @@ pub fn load(path: &Path) -> Option<PersistedState> {
             if !draft_value_is_secret(key, k, v) {
                 return true;
             }
-            seed |= dropped_value_may_be_a_seed(v);
+            seed |= dropped_value_may_be_a_seed(key, k, v);
             // An old draft's unticked `--passphrase-stdin` holds no text.
             scrubbed |= !matches!(v, FlagValue::Boolean(_));
             match v {
@@ -446,12 +433,24 @@ pub fn load(path: &Path) -> Option<PersistedState> {
         });
         form.slots.rows.retain_mut(|row| {
             let secret = row.subkey.is_secret_bearing();
-            if secret || !row.valid_public_value() {
+            if !crate::secrets::judge_slot(row).is_public() {
                 seed |= !row.value.is_empty() && (secret || text_may_be_a_seed(&row.value));
                 scrubbed = true;
                 zeroize::Zeroize::zeroize(&mut row.value);
             }
             !secret
+        });
+        // Positionals are never saved; a file that holds one is from an old
+        // version or edited by hand.
+        let form_name = key.replacen(':', " ", 1);
+        form.positionals.retain_mut(|p| {
+            let keep = crate::secrets::judge_positional(&form_name, "", p).is_public();
+            if !keep {
+                seed = true;
+                scrubbed = true;
+                zeroize::Zeroize::zeroize(p);
+            }
+            keep
         });
     }
     // Brian 2026-11-30: a confirm-gated override in a hand-edited file never

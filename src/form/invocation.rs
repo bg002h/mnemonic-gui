@@ -355,11 +355,18 @@ pub fn assemble_argv_with_sources(
                 continue;
             }
             // Slot tokens come in pairs ["--slot", "@N.subkey=value"]; the
-            // value token is secret iff its subkey is secret-bearing (Phrase /
-            // Seedqr / Entropy / Ms1 / Wif / Xprv). `to_slot_argv_masked`
-            // carries the per-token bit (the "--slot" token is always false).
+            // value token is a secret SOURCE iff its subkey is secret-bearing
+            // (Phrase / Seedqr / Entropy / Ms1 / Wif / Xprv).
+            // `to_slot_argv_masked` carries the mask bit (the "--slot" token
+            // is always false), which also covers a public subkey whose value
+            // is not what the subkey says.
             for (token, secret) in state.slots.to_slot_argv_masked() {
-                if secret {
+                let named = |t: &str| {
+                    t.split_once('=')
+                        .and_then(|(lhs, _)| lhs.split_once('.'))
+                        .is_some_and(|(_, k)| crate::secrets::SECRET_SLOT_SUBKEYS.contains(&k))
+                };
+                if secret && named(&token) {
                     if let Some((lhs, _)) = token.split_once('=') {
                         let subkey = lhs.split_once('.').map(|(_, k)| k).unwrap_or(lhs);
                         sites.push(SourceSite {
@@ -483,19 +490,12 @@ pub fn assemble_argv_with_sources(
             }
         }
     } else {
-        let field = subcommand
-            .positional_args
-            .first()
-            .map(|p| format!("positional:{}", p.name))
-            .unwrap_or_default();
-        let maskable = crate::secrets::field_masks_private_key_content(&base, &field);
+        let name = subcommand.positional_args.first().map_or("", |p| p.name);
         for pos in &state.positionals {
             if !pos.is_empty() {
-                // DESIGN §B2–B4: masked by content in the listed fields.
                 positionals.push((
                     pos.clone(),
-                    (maskable && crate::secrets::text_holds_private_key(pos))
-                        || crate::secrets::public_positional_refusal(pos).is_some(),
+                    !crate::secrets::judge_positional(&base, name, pos).is_public(),
                 ));
             }
         }
@@ -592,6 +592,10 @@ fn emit_one(
     if is_at_default(flag, value) {
         return;
     }
+    // The one judge (journey 2026-12-23 c1): this value's token is masked
+    // unless it is proven public here, whatever any other field holds.
+    let masked = crate::secrets::flag_is_secret(flag)
+        || !crate::secrets::judge_flag(base, flag.name, value).is_public();
     match (&flag.kind, value) {
         (FlagKind::Text, FlagValue::Text(v))
             if !v.is_empty() => {
@@ -602,13 +606,7 @@ fn emit_one(
                 // (`restore --from ms1=<card>`) is a secret SOURCE by
                 // content (DESIGN §A4.1), whatever follows the `=`.
                 let named = crate::form::channels::text_value_names_secret_node(v);
-                // DESIGN §B2–B4: a private key pasted into a public md field
-                // is masked in every command display (not a planner source:
-                // md refuses it).
-                let private_key = crate::secrets::field_masks_private_key_content(base, flag.name)
-                    && crate::secrets::text_holds_private_key(v);
-                let invalid = crate::secrets::public_text_refusal(base, flag.name, v).is_some();
-                mask.push(named.is_some() || private_key || invalid);
+                mask.push(masked);
                 if let Some((node, _)) = named {
                     sites.push(SourceSite {
                         key: format!("{base} {} {node}=", flag.name),
@@ -633,7 +631,7 @@ fn emit_one(
                 argv.push(flag.name.to_string());
                 mask.push(false);
                 argv.push(v.clone());
-                mask.push(false);
+                mask.push(masked);
             }
         (FlagKind::Boolean, FlagValue::Boolean(true)) => {
             argv.push(flag.name.to_string());
@@ -668,14 +666,10 @@ fn emit_one(
                 argv.push(flag.name.to_string());
                 mask.push(false);
                 argv.push(format!("{}={}", node, value));
-                // v0.39.0: secret iff the flag is secret-bearing (--share) OR
-                // the node is a secret class (--from phrase=<seed>). cycle-3 H3:
-                // use the WIDE argv set so `--from minikey=…` (a private key)
-                // masks too.
-                mask.push(
-                    crate::secrets::flag_is_secret(flag)
-                        || crate::secrets::node_type_is_argv_secret(node),
-                );
+                // v0.39.0: secret iff the flag is secret-bearing (--share), the
+                // node is a secret class (--from phrase=<seed>, `minikey=…`),
+                // or the value is not what its public node says.
+                mask.push(masked);
                 if crate::secrets::node_type_is_argv_secret(node) {
                     sites.push(SourceSite {
                         key: format!("{base} {} {node}=", flag.name),
@@ -704,7 +698,7 @@ fn emit_one(
             argv.push(flag.name.to_string());
             mask.push(false);
             argv.push(token);
-            mask.push(false);
+            mask.push(masked);
         }
         (FlagKind::TaggedOrIndexed(_), FlagValue::TaggedOrIndexed(tv)) => {
             argv.push(flag.name.to_string());
@@ -713,7 +707,7 @@ fn emit_one(
                 TaggedOrIndexedValue::Tag(t) => t.clone(),
                 TaggedOrIndexedValue::Indexed(n) => format!("@{}", n),
             });
-            mask.push(false);
+            mask.push(masked);
         }
         (FlagKind::Path { stdio_sentinel, .. }, FlagValue::Path(p)) => {
             if p.is_empty() {
@@ -728,7 +722,7 @@ fn emit_one(
             argv.push(flag.name.to_string());
             mask.push(false);
             argv.push(p.clone());
-            mask.push(crate::secrets::path_refusal(p).is_some());
+            mask.push(masked);
         }
         // Type-shape mismatch: state carries the wrong FlagValue for this
         // flag's FlagKind. Phase 2 trusts the form widget to maintain the

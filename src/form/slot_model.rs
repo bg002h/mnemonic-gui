@@ -125,14 +125,14 @@ impl Default for SlotRow {
 impl SlotRow {
     /// Preserve a watch-only draft only when its value parses as its declared type.
     pub fn valid_public_value(&self) -> bool {
-        use bitcoin::bip32::{DerivationPath, Fingerprint, Xpub};
+        use bitcoin::bip32::{Fingerprint, Xpub};
         if self.subkey.is_secret_bearing() {
             return false;
         }
         self.value.is_empty() || match self.subkey {
             SlotSubkey::Xpub | SlotSubkey::MasterXpub => self.value.parse::<Xpub>().is_ok(),
             SlotSubkey::Fingerprint => self.value.parse::<Fingerprint>().is_ok(),
-            SlotSubkey::Path => self.value.parse::<DerivationPath>().is_ok(),
+            SlotSubkey::Path => crate::secrets::is_derivation_path(&self.value),
             _ => false,
         }
     }
@@ -205,8 +205,9 @@ impl SlotState {
 
     /// v0.39.0 — like [`to_slot_argv`], but pairs each token with its
     /// secret-mask bit for the on-screen-command masking. The `"--slot"` token
-    /// is always `false`; the `"@N.subkey=value"` value token is `true` iff the
-    /// subkey is secret-bearing (Phrase / Seedqr / Entropy / Ms1 / Wif / Xprv).
+    /// is always `false`; the `"@N.subkey=value"` value token is `true` unless
+    /// the row is proven public (`secrets::judge_slot`): a secret-bearing
+    /// subkey, or a public one over a value that is not what it says.
     /// `is_secret_bearing()` is the same gate v0.38.0's split-brain test (T3)
     /// pins equal to the persistence `SECRET_SLOT_SUBKEYS` set.
     pub fn to_slot_argv_masked(&self) -> Vec<(String, bool)> {
@@ -218,7 +219,7 @@ impl SlotState {
             out.push(("--slot".to_string(), false));
             out.push((
                 format!("@{}.{}={}", row.index, row.subkey.as_str(), row.value),
-                row.subkey.is_secret_bearing(),
+                !crate::secrets::judge_slot(row).is_public(),
             ));
         }
         out

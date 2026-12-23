@@ -662,13 +662,15 @@ fn render_row(
                 // undo scrub keyed to this field. Only the undo history is
                 // scrubbed for such a value.
                 let form = format!("{} {}", tab.bin_name(), subcommand);
-                let invalid =
-                    |v: &str| crate::secrets::public_text_refusal(&form, flag.name, v).is_some();
-                let is_secret_value = invalid(s) || crate::secrets::text_value_is_secret_source(s)
-                    || (crate::secrets::field_masks_private_key_content(
-                        &format!("{} {}", tab.bin_name(), subcommand),
-                        flag.name,
-                    ) && crate::secrets::text_holds_private_key(s));
+                let not_public = |v: &str| {
+                    let v = FlagValue::Text(v.to_string());
+                    let public = crate::secrets::judge_flag(&form, flag.name, &v).is_public();
+                    if let FlagValue::Text(mut t) = v {
+                        zeroize::Zeroize::zeroize(&mut t);
+                    }
+                    !public
+                };
+                let is_secret_value = not_public(s);
                 let ctx = ui.ctx().clone();
                 let field_id = ui.unique_id().with("text_secret_node_reveal");
                 let mut edit = egui::TextEdit::singleline(s).id(field_id);
@@ -676,8 +678,7 @@ fn render_row(
                     edit = edit.hint_text(d);
                 }
                 ui.add(edit);
-                if is_secret_value || invalid(s) || crate::secrets::text_value_is_secret_source(s)
-                    || crate::secrets::text_holds_private_key(s) {
+                if is_secret_value || not_public(s) || crate::secrets::text_holds_private_key(s) {
                     crate::form::secret_widget::clear_private_undo(&ctx, field_id);
                 }
             }
