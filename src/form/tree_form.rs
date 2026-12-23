@@ -711,7 +711,8 @@ fn render_payload(
                 ui.label("key");
                 // FIX seed-visible R1: a mis-pasted xprv-shaped key is shown as
                 // typed (the amber `key_hint` still warns); never saved.
-                ui.add(egui::TextEdit::singleline(&mut node.key));
+                let id = egui::Id::new(("tree_key", node.id));
+                ui.add(egui::TextEdit::singleline(&mut node.key).id(id));
             });
             key_hint(ui, &node.key);
         }
@@ -732,7 +733,8 @@ fn render_payload(
                     ui.horizontal(|ui| {
                         ui.label(format!("keys[{i}]"));
                         // FIX seed-visible R1: shown as typed, like the single Key arm.
-                        ui.add(egui::TextEdit::singleline(&mut node.keys[i]));
+                        let id = egui::Id::new(("tree_key", node.id, i));
+                        ui.add(egui::TextEdit::singleline(&mut node.keys[i]).id(id));
                         if ui.small_button("✕").on_hover_text("remove key row").clicked()
                         {
                             remove_at = Some(i);
@@ -755,7 +757,8 @@ fn render_payload(
             let want = if shape == PayloadShape::Hex64 { 64 } else { 40 };
             ui.horizontal(|ui| {
                 ui.label("hex digest");
-                ui.text_edit_singleline(&mut node.hex);
+                let id = egui::Id::new(("tree_hex", node.id));
+                ui.add(egui::TextEdit::singleline(&mut node.hex).id(id));
                 ui.weak(format!("({want} hex chars)"));
             });
             if !node.hex.is_empty()
@@ -779,7 +782,8 @@ fn render_payload(
         PayloadShape::Wrap => {
             ui.horizontal(|ui| {
                 ui.label("w");
-                ui.text_edit_singleline(&mut node.w);
+                let id = egui::Id::new(("tree_wrap", node.id));
+                ui.add(egui::TextEdit::singleline(&mut node.w).id(id));
             });
             // Free text because wrappers compose (e.g. "sv") — SPEC §2.2.
             ui.weak("wrappers: a s c d v j n l u t (compose, e.g. \"sv\")");

@@ -473,6 +473,10 @@ pub(crate) fn render_repeating(
         }
     });
 
+    if (tab, flag.name) == (CliTab::Md, "--key") {
+        ui.weak(KEY_EXAMPLE);
+    }
+
     // Per-frame required-row seed (see fn doc).
     let has_rows = state.values.iter().any(|(k, _)| k == flag.name);
     if flag.required && !has_rows {
@@ -520,6 +524,12 @@ pub(crate) fn render_repeating(
     if let Some((i, row_idx)) = remove_at {
         let (_, mut gone) = state.values.remove(i);
         zeroize_flag_value(&mut gone);
+        // The rows after it move up one place: no row takes over the cursor or
+        // the undo history of another.
+        for r in row_idx..indices.len() {
+            let id = text_box_id(tab.bin_name(), subcommand, flag.name, Some(r));
+            crate::form::secret_widget::discard_editor_state(ui.ctx(), id);
+        }
         if is_path {
             // Every row from `row_idx` on moved up one position.
             for r in row_idx..indices.len() {
@@ -611,6 +621,24 @@ pub fn render(
     render_row(ui, tab, subcommand, flag, value, state, disabled_options, None);
 }
 
+/// The Id of a text box, from the field it belongs to and never from its place
+/// on the screen: a box whose first character shows or hides other fields
+/// keeps the keyboard (journey 2026-12-23 i8).
+pub fn text_box_id(bin: &str, subcommand: &str, field: &str, row: Option<usize>) -> egui::Id {
+    egui::Id::new(("gui_text_box", bin, subcommand, field, row.unwrap_or(0)))
+}
+
+/// What an empty md template box shows (journey 2026-12-23 i9).
+pub const TEMPLATE_EXAMPLE: &str = "wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*))";
+
+/// What stands at every md `--key` field.
+pub const KEY_EXAMPLE: &str = "@0=xpub... : the number is the key's place in the template";
+
+/// An md template box: the example in it, and room to read it.
+pub fn template_example<'t>(ui: &egui::Ui, edit: egui::TextEdit<'t>) -> egui::TextEdit<'t> {
+    edit.hint_text(TEMPLATE_EXAMPLE).desired_width(ui.available_width().min(480.0))
+}
+
 /// Per-row renderer behind [`render`] (v0.30.0 SPEC §3).
 ///
 /// `row` semantics:
@@ -672,10 +700,12 @@ fn render_row(
                 };
                 let is_secret_value = not_public(s);
                 let ctx = ui.ctx().clone();
-                let field_id = ui.unique_id().with("text_secret_node_reveal");
+                let field_id = text_box_id(tab.bin_name(), subcommand, flag.name, row);
                 let mut edit = egui::TextEdit::singleline(s).id(field_id);
                 if let Some(d) = flag.default_value {
                     edit = edit.hint_text(d);
+                } else if (tab, flag.name) == (CliTab::Md, "--template") {
+                    edit = template_example(ui, edit);
                 }
                 ui.add(edit);
                 if is_secret_value || not_public(s) || crate::secrets::text_holds_private_key(s) {
@@ -930,14 +960,12 @@ fn render_row(
                 // (e.g. `--output`'s `-` stdout sentinel). The `stdio` button
                 // still writes a literal `-` — visible as real text,
                 // suppressed from argv by `is_at_default` (same net argv).
-                match flag.default_value {
-                    Some(d) => {
-                        ui.add(egui::TextEdit::singleline(p).hint_text(d));
-                    }
-                    None => {
-                        ui.text_edit_singleline(p);
-                    }
-                }
+                let id = text_box_id(tab.bin_name(), subcommand, flag.name, row);
+                let edit = egui::TextEdit::singleline(p).id(id);
+                ui.add(match flag.default_value {
+                    Some(d) => edit.hint_text(d),
+                    None => edit,
+                });
                 // FOLLOWUP `gui-path-flag-no-file-picker`: the "Browse…"
                 // button opens the flag's declared dialog (open / save /
                 // folder) and writes the chosen path into this same field.
@@ -959,8 +987,10 @@ fn render_row(
             // a path with Browse…, a word-list dropdown, or nothing.
             (FlagKind::SeatRow(kind), FlagValue::NodeValueComposite { node, value }) => {
                 ui.label("seed #");
+                let id = text_box_id(tab.bin_name(), subcommand, flag.name, row);
                 ui.add(
                     egui::TextEdit::singleline(node)
+                        .id(id.with("seat"))
                         .desired_width(36.0)
                         .hint_text("N"),
                 );
@@ -968,7 +998,7 @@ fn render_row(
                     crate::schema::SeatValue::None => {}
                     crate::schema::SeatValue::Path => {
                         ui.label("=");
-                        ui.add(egui::TextEdit::singleline(value).hint_text("path"));
+                        ui.add(egui::TextEdit::singleline(value).id(id).hint_text("path"));
                         crate::form::path_picker::browse_button(
                             ui,
                             crate::form::path_picker::field_id(

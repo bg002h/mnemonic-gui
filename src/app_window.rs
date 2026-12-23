@@ -1135,7 +1135,12 @@ impl MnemonicGuiApp {
                         // FIX seed-visible R1: a private key pasted into a
                         // public md positional is shown as typed (never saved,
                         // and Run refuses it: `private-key-in-public-field`).
-                        ui.add(egui::TextEdit::singleline(&mut state.positionals[i]));
+                        let id = crate::form::widget::text_box_id(sch.cli_name, sub.name, pos.name, None);
+                        let mut edit = egui::TextEdit::singleline(&mut state.positionals[i]).id(id);
+                        if (sch.cli_name, pos.name) == ("md", "template") {
+                            edit = crate::form::widget::template_example(ui, edit);
+                        }
+                        ui.add(edit);
                     });
                 }
                 // v0.32.0 (node-tree SPEC §2.2): the tree form renders
