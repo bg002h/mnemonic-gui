@@ -176,6 +176,32 @@ fn i1_a_long_preview_scrolls_in_the_bar() {
     }
 }
 
+/// The bar takes its new height at once when the preview grows; it does not
+/// creep there over many frames.
+#[test]
+fn i1_the_bar_settles_at_once() {
+    for (tab, sub, flag) in [
+        (CliTab::Md, "address", "--template"),
+        (CliTab::Mnemonic, "restore", "--descriptor"),
+        (CliTab::Mnemonic, "verify-bundle", "--descriptor"),
+    ] {
+        for (run, size) in
+            [(None, [920.0, 720.0]), (Some(long_result()), [920.0, 720.0]), (None, [640.0, 480.0])]
+        {
+            let mut h = window(at(tab, sub, None, run), size, 1.0);
+            let long = "wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*))".repeat(20);
+            let key = format!("{}:{sub}", tab.bin_name());
+            let form = h.state_mut().form_state.get_mut(&key).unwrap();
+            form.values.retain(|(k, _)| k != flag);
+            form.values.push((flag.into(), FlagValue::Text(long)));
+            h.run_steps(5);
+            let now = rect(&h, "Run");
+            h.run_steps(60);
+            assert_eq!(now, rect(&h, "Run"), "{sub} {size:?}: still moving after 5 frames");
+        }
+    }
+}
+
 /// On a short form the result has everything below the bar; on a long form
 /// it still has a useful part of the window.
 #[test]

@@ -488,10 +488,18 @@ impl Heights {
         wanted.clamp(least, most)
     }
 
-    /// The preview and message area's greatest height in `room` (the panel
-    /// below its header).
-    fn details_most(&self, room: f32) -> f32 {
-        (room - self.buttons - Self::FORM_MIN - 12.0).min(room * 0.45).max(0.0)
+    /// The preview and message area's greatest height. It follows from the
+    /// window and what the result area takes at least, never from the bar:
+    /// the two would chase each other.
+    fn details_most(&self, room: f32, has_result: bool, dragged: Option<f32>) -> f32 {
+        let result = match (dragged, has_result) {
+            (Some(_), _) => self.result(room, has_result, dragged),
+            (None, false) => self.result_empty,
+            (None, true) => room * Self::RESULT_PART,
+        };
+        // 28: the panel's margins and the gaps between its parts.
+        let below = room - result - self.header;
+        (below - self.buttons - Self::FORM_MIN - 28.0).min(below * 0.45).max(0.0)
     }
 }
 
@@ -1435,11 +1443,12 @@ impl MnemonicGuiApp {
             });
             self.heights.buttons = ui.cursor().top() - bar_top;
             // The preview and the messages: limited in height, they scroll.
-            egui::ScrollArea::vertical()
+            let details_most = self.heights.details_most(room, has_result, self.result_height);
+            let details = egui::ScrollArea::vertical()
                 .id_salt(("run details", &key))
                 .auto_shrink([false, true])
                 .min_scrolled_height(0.0)
-                .max_height(self.heights.details_most(below_header))
+                .max_height(details_most)
                 .show(ui, |ui| {
             ui.label(format!("Preview: {preview}"));
             if unsorted_cards > 0 {
@@ -1544,7 +1553,11 @@ impl MnemonicGuiApp {
                     self.pending_replace = None;
                 }
             }
-            self.heights.bar = ui.cursor().top() - bar_top;
+            // What the messages need, not what this frame had left for them:
+            // else the bar creeps to its height, or never gets there.
+            let needed = details.content_size.y;
+            let missing = needed.min(details_most) - needed.min(details.inner_rect.height());
+            self.heights.bar = ui.cursor().top() - bar_top + missing;
             if run_clicked {
                 // v0.57.0 reveal auto-hide §4.5-1: a secret is about to be passed
                 // to the child (the confirm modal opens masked) — force-mask any
