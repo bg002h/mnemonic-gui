@@ -661,9 +661,9 @@ fn render_row(
                 // seed-visible R1: no mask, no eye); the explicit id keeps the
                 // undo scrub keyed to this field. Only the undo history is
                 // scrubbed for such a value.
-                let invalid = |v: &str| crate::secrets::invalid_public_text(
-                    tab.bin_name() == "mnemonic", flag.name, v,
-                );
+                let form = format!("{} {}", tab.bin_name(), subcommand);
+                let invalid =
+                    |v: &str| crate::secrets::public_text_refusal(&form, flag.name, v).is_some();
                 let is_secret_value = invalid(s) || crate::secrets::text_value_is_secret_source(s)
                     || (crate::secrets::field_masks_private_key_content(
                         &format!("{} {}", tab.bin_name(), subcommand),

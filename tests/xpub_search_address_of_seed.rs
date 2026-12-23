@@ -239,6 +239,7 @@ fn aos_no_secret_reaches_state_json() {
         show_stdout: true,
         show_stderr: true,
         form_state_per_subcommand: map,
+        ..Default::default()
     };
     save(&state, &path).unwrap();
     let raw = std::fs::read_to_string(&path).unwrap();
@@ -411,12 +412,12 @@ fn text_holds_private_key_flags_an_ms1_card() {
 
 /// Final review I1/I2 and M2: a shaped WIF, an ms1 card or an xprv in
 /// `--cosigner`, `--descriptor`, `--target-address`, `--add-path` or
-/// `--descriptor-from` is masked, Copy says it reveals a secret, it is never
+/// `--descriptor-from` is masked, Copy refuses it, it is never
 /// saved, and Run is refused (M1: the toolkit takes these only on argv and
 /// refuses them at intake, so the GUI does not send them).
 #[test]
 fn aos_shaped_secret_in_any_public_field_is_masked_unsaved_and_run_refused() {
-    use mnemonic_gui::form::channels::copy::copy_reveals_secret;
+    use mnemonic_gui::form::channels::copy::copy_commands;
     use mnemonic_gui::form::invocation::assemble_argv_with_secret_mask;
     use mnemonic_gui::persistence::redact_for_persistence;
     let none = |_: &str| None;
@@ -440,10 +441,8 @@ fn aos_shaped_secret_in_any_public_field_is_masked_unsaved_and_run_refused() {
         let (argv, mask) = assemble_argv_with_secret_mask(&schema::mnemonic::SCHEMA, sub(), &state);
         let i = argv.iter().position(|t| *t == value).expect("emitted");
         assert!(mask[i], "{field} {value} must be masked");
-        assert!(
-            copy_reveals_secret(&schema::mnemonic::SCHEMA, sub(), &state, &none),
-            "Copy must say it reveals {field} {value}"
-        );
+        let (a, b) = copy_commands(&schema::mnemonic::SCHEMA, sub(), &state, &none);
+        assert!(a.text().is_none() && b.text().is_none(), "Copy must refuse {field} {value}");
         let saved = redact_for_persistence(&state);
         assert!(
             !saved
@@ -534,7 +533,7 @@ fn aos_cosigner_widget_renders_a_private_key_masked() {
 /// masked in the command, flagged on Copy and never persisted.
 #[test]
 fn aos_private_key_in_cosigner_or_descriptor_is_masked_flagged_and_not_saved() {
-    use mnemonic_gui::form::channels::copy::copy_reveals_secret;
+    use mnemonic_gui::form::channels::copy::copy_commands;
     use mnemonic_gui::form::invocation::assemble_argv_with_secret_mask;
     use mnemonic_gui::persistence::redact_for_persistence;
     use mnemonic_gui::secrets::field_masks_private_key_content;
@@ -561,10 +560,8 @@ fn aos_private_key_in_cosigner_or_descriptor_is_masked_flagged_and_not_saved() {
                 assemble_argv_with_secret_mask(&schema::mnemonic::SCHEMA, sub(), &state);
             let i = argv.iter().position(|t| *t == value).expect("emitted");
             assert!(mask[i], "{field} {value} must be masked");
-            assert!(
-                copy_reveals_secret(&schema::mnemonic::SCHEMA, sub(), &state, &none),
-                "Copy must say it reveals {field} {value}"
-            );
+            let (a, b) = copy_commands(&schema::mnemonic::SCHEMA, sub(), &state, &none);
+            assert!(a.text().is_none() && b.text().is_none(), "Copy must refuse {field} {value}");
             let saved = redact_for_persistence(&state);
             assert!(
                 !saved.values.iter().any(|(n, _)| n == field),

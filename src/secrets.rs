@@ -232,7 +232,16 @@ pub const PRIVATE_KEY_CONTENT_FIELDS: &[(&str, &str)] = &[
 /// does) or by its schema name (`mnemonic xpub-search-address-of-seed`, as
 /// the widgets do).
 pub fn field_masks_private_key_content(base: &str, field: &str) -> bool {
-    let canonical = match base.split_once(' ') {
+    let canonical = canonical_form(base);
+    PRIVATE_KEY_CONTENT_FIELDS
+        .iter()
+        .any(|(b, f)| *b == canonical && *f == field)
+}
+
+/// `"<cli> <subcommand>"` with the subcommand as its argv tokens, whichever
+/// spelling `base` uses (see [`field_masks_private_key_content`]).
+fn canonical_form(base: &str) -> String {
+    match base.split_once(' ') {
         Some((cli, sub)) => {
             let mut s = cli.to_string();
             for t in crate::form::invocation::subcommand_tokens(sub) {
@@ -242,10 +251,176 @@ pub fn field_masks_private_key_content(base: &str, field: &str) -> bool {
             s
         }
         None => base.to_string(),
-    };
-    PRIVATE_KEY_CONTENT_FIELDS
-        .iter()
-        .any(|(b, f)| *b == canonical && *f == field)
+    }
+}
+
+/// A Text field whose value is `<kind>=<value>` (journey 2026-12-23 c1). The
+/// GUI cannot know what a value without a kind is, so it is a secret: see
+/// [`public_text_refusal`].
+pub struct KindValueField {
+    /// `"<cli> <subcommand argv tokens>"`.
+    pub form: &'static str,
+    pub flag: &'static str,
+    /// The PUBLIC kinds the tool takes here (measured on the pinned toolkit).
+    pub public: &'static [&'static str],
+    /// The sentence that asks for the kind; it names only kinds the field takes.
+    pub ask: &'static str,
+}
+
+const ASK_SEED: &str =
+    "Write what this is in front of the value: phrase= for seed words, ms1= for a seed card.";
+
+/// Every `<kind>=<value>` Text field. `word-card --from` (a bare mk1/md1 card)
+/// and `mt encode --from` (a wallet label) take no kind.
+pub const KIND_VALUE_FIELDS: &[KindValueField] = &[
+    KindValueField { form: "mnemonic restore", flag: "--from", public: &[], ask: ASK_SEED },
+    KindValueField { form: "mnemonic verify-bundle", flag: "--from", public: &[], ask: ASK_SEED },
+    KindValueField { form: "mnemonic verify-nonce", flag: "--from", public: &[], ask: ASK_SEED },
+    KindValueField {
+        form: "mnemonic addresses",
+        flag: "--from",
+        public: &["xpub"],
+        ask: "Write what this is in front of the value: phrase= for seed words, xpub= for an \
+              account key.",
+    },
+    KindValueField {
+        form: "mnemonic xpub-search account-of-descriptor",
+        flag: "--descriptor-from",
+        public: &["md1", "literal", "bip388"],
+        ask: "Write what this is in front of the value: md1= for a descriptor card, literal= for \
+              a descriptor.",
+    },
+    KindValueField {
+        form: "mnemonic xpub-search address-of-seed",
+        flag: "--descriptor-from",
+        public: &["md1"],
+        ask: "Write what this is in front of the value: md1= for a descriptor card.",
+    },
+];
+
+impl KindValueField {
+    /// Does `value` name a public kind this field takes (spaces around the
+    /// kind and letter case ignored)?
+    fn names_public_kind(&self, value: &str) -> bool {
+        value.split_once('=').is_some_and(|(label, _)| {
+            self.public.iter().any(|k| label.trim().eq_ignore_ascii_case(k))
+        })
+    }
+
+    /// Neither a secret kind (its private route) nor a public one.
+    fn is_unnamed(&self, value: &str) -> bool {
+        !value.is_empty() && !text_value_is_secret_source(value) && !self.names_public_kind(value)
+    }
+}
+
+/// Why a value typed into a PUBLIC text field is treated as a secret. Such a
+/// value is masked in every command display, refuses Run and both Copy
+/// buttons, and is never saved.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PublicTextRefusal {
+    /// A `<kind>=<value>` field without a kind it takes; the sentence asks for it.
+    Unnamed(&'static str),
+    /// A public node label over a value that is not that node.
+    InvalidNode,
+    /// Seed words.
+    SeedWords,
+    /// An xprv, a WIF or an ms1 card.
+    PrivateKey,
+}
+
+/// Judge `value`, typed into the public Text field `flag` of `form`
+/// (`"<cli> <subcommand>"`, either spelling). `None`: public, empty, or a
+/// named secret (`phrase=…`, which has its private route).
+pub fn public_text_refusal(form: &str, flag: &str, value: &str) -> Option<PublicTextRefusal> {
+    if value.is_empty() || text_value_is_secret_source(value) {
+        return None;
+    }
+    let canonical = canonical_form(form);
+    if canonical.starts_with("mnemonic ") && flag == "--from" && text_public_node_value_invalid(value) {
+        return Some(PublicTextRefusal::InvalidNode);
+    }
+    if let Some(f) = KIND_VALUE_FIELDS.iter().find(|f| f.form == canonical && f.flag == flag) {
+        if f.is_unnamed(value) {
+            return Some(PublicTextRefusal::Unnamed(f.ask));
+        }
+        let rest = value.split_once('=').map_or("", |(_, r)| r);
+        if holds_seed_word_run(rest) {
+            return Some(PublicTextRefusal::SeedWords);
+        }
+        if text_holds_private_key(rest) {
+            return Some(PublicTextRefusal::PrivateKey);
+        }
+    }
+    if bare_seed_words(value) {
+        return Some(PublicTextRefusal::SeedWords);
+    }
+    let base64 = matches!(flag, "--ciphertext" | "--signature");
+    holds_whole_private_key(value, !base64).then_some(PublicTextRefusal::PrivateKey)
+}
+
+/// [`public_text_refusal`] for a public positional.
+pub fn public_positional_refusal(value: &str) -> Option<PublicTextRefusal> {
+    if bare_seed_words(value) {
+        Some(PublicTextRefusal::SeedWords)
+    } else {
+        holds_whole_private_key(value, true).then_some(PublicTextRefusal::PrivateKey)
+    }
+}
+
+/// [`public_text_refusal`] for a Path field: only a value that is itself a
+/// secret. A path that merely contains `ms1` (`cards/ms1-backup.txt`) is a path.
+pub fn path_refusal(value: &str) -> Option<PublicTextRefusal> {
+    let t = value.trim();
+    if t.contains(['/', '\\', '.']) {
+        return None;
+    }
+    public_positional_refusal(t)
+}
+
+/// Should the draft drop the Text `value` of `flag`? `key` is the form key
+/// `"<cli>:<subcommand>"`. With an unknown key a kind-value flag is judged by
+/// every field of that name: it stays only where at least one takes it.
+pub fn draft_text_is_secret(key: &str, flag: &str, value: &str) -> bool {
+    if text_value_is_secret_source(value) {
+        return true;
+    }
+    let form = key.replacen(':', " ", 1);
+    // A wallet label has no spaces; anything else there is judged as a node.
+    if form == "mt encode"
+        && flag == "--from"
+        && value.contains(char::is_whitespace)
+        && text_public_node_value_invalid(value)
+    {
+        return true;
+    }
+    let known = KIND_VALUE_FIELDS.iter().any(|f| f.form == canonical_form(&form) && f.flag == flag);
+    let takes_no_kind = matches!(form.as_str(), "mt encode" | "mnemonic word-card");
+    let mut same_flag = KIND_VALUE_FIELDS.iter().filter(|f| f.flag == flag).peekable();
+    if !known && !takes_no_kind && same_flag.peek().is_some() {
+        return same_flag.all(|f| public_text_refusal(f.form, flag, value).is_some());
+    }
+    public_text_refusal(&form, flag, value).is_some()
+}
+
+/// Shortest xprv or ms1 word that counts as one in a field no kind guards
+/// (`--wallet-name "ms1 backup"` is a label).
+const WHOLE_KEY_MIN: usize = 20;
+
+/// A word that is an xprv, an ms1 card or (when `wif`) a WIF, not just a start of one.
+fn holds_whole_private_key(value: &str, wif: bool) -> bool {
+    value.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| {
+        (w.len() >= WHOLE_KEY_MIN
+            && (crate::form::tree_model::is_xprv_like(w)
+                || w.get(..3).is_some_and(|p| p.eq_ignore_ascii_case("ms1"))))
+            || (wif && word_holds_wif_shape(w))
+    })
+}
+
+/// Three or more seed words in a row, in one language: no value of a public
+/// kind holds that, so it is a phrase, whole or in part.
+fn holds_seed_word_run(value: &str) -> bool {
+    let words: Vec<&str> = value.split_whitespace().collect();
+    words.windows(3).any(all_seed_words)
 }
 
 /// True iff `value` holds private-key or seed material by SHAPE (never by
@@ -399,22 +574,19 @@ pub fn text_public_node_value_invalid(s: &str) -> bool {
     })
 }
 
-/// A rejected public value is excluded from Run, Copy, previews and drafts.
-pub(crate) fn invalid_public_text(mnemonic: bool, flag: &str, value: &str) -> bool {
-    (mnemonic && flag == "--from" && text_public_node_value_invalid(value))
-        || bare_seed_words(value)
-}
-
 /// Guard a bare paste into a public Text field, including a phrase with a
 /// mistaken checksum. Never derive, validate or log a seed. This does not
 /// attempt to recognize prose containing a phrase or an incomplete entry.
 pub(crate) fn bare_seed_words(value: &str) -> bool {
+    let words: Vec<&str> = value.split_whitespace().take(25).collect();
+    (12..=24).contains(&words.len()) && all_seed_words(&words)
+}
+
+/// Every word is in one BIP-39 word list (any language, any letter case).
+fn all_seed_words(words: &[&str]) -> bool {
     use unicode_normalization::UnicodeNormalization;
-    if !(12..=24).contains(&value.split_whitespace().take(25).count()) {
-        return false;
-    }
     bip39::Language::ALL.iter().any(|lang| {
-        value.split_whitespace().all(|word| {
+        words.iter().all(|word| {
             let normalized = zeroize::Zeroizing::new(
                 word.chars().flat_map(char::to_lowercase).nfkd().collect::<String>(),
             );

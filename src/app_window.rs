@@ -103,6 +103,9 @@ pub struct MnemonicGuiApp {
     /// never save.
     state_path: Option<PathBuf>,
     draft_warning: Option<String>,
+    /// What loading state.json did that the holder must read (a saved seed was
+    /// removed, journey c1); shown at the top until closed.
+    load_notice: Option<String>,
     /// v0.36.0 — autosave timer (seeded `now` at construction: first
     /// autosave only after a full interval) + the content-compare cache
     /// for `save_if_changed` (debounce-by-content; cache updates only
@@ -257,7 +260,7 @@ impl MnemonicGuiApp {
             let mut keep = true;
             if loaded.is_none() && !missing(path) {
                 lines.push(format!(
-                    "Draft saving is off: this version of mnemonic-gui cannot read {}, and it never overwrites that file. Versions before 0.68.0 saved some secret values in drafts, so keep the file private. To save drafts again, delete it or move it out of that folder, then restart mnemonic-gui.",
+                    "Draft saving is off: this version of mnemonic-gui cannot read {}, and it never overwrites that file. Earlier versions saved some secret values in drafts, so it may hold a seed: keep the file private. To save drafts again, delete it or move it out of that folder, then restart mnemonic-gui.",
                     path.display()
                 ));
                 keep = false;
@@ -265,7 +268,7 @@ impl MnemonicGuiApp {
             let bak = path.with_extension("json.bak");
             if !missing(&bak) {
                 lines.push(format!(
-                    "{} was left by an earlier version of mnemonic-gui. Versions before 0.68.0 saved some secret values in drafts, so keep it private, and delete it once you no longer need it. This line goes away when the file is gone.",
+                    "{} was left by an earlier version of mnemonic-gui. Earlier versions saved some secret values in drafts, so it may hold a seed: keep it private, and delete it once you no longer need it. This line goes away when the file is gone.",
                     bak.display()
                 ));
             }
@@ -353,6 +356,7 @@ impl MnemonicGuiApp {
             last_template: BTreeMap::new(),
             state_path,
             draft_warning,
+            load_notice: loaded.load_notice,
             last_autosave: std::time::Instant::now(),
             last_saved_snapshot: None,
             window_size: loaded.window_size,
@@ -412,6 +416,7 @@ impl MnemonicGuiApp {
                 .iter()
                 .map(|(k, v)| (k.clone(), persistence::redact_form(k, v)))
                 .collect(),
+            load_notice: None,
         }
     }
 
@@ -419,6 +424,9 @@ impl MnemonicGuiApp {
         format!("{}:{}", tab.bin_name(), sub)
     }
 }
+
+/// Closes the notice about what loading the settings file did.
+const CLOSE_NOTICE: &str = "Close this message";
 
 /// v0.36.0 — autosave cadence (matches eframe's own auto_save default;
 /// the 1 Hz keepalive guarantees the timer is evaluated at least once
@@ -473,6 +481,12 @@ impl MnemonicGuiApp {
 
         // ── Top tab strip ────────────────────────────────────────────────
         egui::TopBottomPanel::top("tabs").show(ctx, |ui| {
+            if let Some(notice) = &self.load_notice {
+                ui.colored_label(ui.visuals().warn_fg_color, notice.as_str());
+                if ui.button(CLOSE_NOTICE).clicked() {
+                    self.load_notice = None;
+                }
+            }
             if let Some(warning) = &self.draft_warning {
                 ui.colored_label(ui.visuals().warn_fg_color, warning.as_str());
             }
@@ -1067,10 +1081,6 @@ impl MnemonicGuiApp {
             let mut run_plan = crate::form::channels::plan(sch, sub, state, &user_env, os);
             let (copy_posix_state, copy_windows_state) =
                 crate::form::channels::copy::copy_commands(sch, sub, state, &user_env);
-            // Review M2: a pasted private key in a public md field is shown as typed
-            // (never saved) but rides argv — Copy reveals it, and Run confirms.
-            let copy_reveals =
-                crate::form::channels::copy::copy_reveals_secret(sch, sub, state, &user_env);
             let (masked_argv, masked_mask) = assemble_argv_with_secret_mask(sch, sub, state);
             // v0.32.0 (node-tree SPEC §2.2 Run leg): in tree mode the host
             // appends `--spec -` (the conditional suppressed any stale
@@ -1139,12 +1149,12 @@ impl MnemonicGuiApp {
                 Err(r) if r.code == "invalid-public-input" => (
                     "Hidden until the public field is valid".to_string(),
                     Vec::new(),
-                    Some(r.to_string()),
+                    Some(r.line("Run")),
                 ),
                 Err(r) => (
                     render_copy_command_masked(&masked_argv, &masked_mask, ShellFlavor::Posix),
                     Vec::new(),
-                    Some(r.to_string()),
+                    Some(r.line("Run")),
                 ),
             };
             let (copy_posix_text, copy_posix_tip) = if tree_mode {
@@ -1205,11 +1215,7 @@ impl MnemonicGuiApp {
                 // value, or a Windows copy that would need a pipe).
                 let posix = ui.add_enabled(
                     copy_posix_text.is_some() && load_block.is_none(),
-                    egui::Button::new(if copy_reveals {
-                        "Copy command (POSIX) — reveals secret"
-                    } else {
-                        "Copy command (POSIX)"
-                    }),
+                    egui::Button::new("Copy command (POSIX)"),
                 );
                 let posix = match (load_block, &copy_posix_tip) {
                     (Some(b), _) => posix.on_disabled_hover_text(b),
@@ -1221,11 +1227,7 @@ impl MnemonicGuiApp {
                 }
                 let windows = ui.add_enabled(
                     copy_windows_text.is_some() && load_block.is_none(),
-                    egui::Button::new(if copy_reveals {
-                        "Copy command (Windows) — reveals secret"
-                    } else {
-                        "Copy command (Windows)"
-                    }),
+                    egui::Button::new("Copy command (Windows)"),
                 );
                 let windows = match (load_block, &copy_windows_tip) {
                     (Some(b), _) => windows.on_disabled_hover_text(b),
@@ -1288,7 +1290,7 @@ impl MnemonicGuiApp {
                 ui.monospace(format!("  {line}"));
             }
             if let Some(r) = &refusal {
-                ui.colored_label(egui::Color32::from_rgb(200, 60, 60), format!("Run refused — {r}"));
+                ui.colored_label(egui::Color32::from_rgb(200, 60, 60), r);
             }
             if let Some(b) = run_block {
                 ui.horizontal(|ui| {

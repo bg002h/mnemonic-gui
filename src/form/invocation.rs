@@ -494,7 +494,8 @@ pub fn assemble_argv_with_sources(
                 // DESIGN §B2–B4: masked by content in the listed fields.
                 positionals.push((
                     pos.clone(),
-                    maskable && crate::secrets::text_holds_private_key(pos),
+                    (maskable && crate::secrets::text_holds_private_key(pos))
+                        || crate::secrets::public_positional_refusal(pos).is_some(),
                 ));
             }
         }
@@ -606,9 +607,7 @@ fn emit_one(
                 // md refuses it).
                 let private_key = crate::secrets::field_masks_private_key_content(base, flag.name)
                     && crate::secrets::text_holds_private_key(v);
-                let invalid = crate::secrets::invalid_public_text(
-                    base.starts_with("mnemonic "), flag.name, v,
-                );
+                let invalid = crate::secrets::public_text_refusal(base, flag.name, v).is_some();
                 mask.push(named.is_some() || private_key || invalid);
                 if let Some((node, _)) = named {
                     sites.push(SourceSite {
@@ -729,7 +728,7 @@ fn emit_one(
             argv.push(flag.name.to_string());
             mask.push(false);
             argv.push(p.clone());
-            mask.push(false);
+            mask.push(crate::secrets::path_refusal(p).is_some());
         }
         // Type-shape mismatch: state carries the wrong FlagValue for this
         // flag's FlagKind. Phase 2 trusts the form widget to maintain the

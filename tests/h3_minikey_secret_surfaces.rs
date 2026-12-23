@@ -125,6 +125,7 @@ fn persisted(form: FormState) -> PersistedState {
         show_stdout: true,
         show_stderr: true,
         form_state_per_subcommand: map,
+        ..Default::default()
     }
 }
 

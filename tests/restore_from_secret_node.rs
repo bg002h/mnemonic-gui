@@ -102,12 +102,25 @@ fn site1_every_argv_secret_node_is_masked() {
 
 #[test]
 fn site1_public_node_is_not_masked() {
-    let (_, bit, preview) = from_token_mask(&format!("xpub={XPUB}"));
-    assert!(!bit, "restore --from xpub=… must NOT be masked");
+    // `addresses --from` takes xpub=. `restore --from` takes only seed kinds,
+    // so there the GUI treats an xpub= as unnamed (journey 2026-12-23 c1).
+    let value = format!("xpub={XPUB}");
+    let addresses = schema::mnemonic::SCHEMA
+        .subcommands
+        .iter()
+        .find(|s| s.name == "addresses")
+        .unwrap();
+    let (argv, mask) =
+        assemble_argv_with_secret_mask(&schema::mnemonic::SCHEMA, addresses, &from_text(&value));
+    let i = argv.iter().position(|t| *t == value).expect("--from value token");
+    assert!(!mask[i], "addresses --from xpub=… must NOT be masked");
+    let preview = render_copy_command_masked(&argv, &mask, ShellFlavor::Posix);
     assert!(
         preview.contains(XPUB),
         "the Preview must show a public xpub: {preview}"
     );
+    let (_, bit, _) = from_token_mask(&value);
+    assert!(bit, "restore takes no xpub=");
 }
 
 #[test]

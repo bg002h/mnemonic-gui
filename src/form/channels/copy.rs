@@ -67,30 +67,6 @@ impl CopyState {
     }
 }
 
-/// Whether the Copy text carries a masked value that is NOT a planner source
-/// (review M2): a private key pasted into a public md field (DESIGN
-/// §B2–B4). It is shown as typed on screen (FIX seed-visible), but md takes it only on argv,
-/// so the copied command reveals it; the button says so.
-pub fn copy_reveals_secret(
-    schema: &Schema,
-    sub: &SubcommandSchema,
-    state: &FormState,
-    user_env: &dyn Fn(&str) -> Option<String>,
-) -> bool {
-    let copy_policy = policy().for_copy();
-    plan_with(
-        schema,
-        sub,
-        state,
-        user_env,
-        super::data::COPY_OS,
-        channel_table(),
-        &copy_policy,
-    )
-    .map(|p| p.mask.iter().any(|&m| m))
-    .unwrap_or(false)
-}
-
 /// Both Copy buttons, under the committed table and policy.
 pub fn copy_commands(
     schema: &Schema,
@@ -128,7 +104,7 @@ pub fn copy_commands_with(
     ) {
         Ok(p) => p,
         Err(r) => {
-            let t = format!("Copy refused — {r}");
+            let t = r.line("Copy");
             return (CopyState::Disabled(t.clone()), CopyState::Disabled(t));
         }
     };

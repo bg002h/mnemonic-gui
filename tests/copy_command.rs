@@ -361,7 +361,8 @@ fn g2_windows_copy_button_disabled_for_a_cmd_unsafe_field_posix_unaffected() {
     assert_eq!(windows, CopyState::Disabled(WINDOWS_CMD_UNSAFE_TOOLTIP.into()));
     // control: an ordinary value still copies on Windows
     let st = FormState::from_pairs(vec![("--from", FlagValue::Text("xpub=xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8".into()))]);
-    let (_, windows) = copy_commands(&gui_schema::mnemonic::SCHEMA, restore, &st, &none);
+    let addresses = gui_schema::mnemonic::SCHEMA.subcommands.iter().find(|s| s.name == "addresses").unwrap();
+    let (_, windows) = copy_commands(&gui_schema::mnemonic::SCHEMA, addresses, &st, &none);
     assert!(matches!(windows, CopyState::Ready(_)), "{windows:?}");
 }
 
@@ -437,6 +438,7 @@ fn fm1_secret_copy_starts_with_the_version_warning() {
     }
     let none = |_: &str| None;
     let st = FormState::from_pairs(vec![("--from", FlagValue::Text("xpub=xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8".into()))]);
-    let (posix, _) = copy_commands(&gui_schema::mnemonic::SCHEMA, restore, &st, &none);
+    let addresses = gui_schema::mnemonic::SCHEMA.subcommands.iter().find(|s| s.name == "addresses").unwrap();
+    let (posix, _) = copy_commands(&gui_schema::mnemonic::SCHEMA, addresses, &st, &none);
     assert!(!posix.text().unwrap().contains("Needs "), "{posix:?}");
 }
