@@ -219,8 +219,10 @@ fn preview_and_copy_never_read_the_intake() {
 }
 
 /// SPEC §6 test 16 through the real widget: a public-first multi-card block
-/// pasted (`Event::Paste`) into a singleline intake row, then Sort. Nothing
-/// moves, the refusal shows, and the persisted state holds no ms1 content.
+/// pasted (`Event::Paste`) into a singleline intake row, then Sort. Each line
+/// is a row of its own (journey 2026-12-23 m9), so the seed card goes to its
+/// secret field; a block held in ONE row is still refused and nothing moves.
+/// Either way the persisted state holds no ms1 content.
 #[test]
 fn pasted_public_first_block_never_reaches_a_public_field() {
     for name in ["inspect", "repair", "verify-bundle"] {
@@ -235,10 +237,21 @@ fn pasted_public_first_block_never_reaches_a_public_field() {
             .events
             .push(egui::Event::Paste(format!("{MK_B}\n{MS_A}\n")));
         h.run();
+        assert_eq!(rows_of(h.state(), INTAKE_KEY), [MK_B, MS_A], "{name}");
+        click_sort(&mut h);
+        assert_eq!(rows_of(h.state(), "--ms1"), [MS_A], "{name}");
+        let persisted = serde_json::to_string(&redact_for_persistence(h.state()))
+            .unwrap()
+            .to_ascii_lowercase();
         assert!(
-            !rows_of(h.state(), INTAKE_KEY)[0].is_empty(),
-            "{name}: the paste reached the row"
+            !persisted.contains("ms1") && !persisted.contains(&MS_A[4..]),
+            "{name}: persisted state holds ms1 content"
         );
+    }
+    for name in ["inspect", "repair", "verify-bundle"] {
+        let block = format!("{MK_B}\n{MS_A}\n");
+        let mut h = harness(name, with_intake(FormState::default(), &[&block]));
+        h.run();
         click_sort(&mut h);
         let persisted = serde_json::to_string(&redact_for_persistence(h.state()))
             .unwrap()

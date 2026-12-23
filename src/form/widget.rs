@@ -15,6 +15,7 @@
 use eframe::egui;
 
 use crate::app::CliTab;
+use crate::form::card_paste;
 use crate::form::secret_file::{self, LoadKey};
 use crate::help::url;
 use crate::schema::{
@@ -171,10 +172,19 @@ pub fn render_with_dispatch(
             rows.push(crate::form::secret_widget::SecretLineEdit::new());
         }
         let mut remove_at: Option<usize> = None;
+        let mut pasted = None;
+        let paste = card_paste::card_rows(&paste_form(tab.bin_name(), subcommand), flag.name)
+            .filter(|_| !load_busy);
         let n = rows.len();
         for (row_idx, w) in rows.iter_mut().enumerate() {
             let key = LoadKey::new(tab.bin_name(), subcommand, flag.name, row_idx);
             secret_file::poll_into_line(ui, &key, w);
+            if let Some(rule) = paste {
+                let more = card_paste::take(ui, key.field_id(), w.is_empty(), rule);
+                if !more.is_empty() {
+                    pasted = Some((row_idx, more));
+                }
+            }
             ui.horizontal(|ui| {
                 // The header row owns the label/help chrome (the
                 // render_repeating convention); rows render the masked
@@ -196,16 +206,18 @@ pub fn render_with_dispatch(
                 }
             });
             secret_file::note(ui, &key, "", w.bytes());
+            card_paste::note(ui, key.field_id());
         }
-        if let Some(i) = remove_at {
+        let key = |r| LoadKey::new(tab.bin_name(), subcommand, flag.name, r);
+        if let Some((i, more)) = pasted {
+            insert_secret_rows(ui.ctx(), rows, i, &more, &key);
+        } else if let Some(i) = remove_at {
             let mut gone = rows.remove(i);
             gone.zeroize();
             // Every row from `i` on moved up one position.
             for r in i..n {
-                secret_file::forget(
-                    ui.ctx(),
-                    &LoadKey::new(tab.bin_name(), subcommand, flag.name, r),
-                );
+                secret_file::forget(ui.ctx(), &key(r));
+                card_paste::forget(ui.ctx(), key(r).field_id());
             }
         }
         return;
@@ -307,6 +319,97 @@ pub fn zeroize_flag_value(v: &mut FlagValue) {
     }
 }
 
+/// `"<cli> <subcommand argv tokens>"`, as the field tables name a form.
+fn paste_form(bin: &str, sub: &str) -> String {
+    format!("{bin} {}", crate::form::invocation::subcommand_tokens(sub).join(" "))
+}
+
+/// Put pasted secret values into new rows after row `i`. The rows after them
+/// move down: their editor state and any load belong to other places now.
+fn insert_secret_rows(
+    ctx: &egui::Context,
+    rows: &mut Vec<crate::form::secret_widget::SecretLineEdit>,
+    i: usize,
+    more: &[zeroize::Zeroizing<String>],
+    key: &dyn Fn(usize) -> LoadKey,
+) {
+    for (n, v) in more.iter().enumerate() {
+        rows.insert(i + 1 + n, crate::form::secret_widget::SecretLineEdit::from_text(v));
+    }
+    for r in i + 1..rows.len() {
+        secret_file::forget(ctx, &key(r));
+        crate::form::secret_widget::discard_editor_state(ctx, key(r).field_id());
+        card_paste::forget(ctx, key(r).field_id());
+    }
+    ctx.request_repaint();
+}
+
+/// Render a PUBLIC positional: one box, or for a repeating one a box for each
+/// value, with ✕ beside each of several and "+ add" once the first holds a
+/// value. A private key pasted here is shown as typed (FIX seed-visible R1),
+/// never saved, and Run refuses it.
+pub fn render_public_positional(
+    ui: &mut egui::Ui,
+    bin: &str,
+    sub: &str,
+    pos: &crate::schema::PositionalArgSchema,
+    label: &str,
+    values: &mut Vec<String>,
+) {
+    if values.is_empty() {
+        values.push(String::new());
+    }
+    let id = |r: usize| text_box_id(bin, sub, pos.name, Some(r));
+    let rule = card_paste::card_rows(&paste_form(bin, sub), &format!("<{}>", pos.name))
+        .filter(|_| pos.repeating);
+    let shown = if pos.repeating { values.len() } else { 1 };
+    let mut pasted = None;
+    let mut remove = None;
+    for (r, value) in values.iter_mut().enumerate().take(shown) {
+        if let Some(rule) = rule {
+            let more = card_paste::take(ui, id(r), value.is_empty(), rule);
+            if !more.is_empty() {
+                pasted = Some((r, more));
+            }
+        }
+        ui.horizontal(|ui| {
+            ui.label(label);
+            let mut edit = egui::TextEdit::singleline(value).id(id(r));
+            if (bin, pos.name) == ("md", "template") {
+                edit = template_example(ui, edit);
+            }
+            if ui.add(edit).changed()
+                && !crate::secrets::judge_positional(&paste_form(bin, sub), pos.name, value).is_public()
+            {
+                crate::form::secret_widget::clear_private_undo(ui.ctx(), id(r));
+            }
+            if shown > 1 && ui.button("✕").clicked() {
+                remove = Some(r);
+            }
+        });
+        card_paste::note(ui, id(r));
+    }
+    let from = if let Some((r, more)) = pasted {
+        for (n, v) in more.iter().enumerate() {
+            values.insert(r + 1 + n, v.to_string());
+        }
+        r + 1
+    } else if let Some(r) = remove {
+        zeroize::Zeroize::zeroize(&mut values.remove(r));
+        r
+    } else {
+        if pos.repeating && !values[0].is_empty() && ui.button(format!("+ add {}", pos.name)).clicked() {
+            values.push(String::new());
+        }
+        return;
+    };
+    for r in from..=values.len() {
+        crate::form::secret_widget::discard_editor_state(ui.ctx(), id(r));
+        card_paste::forget(ui.ctx(), id(r));
+    }
+    ui.ctx().request_repaint();
+}
+
 /// Render a SECRET positional's rows (v0.34.0 audit I5): per-row
 /// `SecretLineEdit`s stored under the `"positional:<name>"` key (type-level
 /// never-persist; the assembler reads the same key), each with its
@@ -329,10 +432,19 @@ pub fn render_secret_positional(
         .entry(field.clone())
         .or_insert_with(|| vec![crate::form::secret_widget::SecretLineEdit::new()]);
     let mut remove: Option<usize> = None;
+    let mut pasted = None;
+    let paste = card_paste::card_rows(&paste_form(bin, sub), &format!("<{}>", pos.name))
+        .filter(|_| !load_busy);
     let n = rows.len();
     for (ri, row) in rows.iter_mut().enumerate() {
         let lk = LoadKey::new(bin, sub, &field, ri);
         secret_file::poll_into_line(ui, &lk, row);
+        if let Some(rule) = paste {
+            let more = card_paste::take(ui, lk.field_id(), row.is_empty(), rule);
+            if !more.is_empty() {
+                pasted = Some((ri, more));
+            }
+        }
         ui.horizontal(|ui| {
             row.show_with_id(ui, label, pos.help, lk.field_id(), false);
             secret_file::button(ui, &lk, pos.name, "", row.bytes());
@@ -344,13 +456,18 @@ pub fn render_secret_positional(
             }
         });
         secret_file::note(ui, &lk, "", row.bytes());
+        card_paste::note(ui, lk.field_id());
     }
-    if let Some(ri) = remove {
+    let key = |r| LoadKey::new(bin, sub, &field, r);
+    if let Some((i, more)) = pasted {
+        insert_secret_rows(ui.ctx(), rows, i, &more, &key);
+    } else if let Some(ri) = remove {
         let mut removed = rows.remove(ri);
         removed.zeroize();
         // Every row from `ri` on moved up one position.
         for r in ri..n {
-            secret_file::forget(ui.ctx(), &LoadKey::new(bin, sub, &field, r));
+            secret_file::forget(ui.ctx(), &key(r));
+            card_paste::forget(ui.ctx(), key(r).field_id());
         }
     }
     if pos.repeating
@@ -498,8 +615,18 @@ pub(crate) fn render_repeating(
         .map(|(i, _)| i)
         .collect();
     let mut remove_at: Option<(usize, usize)> = None;
+    let mut pasted = None;
+    let id = |r: usize| text_box_id(tab.bin_name(), subcommand, flag.name, Some(r));
+    let paste = card_paste::card_rows(&paste_form(tab.bin_name(), subcommand), flag.name)
+        .filter(|_| matches!(flag.kind, FlagKind::Text) && !browse_busy);
     for (row_idx, &i) in indices.iter().enumerate() {
         let mut value = state.values[i].1.clone();
+        if let (Some(rule), FlagValue::Text(s)) = (paste, &value) {
+            let more = card_paste::take(ui, id(row_idx), s.is_empty(), rule);
+            if !more.is_empty() {
+                pasted = Some((i, row_idx, more));
+            }
+        }
         ui.horizontal(|ui| {
             render_row(
                 ui,
@@ -520,15 +647,26 @@ pub(crate) fn render_repeating(
             }
         });
         write_back(&mut state.values[i].1, value);
+        card_paste::note(ui, id(row_idx));
     }
-    if let Some((i, row_idx)) = remove_at {
+    if let Some((i, row_idx, more)) = pasted {
+        for (n, v) in more.iter().enumerate() {
+            let row = (flag.name.to_string(), FlagValue::Text(v.to_string()));
+            state.values.insert(i + 1 + n, row);
+        }
+        for r in row_idx + 1..indices.len() + more.len() {
+            crate::form::secret_widget::discard_editor_state(ui.ctx(), id(r));
+            card_paste::forget(ui.ctx(), id(r));
+        }
+        ui.ctx().request_repaint();
+    } else if let Some((i, row_idx)) = remove_at {
         let (_, mut gone) = state.values.remove(i);
         zeroize_flag_value(&mut gone);
         // The rows after it move up one place: no row takes over the cursor or
         // the undo history of another.
         for r in row_idx..indices.len() {
-            let id = text_box_id(tab.bin_name(), subcommand, flag.name, Some(r));
-            crate::form::secret_widget::discard_editor_state(ui.ctx(), id);
+            crate::form::secret_widget::discard_editor_state(ui.ctx(), id(r));
+            card_paste::forget(ui.ctx(), id(r));
         }
         if is_path {
             // Every row from `row_idx` on moved up one position.

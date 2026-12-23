@@ -31,6 +31,8 @@ pub mod archetype_form;
 #[cfg(feature = "gui")]
 pub mod card_intake_widget;
 #[cfg(feature = "gui")]
+pub mod card_paste;
+#[cfg(feature = "gui")]
 pub mod path_picker;
 #[cfg(feature = "gui")]
 pub mod secret_file;

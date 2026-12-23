@@ -1101,7 +1101,7 @@ impl MnemonicGuiApp {
                 // state.positionals is a dead path for them). Direct
                 // SecretLineEdit::show — do NOT route through the
                 // FlagSchema-coupled render_with_dispatch.
-                for (i, pos) in sub.positional_args.iter().enumerate() {
+                for pos in sub.positional_args {
                     // F-679 fold 1: conditional Required on `positional:<name>`.
                     let pos_required =
                         crate::form::render_emit::positional_required(pos, &visibility_of);
@@ -1122,26 +1122,20 @@ impl MnemonicGuiApp {
                         );
                         continue;
                     }
-                    ui.horizontal(|ui| {
-                        ui.label(format!(
-                            "{} {}{}",
-                            pos.name,
-                            if pos_required { "*" } else { "" },
-                            if pos.repeating { "..." } else { "" }
-                        ));
-                        while state.positionals.len() <= i {
-                            state.positionals.push(String::new());
-                        }
-                        // FIX seed-visible R1: a private key pasted into a
-                        // public md positional is shown as typed (never saved,
-                        // and Run refuses it: `private-key-in-public-field`).
-                        let id = crate::form::widget::text_box_id(sch.cli_name, sub.name, pos.name, None);
-                        let mut edit = egui::TextEdit::singleline(&mut state.positionals[i]).id(id);
-                        if (sch.cli_name, pos.name) == ("md", "template") {
-                            edit = crate::form::widget::template_example(ui, edit);
-                        }
-                        ui.add(edit);
-                    });
+                    let label = format!(
+                        "{} {}{}",
+                        pos.name,
+                        if pos_required { "*" } else { "" },
+                        if pos.repeating { "..." } else { "" }
+                    );
+                    crate::form::widget::render_public_positional(
+                        ui,
+                        sch.cli_name,
+                        sub.name,
+                        pos,
+                        &label,
+                        &mut state.positionals,
+                    );
                 }
                 // v0.32.0 (node-tree SPEC §2.2): the tree form renders
                 // INSTEAD of the archetype form + the --spec row in tree
