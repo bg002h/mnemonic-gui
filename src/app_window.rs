@@ -576,16 +576,23 @@ impl MnemonicGuiApp {
                     } else {
                         format!("{} (not installed)", tab.bin_name())
                     };
-                    let mut btn = egui::Button::new(label);
+                    let mut btn = egui::Button::new(label.as_str());
                     if !available {
                         btn = btn.fill(egui::Color32::from_gray(64));
                     }
                     let resp = ui.add_enabled(available, btn);
                     if !available {
-                        resp.clone().on_hover_text(crate::app::tab_unavailable_tooltip(
+                        // Journey i3: a disabled widget shows only this kind
+                        // of tip; a screen reader gets the same words.
+                        let why = crate::app::tab_unavailable_tooltip(
                             self.app_state.detect_for(*tab),
                             *tab,
-                        ));
+                        );
+                        resp.widget_info(|| {
+                            let name = format!("{label}. {why}");
+                            egui::WidgetInfo::labeled(egui::WidgetType::Button, false, name)
+                        });
+                        resp.clone().on_disabled_hover_text(why);
                     }
                     if resp.clicked() {
                         self.choose_tab(*tab);

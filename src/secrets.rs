@@ -1225,54 +1225,20 @@ pub(crate) fn is_env_name(name: &str) -> bool {
         && secret_shape(&zeroize::Zeroizing::new(name.replace('_', " ")), Shape::ANY).is_none()
 }
 
-/// The shared tail of both paste-warn texts.
-macro_rules! paste_warn_tail {
-    () => {
-        "\
-macOS and Windows now suppress OS screenshot APIs (App Switcher / Task View) for
-this window. Linux remains unmitigated; see FOLLOWUPS
-`gui-os-snapshot-secret-occlusion`.
-
-The GUI holds the primary secret buffer in `Zeroizing<Vec<u8>>`, zeroed on drop.
-Transient `String` copies used for argv assembly are also wrapped in `Zeroizing`
-per call. egui's undo ring is cleared every frame for secret fields; the cleared
-`String` snapshots are dropped, not zeroed, a second-tier allocator residue
-documented in FOLLOWUPS `gui-secret-buffer-allocator-residue`."
-    };
-}
-
-/// Paste-warn modal copy text (SPEC §9 — one-shot per session, per
-/// secret-class flag) for an OS outside the channel policy's
+/// The notice after a pasted secret on an OS outside the channel policy's
 /// `private_channels_on` (macOS, Windows): Run does not send a secret there
-/// (codex-gui-child-argv-env, policy P1/P3; DESIGN §A6), so the text says the
-/// value is not sent anywhere and names B1's remedy. Pick the text with
+/// (codex-gui-child-argv-env, policy P1/P3; DESIGN §A6). Pick the text with
 /// [`paste_warn_modal_text`].
-pub const PASTE_WARN_MODAL_TEXT: &str = concat!(
-    "\
-You are pasting potentially secret material (BIP-39 phrase, entropy hex, WIF, xprv,
-ms1 share, BIP-38 ciphertext, or Electrum native seed).
+pub const PASTE_WARN_MODAL_TEXT: &str = "You pasted a secret. On this system the program does not \
+pass secrets to the tools, so it does not run a command with it. The program does not save it and \
+keeps it out of the command. It is still on the clipboard: copy something else when you are done.";
 
-On this system Run does not send this value to the binary: secret input over a
-private channel is Linux-only in this release. Use a file flag such as --in, or
-the CLI directly. ",
-    paste_warn_tail!()
-);
-
-/// G4 (bug hunt 2026-11-25): the paste-warn text on the PRIVATE-channel path
-/// (an OS in `private_channels_on`, e.g. Linux), where Run sends a secret
-/// over stdin, a pipe or (as a fallback) the child's own environment and never
-/// on argv (a plan that cannot is refused, DESIGN §A8). Same tail as
-/// [`PASTE_WARN_MODAL_TEXT`].
-pub const PASTE_WARN_MODAL_TEXT_PRIVATE: &str = concat!(
-    "\
-You are pasting potentially secret material (BIP-39 phrase, entropy hex, WIF, xprv,
-ms1 share, BIP-38 ciphertext, or Electrum native seed).
-
-On this OS the GUI sends the value you pasted to the binary over a private
-channel (stdin, a pipe or, as a fallback, an environment variable of the child
-only), not as a command-line argument, so it is not shown in process tables. ",
-    paste_warn_tail!()
-);
+/// The same notice where Run sends a secret over a private channel and never
+/// on the command line (Linux; a plan that cannot is refused, DESIGN §A8).
+/// Wording ruled 2026-12-23 (journey i5).
+pub const PASTE_WARN_MODAL_TEXT_PRIVATE: &str = "You pasted a secret. The program passes it to the \
+tool privately, does not save it and keeps it out of the command. It is still on the clipboard: \
+copy something else when you are done.";
 
 
 /// The paste-warn text for `os` (`channels::current_os()`): the private-path
