@@ -1198,11 +1198,13 @@ fn fixed_appstate_all_found() -> AppState {
 /// animation (ruling 2); `run()` still settles deterministically.
 fn app_harness() -> Harness<'static, MnemonicGuiApp> {
     let app = MnemonicGuiApp::new_headless(fixed_appstate_all_found(), None, None);
-    Harness::builder()
+    let h = Harness::builder()
         .with_size(egui::Vec2::new(WINDOW_SIZE[0], WINDOW_SIZE[1]))
         .with_pixels_per_point(PPP)
         .with_max_steps(64)
-        .build_state(|ctx, app: &mut MnemonicGuiApp| app.ui(ctx), app)
+        .build_state(|ctx, app: &mut MnemonicGuiApp| app.ui(ctx), app);
+    mnemonic_gui::app_window::install_signs(&h.ctx);
+    h
 }
 
 fn rect_of(n: &Node<'_>) -> (f64, f64, f64, f64) {

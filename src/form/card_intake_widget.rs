@@ -4,7 +4,7 @@
 //!
 //! Every row is a masked [`SecretLineEdit`] regardless of prefix (fail-closed:
 //! a half-typed `ms1…` is masked before its prefix is complete), rendered with
-//! an explicit per-(form, row) Id so that on Sort and on ✕ this module can drop
+//! an explicit per-(form, row) Id so that on Sort and on ✖ this module can drop
 //! egui's `TextEditState` for those Ids. That state's undo ring holds `String`
 //! snapshots of what was typed; dropping it stops a later row at the same
 //! index from Ctrl+Z-ing old text back. The freed snapshots are not scrubbed
@@ -74,7 +74,7 @@ pub fn render(ui: &mut egui::Ui, cli: &str, sub: &SubcommandSchema, state: &mut 
     let ctx = ui.ctx().clone();
     let sub_name = sub.name;
     // SPEC_gui_secret_from_file §3.2: while a load is pending on the form,
-    // "+ add", ✕ and Sort are disabled.
+    // "+ add", ✖ and Sort are disabled.
     let load_busy = secret_file::pending_on_form(&ctx, cli, sub_name);
     ui.separator();
     let mut add = false;
@@ -125,7 +125,7 @@ pub fn render(ui: &mut egui::Ui, cli: &str, sub: &SubcommandSchema, state: &mut 
         ui.horizontal(|ui| {
             edited |= row.show_with_id(ui, ROW_LABEL, HELP, row_id(cli, sub_name, i), false);
             secret_file::button(ui, &lk, ROW_LABEL, "", row.bytes());
-            if n > 1 && ui.add_enabled(!load_busy, egui::Button::new("✕")).clicked() {
+            if n > 1 && ui.add_enabled(!load_busy, egui::Button::new("✖")).clicked() {
                 remove = Some(i);
             }
         });

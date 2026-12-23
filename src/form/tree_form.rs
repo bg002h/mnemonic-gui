@@ -552,7 +552,7 @@ pub fn render(ui: &mut egui::Ui, state: &mut FormState, bin: &str) {
     // Validate summary + the global strip.
     let tree = state.tree.as_ref().expect("checked Some above");
     if let Some(ok) = &tree.validate_ok {
-        ui.colored_label(GREEN, "✓ gate passed");
+        ui.colored_label(GREEN, "✔ gate passed");
         ui.monospace(&ok.descriptor);
         ui.weak(cost_note(&ok.cost));
     }
@@ -676,7 +676,7 @@ fn render_node(
                     ui.push_id(("child_row", i), |ui| {
                         ui.horizontal(|ui| {
                             if ui
-                                .small_button("✕")
+                                .small_button("✖")
                                 .on_hover_text("remove this branch")
                                 .clicked()
                             {
@@ -735,7 +735,7 @@ fn render_payload(
                         // FIX seed-visible R1: shown as typed, like the single Key arm.
                         let id = egui::Id::new(("tree_key", node.id, i));
                         ui.add(egui::TextEdit::singleline(&mut node.keys[i]).id(id));
-                        if ui.small_button("✕").on_hover_text("remove key row").clicked()
+                        if ui.small_button("✖").on_hover_text("remove key row").clicked()
                         {
                             remove_at = Some(i);
                         }

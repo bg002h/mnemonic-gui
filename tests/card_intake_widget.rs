@@ -177,9 +177,9 @@ fn removing_a_row_drops_the_moved_rows_undo_state() {
     h.run();
     h.input_mut().events.push(egui::Event::Paste(MS_A.into()));
     h.run();
-    // ✕ on row 0: the card's row slides to index 0, with its text, but the
+    // ✖ on row 0: the card's row slides to index 0, with its text, but the
     // undo history recorded under the old Ids is gone.
-    h.query_all_by_label("✕").next().unwrap().click();
+    h.query_all_by_label("✖").next().unwrap().click();
     h.run();
     assert_eq!(rows_of(h.state(), INTAKE_KEY), [MS_A]);
     let gone = h.ctx.data_mut(|d| {
@@ -268,7 +268,7 @@ fn pasted_public_first_block_never_reaches_a_public_field() {
 }
 
 /// Review M3: a refusal names a row number, so it goes once the rows change
-/// (an edit, ✕ or "+ add").
+/// (an edit, ✖ or "+ add").
 #[test]
 fn a_stale_refusal_clears_when_the_rows_change() {
     let refused = |h: &mut Harness<'static, FormState>| {
@@ -279,15 +279,15 @@ fn a_stale_refusal_clears_when_the_rows_change() {
         );
     };
     let bad = "xq1zebrafishdistinctive";
-    // ✕
+    // ✖
     let mut h = harness("inspect", with_intake(FormState::default(), &[MK_B, bad]));
     h.run();
     refused(&mut h);
-    h.query_all_by_label("✕").nth(1).unwrap().click();
+    h.query_all_by_label("✖").nth(1).unwrap().click();
     h.run();
     assert!(
         shown_refusal(&h.ctx, "mnemonic", "inspect").is_none(),
-        "cleared on ✕"
+        "cleared on ✖"
     );
     // "+ add"
     let mut h = harness("inspect", with_intake(FormState::default(), &[bad]));

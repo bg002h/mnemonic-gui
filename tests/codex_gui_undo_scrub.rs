@@ -64,7 +64,7 @@ fn codex_gui_undo_removed_slot_row_leaves_no_editor_state_for_shifted_rows() {
     for (r, id) in ids.iter().enumerate() {
         state_with_undo(&format!("synthetic private row {r}")).store(&h.ctx, *id);
     }
-    h.get_all_by_label("✕").next().unwrap().click();
+    h.get_all_by_label("✖").next().unwrap().click();
     h.run();
     assert_eq!(h.state().rows.len(), 2);
     for (r, id) in ids.iter().enumerate() {

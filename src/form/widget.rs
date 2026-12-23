@@ -102,7 +102,7 @@ pub fn render_with_dispatch(
         // `flag.repeating`. Scalar secrets keep byte-identical behavior
         // (one widget = the 1-element vec); repeating secrets mirror the
         // v0.30.0 non-secret repeating UX (header + per-row SecretLineEdit
-        // + per-row ✕ + "+ add"), with the rows living in `secret_widgets`
+        // + per-row ✖ + "+ add"), with the rows living in `secret_widgets`
         // — NEVER `state.values` — so the never-persist invariant stays
         // TYPE-level (#[serde(skip)]).
         if !flag.repeating {
@@ -149,10 +149,10 @@ pub fn render_with_dispatch(
         //     seeds ONE empty widget (--share sites are required); optional
         //     (--ms1) seeds none. Removing the last required row respawns
         //     it next frame — intended.
-        //   - One masked TextEdit per row + per-row ✕ (collect-then-apply;
+        //   - One masked TextEdit per row + per-row ✖ (collect-then-apply;
         //     egui's positional auto-IDs keep the rows distinct — no salt
         //     work needed). Empty rows emit nothing (assembler-side guard).
-        // While a load is pending on this form, "+ add" and ✕ are disabled
+        // While a load is pending on this form, "+ add" and ✖ are disabled
         // so no row moves under it (SPEC_gui_secret_from_file §3.2).
         let load_busy = secret_file::pending_on_form(ui.ctx(), tab.bin_name(), subcommand);
         let rows = state.secret_widgets.entry(flag.name.to_string()).or_default();
@@ -198,7 +198,7 @@ pub fn render_with_dispatch(
                 );
                 secret_file::button(ui, &key, flag.name, "", w.bytes());
                 if ui
-                    .add_enabled(!load_busy, egui::Button::new("✕").small())
+                    .add_enabled(!load_busy, egui::Button::new("✖").small())
                     .on_hover_text("remove row")
                     .clicked()
                 {
@@ -345,7 +345,7 @@ fn insert_secret_rows(
 }
 
 /// Render a PUBLIC positional: one box, or for a repeating one a box for each
-/// value, with ✕ beside each of several and "+ add" once the first holds a
+/// value, with ✖ beside each of several and "+ add" once the first holds a
 /// value. A private key pasted here is shown as typed (FIX seed-visible R1),
 /// never saved, and Run refuses it.
 pub fn render_public_positional(
@@ -383,7 +383,7 @@ pub fn render_public_positional(
             {
                 crate::form::secret_widget::clear_private_undo(ui.ctx(), id(r));
             }
-            if shown > 1 && ui.button("✕").clicked() {
+            if shown > 1 && ui.button("✖").clicked() {
                 remove = Some(r);
             }
         });
@@ -414,7 +414,7 @@ pub fn render_public_positional(
 /// `SecretLineEdit`s stored under the `"positional:<name>"` key (type-level
 /// never-persist; the assembler reads the same key), each with its
 /// "Load from file…" control (`SPEC_gui_secret_from_file` §3.2). A repeating
-/// positional gets a ✕ per row (while it has more than one) and
+/// positional gets a ✖ per row (while it has more than one) and
 /// "+ add <name>"; both are disabled while a load is pending on the form.
 /// The app window and the faithfulness harness both call this.
 pub fn render_secret_positional(
@@ -450,7 +450,7 @@ pub fn render_secret_positional(
             secret_file::button(ui, &lk, pos.name, "", row.bytes());
             if pos.repeating
                 && n > 1
-                && ui.add_enabled(!load_busy, egui::Button::new("✕")).clicked()
+                && ui.add_enabled(!load_busy, egui::Button::new("✖")).clicked()
             {
                 remove = Some(ri);
             }
@@ -539,7 +539,7 @@ pub(crate) fn render_repeating(
     annotation: Option<RepeatAnnotation>,
 ) {
     // A Path flag's rows carry Browse… buttons keyed by row POSITION. While
-    // any row's dialog is open, "+ add" and ✕ are disabled, so no row moves
+    // any row's dialog is open, "+ add" and ✖ are disabled, so no row moves
     // under a pending answer (an answer for row 1 must never land in the row
     // that slid into position 1). Removal/addition also forgets the moved
     // positions' Browse state, so nothing stale is inherited.
@@ -639,7 +639,7 @@ pub(crate) fn render_repeating(
                 Some(row_idx),
             );
             if ui
-                .add_enabled(!browse_busy, egui::Button::new("✕").small())
+                .add_enabled(!browse_busy, egui::Button::new("✖").small())
                 .on_hover_text("remove row")
                 .clicked()
             {
@@ -887,7 +887,7 @@ fn render_row(
                         "Choose 2–24 words or clear to use 12.",
                     );
                 }
-                if ui.small_button("✕").on_hover_text("clear (Unset)").clicked() {
+                if ui.small_button("✖").on_hover_text("clear (Unset)").clicked() {
                     transition = Some(FlagValue::Unset);
                 }
             }
@@ -946,7 +946,7 @@ fn render_row(
                 ui.add(egui::DragValue::new(a));
                 ui.label(",");
                 ui.add(egui::DragValue::new(b));
-                if ui.small_button("✕").on_hover_text("clear (Unset)").clicked() {
+                if ui.small_button("✖").on_hover_text("clear (Unset)").clicked() {
                     transition = Some(FlagValue::Unset);
                 }
             }
@@ -963,7 +963,7 @@ fn render_row(
                     ui.add(egui::DragValue::new(&mut n));
                     *t = TimestampValue::Unix(n);
                 }
-                if ui.small_button("✕").on_hover_text("clear (Unset)").clicked() {
+                if ui.small_button("✖").on_hover_text("clear (Unset)").clicked() {
                     transition = Some(FlagValue::Unset);
                 }
             }
@@ -1089,7 +1089,7 @@ fn render_row(
                     ui.add(egui::DragValue::new(&mut n));
                     *tv = TaggedOrIndexedValue::Indexed(n);
                 }
-                if ui.small_button("✕").on_hover_text("clear (Unset)").clicked() {
+                if ui.small_button("✖").on_hover_text("clear (Unset)").clicked() {
                     transition = Some(FlagValue::Unset);
                 }
             }

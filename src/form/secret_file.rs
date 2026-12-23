@@ -14,7 +14,7 @@
 //! field's row after it, and [`note`] under the row.
 //!
 //! While a load is pending on a form ([`pending_on_form`]), the form's row
-//! "+ add"/✕, the slot editor's ✕ / "+ Add slot" / `@N`, the intake's Sort,
+//! "+ add"/✖, the slot editor's ✖ / "+ Add slot" / `@N`, the intake's Sort,
 //! Run and both Copy buttons are disabled (§3.2, §3.6).
 
 use std::collections::hash_map::RandomState;
@@ -47,7 +47,7 @@ pub const PENDING_BLOCK: &str = "a secret is still loading from a file; wait, or
 pub const CANCEL_ALL_LABEL: &str = "Cancel loading";
 /// At most this many parked readers (cancelled, not yet returned) per form;
 /// past it every Load on the form waits (§3.2, R2). A removed row's parked
-/// reader still counts, so repeating load, Cancel, ✕ on a stalled mount
+/// reader still counts, so repeating load, Cancel, ✖ on a stalled mount
 /// cannot pile up threads.
 pub const PARKED_CAP: usize = 3;
 /// The hover on a Load button while [`PARKED_CAP`] reads on its form have

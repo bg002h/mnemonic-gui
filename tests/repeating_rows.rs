@@ -69,7 +69,7 @@ fn cell_three_key_rows_emit_in_row_order_and_middle_remove_preserves_order() {
         "3 --key rows must emit in row order: {argv:?}"
     );
 
-    // Remove the middle row (what the per-row ✕ does after the loop).
+    // Remove the middle row (what the per-row ✖ does after the loop).
     let middle = state
         .values
         .iter()
@@ -228,7 +228,7 @@ fn cell_required_repeating_last_row_remove_respawns_next_frame() {
         "required --to seeds exactly one row"
     );
 
-    harness.get_by_label("✕").click();
+    harness.get_by_label("✖").click();
     harness.run(); // apply the remove, then the seed re-fires same/next frame
     assert_eq!(
         harness.state().values.iter().filter(|(k, _)| k == "--to").count(),
@@ -317,7 +317,7 @@ fn cell_add_button_appends_empty_text_and_empty_dropdown_rows() {
 #[test]
 fn cell_remove_middle_row_via_ui_preserves_order() {
     // UI-path twin of the state-level middle-remove cell: three --key rows
-    // rendered, the SECOND ✕ clicked, row order preserved.
+    // rendered, the SECOND ✖ clicked, row order preserved.
     let flag = flag_named("build-descriptor", "--key");
     let initial = FormState::from_pairs(vec![
         ("--key", FlagValue::Text("xpubAAA".into())),
@@ -339,8 +339,8 @@ fn cell_remove_middle_row_via_ui_preserves_order() {
     );
     harness.run();
 
-    let removes: Vec<_> = harness.get_all_by_label("✕").collect();
-    assert_eq!(removes.len(), 3, "one ✕ per row");
+    let removes: Vec<_> = harness.get_all_by_label("✖").collect();
+    assert_eq!(removes.len(), 3, "one ✖ per row");
     removes[1].click();
     harness.run();
 
@@ -348,7 +348,7 @@ fn cell_remove_middle_row_via_ui_preserves_order() {
     assert_eq!(
         occurrences(&argv, "--key"),
         ["xpubAAA", "xpubCCC"],
-        "clicking the middle ✕ must remove exactly that row: {argv:?}"
+        "clicking the middle ✖ must remove exactly that row: {argv:?}"
     );
 }
 

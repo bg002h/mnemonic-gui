@@ -241,6 +241,7 @@ impl MnemonicGuiApp {
             .expect("install ctrlc handler (Windows)");
         }
 
+        install_signs(&cc.egui_ctx);
         let app_state = AppState::detect_all();
         Self::new_headless(app_state, loaded, state_path)
     }
@@ -435,6 +436,15 @@ impl MnemonicGuiApp {
     fn form_key(tab: CliTab, sub: &str) -> String {
         format!("{}:{}", tab.bin_name(), sub)
     }
+}
+
+/// Draw the arrows the program's texts use (→, ←): egui's text font lacks them
+/// and drew an empty square (journey 2026-12-23 m4). Its fixed-width font,
+/// already in the program, has them and is asked last.
+pub fn install_signs(ctx: &egui::Context) {
+    let mut fonts = egui::FontDefinitions::default();
+    fonts.families.entry(egui::FontFamily::Proportional).or_default().push("Hack".into());
+    ctx.set_fonts(fonts);
 }
 
 /// The accessible name of the strip between the form and the result.

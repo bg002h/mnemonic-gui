@@ -71,15 +71,15 @@ fn cell_1_slot_editor_add_remove_writeback() {
     // that this is NOT SlotSubkey::ALL[0] which is Phrase; the default
     // impl picks Xpub explicitly), value = "".
 
-    // Remove the first row by clicking the ✕ button. Width-1 emoji
+    // Remove the first row by clicking the ✖ button. Width-1 emoji
     // label; per the v0.1.2 dropdown-id fix convention, the button has
     // no shared-ID confusion. The label-find returns the first match
-    // (there is only one ✕ since there is only one row).
-    harness.get_by_label("✕").click();
+    // (there is only one ✖ since there is only one row).
+    harness.get_by_label("✖").click();
     harness.run();
     assert!(
         harness.state().rows.is_empty(),
-        "click on ✕ should remove the row"
+        "click on ✖ should remove the row"
     );
 
     // Add again. With one row added and value still empty,

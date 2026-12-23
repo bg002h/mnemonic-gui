@@ -185,7 +185,7 @@ fn cell_required_share_last_row_remove_respawns_next_frame() {
         "required --share seeds one row"
     );
 
-    harness.get_by_label("✕").click();
+    harness.get_by_label("✖").click();
     harness.run(); // apply the remove; the seed re-fires same/next frame
     harness.run();
     assert_eq!(

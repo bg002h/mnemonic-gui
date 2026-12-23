@@ -16,7 +16,7 @@
 //! arrives through its reply, from any thread, and lands in a per-field slot
 //! the button polls on later frames (the reply requests a repaint). While a
 //! dialog is open the button is disabled, so one field never opens two, and a
-//! repeating flag's "+ add" and ✕ are disabled too, so no row moves under a
+//! repeating flag's "+ add" and ✖ are disabled too, so no row moves under a
 //! pending answer (see [`flag_has_waiting_dialog`]). The sync
 //! `rfd::FileDialog` runs on its own thread, as mr-gui runs it. On Linux (the
 //! portal, or rfd's `zenity` fallback) and Windows it blocks only that thread
@@ -193,7 +193,7 @@ pub fn is_waiting(ctx: &egui::Context, field: egui::Id) -> bool {
 }
 
 /// True while any of a repeating flag's first `rows` rows has an open dialog.
-/// The repeating widget disables "+ add" and ✕ then, so a pending answer can
+/// The repeating widget disables "+ add" and ✖ then, so a pending answer can
 /// never land in a row that moved.
 pub fn flag_has_waiting_dialog(
     ctx: &egui::Context,

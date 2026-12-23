@@ -373,11 +373,11 @@ fn cell_c1_switch_surplus_recovery_keys_render_with_add_suppressed_and_emit() {
         "both surplus rows emit until removed: {argv:?}"
     );
 
-    // Remove one row via its ✕: rows with a remove button are --key's
+    // Remove one row via its ✖: rows with a remove button are --key's
     // seeded empty row (required repeating seeds one) then the two
     // --recovery-key rows — index 1 is xpubR1.
-    let removes: Vec<_> = harness.query_all_by_label("✕").collect();
-    assert_eq!(removes.len(), 3, "one ✕ per repeating row (1 key + 2 recovery)");
+    let removes: Vec<_> = harness.query_all_by_label("✖").collect();
+    assert_eq!(removes.len(), 3, "one ✖ per repeating row (1 key + 2 recovery)");
     removes[1].click();
     drop(removes);
     harness.run();
