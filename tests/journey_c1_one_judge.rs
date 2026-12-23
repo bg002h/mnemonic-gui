@@ -278,7 +278,7 @@ fn c1_no_secret_leaves_any_public_field_of_any_form() {
                 sc.spawn(move || {
                     let mut all = (0, Vec::new());
                     for (way, text, needle) in typed_ways(what, v) {
-                        let (n, bad) = walk(&format!("{what}, {way}"), *what, &text, &needle);
+                        let (n, bad) = walk(&format!("{what}, {way}"), what, &text, &needle);
                         all.0 += n;
                         all.1.extend(bad);
                     }

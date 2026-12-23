@@ -181,7 +181,7 @@ fn c1_a_named_public_value_stays_public() {
         let s = sub(toolkit(), name);
         let st = text(flag, &v);
         let p = plan(toolkit(), s, &st, &none, "linux").unwrap_or_else(|e| panic!("{name}: {e}"));
-        assert!(p.argv.iter().any(|t| *t == v), "{name}");
+        assert!(p.argv.contains(&v), "{name}");
         assert!(p.mask.iter().all(|m| !m), "{name}");
         let core = v.split_once('=').unwrap().1;
         assert!(saved_json(&format!("mnemonic:{name}"), st).contains(core), "{name}");
