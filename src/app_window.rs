@@ -52,6 +52,8 @@ pub struct MnemonicGuiApp {
     pub active_subcommand: BTreeMap<CliTab, String>,
     /// FormState per "cli:subcommand" key. Phase 8 persists this.
     pub form_state: BTreeMap<String, FormState>,
+    /// The one network choice of the mr tab (`PersistedState::mr_network`).
+    mr_network: String,
     pub last_run: Option<runner::RunResult>,
     pub last_run_error: Option<String>,
     show_cmdline: bool,
@@ -346,6 +348,7 @@ impl MnemonicGuiApp {
             app_state,
             active_subcommand,
             form_state,
+            mr_network: loaded.mr_network,
             last_run: None,
             last_run_error: None,
             show_cmdline,
@@ -424,6 +427,7 @@ impl MnemonicGuiApp {
                 .iter()
                 .map(|(k, v)| (k.clone(), persistence::redact_form(k, v)))
                 .collect(),
+            mr_network: self.mr_network.clone(),
             load_notice: None,
         }
     }
@@ -828,6 +832,18 @@ impl MnemonicGuiApp {
                 .form_state
                 .entry(key.clone())
                 .or_default();
+            // One network for every mr form (journey i11): each form shows the
+            // tab's choice, and a choice in any of them is the tab's.
+            if active_tab == CliTab::Mr {
+                let held = state.dropdown_value("--network").unwrap_or("");
+                if self.mr_network.is_empty() && !held.is_empty() {
+                    self.mr_network = held.to_string();
+                } else if held != self.mr_network {
+                    state.values.retain(|(k, _)| k != "--network");
+                    let choice = FlagValue::Dropdown(self.mr_network.clone());
+                    state.values.push(("--network".to_string(), choice));
+                }
+            }
             let vis = sub
                 .conditional
                 .map(|f| f(state))
@@ -1146,6 +1162,9 @@ impl MnemonicGuiApp {
                     crate::form::tree_form::render(ui, state, "mnemonic");
                 }
             });
+            if active_tab == CliTab::Mr {
+                self.mr_network = state.dropdown_value("--network").unwrap_or("").to_string();
+            }
             let bar_top = ui.cursor().top();
 
             ui.separator();

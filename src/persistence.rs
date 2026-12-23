@@ -57,6 +57,10 @@ pub struct PersistedState {
     pub show_stderr: bool,
     /// Key form: `"<cli>:<subcommand>"`, e.g. `"mnemonic:bundle"`.
     pub form_state_per_subcommand: BTreeMap<String, FormState>,
+    /// The network the holder chose for the mr tab, for all its forms; empty
+    /// until there is a choice (journey 2026-12-23 i11).
+    #[serde(default)]
+    pub mr_network: String,
     /// What [`load`] did that the holder must read; never written.
     #[serde(skip)]
     pub load_notice: Option<String>,
@@ -141,6 +145,11 @@ fn text_may_be_a_seed(s: &str) -> bool {
         || s.split_whitespace().count() >= 4
 }
 
+/// The `--network` of an mr form.
+fn is_mr_network(key: &str, flag: &str) -> bool {
+    key.starts_with("mr:") && flag == "--network"
+}
+
 pub(crate) fn redact_form(key: &str, state: &FormState) -> FormState {
     let values: Vec<(String, FlagValue)> = state
         .values
@@ -148,6 +157,8 @@ pub(crate) fn redact_form(key: &str, state: &FormState) -> FormState {
         // Brian 2026-11-30: a confirm-gated override is never saved.
         .filter(|(k, _)| !crate::form::invocation::is_confirm_gated_flag(k))
         .filter(|(k, v)| !draft_value_is_secret(key, k, v))
+        // One choice for the whole tab: saved as `mr_network`.
+        .filter(|(k, _)| !is_mr_network(key, k))
         .cloned()
         .collect();
 
@@ -217,6 +228,7 @@ pub fn redact_persisted_state(state: &PersistedState) -> PersistedState {
         show_stdout: state.show_stdout,
         show_stderr: state.show_stderr,
         form_state_per_subcommand,
+        mr_network: state.mr_network.clone(),
         load_notice: None,
     }
 }
@@ -515,6 +527,14 @@ pub fn load(path: &Path) -> Option<PersistedState> {
 /// `""` ≠ `"p2pkh"`/`"mainnet"`).
 fn normalize_loaded_form_values(state: &mut PersistedState) {
     rename_legacy_flag_keys(state);
+    // Earlier versions saved the preset `main` with every mr form the holder
+    // opened: that was no choice (journey 2026-12-23 i11).
+    if !["main", "signet", "testnet", "regtest"].contains(&state.mr_network.as_str()) {
+        state.mr_network.clear();
+    }
+    for (key, form) in state.form_state_per_subcommand.iter_mut() {
+        form.values.retain(|(k, _)| !is_mr_network(key, k));
+    }
     for (key, form) in state.form_state_per_subcommand.iter_mut() {
         let Some((tab_name, sub_name)) = key.split_once(':') else {
             continue; // (b) malformed key → fail-open

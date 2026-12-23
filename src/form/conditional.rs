@@ -1331,6 +1331,15 @@ pub fn run_blocker(cli: &str, sub: &str, state: &FormState) -> Option<&'static s
             );
         }
     }
+    // Journey 2026-12-23 i11: without a network mr takes main, and a signet
+    // card reads as another wallet with exit 0. Measured on the pinned mr:
+    // only these two print the same on any network.
+    if cli == "mr"
+        && !matches!(sub, "procedure" | "units")
+        && state.dropdown_value("--network").unwrap_or("").is_empty()
+    {
+        return Some(CHOOSE_NETWORK);
+    }
     // SPEC_gui_positional_intake §4: cards pasted into the "Cards (any kind)"
     // rows are not part of the command until sorted into their fields. Never
     // auto-sort: the user sees where each card went before it is used.
@@ -1339,6 +1348,9 @@ pub fn run_blocker(cli: &str, sub: &str, state: &FormState) -> Option<&'static s
     }
     None
 }
+
+/// Why Run is off on an mr form before the holder chose a network.
+pub const CHOOSE_NETWORK: &str = "Choose the network this Refugium is on.";
 
 /// Notices shown beside a form's result (DESIGN §B5).
 pub fn form_notices(cli: &str, sub: &str, state: &FormState) -> Vec<&'static str> {
