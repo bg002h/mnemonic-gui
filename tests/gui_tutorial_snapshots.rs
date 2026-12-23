@@ -21,6 +21,10 @@
 //!      pane shots, and byte-persists the transcripts. The `build.yml`
 //!      `tutorial-snapshots` job (P1.6) is the enforcing consumer.
 //!
+//! After a regeneration (`UPDATE_SNAPSHOTS=1`), re-pack the pictures without
+//! loss, or they exceed the corpus ceiling:
+//! `python3 scripts/repack-tutorial-pictures.py`.
+//!
 //! P1.5 grows the corpus to the FULL journey set (J1–J5) by EXTENDING both the
 //! manifest AND this harness: additive `Drive` interpreter arms (dropdown /
 //! text / path / composite / number / `+ Add slot` / `--md1` rows), the
