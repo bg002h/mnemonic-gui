@@ -331,6 +331,8 @@ pub enum PublicTextRefusal {
     /// A transaction (hex, a PSBT or an mt1 string): the mt and me tabs take
     /// one as a secret, for whoever has it can send it.
     Transaction,
+    /// Not the form of this field's public values (`value_forms`).
+    NotItsForm,
 }
 
 /// The answer to "is this value proven public for this field?".
@@ -395,11 +397,15 @@ pub fn judge_flag(form: &str, flag: &str, value: &crate::schema::FlagValue) -> S
 
 /// [`judge_flag`] for the public positional `name` of `form`.
 pub fn judge_positional(form: &str, name: &str, value: &str) -> Standing {
-    Standing::of(labelled_secret(value).or_else(|| secret_shape(value, Shape::ANY)).or_else(|| {
-        (field_masks_private_key_content(form, &format!("positional:{name}"))
-            && text_holds_private_key(value))
-        .then_some(PublicTextRefusal::PrivateKey)
-    }))
+    let refusal = labelled_secret(value)
+        .or_else(|| secret_shape(value, Shape::ANY))
+        .or_else(|| {
+            (field_masks_private_key_content(form, &format!("positional:{name}"))
+                && text_holds_private_key(value))
+            .then_some(PublicTextRefusal::PrivateKey)
+        })
+        .or_else(|| form_refusal(&canonical_form(form), &format!("<{name}>"), value));
+    Standing::of(refusal)
 }
 
 /// [`judge_flag`] for a slot row.
@@ -469,6 +475,7 @@ fn judge_text(form: &str, flag: &str, value: &str) -> Standing {
         // Base64 text can hold a run that looks like base58.
         base58: !matches!(flag, "--ciphertext" | "--signature"),
         hex: !HEX_VALUE_FIELDS.contains(&(canonical.as_str(), flag)),
+        word_runs: flag != "--decode-plate",
     };
     if let Some(r) = secret_shape(value, shape) {
         return Standing::Refused(r);
@@ -476,7 +483,16 @@ fn judge_text(form: &str, flag: &str, value: &str) -> Standing {
     if field_masks_private_key_content(&canonical, flag) && text_holds_private_key(value) {
         return Standing::Refused(R::PrivateKey);
     }
-    Standing::Public
+    Standing::of(form_refusal(&canonical, flag, value))
+}
+
+/// The first line of the judge: a field whose public values have a form takes
+/// that form only (`value_forms`). The shapes above come first only because
+/// their sentences say more.
+fn form_refusal(canonical: &str, field: &str, value: &str) -> Option<PublicTextRefusal> {
+    crate::value_forms::value_form(canonical, field)
+        .is_some_and(|f| !f.holds(value))
+        .then_some(PublicTextRefusal::NotItsForm)
 }
 
 /// A public kind proves nothing by its name (`md1=<seed words>`): `rest` must
@@ -496,7 +512,7 @@ fn public_kind_refusal(kind: &str, rest: &str) -> Option<PublicTextRefusal> {
     }
     let holds = match kind.trim().to_ascii_lowercase().as_str() {
         "md1" => is_md1_cards(rest),
-        "literal" => is_public_descriptor(rest),
+        "literal" => is_public_descriptor(rest, true, false),
         "bip388" => is_public_policy(rest),
         node => public_composite_value(node, rest),
     };
@@ -533,8 +549,10 @@ const DESCRIPTOR_NAMES: &[&str] = &[
 
 /// The structure of a descriptor with public keys only: known names, balanced
 /// brackets, and every argument a number, a digest where one belongs, an
-/// address in `addr()`, or a public key.
-fn is_public_descriptor(s: &str) -> bool {
+/// address in `addr()`, or a public key. `checked`: see [`KeyRule`]. `labels`
+/// is for a policy or a bare miniscript: short names for keys, the policy
+/// names, and `9@` weights.
+pub(crate) fn is_public_descriptor(s: &str, checked: bool, labels: bool) -> bool {
     let s = s.trim();
     let body = match s.rsplit_once('#') {
         Some((b, sum)) if sum.len() == 8 && sum.chars().all(|c| c.is_ascii_alphanumeric()) => b,
@@ -558,7 +576,11 @@ fn is_public_descriptor(s: &str) -> bool {
                 Some(_) => return false,
                 None => word,
             };
-            if !DESCRIPTOR_NAMES.contains(&name) {
+            let name = match name.split_once('@') {
+                Some((n, rest)) if labels && n.len() <= 6 && n.bytes().all(|b| b.is_ascii_digit()) => rest,
+                _ => name,
+            };
+            if !DESCRIPTOR_NAMES.contains(&name) && !(labels && matches!(name, "and" | "or")) {
                 return false;
             }
             stack.push(name);
@@ -567,8 +589,13 @@ fn is_public_descriptor(s: &str) -> bool {
         let Some(parent) = stack.last().copied() else {
             return false;
         };
-        let in_taproot = stack.iter().any(|n| matches!(*n, "tr" | "rawtr"));
-        if !word.is_empty() && !is_descriptor_argument(parent, word, in_taproot) {
+        // 64 hex digits are a key inside `tr()` and `rawtr()` only.
+        let any_hex = stack.iter().any(|n| matches!(*n, "tr" | "rawtr"));
+        let label = labels
+            && word.len() <= 20
+            && word.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+            && word.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+        if !word.is_empty() && !label && !is_descriptor_argument(parent, word, KeyRule { any_hex, checked }) {
             return false;
         }
         match c {
@@ -587,11 +614,22 @@ fn is_public_descriptor(s: &str) -> bool {
     stack.is_empty() && body[from..].is_empty()
 }
 
-fn is_hex_of(s: &str, lens: &[usize]) -> bool {
+/// How [`is_public_key_text`] reads a key.
+#[derive(Clone, Copy)]
+pub(crate) struct KeyRule {
+    /// 64 hex digits count, when they are a point. Elsewhere they may be a
+    /// private key.
+    pub any_hex: bool,
+    /// An extended key must parse; else its prefix and alphabet are enough,
+    /// so that the tool can name a mistyped character.
+    pub checked: bool,
+}
+
+pub(crate) fn is_hex_of(s: &str, lens: &[usize]) -> bool {
     lens.contains(&s.len()) && s.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
-fn is_descriptor_argument(parent: &str, word: &str, in_taproot: bool) -> bool {
+fn is_descriptor_argument(parent: &str, word: &str, keys: KeyRule) -> bool {
     match parent {
         "sha256" | "hash256" => is_hex_of(word, &[64]),
         "ripemd160" | "hash160" => is_hex_of(word, &[40]),
@@ -599,7 +637,7 @@ fn is_descriptor_argument(parent: &str, word: &str, in_taproot: bool) -> bool {
             .parse::<bitcoin::Address<bitcoin::address::NetworkUnchecked>>()
             .is_ok(),
         _ => {
-            (word.len() <= 10 && word.bytes().all(|b| b.is_ascii_digit())) || is_public_key_text(word, in_taproot)
+            (word.len() <= 10 && word.bytes().all(|b| b.is_ascii_digit())) || is_public_key_text(word, keys)
         }
     }
 }
@@ -615,10 +653,8 @@ fn split_origin(s: &str) -> Option<&str> {
 }
 
 /// A key as a descriptor writes it: an optional origin, then an extended
-/// public key, `@N` or a hex public key, then an optional derivation. 64 hex
-/// digits are a key only inside `tr()`/`rawtr()` (`in_taproot`), and only when
-/// they are a point: anywhere else they may be a private key.
-fn is_public_key_text(s: &str, in_taproot: bool) -> bool {
+/// public key, `@N` or a hex public key, then an optional derivation.
+pub(crate) fn is_public_key_text(s: &str, rule: KeyRule) -> bool {
     let Some(rest) = split_origin(s.trim()) else {
         return false;
     };
@@ -635,10 +671,15 @@ fn is_public_key_text(s: &str, in_taproot: bool) -> bool {
             let at = rest.find('/').unwrap_or(rest.len());
             let key = &rest[..at];
             let hex = (is_hex_of(key, &[66, 130]) && key.parse::<bitcoin::PublicKey>().is_ok())
-                || (in_taproot
+                || (rule.any_hex
                     && is_hex_of(key, &[64])
                     && key.parse::<bitcoin::XOnlyPublicKey>().is_ok());
-            (hex || parses_as_extended_public_key(key), &rest[at..])
+            let written = !rule.checked
+                && key.len() <= 120
+                && key.get(1..4).is_some_and(|p| p == "pub")
+                && key.starts_with(['x', 't', 'y', 'z', 'u', 'v', 'Y', 'Z', 'U', 'V'])
+                && key.bytes().all(|b| b.is_ascii_alphanumeric());
+            (hex || written || parses_as_extended_public_key(key), &rest[at..])
         }
     };
     is_key
@@ -648,16 +689,17 @@ fn is_public_key_text(s: &str, in_taproot: bool) -> bool {
 
 /// A BIP-388 policy JSON: a public template, public keys, and nothing beside
 /// them that has the shape of a secret.
-fn is_public_policy(s: &str) -> bool {
+pub(crate) fn is_public_policy(s: &str) -> bool {
     let Ok(serde_json::Value::Object(o)) = serde_json::from_str::<serde_json::Value>(s) else {
         return false;
     };
     let template = o
         .get("description_template")
         .and_then(|v| v.as_str())
-        .is_some_and(is_public_descriptor);
+        .is_some_and(|t| is_public_descriptor(t, true, false));
     let keys = o.get("keys_info").and_then(|v| v.as_array()).is_some_and(|ks| {
-        ks.iter().all(|k| k.as_str().is_some_and(|k| is_public_key_text(k, false)))
+        let rule = KeyRule { any_hex: false, checked: true };
+        ks.iter().all(|k| k.as_str().is_some_and(|k| is_public_key_text(k, rule)))
     });
     template
         && keys
@@ -688,19 +730,22 @@ fn labelled_secret(value: &str) -> Option<PublicTextRefusal> {
 struct Shape {
     /// A WIF or a BIP-38 string anywhere in the value (else only as the whole value).
     base58: bool,
-    /// A bare hex number of 32 digits or more.
+    /// A hex number of 32 digits or more, alone or after a label.
     hex: bool,
+    /// A phrase anywhere in the value (else only as the whole value: the words
+    /// of a public word card come from the same lists).
+    word_runs: bool,
 }
 
 impl Shape {
-    const ANY: Shape = Shape { base58: true, hex: true };
+    const ANY: Shape = Shape { base58: true, hex: true, word_runs: true };
 }
 
-/// Does `value`, or what follows its first `=`, have the shape of a secret?
+/// Does `value` hold the shape of a secret: as it is, after a label, in
+/// quotes, in groups, in capitals, or several at once?
 fn secret_shape(value: &str, shape: Shape) -> Option<PublicTextRefusal> {
-    let (label, rest) = value.split_once('=').map_or(("", None), |(l, r)| (l, Some(r)));
-    let words = |s: &str| bare_seed_words(s) || is_slip39_share(s);
-    if words(value) || rest.is_some_and(words) {
+    let seed = if shape.word_runs { holds_phrase(value) } else { bare_seed_words(value) };
+    if seed || holds_slip39_share(value) {
         return Some(PublicTextRefusal::SeedWords);
     }
     if holds_transaction(value) {
@@ -709,10 +754,45 @@ fn secret_shape(value: &str, shape: Shape) -> Option<PublicTextRefusal> {
     if holds_whole_private_key(value, shape.base58) || is_checked_private_key(value.trim()) {
         return Some(PublicTextRefusal::PrivateKey);
     }
-    // `sha256=<hex>` (md compose) names a digest.
-    let digest = ["sha256", "hash256", "hash160", "ripemd160"].iter().any(|h| label.ends_with(h));
-    (shape.hex && (is_bare_hex(value) || (!digest && rest.is_some_and(is_bare_hex))))
-        .then_some(PublicTextRefusal::RawHex)
+    (shape.hex && longest_hex(value) >= 32).then_some(PublicTextRefusal::RawHex)
+}
+
+/// The words of a text: what stands between spaces, digits and punctuation.
+fn text_words(value: &str) -> impl Iterator<Item = &str> {
+    value
+        .split(|c: char| c.is_whitespace() || c.is_ascii_punctuation() || c.is_ascii_digit())
+        .filter(|w| !w.is_empty())
+}
+
+/// 11 seed words of one language in a row: all words of the shortest phrase
+/// but the last, as `mnemonic final-word` takes them.
+fn holds_phrase(value: &str) -> bool {
+    let mut runs = [0usize; bip39::Language::ALL.len()];
+    text_words(value).any(|w| {
+        let languages = seed_word_languages(w);
+        for (i, run) in runs.iter_mut().enumerate() {
+            *run = if languages & (1 << i) != 0 { *run + 1 } else { 0 };
+        }
+        runs.iter().any(|r| *r >= 11)
+    })
+}
+
+/// The BIP-39 lists that have `word` (any letter case), one bit each.
+fn seed_word_languages(word: &str) -> u16 {
+    use std::collections::HashMap;
+    use unicode_normalization::UnicodeNormalization;
+    static LISTS: std::sync::OnceLock<HashMap<&'static str, u16>> = std::sync::OnceLock::new();
+    let lists = LISTS.get_or_init(|| {
+        let mut m = HashMap::new();
+        for (i, lang) in bip39::Language::ALL.iter().enumerate() {
+            for w in lang.word_list() {
+                *m.entry(*w).or_insert(0) |= 1 << i;
+            }
+        }
+        m
+    });
+    let word = zeroize::Zeroizing::new(word.chars().flat_map(char::to_lowercase).nfkd().collect::<String>());
+    lists.get(word.as_str()).copied().unwrap_or(0)
 }
 
 /// [`secret_shape`] as a yes or no, for a value that was dropped from a draft.
@@ -727,47 +807,102 @@ pub fn names_public_node(value: &str) -> bool {
     })
 }
 
-/// 32 to 128 hex digits, spaced or not, with or without `0x`: entropy, a raw
-/// key or the digits of a SeedQR.
-fn is_bare_hex(s: &str) -> bool {
-    let s = s.trim();
-    let s = s.strip_prefix("0x").unwrap_or(s);
-    let digits = s.chars().filter(|c| !c.is_whitespace()).count();
-    (32..=128).contains(&digits) && s.chars().all(|c| c.is_whitespace() || c.is_ascii_hexdigit())
+/// The most hex digits that stand alone in a value: the whole of it, or a part
+/// between labels and quotes, grouped or not, with or without `0x`. (Entropy,
+/// a raw key, the digits of a SeedQR.) A part named as a digest (`sha256=` in
+/// `md compose`, `sc:` in a seat check) does not count.
+fn longest_hex(value: &str) -> usize {
+    let named = |before: &str| {
+        ["sha256=", "hash256=", "hash160=", "ripemd160=", "sc:"].iter().any(|n| before.ends_with(n))
+    };
+    let mut at = 0;
+    let mut most = 0;
+    for part in value.split(['=', ':', '"', '\'']) {
+        let digest = named(&value[..at]);
+        at += part.len() + 1;
+        let mut digits = 0;
+        let hex = part
+            .split(|c: char| c.is_whitespace() || matches!(c, ',' | ';' | '-'))
+            .map(|w| w.strip_prefix("0x").unwrap_or(w))
+            .all(|w| {
+                digits += w.len();
+                w.bytes().all(|b| b.is_ascii_hexdigit())
+            });
+        if hex && !digest {
+            most = most.max(digits);
+        }
+    }
+    most
 }
 
-/// A SLIP-39 share: 20 words or more, all of that list (which shares most of
-/// its words with no BIP-39 list).
-fn is_slip39_share(value: &str) -> bool {
-    let words: Vec<&str> = value.split_whitespace().take(60).collect();
-    (20..60).contains(&words.len())
-        && words.iter().all(|w| {
-            let w = zeroize::Zeroizing::new(w.to_lowercase());
-            mnemonic_toolkit::slip39::wordlist::word_to_index(&w).is_some()
-        })
+/// A SLIP-39 share: 20 words of that list in a row (it shares most of its
+/// words with no BIP-39 list).
+fn holds_slip39_share(value: &str) -> bool {
+    let mut run = 0;
+    text_words(value).any(|w| {
+        let w = zeroize::Zeroizing::new(w.to_lowercase());
+        let known = mnemonic_toolkit::slip39::wordlist::word_to_index(&w).is_some();
+        run = if known { run + 1 } else { 0 };
+        run >= 20
+    })
 }
 
-/// An mt1 string (grouped or not), a base64 PSBT, or more hex digits than any
-/// key or seed has.
+/// An mt1 string, a base64 PSBT, or more hex digits than any key or seed has.
 fn holds_transaction(value: &str) -> bool {
-    let last = value.rsplit('=').find(|p| !p.trim().is_empty()).unwrap_or(value);
-    let digits = last.chars().filter(|c| !c.is_whitespace()).count();
-    is_card_shaped(&ungrouped(last), "mt1")
-        || value.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| is_card_shaped(w, "mt1"))
-        || value
-            .split(|c: char| c.is_whitespace() || c == ':')
-            .any(|w| w.len() >= WHOLE_KEY_MIN && w.starts_with("cHNidP"))
-        || (digits > 128
-            && last.rsplit(':').next().is_some_and(|h| {
-                h.chars().all(|c| c.is_whitespace() || c.is_ascii_hexdigit())
-            }))
+    let psbt = |s: &str| {
+        s.match_indices("cHNidP").any(|(i, _)| {
+            s[i..].bytes().take_while(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/')).count()
+                >= WHOLE_KEY_MIN
+        })
+    };
+    holds_card(value, "mt1")
+        || psbt(value)
+        || regrouped(value).iter().any(|g| psbt(&g.concat()))
+        || longest_hex(value) > 128
+        || value.split(|c: char| !c.is_ascii_hexdigit()).any(|w| w.len() > 128)
 }
 
-/// A card typed in groups, put together again.
-fn ungrouped(s: &str) -> zeroize::Zeroizing<String> {
-    zeroize::Zeroizing::new(
-        s.chars().filter(|c| !c.is_whitespace() && !matches!(c, '-' | ',')).collect::<String>(),
-    )
+/// A card with this prefix anywhere in the value, in groups or not: from each
+/// start of one, 20 characters or more of a card.
+fn holds_card(value: &str, prefix: &str) -> bool {
+    let text = zeroize::Zeroizing::new(
+        value
+            .chars()
+            .filter(|c| !c.is_whitespace() && !matches!(c, '-' | ',' | '"' | '\''))
+            .map(|c| c.to_ascii_lowercase())
+            .collect::<String>(),
+    );
+    text.match_indices(prefix).any(|(i, _)| {
+        let data = text[i + prefix.len()..].chars().take_while(|c| BECH32_CHARSET.contains(*c)).count();
+        prefix.len() + data >= WHOLE_KEY_MIN
+    })
+}
+
+/// The runs of three or more groups of one length (the last may be shorter),
+/// as a key or a PSBT is typed in groups.
+fn regrouped(value: &str) -> Vec<Vec<&str>> {
+    let mut runs = Vec::new();
+    for part in value.split(['=', ':', '"', '\'', ';']) {
+        let mut run: Vec<&str> = Vec::new();
+        for w in part.split(|c: char| c.is_whitespace() || matches!(c, '-' | ',')).filter(|w| !w.is_empty()) {
+            match run.first().map(|f| f.len()) {
+                Some(n) if w.len() == n => run.push(w),
+                Some(n) if w.len() < n => {
+                    run.push(w);
+                    runs.push(std::mem::take(&mut run));
+                }
+                _ => {
+                    runs.push(std::mem::take(&mut run));
+                    if (2..=10).contains(&w.len()) {
+                        run.push(w);
+                    }
+                }
+            }
+        }
+        runs.push(run);
+    }
+    runs.retain(|r| r.len() >= 3);
+    runs
 }
 
 /// The whole value is a WIF or a BIP-38 string, checksum and all.
@@ -787,11 +922,11 @@ fn path_refusal(value: &str) -> Option<PublicTextRefusal> {
     if let Some(r) = labelled_secret(t) {
         return Some(r);
     }
-    if !t.contains(['/', '\\', '.']) {
-        return secret_shape(t, Shape::ANY);
-    }
-    t.split(['/', '\\', '.'])
-        .find_map(|part| secret_shape(part, Shape { base58: true, hex: false }))
+    // The whole of it first: a PSBT has `/` of its own.
+    let hex = !t.contains(['/', '\\', '.']);
+    secret_shape(t, Shape { hex, ..Shape::ANY }).or_else(|| {
+        t.split(['/', '\\', '.']).find_map(|part| secret_shape(part, Shape { hex: false, ..Shape::ANY }))
+    })
 }
 
 /// Shortest xprv or ms1 word that counts as one in a field no kind guards
@@ -808,14 +943,23 @@ fn is_card_shaped(word: &str, prefix: &str) -> bool {
 }
 
 /// A word that is an xprv, an ms1 card, an nsec or (when `base58`) a WIF or a
-/// BIP-38 string, not just a start of one; or an ms1 card in groups, as
-/// `ms encode` prints it.
+/// BIP-38 string, not just a start of one; or a minikey; in groups or not.
 fn holds_whole_private_key(value: &str, base58: bool) -> bool {
-    let last = value.rsplit('=').next().unwrap_or(value);
-    if is_card_shaped(&ungrouped(last), "ms1") {
+    if holds_card(value, "ms1") || holds_card(value, "nsec1") {
         return true;
     }
-    value.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| {
+    let in_groups = base58
+        && regrouped(value).iter().any(|g| {
+            let whole = zeroize::Zeroizing::new(g.concat());
+            (whole.len() >= WHOLE_KEY_MIN && crate::form::tree_model::is_xprv_like(&whole))
+                || word_holds_wif_shape(&whole)
+                || word_is_bip38_shaped(&whole)
+                || (0..g.len()).any(|i| {
+                    let rest = zeroize::Zeroizing::new(g[i..].concat());
+                    [22, 26, 30].iter().any(|n| rest.get(..*n).is_some_and(word_is_minikey))
+                })
+        });
+    in_groups || value.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| {
         (w.len() >= WHOLE_KEY_MIN
             && (crate::form::tree_model::is_xprv_like(w)
                 || w.get(..3).is_some_and(|p| p.eq_ignore_ascii_case("ms1"))))
@@ -1031,20 +1175,12 @@ pub(crate) fn bare_seed_words(value: &str) -> bool {
 }
 
 /// Every word is in one BIP-39 word list (any language, any letter case).
-fn all_seed_words(words: &[&str]) -> bool {
-    use unicode_normalization::UnicodeNormalization;
-    bip39::Language::ALL.iter().any(|lang| {
-        words.iter().all(|word| {
-            let normalized = zeroize::Zeroizing::new(
-                word.chars().flat_map(char::to_lowercase).nfkd().collect::<String>(),
-            );
-            lang.find_word(&normalized).is_some()
-        })
-    })
+pub(crate) fn all_seed_words(words: &[&str]) -> bool {
+    words.iter().fold(u16::MAX, |all, w| all & seed_word_languages(w)) != 0
 }
 
 /// `@env:NAME`: a pointer, never the value, so it carries no secret text.
-fn is_env_reference(v: &str) -> bool {
+pub(crate) fn is_env_reference(v: &str) -> bool {
     v.strip_prefix("@env:").is_some_and(is_env_name)
 }
 

@@ -226,23 +226,80 @@ fn c1_every_secret_kind_of_the_tools_is_sampled() {
     assert!(idle.is_empty(), "samples of no input: {idle:?}");
 }
 
-/// Every field of every form, with every sample of [`SECRETS`].
+/// The ways a sample can be typed: as it is, after a label, in quotes, in
+/// groups, in capitals (where that is the same secret) and twice in one value;
+/// with the piece of it that must not appear anywhere.
+fn typed_ways(what: &str, v: &str) -> Vec<(&'static str, String, String)> {
+    let mut out = vec![
+        ("as it is", v.to_string(), v.to_string()),
+        ("after x=", format!("x={v}"), v.to_string()),
+        ("after a label", format!("my backup: {v}"), v.to_string()),
+        ("in quotes", format!("\"{v}\""), v.to_string()),
+        ("labelled, in single quotes", format!("x='{v}'"), v.to_string()),
+        ("twice", format!("{v} {v}"), v.to_string()),
+        ("twice, with a comma", format!("{v}, {v}"), v.to_string()),
+    ];
+    if !v.contains(' ') {
+        let groups = |s: &str, n: usize| {
+            let c: Vec<char> = s.chars().collect();
+            c.chunks(n).map(|g| g.iter().collect::<String>()).collect::<Vec<_>>().join(" ")
+        };
+        let g = groups(v, 5);
+        out.push(("in groups", g.clone(), g.clone()));
+        out.push(("in groups of 4, after x=", format!("x={}", groups(v, 4)), groups(v, 4)));
+        out.push(("in groups, twice", format!("{g} {g}"), g));
+    }
+    let any_case = v.contains(' ') || ["ms1", "mt1", "nsec", "hex"].iter().any(|k| what.contains(k));
+    if any_case && v.to_uppercase() != *v {
+        out.push(("in capitals", v.to_uppercase(), v.to_uppercase()));
+    }
+    out
+}
+
+/// Every field of every form, with every sample of [`SECRETS`] in every way
+/// of [`typed_ways`].
 #[test]
 fn c1_no_secret_leaves_any_public_field_of_any_form() {
+    let results: Vec<(usize, Vec<String>)> = std::thread::scope(|sc| {
+        let threads: Vec<_> = SECRETS
+            .iter()
+            .map(|(what, v)| {
+                sc.spawn(move || {
+                    let mut all = (0, Vec::new());
+                    for (way, text, needle) in typed_ways(what, v) {
+                        let (n, bad) = walk(&format!("{what}, {way}"), *what, &text, &needle);
+                        all.0 += n;
+                        all.1.extend(bad);
+                    }
+                    all
+                })
+            })
+            .collect();
+        threads.into_iter().map(|t| t.join().unwrap()).collect()
+    });
+    let walked: usize = results.iter().map(|r| r.0).sum();
+    let bad: Vec<String> = results.into_iter().flat_map(|r| r.1).collect();
+    assert!(walked > 50_000, "walked {walked}");
+    assert!(bad.is_empty(), "{} of {walked}:\n{}", bad.len(), bad.join("\n"));
+}
+
+/// `v` typed into every public field of every form: how many fields, and the
+/// ones where `needle` goes somewhere.
+fn walk(label: &str, what: &str, v: &str, needle: &str) -> (usize, Vec<String>) {
     let mut walked = 0;
     let mut bad = Vec::new();
     for sch in schemas() {
         for s in sch.subcommands {
             let form = format!("{} {}", sch.cli_name, s.name);
-            let mut check = |field: &str, what: &str, v: &str, st: &dyn Fn() -> FormState| {
+            let mut check = |field: &str, st: &dyn Fn() -> FormState| {
                 walked += 1;
-                let l = leaks(sch, s, st, v);
+                let l = leaks(sch, s, st, needle);
                 if !l.is_empty() {
-                    bad.push(format!("{form} {field}, {what}: {}", l.join(", ")));
+                    bad.push(format!("{form} {field}, {label}: {}", l.join(", ")));
                 }
             };
-            for (what, v) in SECRETS {
-                let is_hex = what.ends_with("byte hex") || *what == "SeedQR digits";
+            {
+                let is_hex = what.ends_with("byte hex") || what == "SeedQR digits";
                 for f in s.flags {
                     if mnemonic_gui::secrets::flag_is_secret(f) || f.name == "--slot" {
                         continue;
@@ -250,15 +307,20 @@ fn c1_no_secret_leaves_any_public_field_of_any_form() {
                     if is_hex && TAKES_HEX.contains(&(form.as_str(), f.name)) {
                         continue;
                     }
+                    // More words than any phrase has, all from the seed word
+                    // lists: that is what a public word card plate is.
+                    if f.name == "--decode-plate" && what.contains("words") && v.split(' ').count() > 24 && !v.contains([',', ':', '"']) {
+                        continue;
+                    }
                     let one = |fv: FlagValue| move || FormState::from_pairs(vec![(f.name, fv.clone())]);
                     match f.kind {
-                        FlagKind::Text => check(f.name, what, v, &one(FlagValue::Text(v.to_string()))),
-                        FlagKind::Path { .. } => check(f.name, what, v, &one(FlagValue::Path(v.to_string()))),
+                        FlagKind::Text => check(f.name, &one(FlagValue::Text(v.to_string()))),
+                        FlagKind::Path { .. } => check(f.name, &one(FlagValue::Path(v.to_string()))),
                         // The seat's file or language, and the seat number itself.
                         FlagKind::SeatRow(_) => {
-                            for (n, x) in [("2", *v), (*v, "x"), (*v, "")] {
+                            for (n, x) in [("2", v), (v, "x"), (v, "")] {
                                 let fv = FlagValue::NodeValueComposite { node: n.into(), value: x.into() };
-                                check(f.name, what, v, &one(fv));
+                                check(f.name, &one(fv));
                             }
                         }
                         FlagKind::NodeValueComposite(nodes) => {
@@ -267,19 +329,19 @@ fn c1_no_secret_leaves_any_public_field_of_any_form() {
                                     continue;
                                 }
                                 let fv = FlagValue::NodeValueComposite { node: n.to_string(), value: v.to_string() };
-                                check(&format!("{} {n}", f.name), what, v, &one(fv));
+                                check(&format!("{} {n}", f.name), &one(fv));
                             }
                         }
                         _ => {}
                     }
                 }
                 if s.positional_args.iter().any(|p| !p.secret) {
-                    check("positional", what, v, &|| FormState::default().with_positionals([v.to_string()]));
+                    check("positional", &|| FormState::default().with_positionals([v.to_string()]));
                 }
                 if s.allows_slots {
                     for k in [SlotSubkey::Xpub, SlotSubkey::MasterXpub, SlotSubkey::Fingerprint, SlotSubkey::Path] {
                         let row = || SlotRow { index: 0, subkey: k, value: v.to_string() };
-                        check(k.as_str(), what, v, &|| {
+                        check(k.as_str(), &|| {
                             FormState::default().with_slots(SlotState { rows: vec![row()] })
                         });
                     }
@@ -287,8 +349,192 @@ fn c1_no_secret_leaves_any_public_field_of_any_form() {
             }
         }
     }
-    assert!(walked > 1000, "walked {walked}");
-    assert!(bad.is_empty(), "{} of {walked}:\n{}", bad.len(), bad.join("\n"));
+    (walked, bad)
+}
+
+/// The fields whose public values are any text or a path, so that only the
+/// shapes of [`SECRETS`] guard them. This list is the report's.
+const FREE_FIELDS: &[(&str, &[&str])] = &[
+    ("mnemonic export-wallet", &["--wallet-name"]),
+    ("mnemonic verify-message", &["--message"]),
+    ("mnemonic verify-nonce", &["--psbt", "--signed-tx", "--unsigned-psbt"]),
+    ("md descriptor", &["--verify-against"]),
+    ("ms gen-man", &["--out"]),
+    ("mr verify", &["--seat-lines"]),
+    ("mt encode", &["--from", "--separator", "--to", "--to-label"]),
+    ("me seal", &["--plaintext"]),
+    ("me sysw-show", &["<file>"]),
+];
+
+/// Public values each formed field takes, as the tools' own help and tests
+/// write them.
+fn good(form: &str, field: &str) -> Vec<String> {
+    let v = |s: &[&str]| s.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    let address = "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu";
+    let template = "wsh(multi(2,@0/<0;1>/*,@1/<0;1>/*))";
+    let mr1 = "mr1qqzpq9xv8gf2tvdw0s3jn54khce6mua7l";
+    let grouped = |c: &str| {
+        c.as_bytes().chunks(5).map(|g| std::str::from_utf8(g).unwrap()).collect::<Vec<_>>().join(" ")
+    };
+    match (form, field) {
+        ("mnemonic word-card", "--from") => v(&[MK1, MD1[0], "-"]),
+        ("mnemonic word-card", "<words>") => v(&["abandon", "zoo", "-"]),
+        // A plate of an mk1 card has more words than any phrase.
+        ("mnemonic word-card", "--decode-plate") => vec![["ability", "zebra", "abandon", "zoo"].repeat(16).join(" ")],
+        ("mnemonic nostr", "--pubkey") => {
+            v(&[NUMS, "npub10elfcs4fr0l0r8af98jlmgdh9c8tcxjvz9qkw038js35mp4dma8qzvjptg"])
+        }
+        (_, "--unspendable-key") => v(&[NUMS, XPUB_A]),
+        (_, "<md1-strings>" | "<phrases>" | "<strings>" | "--from-md1" | "--md1" | "--against") => {
+            vec![MD1[0].into(), MD1.join(" "), grouped(MD1[1]), MD1[2].to_uppercase()]
+        }
+        (_, "<mk1-strings>" | "--from-mk1" | "--mk1") => vec![MK1.into(), grouped(MK1.split(' ').next().unwrap())],
+        (_, "<mr1>" | "<mr1 strings>" | "--card" | "--sibling") => vec![mr1.into(), grouped(mr1), format!("{mr1} {mr1}")],
+        (_, "--keys") => vec![MK1.into(), format!("@0={MK1}"), format!("@1=[704c7836/84'/0'/0']{XPUB_A}")],
+        (_, "--key") if form.starts_with("md ") => {
+            vec![format!("@0={XPUB_A}"), format!("@1=[704c7836/48'/0'/0'/2']{XPUB_B}")]
+        }
+        (_, "--key" | "--recovery-key" | "--final-key") => vec![format!("[704c7836/48'/0'/0'/2']{XPUB_A}")],
+        (_, "--cosigner") => vec![XPUB_A.into(), format!("@1={XPUB_B}"), format!("@0={MK1}"), format!("[704c7836/48h/0h/0h/2h]{XPUB_A}")],
+        // A mistyped key still reaches the tool, which names the fault.
+        (_, "--xpub" | "--target-xpub" | "--expect-xpub") => vec![XPUB_A.into(), XPUB_A.replace("kacY", "kacZ"), MK1.into()],
+        (_, "--fingerprint") if form.starts_with("md ") => v(&["@0=DEADBEEF", "@1=704c7836"]),
+        (_, "--fingerprint" | "--expect-fingerprint" | "--origin-fingerprint" | "--policy-id-stub") => v(&["704c7836", "DEADBEEF"]),
+        (_, "--chunk-set-id") => v(&["0x12345", "abcde"]),
+        (_, "--expect-wallet-id") => v(&["12ab", HEX_16]),
+        (_, "--hash") => v(&[HEX_32]),
+        (_, "<address>" | "--address" | "--search-address" | "--target-address") => {
+            v(&[address, &address.to_uppercase(), "1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2", "3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy", "tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx"])
+        }
+        ("mnemonic compare-cost", _) | (_, "<expr>" | "--from-policy") => v(&[
+            "or_b(pk(A),s:pk(B))",
+            "wsh(sortedmulti(2,A,B,C))",
+            "thresh(2,pk(alice),pk(bob),older(144))",
+            "or(9@pk(A),1@and(pk(B),after(900000)))",
+        ]),
+        (_, "<descriptors>" | "--descriptor" | "--template" | "<template>") => vec![
+            template.into(),
+            "tr(@0/<0;1>/*,{pk(@1/<0;1>/*),and_v(v:pk(@2/<0;1>/*),older(144))})".into(),
+            format!("wpkh([704c7836/84'/0'/0']{XPUB_A}/<0;1>/*)"),
+            format!("wsh(sortedmulti(2, {XPUB_A}/0/*, {XPUB_B}/0/*))"),
+        ],
+        (_, "--path" | "--origin" | "--origin-path" | "--add-path") => {
+            v(&["m/84'/0'/0'", "m/0/5", "48h/0h/0h/2h", "m/48'/0'/account'/2'", "bip84", "0x05"])
+        }
+        (_, "--ciphertext") => v(&["mJ3h1qXkq1pWDbCkVpS2nw==", "-"]),
+        (_, "--signature") => v(&["H9L5yLFjti0QTHhPyFrZCT1V/MMnBtXKmoiKDZ78NDBjERki6ZTQZdSMCtkgoNmp17By9ItJr8o7ChX0XxY91nk="]),
+        (_, "--digest" | "--set-id" | "--kits-updated") => v(&["0123456789abcdef", "0123 4567 89ab cdef"]),
+        (_, "--seat-check") => v(&["01234567:@2=sc:0123456789abcdef0123456789abcdef"]),
+        (_, "--spend-path") => vec!["2of3,older=52560,unsorted".into(), format!("keyless,sha256={HEX_32},after=900000")],
+        ("md compose", "--scheme") => v(&["kofn-recovery,2of3,older=26280", "decaying-multisig,3of5,2of5,older1=4032,older2=8064"]),
+        ("mr units", "--scheme") => v(&["owner-heir", "2of3-heir-tr"]),
+        ("mr units", "<template|mr1>") => vec![mr1.into()],
+        (_, "<mr1 strings and ITEMs>") => vec![mr1.into(), "root".into(), "ms1@2".into(), "signer@1".into(), "@B".into(), format!("{mr1} root @1")],
+        (_, "--destroyed") => v(&["root", "ms1@2", "journal"]),
+        (_, "--held") => v(&["@0,@1", "none"]),
+        (_, "--root-letters") => v(&["1:B,C", "B,C,D"]),
+        (_, "--grown" | "--accept-search-time") => v(&["none"]),
+        (_, "--next") => v(&["3", "0:01234567:12/1", "0:held:84:0", "0:A/24/0:86:0"]),
+        (_, "--child") => v(&["2=A/24/0"]),
+        (_, "--epochs") => v(&["0..12"]),
+        (_, "--lead" | "--min-lead") => v(&["2y", "26w", "30"]),
+        (_, "--seat") => v(&["@0=abcde", "@1=0x12345#2"]),
+        (_, "--expect") => v(&["descriptor,cosigner,transaction,mnemonic,secret"]),
+        (_, "--group" | "--range") => v(&["2,2", "0,9"]),
+        (_, "--input-value") => v(&["0:150000", "1:0.5 BTC"]),
+        (_, "--select-descriptor") => v(&["active-receive", "all", "1"]),
+        (_, "--address-type" | "--script-type") => v(&["p2sh-p2wpkh", "p2tr"]),
+        (_, "--electrum-language") => v(&["chinese-simplified"]),
+        (_, "--import") => v(&["readonly"]),
+        (_, "--timestamp") => v(&["now", "1700000000"]),
+        (_, "--feerate") => v(&["12.5"]),
+        (_, "--xpub-prefix") => v(&["zpub"]),
+        (_, "--account" | "--count" | "--index") => v(&["0", "25"]),
+        ("mr procedure", "<name>") => v(&["lost-seed"]),
+        _ => Vec::new(),
+    }
+}
+
+/// Every public text field accepts by the form of its values, or is on the
+/// list of free fields; the tools' own values pass, and a text that is no
+/// secret known to anyone is treated as one.
+#[test]
+fn c1_every_field_accepts_by_its_form() {
+    use mnemonic_gui::secrets::{judge_flag, judge_positional, PublicTextRefusal, Standing, KIND_VALUE_FIELDS};
+    let mut free: Vec<(String, String)> = Vec::new();
+    let mut bad = Vec::new();
+    for sch in schemas() {
+        for s in sch.subcommands {
+            let form = format!("{} {}", sch.cli_name, s.name);
+            let judge = |field: &str, v: &str| match field.strip_prefix('<') {
+                Some(n) => judge_positional(&form, n.trim_end_matches('>'), v),
+                None => judge_flag(&form, field, &FlagValue::Text(v.into())),
+            };
+            let flags = s.flags.iter().filter(|f| {
+                matches!(f.kind, FlagKind::Text) && !mnemonic_gui::secrets::flag_is_secret(f) && f.name != "--slot"
+            });
+            let fields: Vec<String> = flags
+                .map(|f| f.name.to_string())
+                .chain(s.positional_args.iter().filter(|p| !p.secret).map(|p| format!("<{}>", p.name)))
+                .collect();
+            for field in fields {
+                if KIND_VALUE_FIELDS.iter().any(|k| k.flag == field && k.form.replace("search ", "search-") == form) {
+                    continue;
+                }
+                let odd = ["legal winer thank yaer wave sausge", "correct horse battery staple of mine", "my pass phrase!"];
+                if odd.iter().all(|v| judge(&field, v).is_public()) {
+                    free.push((form.clone(), field));
+                    continue;
+                }
+                for v in odd {
+                    if judge(&field, v) != Standing::Refused(PublicTextRefusal::NotItsForm) {
+                        bad.push(format!("{form} {field} takes {v:?}: {:?}", judge(&field, v)));
+                    }
+                }
+                let good = good(&form, &field);
+                if good.is_empty() {
+                    bad.push(format!("{form} {field}: no value of its own in this table"));
+                }
+                for v in good {
+                    if !judge(&field, &v).is_public() {
+                        bad.push(format!("{form} {field} refuses {v:?}: {:?}", judge(&field, &v)));
+                    }
+                }
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{}:\n{}", bad.len(), bad.join("\n"));
+    let mut listed: Vec<(String, String)> = FREE_FIELDS
+        .iter()
+        .flat_map(|(f, names)| names.iter().map(|n| (f.to_string(), n.to_string())))
+        .collect();
+    listed.sort();
+    free.sort();
+    assert_eq!(free, listed, "the fields that rest on shapes alone");
+}
+
+/// Free text and file names that hold no secret stay public.
+#[test]
+fn c1_plain_text_and_paths_stay_public() {
+    use mnemonic_gui::secrets::judge_flag;
+    for v in [
+        "Family savings 2026",
+        "ms1 backup, steel plate in the safe",
+        "I confirm that I control the address above, block 900000",
+        "Paid to the account of my mother for the house",
+    ] {
+        assert!(judge_flag("mnemonic verify-message", "--message", &FlagValue::Text(v.into())).is_public(), "{v}");
+    }
+    for v in [
+        "/home/user/cards/ms1-backup.txt",
+        "/home/user/seed words/phrase-2026.txt",
+        "./psbt/unsigned.psbt",
+        "/tmp/50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0.psbt",
+        "C:\\Users\\me\\out.uf2",
+    ] {
+        assert!(judge_flag("mnemonic verify-nonce", "--psbt", &FlagValue::Text(v.into())).is_public(), "{v}");
+        assert!(judge_flag("mnemonic bundle", "--descriptor-file", &FlagValue::Path(v.into())).is_public(), "{v}");
+    }
 }
 
 /// The table above names real fields only, and each takes its documented hex.
@@ -299,7 +545,11 @@ fn c1_fields_that_take_hex_still_take_it() {
         let sch = schemas().into_iter().find(|s| s.cli_name == cli).unwrap();
         let s = sub(sch, name);
         assert!(s.flags.iter().any(|f| f.name == *flag), "{form} {flag}");
-        let hex = if flag.contains("wallet-id") || cli == "mt" { HEX_16 } else { HEX_32 };
+        let hex = match *flag {
+            "--pubkey" | "--unspendable-key" => NUMS, // a point: half of all 64-digit numbers are none
+            _ if flag.contains("wallet-id") || cli == "mt" => HEX_16,
+            _ => HEX_32,
+        };
         let st = FormState::from_pairs(vec![(*flag, FlagValue::Text(hex.into()))]);
         let p = plan(sch, s, &st, &none, "linux").unwrap_or_else(|e| panic!("{form} {flag}: {e}"));
         assert!(p.mask.iter().all(|m| !m), "{form} {flag}");
@@ -565,6 +815,8 @@ fn c1_a_dropped_public_value_is_not_called_a_seed() {
         ("--descriptor-from", format!("md1={PHRASE}"), true),
         ("--descriptor-from", format!("literal={HEX_16}"), true),
         ("--descriptor-from", PHRASE.to_string(), true),
+        ("--descriptor", "wpkh(not a key)".into(), false),
+        ("--descriptor", "legal winer thank yaer wave".into(), true),
     ] {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("state.json");

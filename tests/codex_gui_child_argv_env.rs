@@ -183,7 +183,9 @@ fn codex_gui_child_argv_env_md_decompose_positional_private_key_is_refused() {
         assert!(!e.to_string().contains("xprv9s21"), "{os}: the refusal never repeats the key: {e}");
     }
     // a public descriptor in the same positional still plans.
-    let ok = FormState::default().with_positionals(["wpkh(03aa)"]);
+    let ok = FormState::default().with_positionals([
+        "wpkh(0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798)",
+    ]);
     assert!(plan_on(&schema::md::SCHEMA, s, &ok, "linux").is_ok());
 }
 

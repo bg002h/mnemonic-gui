@@ -488,7 +488,7 @@ fn f6_migration_drops_stale_p2pkh_and_mainnet_under_exact_key() {
         ("--address-type", FlagValue::Dropdown("p2pkh".into())),
         ("--network", FlagValue::Dropdown("mainnet".into())),
         // an unrelated non-secret context value must be untouched
-        ("--xpub", FlagValue::Text("xpub6C...".into())),
+        ("--xpub", FlagValue::Text("xpub6CatWdiZiodmUeTDp8LT5or8nmbKNcuyvz7WyksVFkKB4RHwCD3XyuvPEbvqAQY3rAPshWcMLoP2fMFMKHPJ4ZeZXYVUhLv1VMrjPC7PW6V".into())),
     ]);
     save(&persisted_with(ADDR_KEY, form), &path).unwrap();
 
@@ -981,10 +981,10 @@ fn invalid_public_node_keeps_its_own_refusal_text() {
 fn seed_word_counts_and_composed_forms() {
     use mnemonic_gui::form::channels::plan;
     use unicode_normalization::UnicodeNormalization;
-    // A field that takes no kind: there only a whole phrase is recognized.
+    // A free text field: there a phrase is recognized wherever it stands.
     let sub = mnemonic_gui::schema::mnemonic::SCHEMA.subcommands.iter().find(|s| s.name == "export-wallet").unwrap();
     // 11 is what `mnemonic final-word` takes: all words but the last.
-    for (n, refused) in [(10, false), (11, true), (12, true), (15, true), (18, true), (21, true), (24, true), (25, false)] {
+    for (n, refused) in [(10, false), (11, true), (12, true), (15, true), (18, true), (21, true), (24, true), (25, true)] {
         let form = FormState::from_pairs(vec![("--wallet-name", FlagValue::Text(["abandon"; 30][..n].join(" ")))]);
         let r = plan(&mnemonic_gui::schema::mnemonic::SCHEMA, sub, &form, &|_| None, "linux");
         assert_eq!(r.is_err(), refused, "{n} words");

@@ -124,7 +124,7 @@ fn dropped_value_may_be_a_seed(key: &str, k: &str, v: &FlagValue) -> bool {
         return false;
     }
     match crate::secrets::judge_flag(&key.replacen(':', " ", 1), k, v) {
-        Standing::Refused(R::InvalidNode) => text_may_be_a_seed(&text),
+        Standing::Refused(R::InvalidNode | R::NotItsForm) => text_may_be_a_seed(&text),
         // A public kind this field does not take (`fingerprint=5436d724`).
         Standing::Refused(R::Unnamed(_)) => {
             !crate::secrets::names_public_node(&text) || text_may_be_a_seed(&text)

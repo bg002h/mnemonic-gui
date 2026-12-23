@@ -1158,8 +1158,12 @@ fn public_refusal(field: &str, r: crate::secrets::PublicTextRefusal) -> Refusal 
         P::PrivateKey => Refusal::new("private-key-in-public-field", field, PRIVATE_KEY_WHY),
         P::RawHex => Refusal::new("private-key-in-public-field", field, RAW_HEX_WHY),
         P::Transaction => Refusal::new("transaction-in-public-field", field, TRANSACTION_WHY),
+        P::NotItsForm => Refusal::new("invalid-public-input", field, NOT_ITS_FORM_WHY),
     }
 }
+
+const NOT_ITS_FORM_WHY: &str = "this is not the kind of value this field takes, so it is treated \
+as a secret: it is not run, copied or saved. Correct it or clear the field";
 
 const TRANSACTION_WHY: &str = "this looks like a transaction, which whoever has it can send; \
 this field does not take one, and this value is not run, copied or saved: clear the field";
