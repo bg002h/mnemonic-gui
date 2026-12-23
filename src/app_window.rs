@@ -64,6 +64,12 @@ pub struct MnemonicGuiApp {
     /// A Copy of masked output waiting on its bearer warning: the text
     /// (zeroized on drop) of the pane it would copy.
     copy_warn: Option<zeroize::Zeroizing<String>>,
+    /// How the window was divided last frame.
+    heights: Heights,
+    /// The result area's height once the holder dragged its divider.
+    result_height: Option<f32>,
+    /// Counts results, so that each one starts at its top.
+    result_no: u64,
     /// Run-confirm modal state. `None` = no modal; `Some(PendingConfirm {
     /// plan })` = pending: the planned invocation (DESIGN secret channels
     /// §A4.2 — argv, env, stdin, pipe payloads, per-binding provenance),
@@ -348,6 +354,9 @@ impl MnemonicGuiApp {
             show_stderr,
             reveal_output: false,
             copy_warn: None,
+            heights: Heights::default(),
+            result_height: None,
+            result_no: 0,
             pending_confirm_argv: None,
             pending_confirm_origin: None,
             pending_replace: None,
@@ -425,6 +434,60 @@ impl MnemonicGuiApp {
     }
 }
 
+/// The accessible name of the strip between the form and the result.
+pub const RESULT_DIVIDER: &str = "Drag to resize the result";
+
+/// Heights the last frame measured, from which this frame divides the window
+/// (journey 2026-12-23 i1, i12). The bar with Run is never given up: the form
+/// scrolls in what is left, and the result area ends below the bar.
+#[derive(Clone, Copy, Default, PartialEq)]
+struct Heights {
+    /// From the top of the form's panel to the first field.
+    header: f32,
+    /// The fields, all of them.
+    form: f32,
+    /// The buttons alone, and the whole bar with the preview and the messages.
+    buttons: f32,
+    bar: f32,
+    /// The result area without a result: its switches and one line.
+    result_empty: f32,
+    /// The least the divider leaves it: the switches and a line.
+    result_least: f32,
+}
+
+impl Heights {
+    /// What the form keeps when there is little room.
+    const FORM_MIN: f32 = 24.0;
+    /// What a result gets even below a long form, as a part of the window.
+    const RESULT_PART: f32 = 0.4;
+
+    /// The result area's height in `room` (the window below the tabs).
+    fn result(&self, room: f32, has_result: bool, dragged: Option<f32>) -> f32 {
+        let fixed = self.header + self.buttons;
+        // Never over the buttons and a line of the preview.
+        let most = (room - fixed - Self::FORM_MIN - 48.0).max(0.0);
+        let least = self.result_least.min(most);
+        let wanted = match (dragged, has_result) {
+            (Some(h), _) => h,
+            (None, false) => self.result_empty,
+            (None, true) => (room - self.header - self.form - self.bar).max(room * Self::RESULT_PART),
+        };
+        wanted.clamp(least, most)
+    }
+
+    /// The preview and message area's greatest height in `room` (the panel
+    /// below its header).
+    fn details_most(&self, room: f32) -> f32 {
+        (room - self.buttons - Self::FORM_MIN - 12.0).min(room * 0.45).max(0.0)
+    }
+}
+
+/// Copied output without its last line break (journey i4): pasted into a
+/// one-line field, that break would be part of the value.
+fn without_final_break(s: &str) -> &str {
+    s.strip_suffix("\r\n").or_else(|| s.strip_suffix('\n')).unwrap_or(s)
+}
+
 /// Closes the notice about what loading the settings file did.
 const CLOSE_NOTICE: &str = "Close this message";
 
@@ -490,7 +553,7 @@ impl MnemonicGuiApp {
             if let Some(warning) = &self.draft_warning {
                 ui.colored_label(ui.visuals().warn_fg_color, warning.as_str());
             }
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.heading("mnemonic-gui");
                 ui.separator();
                 for tab in CliTab::ALL {
@@ -522,8 +585,35 @@ impl MnemonicGuiApp {
         });
 
         // ── Output panel (bottom) ────────────────────────────────────────
-        egui::TopBottomPanel::bottom("output").show(ctx, |ui| {
-            ui.horizontal(|ui| {
+        let heights_before = self.heights;
+        let room = ctx.available_rect().height();
+        let has_result = self.last_run.is_some();
+        let result_height = self.heights.result(room, has_result, self.result_height);
+        egui::TopBottomPanel::bottom("output").exact_height(result_height).show(ctx, |ui| {
+            // The divider: drag it, or double-click to give the height back
+            // to the program.
+            let (_, strip) = ui.allocate_exact_size(
+                egui::vec2(ui.available_width(), 6.0),
+                egui::Sense::click_and_drag(),
+            );
+            let strip = strip.on_hover_and_drag_cursor(egui::CursorIcon::ResizeVertical);
+            strip.widget_info(|| {
+                egui::WidgetInfo::labeled(egui::WidgetType::Other, true, RESULT_DIVIDER)
+            });
+            let line = ui.style().interact(&strip).fg_stroke.color.gamma_multiply(0.5);
+            ui.painter().rect_filled(
+                egui::Rect::from_center_size(strip.rect.center(), egui::vec2(40.0, 3.0)),
+                1.5,
+                line,
+            );
+            if strip.dragged() {
+                self.result_height = Some(result_height - strip.drag_delta().y);
+            } else if strip.drag_stopped() {
+                self.result_height = Some(result_height);
+            } else if strip.double_clicked() {
+                self.result_height = None;
+            }
+            ui.horizontal_wrapped(|ui| {
                 ui.checkbox(&mut self.show_cmdline, "show command-line");
                 ui.checkbox(&mut self.show_stdout, "show stdout");
                 ui.checkbox(&mut self.show_stderr, "show stderr");
@@ -542,6 +632,33 @@ impl MnemonicGuiApp {
                 // subcommand. See `runner::prepend_no_auto_repair` (also
                 // deleted) and the related v0.10.0 cycle close.
             });
+            // The bearer warning stays above the scrolling result.
+            if self.copy_warn.is_some() {
+                let mut copy_now = false;
+                let mut cancel_copy = false;
+                ui.colored_label(
+                    egui::Color32::from_rgb(220, 165, 0),
+                    crate::output_secrecy::COPY_BEARER_WARNING,
+                );
+                ui.horizontal(|ui| {
+                    copy_now = ui.button("Copy anyway").clicked();
+                    cancel_copy = ui.button("Cancel").clicked();
+                });
+                if copy_now {
+                    if let Some(t) = self.copy_warn.take() {
+                        ctx.copy_text(t.to_string());
+                    }
+                } else if cancel_copy {
+                    self.copy_warn = None;
+                }
+            }
+            let above = ui.cursor().top() - ui.max_rect().top();
+            // One scroll area for the whole result; its id counts the results,
+            // so each one starts at its top.
+            let shown = egui::ScrollArea::vertical()
+                .id_salt(("result", self.result_no))
+                .auto_shrink([false, true])
+                .show(ui, |ui| {
             if let Some(ref err) = self.last_run_error {
                 ui.colored_label(egui::Color32::from_rgb(220, 60, 60), format!("subprocess error: {}", err));
             }
@@ -569,21 +686,23 @@ impl MnemonicGuiApp {
                     });
                 }
                 if self.show_stdout && !result.stdout.is_empty() {
-                    ui.label("stdout:");
                     let text = String::from_utf8_lossy(&result.stdout);
                     let masked = secrecy.mask_stdout && !self.reveal_output;
-                    egui::ScrollArea::vertical()
-                        .id_salt("stdout")
-                        .max_height(180.0)
-                        .show(ui, |ui| {
-                            if masked {
-                                ui.monospace(crate::output_secrecy::mask_text(&text));
+                    ui.horizontal(|ui| {
+                        ui.label("stdout:");
+                        if ui.button("Copy stdout").clicked() {
+                            let t = zeroize::Zeroizing::new(without_final_break(&text).to_string());
+                            if secrecy.mask_stdout {
+                                self.copy_warn = Some(t);
                             } else {
-                                ui.monospace(&*text);
+                                ctx.copy_text(t.to_string());
                             }
-                        });
-                    if secrecy.mask_stdout && ui.button("Copy stdout").clicked() {
-                        self.copy_warn = Some(zeroize::Zeroizing::new(text.to_string()));
+                        }
+                    });
+                    if masked {
+                        ui.monospace(crate::output_secrecy::mask_text(&text));
+                    } else {
+                        ui.monospace(&*text);
                     }
                 }
                 // md's invalid-miniscript warning shows even with the toggle off;
@@ -602,51 +721,37 @@ impl MnemonicGuiApp {
                             crate::output_secrecy::WRITE_IT_DOWN_NOTE,
                         );
                     }
-                    ui.label("stderr:");
                     let text = String::from_utf8_lossy(&result.stderr);
                     let masked = secrecy.mask_stderr && !self.reveal_output;
-                    egui::ScrollArea::vertical()
-                        .id_salt("stderr")
-                        .max_height(120.0)
-                        .show(ui, |ui| {
-                            if masked {
-                                ui.monospace(crate::output_secrecy::mask_text(&text));
-                            } else {
-                                ui.monospace(&*text);
-                            }
-                        });
-                    if secrecy.mask_stderr && ui.button("Copy stderr").clicked() {
-                        self.copy_warn = Some(zeroize::Zeroizing::new(text.to_string()));
-                    }
-                }
-                let mut copy_now = false;
-                let mut cancel_copy = false;
-                if self.copy_warn.is_some() {
-                    ui.colored_label(
-                        egui::Color32::from_rgb(220, 165, 0),
-                        crate::output_secrecy::COPY_BEARER_WARNING,
-                    );
                     ui.horizontal(|ui| {
-                        copy_now = ui.button("Copy anyway").clicked();
-                        cancel_copy = ui.button("Cancel").clicked();
+                        ui.label("stderr:");
+                        if secrecy.mask_stderr && ui.button("Copy stderr").clicked() {
+                            self.copy_warn = Some(zeroize::Zeroizing::new(
+                                without_final_break(&text).to_string(),
+                            ));
+                        }
                     });
-                }
-                if copy_now {
-                    if let Some(t) = self.copy_warn.take() {
-                        ctx.copy_text(t.to_string());
+                    if masked {
+                        ui.monospace(crate::output_secrecy::mask_text(&text));
+                    } else {
+                        ui.monospace(&*text);
                     }
-                } else if cancel_copy {
-                    self.copy_warn = None;
                 }
             } else {
                 ui.label("(no run yet)");
             }
+                });
+            let line = ui.text_style_height(&egui::TextStyle::Body);
+            self.heights.result_least = above + line + 6.0;
+            self.heights.result_empty =
+                above + if has_result { line } else { shown.content_size.y } + 6.0;
         });
 
         // ── Central form ────────────────────────────────────────────────
         egui::CentralPanel::default().show(ctx, |ui| {
             let active_tab = self.app_state.active_tab;
             let sch = self.schema_for(active_tab);
+            let panel = ui.max_rect();
 
             ui.horizontal(|ui| {
                 ui.label("Pinned:");
@@ -732,7 +837,17 @@ impl MnemonicGuiApp {
                     .unwrap_or(crate::schema::Visibility::Visible)
             };
 
-            egui::ScrollArea::vertical().show(ui, |ui| {
+            self.heights.header = ui.cursor().top() - panel.top();
+            let below_header = panel.bottom() - ui.cursor().top();
+            let spacing = ui.spacing().item_spacing.y;
+            // The form scrolls in what the bar leaves (journey i1); the wheel
+            // works over its whole width (m14).
+            let form_most = (below_header - self.heights.bar - spacing).max(0.0);
+            let fields = egui::ScrollArea::vertical()
+                .auto_shrink([false, true])
+                .min_scrolled_height(0.0)
+                .max_height(form_most)
+                .show(ui, |ui| {
                 // v0.32.0 (node-tree SPEC §2.2): the three-way mode
                 // selector at the top of the build-descriptor form
                 // (Generic / spec file · Archetype · Tree builder). The
@@ -1030,6 +1145,7 @@ impl MnemonicGuiApp {
                     crate::form::tree_form::render(ui, state, "mnemonic");
                 }
             });
+            let bar_top = ui.cursor().top();
 
             ui.separator();
 
@@ -1208,7 +1324,8 @@ impl MnemonicGuiApp {
             let mut copy_windows = false;
             let mut copy_spec = false;
             let mut run_clicked = false;
-            ui.horizontal(|ui| {
+            self.heights.form = fields.content_size.y;
+            ui.horizontal_wrapped(|ui| {
                 // DESIGN §A7: Copy never contains a secret value, so the
                 // buttons no longer warn that they reveal one. A disabled
                 // button's tooltip says why (a refusal, a multi-line typed
@@ -1279,6 +1396,14 @@ impl MnemonicGuiApp {
                     }
                 }
             });
+            self.heights.buttons = ui.cursor().top() - bar_top;
+            // The preview and the messages: limited in height, they scroll.
+            egui::ScrollArea::vertical()
+                .id_salt(("run details", &key))
+                .auto_shrink([false, true])
+                .min_scrolled_height(0.0)
+                .max_height(self.heights.details_most(below_header))
+                .show(ui, |ui| {
             ui.label(format!("Preview: {preview}"));
             if unsorted_cards > 0 {
                 ui.weak(format!(
@@ -1311,6 +1436,7 @@ impl MnemonicGuiApp {
             for n in &notices {
                 ui.colored_label(egui::Color32::from_rgb(220, 165, 0), format!("Note: {n}"));
             }
+                });
 
             if copy_posix {
                 if let Some(t) = copy_posix_text {
@@ -1381,6 +1507,7 @@ impl MnemonicGuiApp {
                     self.pending_replace = None;
                 }
             }
+            self.heights.bar = ui.cursor().top() - bar_top;
             if run_clicked {
                 // v0.57.0 reveal auto-hide §4.5-1: a secret is about to be passed
                 // to the child (the confirm modal opens masked) — force-mask any
@@ -1426,6 +1553,12 @@ impl MnemonicGuiApp {
                 }
             }
         });
+
+        // Another form, another message or another window size: divide the
+        // window again at once.
+        if self.heights != heights_before {
+            ctx.request_repaint();
+        }
 
         // ── v0.40.0 (Item 3): paste-warn read-once ───────────────────────
         // The CentralPanel form rendered above; any secret widget that took an
@@ -1642,6 +1775,7 @@ impl MnemonicGuiApp {
     /// already revealed.
     pub fn set_last_run(&mut self, result: runner::RunResult) {
         self.last_run = Some(result);
+        self.result_no += 1;
         self.last_run_error = None;
         self.reveal_output = false;
         self.copy_warn = None;
