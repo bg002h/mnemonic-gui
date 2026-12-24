@@ -82,7 +82,9 @@ Two more things every new tab inherits and must not reuse blindly:
   whose help ends with the exact exit legend is decoded bit by bit (shared
   table, 16 alone = amber "Corrected"); one with no `Exit status:` paragraph
   gets the old toolkit meanings (4 amber, 5 green for `repair`). mt, me and mr
-  all print the legend.
+  all print the legend. A failed probe or an unrecognised `Exit status:`
+  paragraph selects `Undecoded`, which displays the exit code without
+  assigning it a meaning.
 - **Output pane** (`app_window.rs:430-478`): stdout and stderr as lossy
   UTF-8 text behind "show" checkboxes; no Copy, no Save. The run is
   synchronous on the UI thread, and its buffers are zeroized.
