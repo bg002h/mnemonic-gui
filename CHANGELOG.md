@@ -235,7 +235,7 @@ Flag renames (2026-11-26, `--scheme` / `--origin-path`). The GUI invokes and mir
 - **`ms split --out` help** now says it refuses an existing file (`ms` 0.20.4; it used to overwrite).
 - **Secret channels re-measured** on the four new binaries (`measured_with.json` now names the new tags and sha256s). The channel table changes in one cell only: `ms hashlock --hashlock-phrase` given as `--flag=VALUE` is now byte-exact on ms 0.21.0 (`argv_eq_exact` true in `channel_table.json` and `bytes.json`); no source's channel changes. Differences: five argv-refusal rows now read "refused" (`verify-bundle --ms1`, `seed-xor combine --share phrase=`, `slip39 combine --share`, `ms-shares combine --share`, `import-wallet --ms1`), and one byte-fidelity cell (`mnemonic inspect --ms1`, suffix `\nX`) no longer differs between argv and channel. No secret reaches a channel it did not reach before.
 - **Tutorial:** all 50 shots re-rendered for the `Pinned: mnemonic 0.107.1` label. 47 differ only in that label. Three run shots (`tut-j3-09-build-descriptor-refusal-run`, `tut-j3-12-engrave-run`, `tut-j4-16-engrave-run`) also show the toolkit's own changed output text, and nine run transcripts under `tests/snapshots/tutorial` changed with it. The seven `mk` form snapshots grew by the new `--in` row.
-- **Docs:** README install tags, the DESIGN secret-channels generated blocks and the stale pin text follow the new pins.
+- **Docs:** Updated the DESIGN secret-channels generated blocks and stale pin text.
 
 ### Re-pin (prepared 2026-11-30)
 
