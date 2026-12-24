@@ -558,11 +558,12 @@ fn a9_row3_the_saved_presets_of_these_lists_are_dropped_once() {
 
 /// Needs the released `mk` (`MK_BIN`): a bip84 key card, no type chosen.
 #[test]
+#[ignore = "requires the pinned MK_BIN binary"]
 fn a9_row4_a_bip84_key_card_gives_its_bc1q_address() {
-    let Some(bin) = std::env::var("MK_BIN").ok().filter(|p| !p.trim().is_empty()) else {
-        eprintln!("SKIP a9_row4: MK_BIN is unset");
-        return;
-    };
+    let bin = std::env::var("MK_BIN")
+        .ok()
+        .filter(|p| !p.trim().is_empty())
+        .expect("set MK_BIN to the pinned binary for this journey");
     // The published BIP-84 account key, m/84'/0'/0'.
     const CARD: &str = "mk1qpdw7hpqqsqsqqqqqqqqqqqqqvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qx7r9047ugax2kd0\n\
                         mk1qpdw7hpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nd4m6u52cz30m6c494nnv\n";
@@ -797,11 +798,12 @@ fn a11_row6_a_threshold_of_1_over_two_keys_says_any_one_can_spend() {
 /// Needs the released `mnemonic` (`MNEMONIC_BIN`): a7_row9 is the walk a holder
 /// takes to check a bip84 testnet bundle.
 #[test]
+#[ignore = "requires the pinned MNEMONIC_BIN binary"]
 fn a7_row9_a_bip84_testnet_bundle_checked_with_bip84_is_ok() {
-    let Some(bin) = std::env::var("MNEMONIC_BIN").ok().filter(|p| !p.trim().is_empty()) else {
-        eprintln!("SKIP a7_row9: MNEMONIC_BIN is unset");
-        return;
-    };
+    let bin = std::env::var("MNEMONIC_BIN")
+        .ok()
+        .filter(|p| !p.trim().is_empty())
+        .expect("set MNEMONIC_BIN to the pinned binary for this journey");
     const PHRASE: &str = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
     let slot = format!("@0.phrase={PHRASE}");
     let made = Command::new(&bin)
@@ -1026,11 +1028,12 @@ fn run_form(h: &Window, sub: &str, bin: &str) -> RunResult {
 /// Needs the released `mnemonic` (`MNEMONIC_BIN`): a 2-of-3 bundle of each path
 /// family, made on the Bundle form and checked on the Verify bundle form.
 #[test]
+#[ignore = "requires the pinned MNEMONIC_BIN binary"]
 fn a10_row6_a_2_of_3_bundle_of_each_path_family_is_ok() {
-    let Some(bin) = std::env::var("MNEMONIC_BIN").ok().filter(|p| !p.trim().is_empty()) else {
-        eprintln!("SKIP a10_row6: MNEMONIC_BIN is unset");
-        return;
-    };
+    let bin = std::env::var("MNEMONIC_BIN")
+        .ok()
+        .filter(|p| !p.trim().is_empty())
+        .expect("set MNEMONIC_BIN to the pinned binary for this journey");
     // Published BIP-39 test words.
     const PHRASES: [&str; 3] = [
         "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
