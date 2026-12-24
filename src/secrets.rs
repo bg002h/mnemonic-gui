@@ -444,13 +444,13 @@ pub fn rows_refusal<'a>(
     let kind = value_form(&canonical, field);
     let joined = zeroize::Zeroizing::new(rows.join(" "));
     // The rows of a public word card are seed words: only a whole phrase counts.
-    // No word card is shorter than 21 words, so 12, 15 or 18 of them are a
-    // phrase whatever the checksum says.
+    // No word card is shorter than 21 words, so 11 to 20 of them are a phrase,
+    // whole or nearly so, whatever the checksum says.
     if matches!(kind, Some(ValueForm::Word | ValueForm::PlateWords)) {
         let lower = zeroize::Zeroizing::new(joined.to_lowercase());
         let words: Vec<&str> = lower.split_whitespace().collect();
         return (lower.parse::<bip39::Mnemonic>().is_ok()
-            || (matches!(words.len(), 12 | 15 | 18) && all_seed_words(&words)))
+            || ((11..=20).contains(&words.len()) && all_seed_words(&words)))
         .then_some(R::SeedWords);
     }
     let digests = DIGEST_FIELDS
@@ -460,7 +460,7 @@ pub fn rows_refusal<'a>(
     if let Some(r) = secret_shape(&joined, Shape { hex_from: usize::MAX, digests, ..Shape::ANY }) {
         return Some(r);
     }
-    if pieces_hold_private_key(rows.iter().copied()) {
+    if pieces_hold_private_key(&rows) {
         return Some(R::PrivateKey);
     }
     if holds_seedqr_rows(&rows) {
@@ -484,33 +484,48 @@ pub fn rows_refusal<'a>(
     (entropy(least..usize::MAX) || entropy(2..8)).then_some(R::RawHex)
 }
 
-/// A key cut in long pieces: the pieces that are not public values themselves,
-/// put together. A short or other row beside them does not hide them.
-pub(crate) fn pieces_hold_private_key<'a>(pieces: impl Iterator<Item = &'a str>) -> bool {
-    let mut whole = zeroize::Zeroizing::new(String::new());
-    for p in pieces {
-        if p.len() >= 11 && p.bytes().all(|b| b.is_ascii_alphanumeric()) && !proven_public(p) {
+/// A key cut in pieces: the pieces that are not public values themselves, put
+/// together from each long one on. Another row before or between them that is
+/// no piece, and a short end, do not hide them.
+fn pieces_hold_private_key(rows: &[&str]) -> bool {
+    let pieces: Vec<&str> = rows
+        .iter()
+        .copied()
+        .filter(|p| p.bytes().all(|b| b.is_ascii_alphanumeric()) && !proven_public(p))
+        .collect();
+    (0..pieces.len()).filter(|&i| pieces[i].len() >= 11).any(|i| {
+        let mut whole = zeroize::Zeroizing::new(String::with_capacity(pieces.iter().map(|p| p.len()).sum()));
+        pieces[i..].iter().any(|p| {
             whole.push_str(p);
-        }
-    }
-    text_holds_private_key(&whole)
+            text_holds_private_key(&whole)
+        })
+    })
 }
 
-/// A seed as SeedQR writes it, four digits a word, in rows of whole words.
-/// Asked for a leading zero, which most word numbers have and no amount has,
-/// and for a right checksum.
+/// A seed as SeedQR writes it, four digits a word, in rows of whole words: any
+/// run of the digit rows that makes a phrase. Asked for a leading zero, which
+/// most word numbers have and no amount has, and for a right checksum.
 fn holds_seedqr_rows(rows: &[&str]) -> bool {
     let groups: Vec<&str> = rows
         .iter()
         .copied()
         .filter(|r| r.len() >= 4 && r.len() % 4 == 0 && r.bytes().all(|b| b.is_ascii_digit()))
         .collect();
-    if !groups.iter().any(|r| r.starts_with('0')) {
-        return false;
-    }
-    let digits = zeroize::Zeroizing::new(groups.concat());
+    (0..groups.len()).any(|i| {
+        let mut digits = zeroize::Zeroizing::new(String::with_capacity(groups.iter().map(|g| g.len()).sum()));
+        let mut zero = false;
+        groups[i..].iter().any(|g| {
+            digits.push_str(g);
+            zero |= g.starts_with('0');
+            zero && matches!(digits.len(), 48 | 60 | 72 | 84 | 96) && is_seedqr(&digits)
+        })
+    })
+}
+
+/// Are these digits, four a word, a phrase with a right checksum?
+fn is_seedqr(digits: &str) -> bool {
     let list = bip39::Language::English.word_list();
-    let mut phrase = zeroize::Zeroizing::new(String::new());
+    let mut phrase = zeroize::Zeroizing::new(String::with_capacity(24 * 9));
     for i in (0..digits.len()).step_by(4) {
         let Some(word) = digits[i..i + 4].parse::<usize>().ok().and_then(|n| list.get(n)) else {
             return false;

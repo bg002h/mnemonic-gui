@@ -114,7 +114,7 @@ fn i7_nothing_is_split_at_a_space_and_nothing_typed_is_lost() {
 }
 
 /// m9: the whole result of a bundle goes into the Cards box; its comment lines
-/// stay out, and the window says which.
+/// stay out, and the window says how many.
 #[test]
 fn m9_a_copied_bundle_goes_into_the_cards_box() {
     let bundle = format!(
@@ -125,8 +125,7 @@ fn m9_a_copied_bundle_goes_into_the_cards_box() {
     paste(&mut h, row_id("mnemonic", "verify-bundle", 0), &bundle);
     let key = mnemonic_gui::form::card_intake::INTAKE_KEY;
     assert_eq!(secrets(form(&h, "mnemonic:verify-bundle"), key), [MS1, MK1[0], MK1[1], MD1[0]]);
-    let note = "Pasted 4 rows, one for each line. Left out, not a card: \"# ms1 (entropy, BCH-checksummed)\", \
-                \"# mk1 (xpub, BCH-checksummed)\", \"# md1 (template)\".";
+    let note = "Pasted 4 rows, one for each line. Left out 3 lines that are not cards.";
     assert!(h.query_by_label(note).is_some());
     // The sorter takes them as they are, and the seed card stays in its private field.
     h.get_by_label(mnemonic_gui::form::card_intake_widget::SORT_LABEL).click();

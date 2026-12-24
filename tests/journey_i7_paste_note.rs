@@ -1,12 +1,10 @@
-//! A dropped line that may hold a secret is not repeated under the box.
+//! The note under the box counts the lines it left out and repeats none.
 use mnemonic_gui::form::card_paste;
 
-#[test]
-fn i7_the_note_does_not_repeat_a_secret_line() {
-    const LINE: &str = "seed: abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
+/// The note drawn after `text` is pasted into the Cards box.
+fn note_after(text: String) -> String {
     let ctx = egui::Context::default();
     let id = egui::Id::new("cards");
-    let text = format!("{LINE}\nmk1qqqq");
     let input = egui::RawInput { events: vec![egui::Event::Paste(text)], ..Default::default() };
     let mut seen = String::new();
     let out = ctx.run(input, |ctx| {
@@ -21,5 +19,15 @@ fn i7_the_note_does_not_repeat_a_secret_line() {
             seen.push_str(t.galley.text());
         }
     }
-    assert!(seen.contains("may hold a secret") && !seen.contains("abandon"), "{seen}");
+    seen
+}
+
+#[test]
+fn i7_the_note_does_not_repeat_a_secret_line() {
+    const LINE: &str = "seed: abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
+    assert_eq!(note_after(format!("{LINE}\nmk1qqqq")), "Pasted 1 row. Left out 1 line that is not a card.");
+    assert_eq!(
+        note_after("# one\n# two\n".to_string()),
+        "No card in the pasted text. Left out 2 lines that are not cards."
+    );
 }

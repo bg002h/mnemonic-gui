@@ -6,7 +6,7 @@
 //! after it. Empty lines are dropped, and nothing is split at a space (cards
 //! are printed in groups). A comment or label line that a tool prints between
 //! cards (`# ms1 …`, `chunk-set-id: …`) is dropped only where a field takes
-//! cards and nothing else, and [`note`] tells the holder which rows came out.
+//! cards and nothing else, and [`note`] tells the holder how many came out.
 
 use eframe::egui;
 use zeroize::Zeroizing;
@@ -114,7 +114,7 @@ pub fn take(ui: &egui::Ui, id: egui::Id, empty: bool, rule: CardRows) -> Vec<Zer
             return None;
         };
         let mut l = lines(&Zeroizing::new(text), rule);
-        let note = note_text(l.kept.len(), &l.dropped);
+        let note = note_text(l.kept.len(), l.dropped.len());
         if !l.kept.is_empty() && (empty || selected) {
             i.events.insert(at, egui::Event::Paste(l.kept.remove(0).to_string()));
         }
@@ -140,31 +140,18 @@ fn note_id(id: egui::Id) -> egui::Id {
     id.with("card_paste_note")
 }
 
-/// "Pasted 3 lines into rows." and the lines that were left out. A line with
-/// the shape of a secret is counted, not repeated.
-fn note_text(kept: usize, dropped: &[Zeroizing<String>]) -> String {
+/// "Pasted 3 rows, one for each line." and how many lines were left out. No
+/// text of a left-out line is repeated: it may be a secret, or a piece of one.
+fn note_text(kept: usize, dropped: usize) -> String {
     let mut s = match kept {
         0 => "No card in the pasted text.".to_string(),
         1 => "Pasted 1 row.".to_string(),
         n => format!("Pasted {n} rows, one for each line."),
     };
-    let together = Zeroizing::new(dropped.iter().map(|l| l.as_str()).collect::<Vec<_>>().join(" "));
-    // What follows a label, for a key cut into labelled lines.
-    let values = dropped.iter().map(|l| l.rsplit([':', '#']).next().unwrap_or("").trim());
-    if crate::secrets::text_has_secret_shape(&together) || crate::secrets::pieces_hold_private_key(values) {
-        s.push_str(" Left out: lines that may hold a secret.");
-    } else if !dropped.is_empty() {
-        let names: Vec<String> = dropped
-            .iter()
-            .map(|l| {
-                if crate::secrets::text_has_secret_shape(l) {
-                    "a line that may hold a secret".to_string()
-                } else {
-                    format!("\"{}\"", l.as_str())
-                }
-            })
-            .collect();
-        s.push_str(&format!(" Left out, not a card: {}.", names.join(", ")));
+    match dropped {
+        0 => {}
+        1 => s.push_str(" Left out 1 line that is not a card."),
+        n => s.push_str(&format!(" Left out {n} lines that are not cards.")),
     }
     s
 }

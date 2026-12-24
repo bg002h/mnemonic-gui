@@ -41,6 +41,32 @@ fn a_phrase_in_word_rows_is_refused_in_capitals_and_with_a_bad_checksum() {
 }
 
 #[test]
+fn seed_words_short_of_any_word_card_are_refused() {
+    for n in [11, 13, 14, 16, 17, 19, 20] {
+        assert!(refused("mnemonic word-card", "<words>", &vec!["abandon"; n]), "{n} words");
+    }
+}
+
+#[test]
+fn a_key_behind_another_long_row_or_with_a_short_end_is_a_key() {
+    for rows in [
+        vec!["coldstorage1", &WIF[..26], &WIF[26..]],
+        vec![&WIF[..35], &WIF[35..45], &WIF[45..]],
+    ] {
+        assert!(refused("mr lost-or-stolen", "<mr1 strings and ITEMs>", &rows), "{rows:?}");
+    }
+}
+
+#[test]
+fn seedqr_digits_beside_another_digit_row_are_refused() {
+    let mut four = vec!["0000"; 11];
+    four.push("0003");
+    for rows in [[&["9999"], &four[..]].concat(), [&four[..], &["2500"]].concat()] {
+        assert!(refused("mt encode", "--input-value", &rows), "{rows:?}");
+    }
+}
+
+#[test]
 fn real_word_cards_stay_public() {
     for card in CARDS {
         let rows: Vec<&str> = card.split(' ').collect();
@@ -102,5 +128,5 @@ fn the_note_does_not_repeat_the_pieces_of_a_key() {
             seen.push_str(t.galley.text());
         }
     }
-    assert!(seen.contains("may hold a secret") && !seen.contains("KwDi"), "{seen}");
+    assert!(seen.contains("Left out 3 lines that are not cards.") && !seen.contains("KwDi"), "{seen}");
 }
