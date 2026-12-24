@@ -475,6 +475,12 @@ pub struct FormState {
     /// the diagnostics-never-persist discipline).
     #[serde(skip)]
     pub edit_as_tree_error: Option<String>,
+
+    /// This form came back from the draft (`persistence::load`), which holds no
+    /// secret: an empty secret field may have been filled when it was saved,
+    /// and the form says so (promise hunt 2026-12-24 F2). Never saved.
+    #[serde(skip)]
+    pub restored: bool,
 }
 
 impl FormState {
@@ -490,6 +496,7 @@ impl FormState {
             secret_widgets: std::collections::BTreeMap::new(),
             tree: None,
             edit_as_tree_error: None,
+            restored: false,
         }
     }
 
@@ -628,7 +635,7 @@ impl FormState {
     }
 }
 
-fn flag_value_is_present(v: &FlagValue) -> bool {
+pub(crate) fn flag_value_is_present(v: &FlagValue) -> bool {
     match v {
         FlagValue::Text(s) | FlagValue::Dropdown(s) | FlagValue::Path(s) => !s.is_empty(),
         FlagValue::Boolean(b) => *b,

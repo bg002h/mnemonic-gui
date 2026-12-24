@@ -1124,7 +1124,12 @@ impl MnemonicGuiApp {
                         _ => None,
                     };
                     let path_hint = path_hint_string.as_deref();
-                    crate::form::slot_editor::render_keyed(
+                    let render_slots = if state.restored {
+                        crate::form::slot_editor::render_restored
+                    } else {
+                        crate::form::slot_editor::render_keyed
+                    };
+                    render_slots(
                         ui,
                         &mut state.slots,
                         path_hint,
@@ -1333,7 +1338,7 @@ impl MnemonicGuiApp {
             // The tree-mode command copies are gated as Run is, like the others
             // (`copy_commands`). The spec JSON carries no network and stays.
             let tree_command_block = tree_mode
-                .then(|| crate::form::conditional::run_blocker(sch.cli_name, sub.name, state))
+                .then(|| crate::form::conditional::run_block_text(sch.cli_name, sub.name, state))
                 .flatten()
                 .map(|b| format!("Copy disabled — {b}"));
             let needs_confirm = secrets::should_confirm_run(sub, state)
@@ -1402,8 +1407,14 @@ impl MnemonicGuiApp {
             // both Copy buttons (the run would use the field's OLD value).
             let load_block =
                 crate::form::secret_file::pending_load_block(ctx, sch.cli_name, sub.name);
-            let run_block = load_block
-                .or_else(|| crate::form::conditional::run_blocker(sch.cli_name, sub.name, state));
+            // Promise hunt 2026-12-24 F2: the keys the form states are compared
+            // with the keys in the command.
+            let form_block = crate::form::conditional::run_block_text(sch.cli_name, sub.name, state)
+                .or_else(|| {
+                    let argv = &run_plan.as_ref().ok()?.argv;
+                    crate::form::conditional::keys_not_sent(sub, state, argv)
+                });
+            let run_block = load_block.map(str::to_string).or_else(|| form_block.clone());
             let notices = crate::form::conditional::form_notices(sch.cli_name, sub.name, state);
             let unsorted_cards =
                 crate::form::card_intake::unsorted_count(sch.cli_name, sub.name, state);
@@ -1469,7 +1480,7 @@ impl MnemonicGuiApp {
                     && run_plan.is_ok()
                     && run_block.is_none();
                 let run = ui.add_enabled(run_enabled, egui::Button::new("Run"));
-                let run = match (&refusal, run_block) {
+                let run = match (&refusal, &run_block) {
                     (Some(r), _) => run.on_disabled_hover_text(r),
                     (None, Some(b)) => run.on_disabled_hover_text(b),
                     (None, None) => run,
@@ -1506,7 +1517,7 @@ impl MnemonicGuiApp {
             if let Some(r) = &refusal {
                 ui.colored_label(egui::Color32::from_rgb(200, 60, 60), r);
             }
-            if let Some(b) = run_block {
+            if let Some(b) = &run_block {
                 ui.horizontal(|ui| {
                     ui.colored_label(
                         egui::Color32::from_rgb(220, 165, 0),

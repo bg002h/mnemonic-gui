@@ -327,7 +327,13 @@ fn c1_a_saved_seed_is_taken_out_of_the_file_and_said() {
             let path = old_file(dir.path(), &key, flag, &v);
             let loaded = persistence::load(&path).expect("loads");
             let form = &loaded.form_state_per_subcommand[&key];
-            assert!(!form.values.iter().any(|(k, _)| k == flag), "{key}: in the form");
+            // A repeating field keeps its row, empty (promise hunt F2).
+            let seed = |f: &FlagValue| match f {
+                FlagValue::Text(s) | FlagValue::Path(s) => !s.is_empty(),
+                FlagValue::NodeValueComposite { value, .. } => !value.is_empty(),
+                _ => true,
+            };
+            assert!(!form.values.iter().any(|(k, f)| k == flag && seed(f)), "{key}: in the form");
             assert!(form.values.iter().any(|(k, _)| k == "--json"), "{key}: the rest stays");
             // At once, not at the next autosave.
             assert_absent(&std::fs::read_to_string(&path).unwrap(), &v, &key);

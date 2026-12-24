@@ -1390,14 +1390,161 @@ pub fn run_blocker(cli: &str, sub: &str, state: &FormState) -> Option<&'static s
     None
 }
 
-/// Does this form have a `--network` list that begins with `mainnet`?
-fn takes_mainnet_unasked(cli: &str, sub: &str) -> bool {
-    let schema = match cli {
+/// Why Run and Copy are off, if they are: [`run_blocker`], then a field of the
+/// form that the command would leave out without a word.
+pub fn run_block_text(cli: &str, sub: &str, state: &FormState) -> Option<String> {
+    run_blocker(cli, sub, state)
+        .map(str::to_string)
+        .or_else(|| left_out_blocker(cli, sub, state))
+}
+
+/// Promise hunt 2026-12-24 F2: a row that holds nothing is left out of the
+/// command, and a 2-of-3 form made a 2-of-2 with exit 0. The first such row of
+/// the form is named, and so is a file field whose `-` the tool does not take.
+///
+/// A row that the form puts there itself (the first of a required field, an
+/// archetype's single key, a positional) is an open question like any empty
+/// field: alone it stops nothing.
+fn left_out_blocker(cli: &str, sub: &str, state: &FormState) -> Option<String> {
+    use crate::schema::{FlagKind, SeatValue};
+    let sub = form_schema(cli)?.subcommands.iter().find(|s| s.name == sub)?;
+    if sub.allows_slots && !only_the_forms_own_slot(sub.name, state) {
+        if let Some(r) = state.slots.rows_sorted().into_iter().find(|r| r.value.trim().is_empty()) {
+            let slot = format!("@{}.{}", r.index, r.subkey.as_str());
+            return Some(format!("Slot {slot} is empty: fill it in or remove it."));
+        }
+    }
+    let vis = sub.conditional.map(|f| f(state)).unwrap_or_default();
+    let off = |name: &str| {
+        vis.iter()
+            .find(|(k, _)| *k == name)
+            .is_some_and(|(_, v)| matches!(v, Visibility::Hidden | Visibility::Disabled))
+    };
+    let single_key = |name: &str| {
+        crate::form::mode_predicates::active_archetype(state)
+            .filter(|_| sub.name == "build-descriptor")
+            .is_some_and(|a| a.params.iter().any(|p| p.flag == name && !p.repeatable))
+    };
+    for flag in sub.flags {
+        if (flag.name == "--slot" && sub.allows_slots)
+            || crate::form::invocation::is_gui_managed_flag(flag.name)
+            || off(flag.name)
+        {
+            continue;
+        }
+        let values = || state.values.iter().filter(|(k, _)| k == flag.name).map(|(_, v)| v);
+        if matches!(flag.kind, FlagKind::Path { stdio_sentinel: false, .. })
+            && values().any(|v| matches!(v, FlagValue::Path(p) if p == "-"))
+        {
+            return Some(format!("{} takes no \"-\": enter the name of a file.", flag.name));
+        }
+        if !flag.repeating
+            || crate::form::invocation::empty_row_is_a_value(cli, sub.name, flag.name)
+        {
+            continue;
+        }
+        let seat = |v: &FlagValue| match (&flag.kind, v) {
+            (FlagKind::SeatRow(k), FlagValue::NodeValueComposite { node, value }) => {
+                !node.trim().is_empty() && (matches!(k, SeatValue::None) || !value.is_empty())
+            }
+            _ => crate::schema::flag_value_is_present(v),
+        };
+        let filled: Vec<bool> =
+            if crate::secrets::flag_is_secret(flag) && matches!(flag.kind, FlagKind::Text) {
+                let rows = state.secret_widgets.get(flag.name);
+                rows.into_iter().flatten().map(|w| !w.is_empty()).collect()
+            } else {
+                values().map(seat).collect()
+            };
+        if filled.len() == 1 && (flag.required || single_key(flag.name)) {
+            continue;
+        }
+        if let Some(i) = filled.iter().position(|f| !f) {
+            let how = if matches!(flag.kind, FlagKind::SeatRow(_)) { "not complete" } else { "empty" };
+            return Some(format!(
+                "Row {} of {} is {how}: fill it in or remove it.",
+                i + 1,
+                flag.name
+            ));
+        }
+    }
+    for pos in sub.positional_args.iter().filter(|p| p.repeating) {
+        let filled: Vec<bool> = if pos.secret {
+            let rows = state.secret_widgets.get(&format!("positional:{}", pos.name));
+            rows.into_iter().flatten().map(|w| !w.is_empty()).collect()
+        } else {
+            state.positionals.iter().map(|p| !p.is_empty()).collect()
+        };
+        if let Some(i) = filled.iter().position(|f| !f).filter(|_| filled.len() > 1) {
+            return Some(format!(
+                "Row {} of {} is empty: fill it in or remove it.",
+                i + 1,
+                pos.name
+            ));
+        }
+    }
+    None
+}
+
+/// A fresh Bundle form has one empty `@0.xpub` row. Beside a descriptor or an
+/// import envelope the keys come from there, and a descriptor that needs a slot
+/// is refused by the tool ("no --slot inputs supplied"), so that row alone
+/// counts for nothing.
+fn only_the_forms_own_slot(sub: &str, state: &FormState) -> bool {
+    use crate::form::slot_model::SlotSubkey;
+    let keys_elsewhere = state.has_value("--descriptor")
+        || state.has_value("--descriptor-file")
+        || (sub == "bundle" && state.has_value("--import-json"));
+    keys_elsewhere
+        && matches!(&state.slots.rows[..],
+            [r] if r.index == 0 && r.subkey == SlotSubkey::Xpub && r.value.trim().is_empty())
+}
+
+/// The number of keys the form states against the keys the command names.
+/// `None` when they are the same; else what Run says instead of running.
+pub fn keys_not_sent(
+    sub: &crate::schema::SubcommandSchema,
+    state: &FormState,
+    argv: &[String],
+) -> Option<String> {
+    if !sub.allows_slots || only_the_forms_own_slot(sub.name, state) {
+        return None;
+    }
+    let shown = state.slots.key_places();
+    let missing: Vec<String> = shown
+        .iter()
+        .map(|i| format!("@{i}"))
+        .filter(|at| {
+            let named = format!("{at}.");
+            !argv.windows(2).any(|w| w[0] == "--slot" && w[1].starts_with(&named))
+        })
+        .collect();
+    (!missing.is_empty()).then(|| {
+        format!(
+            "The form has {} keys, but the command leaves out {}.",
+            shown.len(),
+            missing.join(", ")
+        )
+    })
+}
+
+fn form_schema(cli: &str) -> Option<&'static crate::schema::Schema> {
+    Some(match cli {
         "mnemonic" => &crate::schema::mnemonic::SCHEMA,
         "md" => &crate::schema::md::SCHEMA,
         "ms" => &crate::schema::ms::SCHEMA,
         "mk" => &crate::schema::mk::SCHEMA,
-        _ => return false,
+        "mr" => &crate::schema::mr::SCHEMA,
+        "mt" => &crate::schema::mt::SCHEMA,
+        "me" => &crate::schema::me::SCHEMA,
+        _ => return None,
+    })
+}
+
+/// Does this form have a `--network` list that begins with `mainnet`?
+fn takes_mainnet_unasked(cli: &str, sub: &str) -> bool {
+    let Some(schema) = form_schema(cli) else {
+        return false;
     };
     schema
         .subcommands

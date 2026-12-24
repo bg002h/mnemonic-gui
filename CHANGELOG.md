@@ -20,6 +20,9 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 - Verify bundle and Import wallet send an empty `--ms1` row that stands beside a filled one: it marks the key at that place as watch-only. It used to be left out, so Verify bundle called a correct multisig backup a mismatch when the first key had no seed card. The rows now name their key.
 - Convert takes a `--path` for the targets `xpub` and `xprv`. It was greyed out, and a path that was already typed was left out of the command.
 - The window that asks before a run with a secret scrolls its command, so Run and Cancel are always in reach. With the cards of a multisig they lay below the screen.
+- An empty row no longer drops out of a command without a word: a slot, or a row of any repeating field, stops Run and Copy and is named, `Slot @2.phrase is empty: fill it in or remove it.` A 2-of-3 form with an empty third slot used to make a 2-of-2. The same holds for a `mr` seat row without its file or language, and for a file field that holds `-` where the tool takes no `-`.
+- A slot whose seed is not saved stays in the form after a restart, empty and marked `enter again`; it used to disappear, and the same form then made a wallet with one key fewer. A repeating field comes back with as many rows as it had, and a form that comes back says that a passphrase was not saved.
+- The slot editor and the archetype forms state the number of keys. Run stops if the command leaves one out. If you made a multisig with an earlier version, compare its number of keys with what you meant.
 
 ## mnemonic-gui [0.73.1] — 2026-12-24
 

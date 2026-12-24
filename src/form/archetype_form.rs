@@ -114,6 +114,9 @@ fn render_param(
                     suppress_add: false,
                 }),
             );
+            // Promise hunt 2026-12-24 F2: the form states its number of keys.
+            let rows = state.values.iter().filter(|(k, _)| k == param.flag).count();
+            ui.label(format!("Rows of {}: {rows}", param.flag));
         }
         // key (non-repeatable per the ARCHETYPE spec; the underlying
         // FlagSchema stays `repeating: true` for clap): single Text row

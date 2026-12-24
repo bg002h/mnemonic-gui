@@ -111,6 +111,7 @@ pub fn render_with_dispatch(
             // Scalar (non-repeating) secret: one widget = vec[0], with its
             // "Load from file…" control (SPEC_gui_secret_from_file §3.2).
             let key = LoadKey::new(tab.bin_name(), subcommand, flag.name, 0);
+            let restored = state.restored;
             let rows = state
                 .secret_widgets
                 .entry(flag.name.to_string())
@@ -137,6 +138,10 @@ pub fn render_with_dispatch(
                 }
             });
             secret_file::note(ui, &key, "", w.bytes());
+            // An empty passphrase is a valid one, of another wallet.
+            if restored && w.is_empty() && crate::secrets::flag_is_passphrase(flag) {
+                ui.colored_label(ui.visuals().warn_fg_color, NOT_SAVED);
+            }
             return;
         }
 
@@ -157,6 +162,7 @@ pub fn render_with_dispatch(
         // While a load is pending on this form, "+ add" and ✖ are disabled
         // so no row moves under it (SPEC_gui_secret_from_file §3.2).
         let load_busy = secret_file::pending_on_form(ui.ctx(), tab.bin_name(), subcommand);
+        let restored = state.restored;
         let rows = state.secret_widgets.entry(flag.name.to_string()).or_default();
         ui.horizontal(|ui| {
             ui.label(flag.name).on_hover_text(flag.help);
@@ -172,6 +178,9 @@ pub fn render_with_dispatch(
         });
         if flag.required && rows.is_empty() {
             rows.push(crate::form::secret_widget::SecretLineEdit::new());
+        }
+        if restored && rows.iter().all(|w| w.is_empty()) {
+            ui.colored_label(ui.visuals().warn_fg_color, NOT_SAVED);
         }
         let by_place = crate::form::invocation::empty_row_is_a_value(
             tab.bin_name(),
@@ -793,6 +802,10 @@ pub const ONE_KEY_SPENDS: &str = "Any one of these keys alone can spend.";
 /// The same beside `--recovery-threshold`.
 pub const ONE_RECOVERY_KEY_SPENDS: &str =
     "After the delay, any one of these keys alone can spend.";
+
+/// At an empty passphrase, card or share field of a form that came back from
+/// the draft (promise hunt 2026-12-24 F2).
+pub const NOT_SAVED: &str = "Not saved over a restart: enter it again if you need it.";
 
 /// Above the `--ms1` rows of a tool that counts them by their place.
 pub const EMPTY_CARD_IS_WATCH_ONLY: &str =

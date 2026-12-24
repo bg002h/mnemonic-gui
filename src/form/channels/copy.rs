@@ -88,7 +88,8 @@ pub fn copy_commands_with(
 ) -> (CopyState, CopyState) {
     // Review M1: Copy is gated exactly as Run is (DESIGN §B5: `ms hashlock`
     // with `--kind` at "(choose)" would put a sha256 record on stdout).
-    if let Some(b) = crate::form::conditional::run_blocker(schema.cli_name, sub.name, state) {
+    if let Some(b) = crate::form::conditional::run_block_text(schema.cli_name, sub.name, state)
+    {
         let t = format!("Copy disabled — {b}");
         return (CopyState::Disabled(t.clone()), CopyState::Disabled(t));
     }

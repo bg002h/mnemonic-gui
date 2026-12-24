@@ -168,33 +168,21 @@ fn cell_2_never_persist_audit_strips_all_secret_flags() {
             on_disk
         );
     }
-    // R1 I-2 fold: `SlotSubkey` derives Serialize WITHOUT
-    // #[serde(rename_all = "snake_case")], so serde emits PascalCase
-    // variant names. The lowercase as_str() form (defence-in-depth)
-    // passes vacuously because serde never produces it; the load-bearing
-    // check is the PascalCase form, which exercises the actual
-    // serialization path.
-    const SECRET_SUBKEY_PASCAL: &[&str] = &["Phrase", "Entropy", "Wif", "Xprv"];
-    for name in SECRET_SUBKEY_PASCAL {
-        let quoted = format!("\"{}\"", name);
-        assert!(
-            !on_disk.contains(&quoted),
-            "secret slot subkey {} (PascalCase) found in on-disk JSON — \
-             redact_for_persistence is broken",
-            quoted
-        );
+    // Promise hunt 2026-12-24 F2: a secret slot row keeps its place and its
+    // kind on disk, never its value. Read back as plain JSON, so that nothing
+    // `load` does can hide a value.
+    let json: serde_json::Value = serde_json::from_str(&on_disk).unwrap();
+    let mut secret_rows = 0;
+    for form in json["form_state_per_subcommand"].as_object().unwrap().values() {
+        for row in form["slots"]["rows"].as_array().unwrap() {
+            let kind = row["subkey"].as_str().unwrap().to_lowercase();
+            if SECRET_SLOT_SUBKEYS.contains(&kind.as_str()) {
+                secret_rows += 1;
+                assert_eq!(row["value"], "", "the value of a {kind} slot is on disk");
+            }
+        }
     }
-    // Lowercase form retained as defence-in-depth: if a future
-    // #[serde(rename_all = "snake_case")] annotation lands, this guard
-    // catches the migration without rewriting the test.
-    for subkey in SECRET_SLOT_SUBKEYS {
-        let quoted_lc = format!("\"{}\"", subkey);
-        assert!(
-            !on_disk.contains(&quoted_lc),
-            "secret slot subkey {} (lowercase) found in on-disk JSON",
-            quoted_lc
-        );
-    }
+    assert_eq!(secret_rows, 2, "the Phrase and the Wif row of the fixture stay");
     // Specifically: known secret VALUES from the fixture must not survive.
     for leak in [
         "hunter2",
@@ -246,12 +234,17 @@ fn cell_3_watch_only_values_survive_redaction() {
     assert!(!redacted.values.iter().any(|(k, v)| k == "--from"
         && matches!(v, FlagValue::NodeValueComposite { node, .. } if node == "phrase")));
 
-    // Slots: watch-only Xpub + Fingerprint survive; Phrase + Wif don't.
+    // Slots: watch-only Xpub + Fingerprint survive; Phrase + Wif keep their
+    // row and lose their value (promise hunt 2026-12-24 F2).
+    let empty = |s: SlotSubkey| {
+        let row = redacted.slots.rows.iter().find(|r| r.subkey == s);
+        row.unwrap_or_else(|| panic!("no {s:?} row")).value.is_empty()
+    };
     let subkeys: Vec<SlotSubkey> = redacted.slots.rows.iter().map(|r| r.subkey).collect();
     assert!(subkeys.contains(&SlotSubkey::Xpub));
     assert!(subkeys.contains(&SlotSubkey::Fingerprint));
-    assert!(!subkeys.contains(&SlotSubkey::Phrase));
-    assert!(!subkeys.contains(&SlotSubkey::Wif));
+    assert!(empty(SlotSubkey::Phrase));
+    assert!(empty(SlotSubkey::Wif));
 }
 
 #[test]
@@ -328,8 +321,8 @@ fn cell_8_dynamic_secret_set_audit_no_hardcoded_literals() {
                     .slots
                     .rows
                     .iter()
-                    .any(|r| r.subkey == sk.subkey),
-                "subkey {:?} not stripped",
+                    .any(|r| r.subkey == sk.subkey && !r.value.is_empty()),
+                "value of subkey {:?} not stripped",
                 sk.subkey
             );
         }

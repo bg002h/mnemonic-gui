@@ -146,7 +146,10 @@ fn a_draft_with_a_seed_in_rows_is_cleaned() {
     };
     std::fs::write(&path, serde_json::to_string(&old).unwrap()).unwrap();
     let loaded = load(&path).unwrap();
-    assert!(loaded.form_state_per_subcommand["md:compose"].values.is_empty());
+    // The rows stay, empty (promise hunt 2026-12-24 F2).
+    let rows = &loaded.form_state_per_subcommand["md:compose"].values;
+    assert_eq!(rows.len(), PHRASE.split(' ').count());
+    assert!(rows.iter().all(|(_, v)| *v == FlagValue::Text(String::new())));
     assert!(loaded.load_notice.is_some());
     assert!(!std::fs::read_to_string(&path).unwrap().contains("sausage"));
 }
