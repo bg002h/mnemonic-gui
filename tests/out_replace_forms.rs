@@ -9,11 +9,15 @@ use egui_kittest::kittest::Queryable;
 use egui_kittest::Harness;
 use mnemonic_gui::app::{AppState, CliTab};
 use mnemonic_gui::app_window::MnemonicGuiApp;
+use mnemonic_gui::form::conditional::ms_hashlock;
+use mnemonic_gui::form::invocation::assemble_argv;
 use mnemonic_gui::form::replace_question::{before_run, never_replaces, question, BeforeRun};
 use mnemonic_gui::path_detect::Detected;
 use mnemonic_gui::persistence;
 use mnemonic_gui::schema::out_existing::OUTPUT_ON_EXISTING;
-use mnemonic_gui::schema::{self, FlagKind, FlagValue, FormState, PathDialog, Schema};
+use mnemonic_gui::schema::{
+    self, FlagKind, FlagValue, FormState, PathDialog, Schema, Visibility,
+};
 
 const SCHEMAS: [&Schema; 7] = [
     &schema::mnemonic::SCHEMA,
@@ -343,6 +347,51 @@ fn replace_tick_in_a_state_file_loads_unticked() {
     // Written directly, bypassing what `save` leaves out.
     std::fs::write(&saved, serde_json::to_string(&p).unwrap()).unwrap();
     asks_for_another_file(session(&saved), &d);
+}
+
+#[test]
+fn random_never_sends_replace() {
+    let d = tempfile::tempdir().unwrap();
+    let out = d.path().join("new.txt").to_string_lossy().into_owned();
+    let values = || {
+        vec![
+            ("--kind", FlagValue::Dropdown("sha256".into())),
+            ("--random", FlagValue::Boolean(true)),
+            ("--out", path(&out)),
+            ("--replace", FlagValue::Boolean(true)),
+        ]
+    };
+    let ms = &schema::ms::SCHEMA;
+    let sub = ms.subcommands.iter().find(|c| c.name == "hashlock").unwrap();
+    let st = FormState::from_pairs(values());
+    let argv = assemble_argv(ms, sub, &st);
+    assert!(argv.iter().any(|t| t == "--random"), "{argv:?}");
+    assert!(!argv.iter().any(|t| t == "--replace"), "{argv:?}");
+    assert!(
+        ms_hashlock(&st).contains(&("--replace", Visibility::Disabled)),
+        "greyed"
+    );
+    let mut h = harness(CliTab::Ms, "hashlock", values());
+    h.run();
+    assert!(!preview_has_replace(&h), "the preview agrees");
+    assert!(box_ticked(&h, "ms:hashlock"), "the tick itself is kept");
+}
+
+/// A `--random` that another source greys out does not run, so the box and
+/// the flag work as usual.
+#[test]
+fn greyed_random_leaves_replace_alone() {
+    let ms = &schema::ms::SCHEMA;
+    let sub = ms.subcommands.iter().find(|c| c.name == "hashlock").unwrap();
+    let st = FormState::from_pairs(vec![
+        ("--hex", FlagValue::Text(HEX.into())),
+        ("--random", FlagValue::Boolean(true)),
+        ("--out", path("/nonexistent-outq-1223/o")),
+        ("--replace", FlagValue::Boolean(true)),
+    ]);
+    let argv = assemble_argv(ms, sub, &st);
+    assert!(!argv.iter().any(|t| t == "--random"), "{argv:?}");
+    assert!(argv.iter().any(|t| t == "--replace"), "{argv:?}");
 }
 
 /// With the pinned `ms` (MS_BIN, first on PATH): Replace runs it with

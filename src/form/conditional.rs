@@ -1307,6 +1307,13 @@ pub fn ms_hashlock(state: &FormState) -> FlagVisibility {
         ],
         true,
     );
+    // ms refuses `--replace` with `--random` (exit 64). A `--random` that
+    // another source greys out does not run, so it takes nothing away.
+    let random_runs = state.has_value("--random")
+        && !vis.contains(&("--random", Visibility::Disabled));
+    if random_runs {
+        vis.push(("--replace", Visibility::Disabled));
+    }
     let phrase_wins = !state.has_value("positional:ms1") && state.has_value("--hashlock-phrase");
     if !phrase_wins {
         vis.push(("--method", Visibility::Disabled));
