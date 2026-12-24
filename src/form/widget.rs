@@ -901,9 +901,6 @@ fn render_row(
                         .range(*min..=top)
                         .clamp_existing_to_range(!words && !by_keys),
                 );
-                if by_keys && *n > resolved_max {
-                    ui.colored_label(ui.visuals().warn_fg_color, THRESHOLD_ABOVE_KEYS);
-                }
                 // "Set" puts 1 there and turns Run on. A slot may hold several
                 // rows, so keys are counted by slot index. A greyed number is
                 // not sent, and verify-bundle only checks a made wallet.
@@ -913,6 +910,9 @@ fn render_row(
                     }
                     _ => resolved_max,
                 };
+                if by_keys && *n > keys {
+                    ui.colored_label(ui.visuals().warn_fg_color, THRESHOLD_ABOVE_KEYS);
+                }
                 if by_keys && *n == 1 && keys > 1 && ui.is_enabled() && subcommand != "verify-bundle"
                 {
                     // The recovery keys wait for a timelock.
