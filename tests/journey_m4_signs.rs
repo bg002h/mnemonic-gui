@@ -33,5 +33,9 @@ fn m4_every_sign_is_in_the_fonts() {
         used.iter().filter(|(c, _)| !ctx.fonts(|f| f.has_glyph(&font, **c))).collect();
     assert!(missing.is_empty(), "drawn as an empty square: {missing:?}");
     let start = include_str!("../src/app_window.rs");
-    assert!(start.contains("install_signs(&cc.egui_ctx)"), "the program asks for them");
+    // A call, not a comment that names it.
+    assert!(
+        start.lines().any(|l| l.trim_start().starts_with("install_signs(&cc.egui_ctx)")),
+        "the program asks for them"
+    );
 }
