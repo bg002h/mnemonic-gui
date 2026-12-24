@@ -314,7 +314,7 @@ const BIP85_APPLICATIONS: &[&str] = &[
 
 // `""` first: with `--scheme` the tool infers the type from it, and a preset
 // would override the scheme.
-const SCRIPT_TYPES: &[&str] = &["", "p2wpkh", "p2sh-p2wpkh", "p2tr"];
+const SCRIPT_TYPES: &[&str] = &["", "p2pkh", "p2wpkh", "p2sh-p2wpkh", "p2tr"];
 
 // R1 C-1 fold: upstream `parse_electrum_version_arg` (convert.rs:272-286)
 // accepts ONLY "standard" and "segwit". "standard-2fa" / "segwit-2fa" /

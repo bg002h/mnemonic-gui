@@ -67,3 +67,14 @@ fn convert_to_dropdown_excludes_seedqr() {
         "--to must NOT offer `seedqr` (the toolkit refuses `--to seedqr`); got {vals:?}"
     );
 }
+
+#[test]
+fn legacy_script_type_is_available_without_a_preset() {
+    let flag = convert_flag("--script-type");
+    let FlagKind::Dropdown(options) = flag.kind else {
+        panic!("script type list")
+    };
+    assert_eq!(options.first(), Some(&""));
+    assert!(flag.default_value.is_none());
+    assert!(options.contains(&"p2pkh"));
+}
