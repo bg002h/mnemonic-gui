@@ -451,6 +451,23 @@ fn cell_threshold_above_the_key_rows_is_kept_and_named() {
 }
 
 #[test]
+fn cell_threshold_of_1_over_two_key_rows_says_any_one_can_spend() {
+    const ANY: &str = "Any one of these keys alone can spend.";
+    for (keys, threshold, shown) in [(2, 1, true), (2, 2, false), (1, 1, false)] {
+        let mut pairs = vec![("--scheme", FlagValue::Dropdown("kofn-recovery".into()))];
+        pairs.extend((0..keys).map(|_| ("--key", FlagValue::Text("xpubA".into()))));
+        pairs.push(("--threshold", FlagValue::Number(threshold)));
+        let mut harness = dispatch_form_harness(FormState::from_pairs(pairs));
+        harness.run();
+        assert_eq!(
+            harness.query_by_label_contains(ANY).is_some(),
+            shown,
+            "{threshold} of {keys}"
+        );
+    }
+}
+
+#[test]
 fn cell_hex_digest_warning_renders_only_when_non_empty_and_invalid() {
     // SPEC §4 hex_digest arm: a NON-blocking "expected 64 hex chars"
     // warning label when the value is non-empty and invalid; absent for

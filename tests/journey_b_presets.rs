@@ -752,6 +752,48 @@ fn a11_row5_a_typed_threshold_is_kept_with_one_slot_row() {
     assert!(preview(&h).contains("--threshold 3"), "{}", preview(&h));
 }
 
+/// A threshold of 1 over several keys is named: "Set" puts 1 there and turns
+/// Run on. Not on verify-bundle, which checks a wallet that is already made.
+#[test]
+fn a11_row6_a_threshold_of_1_over_two_keys_says_any_one_can_spend() {
+    const ANY: &str = "Any one of these keys alone can spend.";
+    let tab = CliTab::Mnemonic;
+    let row = |index: u8, subkey, value: &str| SlotRow { index, subkey, value: value.into() };
+    let slots = |h: &mut Window, sub: &str, rows: Vec<SlotRow>| {
+        h.state_mut().form_state.get_mut(&key(tab, sub)).unwrap().slots = SlotState { rows };
+        h.run();
+    };
+    let one = || vec![row(0, SlotSubkey::Xpub, KEYS[0])];
+    let two = || vec![row(0, SlotSubkey::Xpub, KEYS[0]), row(1, SlotSubkey::Xpub, KEYS[1])];
+    for sub in MULTI_FORMS {
+        let mut h = open(tab, sub, None);
+        choose(&mut h, "--network", "signet");
+        choose(&mut h, "--scheme", "wsh-sortedmulti");
+        set(&mut h, tab, sub, "--threshold", FlagValue::Number(1));
+        slots(&mut h, sub, two());
+        assert_eq!(says(&h, ANY), sub != "verify-bundle", "{sub}: 1 of 2");
+        set(&mut h, tab, sub, "--threshold", FlagValue::Number(2));
+        assert!(!says(&h, ANY), "{sub}: 2 of 2");
+        set(&mut h, tab, sub, "--threshold", FlagValue::Number(1));
+        slots(&mut h, sub, one());
+        assert!(!says(&h, ANY), "{sub}: one key");
+        // Two rows of one key are still one key.
+        let mut rows = one();
+        rows.push(row(0, SlotSubkey::Fingerprint, "73c5da0a"));
+        slots(&mut h, sub, rows);
+        assert!(!says(&h, ANY), "{sub}: one key in two rows");
+        // A greyed threshold is not sent, so it says nothing.
+        if sub != "verify-bundle" {
+            slots(&mut h, sub, two());
+            assert!(says(&h, ANY), "{sub}");
+            set(&mut h, tab, sub, "--descriptor-file", FlagValue::Path("/tmp/d.txt".into()));
+            if !preview(&h).contains("--threshold") {
+                assert!(!says(&h, ANY), "{sub}: greyed");
+            }
+        }
+    }
+}
+
 /// Needs the released `mnemonic` (`MNEMONIC_BIN`): a7_row9 is the walk a holder
 /// takes to check a bip84 testnet bundle.
 #[test]
