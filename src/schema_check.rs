@@ -334,8 +334,8 @@ pub fn parse_gui_schema_conditional_rules(
 /// Returns `None` if:
 ///   - The CLI is not in `pinned-upstream.toml`.
 ///   - The binary cannot be invoked.
-///   - The output does not parse (logged at `tracing::warn!`).
-///   - `version != 1` in the JSON (logged at `tracing::warn!`).
+///   - The output is not UTF-8 or does not parse (no warning).
+///   - `version < 1` in the JSON (logged at `tracing::warn!`).
 ///
 /// The schema-mirror gate treats `None` as a failure (no `--help` fallback).
 ///
