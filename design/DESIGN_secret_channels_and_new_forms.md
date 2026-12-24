@@ -318,7 +318,7 @@ Legend:
 | `mnemonic verify-bundle --from seedqr=` | exit 2: error: slot count 0 out of range 1..=16 | **unmeasured** |
 | `mnemonic verify-bundle --from minikey=` | exit 2: error: slot count 0 out of range 1..=16 | **unmeasured** |
 | `mnemonic verify-bundle --slot @N.xprv=` | exit 2: error: --slot @0.xprv not supported in v0.4.2; deferred to v0.5+ pending ms-codec XPRV-tag extension. See FOLLOWUP `unified-slot-xprv-resolution-needs | CLI rejects this input itself |
-| `mnemonic verify-bundle --slot @N.wif=` | exit 1: (no error line) | **unmeasured** |
+| `mnemonic verify-bundle --slot @N.wif=` | exit 2: error: the key in slot @0 needs an explicit origin path | **unmeasured** |
 | `mnemonic verify-nonce --from xprv=` | exit 2: error: --from xprv is not a seed source for verify-nonce (use phrase/entropy/ms1/seedqr) | CLI rejects this input itself |
 | `mnemonic verify-nonce --from wif=` | exit 2: error: --from wif is not a seed source for verify-nonce (use phrase/entropy/ms1/seedqr) | CLI rejects this input itself |
 | `mnemonic verify-nonce --from bip38=` | exit 2: error: --from bip38 is not a seed source for verify-nonce (use phrase/entropy/ms1/seedqr) | CLI rejects this input itself |
@@ -553,7 +553,7 @@ The `*-stdin` toggles stay rendered disabled; only the planner emits them. `buil
 
 `gen_plans.py` applies `plan.py` to every shape in `shapes.py`, using `channel_table.json` and `channel_policy.json`. `check_design_tables.py` regenerates this block on every run (R1 Nm3). The Rust planner must produce these on every shape and OS (T8). The last column shows what macOS and Windows get the day their `private_channels_on` entry flips; fd stays Linux-only.
 
-Policy (decided): private channels on ['linux'], fd channel on ['linux']. Derived (measured, CI-regenerated): per-input CLI `@env:` rule None ×33, strip-one-trailing-newline ×18, verbatim ×52; measured argv re-reads (informational; safety is the broad predicate) mnemonic 0.111.0: `-` `@env:{V}`, ms 0.24.0: `-` `@env:{V}`.
+Policy (decided): private channels on ['linux'], fd channel on ['linux']. Derived (measured, CI-regenerated): per-input CLI `@env:` rule None ×33, strip-one-trailing-newline ×18, verbatim ×52; measured argv re-reads (informational; safety is the broad predicate) mnemonic 0.113.0: `-` `@env:{V}`, ms 0.26.0: `-` `@env:{V}`.
 
 | shape | Linux plan | macOS | Windows | macOS/Windows once their flag flips |
 |---|---|---|---|---|
