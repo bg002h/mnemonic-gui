@@ -27,6 +27,9 @@ use crate::schema::{FlagKind, FlagSchema, FlagValue};
 pub fn default_flag_value_for(kind: &FlagKind) -> FlagValue {
     match kind {
         FlagKind::Text => FlagValue::Text(String::new()),
+        FlagKind::Dropdown(opts) if crate::schema::starts_unchosen(opts, None) => {
+            FlagValue::Dropdown(String::new())
+        }
         FlagKind::Dropdown(opts) => FlagValue::Dropdown(
             opts.first().map(|s| (*s).to_string()).unwrap_or_default(),
         ),
@@ -83,8 +86,9 @@ pub fn default_flag_value_for_flag(flag: &FlagSchema) -> FlagValue {
         return default_flag_value_for(&flag.kind);
     };
     match flag.kind {
-        // No preset: the holder chooses the network of the mr tab.
-        FlagKind::Dropdown(opts) if crate::schema::is_mr_network_list(opts) => {
+        // No preset: the holder chooses (the declared default records what the
+        // tool does without the flag).
+        FlagKind::Dropdown(opts) if crate::schema::starts_unchosen(opts, Some(default_str)) => {
             FlagValue::Dropdown(String::new())
         }
         FlagKind::Dropdown(_) => FlagValue::Dropdown(default_str.to_string()),

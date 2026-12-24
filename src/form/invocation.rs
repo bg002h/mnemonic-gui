@@ -161,10 +161,10 @@ pub fn is_at_default(flag: &FlagSchema, value: &FlagValue) -> bool {
             TimestampValue::Now => default_str == "now",
             TimestampValue::Unix(_) => false,
         },
-        // Dropdown: literal string equality against default_str. The network
-        // of the mr tab always stands in the command.
+        // Dropdown: literal string equality against default_str. A chosen
+        // network always stands in the command.
         (FlagKind::Dropdown(opts), FlagValue::Dropdown(s)) => {
-            s == default_str && !crate::schema::is_mr_network_list(opts)
+            s == default_str && !crate::schema::is_network_list(opts)
         }
         // TaggedOrIndexed: per-variant default is rare. Default to false
         // (always emit if Set).

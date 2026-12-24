@@ -3,6 +3,22 @@
 All notable changes to `mnemonic-gui` are recorded here. Follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## Unreleased
+
+Fixes from a second walk through the program as a new holder.
+
+### Changed
+
+- No form presets the network any more. On 22 forms of the `mnemonic`, `md`, `ms` and `mk` tabs the list starts at `(choose)`, Run is off with `Choose the network first.`, and the chosen network always stands in the command, `--network mainnet` included.
+- Bundle and Verify bundle no longer preset a scheme. Without a descriptor, Run is off until you choose one. The other scheme lists and Restore's `--format` start empty.
+- A settings file saved by an earlier version loses once the values that version preset: `mainnet`, `--scheme bip44` (and `bip84` on Bundle) and Restore's `--format bitcoin-core`. If you had chosen one of these yourself, choose it once more. Other saved values stay.
+
+### Fixed
+
+- Verify bundle no longer reports a mismatch because the form preset the scheme `bip44` for a bundle that was made with another one.
+- The exit line no longer says "every check passed". Exit 0 reads `exit: 0 — done`; when the output holds an `UNVERIFIED:` line it says so in amber and the error output is shown.
+- With no preset, Restore without a `--format` gives the text form instead of the Bitcoin Core descriptors.
+
 ## mnemonic-gui [0.73.0] — 2026-12-23
 
 Upgrading the GUI alone is not enough: before a secret-bearing Run the GUI refuses a `mnemonic` older than 0.113.0, an `md` older than 0.25.0, an `ms` older than 0.26.0, an `mk` older than 0.21.0, an `mr` older than 0.1.0-alpha.4, an `mt` older than 0.5.0 or an `me` older than 0.16.0 (all seven floors move). It checks a version only before a Run that carries a secret. The `md`, `mk` and `mr` forms never carry one, so they are never checked, and neither is a watch-only `mnemonic` run: an old `mnemonic`, `md` or `mr` still runs from this GUI and makes `md1` or `mr1` cards that the new releases do not read. Install all seven pinned CLI versions before you make any card: they are listed in the README's "Install" section. `mr` has no release archive, so the constellation installer does not install it: use the `cargo install` line in that section.

@@ -1,0 +1,451 @@
+//! Journey 2026-12-24 (second GUI journey): no network, scheme or restore
+//! format is preset; the holder chooses. And the exit line never claims a
+//! check that the tool says it did not make.
+
+use std::path::PathBuf;
+use std::process::Command;
+
+use egui::accesskit::Role;
+use egui_kittest::kittest::Queryable;
+use egui_kittest::Harness;
+use mnemonic_gui::app::{AppState, CliTab};
+use mnemonic_gui::app_window::MnemonicGuiApp;
+use mnemonic_gui::exit_badge::CodeScheme;
+use mnemonic_gui::form::channels;
+use mnemonic_gui::form::slot_model::{SlotRow, SlotState, SlotSubkey};
+use mnemonic_gui::path_detect::Detected;
+use mnemonic_gui::persistence::{self, PersistedState};
+use mnemonic_gui::runner::RunResult;
+use mnemonic_gui::schema::{self, FlagKind, FlagValue, FormState};
+
+const ASK_NETWORK: &str = "Choose the network first.";
+const ASK_BUNDLE: &str = "Choose the wallet's scheme first.";
+const ASK_VERIFY: &str = "Choose the scheme the bundle was made with first.";
+
+/// Every form whose `--network` list begins with `mainnet`.
+const FORMS: [(CliTab, &str); 22] = [
+    (CliTab::Mnemonic, "addresses"),
+    (CliTab::Mnemonic, "build-descriptor"),
+    (CliTab::Mnemonic, "bundle"),
+    (CliTab::Mnemonic, "convert"),
+    (CliTab::Mnemonic, "derive-child"),
+    (CliTab::Mnemonic, "export-wallet"),
+    (CliTab::Mnemonic, "import-wallet"),
+    (CliTab::Mnemonic, "nostr"),
+    (CliTab::Mnemonic, "restore"),
+    (CliTab::Mnemonic, "silent-payment"),
+    (CliTab::Mnemonic, "verify-bundle"),
+    (CliTab::Mnemonic, "xpub-search-account-of-descriptor"),
+    (CliTab::Mnemonic, "xpub-search-address-of-seed"),
+    (CliTab::Mnemonic, "xpub-search-passphrase-of-xpub"),
+    (CliTab::Mnemonic, "xpub-search-path-of-xpub"),
+    (CliTab::Md, "encode"),
+    (CliTab::Md, "verify"),
+    (CliTab::Md, "descriptor"),
+    (CliTab::Md, "address"),
+    (CliTab::Md, "decompose"),
+    (CliTab::Ms, "derive"),
+    (CliTab::Mk, "address"),
+];
+
+type Window = Harness<'static, MnemonicGuiApp>;
+
+fn app_state(tab: CliTab) -> AppState {
+    let f = |p: &str| Detected::Found(PathBuf::from(p));
+    AppState {
+        mnemonic_detect: f("/pinned/mnemonic"),
+        md_detect: f("/pinned/md"),
+        ms_detect: f("/pinned/ms"),
+        mk_detect: f("/pinned/mk"),
+        mr_detect: f("/pinned/mr"),
+        mt_detect: f("/pinned/mt"),
+        me_detect: f("/pinned/me"),
+        active_tab: tab,
+    }
+}
+
+fn open(tab: CliTab, sub: &str, saved: Option<PersistedState>) -> Window {
+    let mut app = MnemonicGuiApp::new_headless(app_state(tab), saved, None);
+    app.app_state.active_tab = tab;
+    app.active_subcommand.insert(tab, sub.to_string());
+    let mut h = Harness::builder()
+        .with_size(egui::Vec2::new(1400.0, 6000.0))
+        .with_max_steps(64)
+        .build_state(|ctx, app: &mut MnemonicGuiApp| app.ui(ctx), app);
+    h.run();
+    h
+}
+
+fn key(tab: CliTab, sub: &str) -> String {
+    format!("{}:{sub}", tab.bin_name())
+}
+
+fn value(h: &Window, tab: CliTab, sub: &str, flag: &str) -> String {
+    h.state().form_state[&key(tab, sub)].dropdown_value(flag).unwrap_or("").to_string()
+}
+
+fn preview(h: &Window) -> String {
+    let n = h.get_by_label_contains("Preview: ");
+    n.label().or(n.value()).unwrap()
+}
+
+/// The y of the list on the row of `flag`'s label. A list has no name of its own.
+fn list_y(h: &Window, flag: &str) -> f64 {
+    let rows: Vec<f64> = h
+        .query_all_by_label_contains(flag)
+        .filter_map(|n| n.raw_bounds().map(|b| b.y0))
+        .collect();
+    h.query_all_by_role(Role::ComboBox)
+        .map(|n| n.raw_bounds().unwrap().y0)
+        .find(|y| rows.iter().any(|r| (r - y).abs() < 12.0))
+        .unwrap_or_else(|| panic!("no list beside {flag}"))
+}
+
+/// What the closed list of `flag` shows: the text painted inside its box.
+fn shown(h: &Window, flag: &str) -> String {
+    fn find(shape: &egui::Shape, inside: egui::Rect) -> Option<String> {
+        match shape {
+            egui::Shape::Text(t) if inside.contains(t.galley.rect.translate(t.pos.to_vec2()).center()) => {
+                Some(t.galley.text().to_string())
+            }
+            egui::Shape::Vec(v) => v.iter().find_map(|s| find(s, inside)),
+            _ => None,
+        }
+    }
+    let y = list_y(h, flag);
+    let b = h
+        .query_all_by_role(Role::ComboBox)
+        .find(|n| n.raw_bounds().unwrap().y0 == y)
+        .unwrap()
+        .raw_bounds()
+        .unwrap();
+    let rect = egui::Rect::from_min_max(
+        egui::pos2(b.x0 as f32, b.y0 as f32),
+        egui::pos2(b.x1 as f32, b.y1 as f32),
+    );
+    h.output().shapes.iter().find_map(|c| find(&c.shape, rect)).unwrap_or_default()
+}
+
+fn choose(h: &mut Window, flag: &str, option: &str) {
+    let y = list_y(h, flag);
+    h.query_all_by_role(Role::ComboBox)
+        .find(|n| n.raw_bounds().unwrap().y0 == y)
+        .unwrap()
+        .click();
+    h.run();
+    h.query_all_by_label(option).last().unwrap().click();
+    h.run();
+}
+
+fn set(h: &mut Window, tab: CliTab, sub: &str, flag: &str, v: FlagValue) {
+    let form = h.state_mut().form_state.get_mut(&key(tab, sub)).unwrap();
+    form.values.retain(|(k, _)| k != flag);
+    form.values.push((flag.to_string(), v));
+    h.run();
+}
+
+fn run_disabled(h: &Window) -> bool {
+    h.get_by_label("Run").is_disabled()
+}
+
+fn says(h: &Window, text: &str) -> bool {
+    h.query_by_label_contains(text).is_some()
+}
+
+#[test]
+fn a7_row1_the_22_forms_start_with_no_network_and_run_waits() {
+    // The 22 are exactly the schemas' `mainnet` lists.
+    let mut census = Vec::new();
+    for (tab, sch) in [
+        (CliTab::Mnemonic, &schema::mnemonic::SCHEMA),
+        (CliTab::Md, &schema::md::SCHEMA),
+        (CliTab::Ms, &schema::ms::SCHEMA),
+        (CliTab::Mk, &schema::mk::SCHEMA),
+        (CliTab::Mr, &schema::mr::SCHEMA),
+        (CliTab::Mt, &schema::mt::SCHEMA),
+        (CliTab::Me, &schema::me::SCHEMA),
+    ] {
+        for s in sch.subcommands {
+            if s.flags.iter().any(|f| {
+                f.name == "--network"
+                    && matches!(f.kind, FlagKind::Dropdown(o) if o.first() == Some(&"mainnet"))
+            }) {
+                census.push((tab, s.name));
+            }
+        }
+    }
+    let mut want = FORMS.to_vec();
+    census.sort_by_key(|(t, s)| (t.bin_name(), *s));
+    want.sort_by_key(|(t, s)| (t.bin_name(), *s));
+    assert_eq!(census, want);
+
+    let mut wrong = Vec::new();
+    for (tab, sub) in FORMS {
+        let h = open(tab, sub, None);
+        let got = (
+            value(&h, tab, sub, "--network"),
+            shown(&h, "--network"),
+            preview(&h).contains("--network"),
+            run_disabled(&h),
+            says(&h, ASK_NETWORK),
+        );
+        if got != (String::new(), "(choose)".to_string(), false, true, true) {
+            wrong.push(format!("{} {sub}: {got:?}", tab.bin_name()));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+#[test]
+fn a7_row2_a_chosen_mainnet_stands_in_the_command() {
+    let mut h = open(CliTab::Md, "address", None);
+    choose(&mut h, "--network", "mainnet");
+    assert_eq!(value(&h, CliTab::Md, "address", "--network"), "mainnet");
+    assert!(preview(&h).contains("--network mainnet"), "{}", preview(&h));
+    assert!(!says(&h, ASK_NETWORK));
+    // These two declare mainnet as the tool's default; the command says it too.
+    for sub in ["descriptor", "decompose"] {
+        let mut h = open(CliTab::Md, sub, None);
+        choose(&mut h, "--network", "mainnet");
+        assert!(preview(&h).contains("--network mainnet"), "md {sub}: {}", preview(&h));
+    }
+}
+
+#[test]
+fn a7_row3_bundle_and_verify_bundle_wait_for_the_scheme() {
+    for (sub, ask) in [("verify-bundle", ASK_VERIFY), ("bundle", ASK_BUNDLE)] {
+        let mut h = open(CliTab::Mnemonic, sub, None);
+        // The network is asked for first.
+        assert!(!says(&h, ask), "{sub}");
+        choose(&mut h, "--network", "testnet");
+        assert!(run_disabled(&h), "{sub}");
+        assert!(says(&h, &format!("Run disabled — {ask}")), "{sub}");
+        assert_eq!(value(&h, CliTab::Mnemonic, sub, "--scheme"), "", "{sub}");
+        assert_eq!(shown(&h, "--scheme"), "(choose)", "{sub}");
+        set(&mut h, CliTab::Mnemonic, sub, "--descriptor", FlagValue::Text("wpkh(@0)".into()));
+        assert!(!says(&h, ask), "{sub}: --descriptor stands in for the scheme");
+        set(&mut h, CliTab::Mnemonic, sub, "--descriptor", FlagValue::Text(String::new()));
+        set(&mut h, CliTab::Mnemonic, sub, "--descriptor-file", FlagValue::Path("/tmp/d".into()));
+        assert!(!says(&h, ask), "{sub}: --descriptor-file stands in for the scheme");
+    }
+}
+
+#[test]
+fn a7_row4_restore_starts_with_no_scheme_and_no_format() {
+    let h = open(CliTab::Mnemonic, "restore", None);
+    for flag in ["--scheme", "--format"] {
+        assert_eq!(value(&h, CliTab::Mnemonic, "restore", flag), "", "{flag}");
+        assert_eq!(shown(&h, flag), "(none)", "{flag}");
+        assert!(!preview(&h).contains(flag), "{}", preview(&h));
+    }
+    for sub in ["export-wallet", "convert"] {
+        let h = open(CliTab::Mnemonic, sub, None);
+        assert_eq!(value(&h, CliTab::Mnemonic, sub, "--scheme"), "", "{sub}");
+        let unset = if sub == "convert" { "(choose)" } else { "(none)" };
+        assert_eq!(shown(&h, "--scheme"), unset, "{sub}");
+        // Not greyed for the scheme: a path or a descriptor can stand in.
+        assert!(!says(&h, "scheme first") && !says(&h, "made with first"), "{sub}");
+    }
+    let h = open(CliTab::Mnemonic, "export-wallet", None);
+    assert_eq!(value(&h, CliTab::Mnemonic, "export-wallet", "--format"), "bitcoin-core");
+}
+
+/// A guard, not a red row: this list has the tool infer the network.
+#[test]
+fn a7_row5_address_of_xpub_still_infers_the_network() {
+    let sub = "xpub-search-address-of-xpub";
+    let h = open(CliTab::Mnemonic, sub, None);
+    assert_eq!(value(&h, CliTab::Mnemonic, sub, "--network"), "");
+    assert_eq!(shown(&h, "--network"), "(none)");
+    assert!(!says(&h, ASK_NETWORK));
+}
+
+#[test]
+fn a7_row6_the_presets_an_earlier_version_saved_are_dropped_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("state.json");
+    let d = |s: &str| FlagValue::Dropdown(s.into());
+    let mut st = PersistedState { schema_version: persistence::SCHEMA_VERSION, ..Default::default() };
+    for (tab, sub) in FORMS {
+        st.form_state_per_subcommand.insert(key(tab, sub), FormState::from_pairs(vec![("--network", d("mainnet"))]));
+    }
+    let mut add = |form: &str, pairs: Vec<(&str, FlagValue)>| {
+        let f = st.form_state_per_subcommand.entry(form.to_string()).or_default();
+        f.values.extend(pairs.into_iter().map(|(k, v)| (k.to_string(), v)));
+    };
+    add("mnemonic:bundle", vec![("--scheme", d("bip84"))]);
+    add("mnemonic:verify-bundle", vec![("--scheme", d("bip44"))]);
+    add("mnemonic:convert", vec![("--scheme", d("bip44"))]);
+    add("mnemonic:export-wallet", vec![("--scheme", d("bip44")), ("--format", d("bitcoin-core"))]);
+    // An old `--template` is the scheme.
+    add("mnemonic:restore", vec![("--template", d("bip44")), ("--format", d("bitcoin-core"))]);
+    // Values that were no preset stay.
+    add("mk:vectors", vec![]);
+    st.form_state_per_subcommand.insert(
+        "mnemonic:kept".into(),
+        FormState::from_pairs(vec![("--network", d("signet")), ("--scheme", d("bip86"))]),
+    );
+    st.form_state_per_subcommand
+        .insert("ms:derive".into(), FormState::from_pairs(vec![("--network", d("testnet"))]));
+    // An earlier version's file has no `presets_are_choices`.
+    let mut json = serde_json::to_value(&st).unwrap();
+    json.as_object_mut().unwrap().remove("presets_are_choices");
+    std::fs::write(&path, serde_json::to_vec(&json).unwrap()).unwrap();
+
+    let mut back = persistence::load(&path).unwrap();
+    let got = |st: &PersistedState, form: &str, flag: &str| {
+        st.form_state_per_subcommand[form].dropdown_value(flag).map(str::to_string)
+    };
+    for (tab, sub) in FORMS {
+        let k = key(tab, sub);
+        if k != "ms:derive" {
+            assert_eq!(got(&back, &k, "--network"), None, "{k}");
+        }
+    }
+    for k in ["bundle", "verify-bundle", "convert", "export-wallet", "restore"] {
+        assert_eq!(got(&back, &format!("mnemonic:{k}"), "--scheme"), None, "{k}");
+    }
+    assert_eq!(got(&back, "mnemonic:restore", "--format"), None);
+    assert_eq!(got(&back, "mnemonic:export-wallet", "--format").as_deref(), Some("bitcoin-core"));
+    assert_eq!(got(&back, "mnemonic:kept", "--network").as_deref(), Some("signet"));
+    assert_eq!(got(&back, "mnemonic:kept", "--scheme").as_deref(), Some("bip86"));
+    assert_eq!(got(&back, "ms:derive", "--network").as_deref(), Some("testnet"));
+
+    // From now on a saved value is a choice.
+    let form = back.form_state_per_subcommand.get_mut("mnemonic:bundle").unwrap();
+    form.values.push(("--network".into(), d("mainnet")));
+    form.values.push(("--scheme".into(), d("bip84")));
+    persistence::save(&back, &path).unwrap();
+    let written: serde_json::Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    assert_eq!(written["presets_are_choices"], serde_json::json!(true));
+    let again = persistence::load(&path).unwrap();
+    assert_eq!(got(&again, "mnemonic:bundle", "--network").as_deref(), Some("mainnet"));
+    assert_eq!(got(&again, "mnemonic:bundle", "--scheme").as_deref(), Some("bip84"));
+}
+
+#[test]
+fn a7_row7_no_path_notice_without_a_network() {
+    const DESC: &str = "wsh(andor(pkh(@0),after(12000000),pk(@1)))";
+    for sub in ["bundle", "verify-bundle", "export-wallet"] {
+        let mut h = open(CliTab::Mnemonic, sub, None);
+        set(&mut h, CliTab::Mnemonic, sub, "--descriptor", FlagValue::Text(DESC.into()));
+        assert!(!says(&h, "m/48'"), "{sub}: no network, no path");
+        choose(&mut h, "--network", "testnet");
+        assert!(says(&h, "m/48'/1'/0'/2'"), "{sub}: the notice comes with the network");
+    }
+}
+
+fn ran(exit: i32, stderr: &str, scheme: CodeScheme, show_stderr: bool) -> Window {
+    let saved = PersistedState { show_stdout: true, show_stderr, ..Default::default() };
+    let mut h = open(CliTab::Mnemonic, "restore", Some(saved));
+    h.state_mut().set_last_run(RunResult {
+        argv: vec!["mnemonic".into(), "restore".into()],
+        mask: vec![false, false],
+        exit_code: Some(exit),
+        signal: None,
+        exit_scheme: scheme,
+        stdout: Vec::new(),
+        stderr: stderr.as_bytes().to_vec(),
+    });
+    h.run();
+    h
+}
+
+/// The colour the line `text` is drawn in.
+fn colour_of(h: &Window, text: &str) -> Option<egui::Color32> {
+    fn find(shape: &egui::Shape, text: &str) -> Option<egui::Color32> {
+        match shape {
+            egui::Shape::Text(t) if t.galley.text() == text => {
+                Some(t.galley.job.sections[0].format.color)
+            }
+            egui::Shape::Vec(v) => v.iter().find_map(|s| find(s, text)),
+            _ => None,
+        }
+    }
+    h.output().shapes.iter().find_map(|c| find(&c.shape, text))
+}
+
+#[test]
+fn a7_row8_the_exit_line_does_not_claim_what_was_not_checked() {
+    const DONE: &str = "exit: 0 — done";
+    const PART: &str =
+        "exit: 0 — done, but not everything was checked: read the UNVERIFIED line in stderr";
+    const LINE: &str = "note: x\nUNVERIFIED: no --expect-fingerprint/--expect-xpub supplied; ...\n";
+    let amber = egui::Color32::from_rgb(220, 165, 0);
+
+    let h = ran(0, "", CodeScheme::Bits, true);
+    assert!(h.query_by_label(DONE).is_some(), "plain exit 0");
+    assert_ne!(colour_of(&h, DONE), Some(amber));
+    assert!(h.query_by_label_contains("every check passed").is_none());
+
+    for scheme in [CodeScheme::Bits, CodeScheme::Undecoded("why".into())] {
+        // Stderr is shown even with "show stderr" off.
+        let h = ran(0, LINE, scheme.clone(), false);
+        assert!(h.query_by_label(PART).is_some(), "{scheme:?}");
+        assert_eq!(colour_of(&h, PART), Some(amber), "{scheme:?}");
+        assert!(h.query_by_label_contains("no --expect-fingerprint").is_some(), "{scheme:?}");
+    }
+
+    let h = ran(4, LINE, CodeScheme::Bits, false);
+    assert!(h.query_by_label_contains("exit: 4").is_some());
+    assert!(h.query_by_label_contains("not everything was checked").is_none());
+    assert!(h.query_by_label_contains("no --expect-fingerprint").is_none());
+
+    // The word must begin its line.
+    let h = ran(0, "md: repair: UNVERIFIED: x\n", CodeScheme::Bits, false);
+    assert!(h.query_by_label(DONE).is_some());
+}
+
+/// Needs the released `mnemonic` (`MNEMONIC_BIN`): the walk a holder takes to
+/// check a bip84 testnet bundle.
+#[test]
+fn a7_row9_a_bip84_testnet_bundle_checked_with_bip84_is_ok() {
+    let Some(bin) = std::env::var("MNEMONIC_BIN").ok().filter(|p| !p.trim().is_empty()) else {
+        eprintln!("SKIP a7_row9: MNEMONIC_BIN is unset");
+        return;
+    };
+    const PHRASE: &str = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
+    let slot = format!("@0.phrase={PHRASE}");
+    let made = Command::new(&bin)
+        .args(["bundle", "--allow-argv-secret", "--network", "testnet", "--scheme", "bip84"])
+        .args(["--slot", &slot, "--json", "--no-engraving-card"])
+        .output()
+        .unwrap();
+    assert!(made.status.success(), "bundle: {:?}", made.status.code());
+    let json: serde_json::Value = serde_json::from_slice(&made.stdout).unwrap();
+
+    let sub = "verify-bundle";
+    let mut h = open(CliTab::Mnemonic, sub, None);
+    choose(&mut h, "--network", "testnet");
+    assert!(says(&h, ASK_VERIFY));
+    assert!(run_disabled(&h));
+    choose(&mut h, "--scheme", "bip84");
+    assert!(!says(&h, ASK_VERIFY) && !says(&h, ASK_NETWORK));
+    let form = h.state_mut().form_state.get_mut("mnemonic:verify-bundle").unwrap();
+    form.values.retain(|(k, _)| k != "--mk1" && k != "--md1");
+    for (flag, field) in [("--mk1", "mk1"), ("--md1", "md1")] {
+        for card in json[field].as_array().unwrap() {
+            form.values.push((flag.into(), FlagValue::Text(card.as_str().unwrap().into())));
+        }
+    }
+    form.slots = SlotState {
+        rows: vec![SlotRow { index: 0, subkey: SlotSubkey::Phrase, value: PHRASE.into() }],
+    };
+    form.secret_widgets.insert(
+        "--ms1".into(),
+        vec![mnemonic_gui::form::secret_model::SecretLineEdit::from_text(
+            json["ms1"][0].as_str().unwrap(),
+        )],
+    );
+    h.run();
+    assert!(!run_disabled(&h), "{}", preview(&h));
+
+    let sch = &schema::mnemonic::SCHEMA;
+    let cmd = sch.subcommands.iter().find(|s| s.name == sub).unwrap();
+    let mut plan = channels::plan(sch, cmd, &h.state().form_state["mnemonic:verify-bundle"], &|_: &str| None, "linux")
+        .unwrap_or_else(|r| panic!("plan refused: {}", r.code));
+    plan.argv[0] = bin;
+    let r = mnemonic_gui::runner::run_plan(&plan).expect("runner");
+    assert_eq!(r.exit_code, Some(0));
+    assert!(String::from_utf8_lossy(&r.stdout).lines().any(|l| l == "result: ok"));
+}

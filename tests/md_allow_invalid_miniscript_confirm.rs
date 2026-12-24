@@ -244,7 +244,10 @@ fn app(sub_name: &str, st: FormState) -> Harness<'static, MnemonicGuiApp> {
 #[test]
 fn a10_run_clears_it_on_the_form_it_ran_from() {
     for s in ["address", "descriptor"] {
-        let mut st = FormState::from_pairs(vec![(FLAG, FlagValue::Boolean(true))]);
+        let mut st = FormState::from_pairs(vec![
+            (FLAG, FlagValue::Boolean(true)),
+            ("--network", FlagValue::Dropdown("mainnet".into())),
+        ]);
         st.positionals = vec![CARD[0].to_string(), CARD[1].to_string()];
         let mut h = app(s, st);
         h.run();

@@ -4,9 +4,8 @@
 //!
 //! Ruling (restore-R0): a NEW per-flag `RESTORE_TEMPLATES` const = the 10 shared
 //! `TEMPLATES` values IN ORDER + a trailing `""` UNSET sentinel (renders
-//! "(none)" via `display_or`). `default_value` STAYS `None`; `opts[0]` stays
-//! `bip44` (APPEND, never prepend — the virgin form-loop materializes `opts[0]`,
-//! so a prepend would flip the virgin default to unset and move the gallery PNG).
+//! "(none)" via `display_or`). `default_value` STAYS `None`, so the virgin form
+//! starts at `(none)` (`schema::starts_unchosen`; second journey 2026-12-24).
 //! The shared `TEMPLATES` const (bundle / verify-bundle / convert consumers)
 //! is UNTOUCHED — the 11-vs-10 asymmetry is intended and now export-wallet ∪
 //! restore-scoped.
@@ -28,7 +27,7 @@
 //!      `Dropdown("")`, all 10 real rows still listed;
 //!   5. ★ append census — `RESTORE_TEMPLATES.len()==11`, `opts[0]=="bip44"`,
 //!      `opts.last()==Some("")`, `opts[..10]==TEMPLATES`, `TEMPLATES.len()==10`,
-//!      virgin settled form materializes `bip44` (the PREPEND tripwire).
+//!      virgin settled form holds no scheme.
 
 mod ui_harness;
 
@@ -61,7 +60,7 @@ fn template_harness() -> Harness<'static, FormState> {
     let flag = flag_of(restore_sub(), "--scheme");
     let mut h = render_flag_harness(CliTab::Mnemonic, restore_sub(), flag, FormState::default());
     h.run();
-    h.run(); // settle: virgin materialization of opts[0] into state.values
+    h.run(); // settle: virgin materialization into state.values
     h
 }
 
@@ -96,11 +95,14 @@ fn template_value(state: &FormState) -> Option<FlagValue> {
 #[test]
 fn none_sentinel_clears_template_from_argv() {
     let mut h = template_harness();
-    // Virgin: materialized opts[0] (= bip44) IS a present value → argv carries it.
+    // Virgin: no scheme in the command.
     let argv0 = argv_of(h.state());
+    assert!(!argv0.iter().any(|a| a == "--scheme"), "{argv0:?}");
+    select_template(&mut h, "bip44");
+    let argv1 = argv_of(h.state());
     assert!(
-        argv0.windows(2).any(|w| w[0] == "--scheme" && w[1] == "bip44"),
-        "virgin restore must emit --scheme bip44 (opts[0] materialization); got {argv0:?}"
+        argv1.windows(2).any(|w| w[0] == "--scheme" && w[1] == "bip44"),
+        "a chosen scheme stands in the command; got {argv1:?}"
     );
 
     select_template(&mut h, "(none)");
@@ -157,10 +159,9 @@ fn none_never_leaks_empty_string_and_reselection_reemits() {
 #[test]
 fn has_value_tracks_transitions_and_conditional_is_template_independent() {
     let mut h = template_harness();
-    assert!(
-        h.state().has_value("--scheme"),
-        "virgin materialization must yield a present --scheme value"
-    );
+    assert!(!h.state().has_value("--scheme"), "virgin: no scheme");
+    select_template(&mut h, "bip44");
+    assert!(h.state().has_value("--scheme"));
     select_template(&mut h, "(none)");
     assert!(
         !h.state().has_value("--scheme"),
@@ -211,11 +212,8 @@ fn has_value_tracks_transitions_and_conditional_is_template_independent() {
 #[test]
 fn none_sentinel_displays_in_open_popup_and_stores_raw_empty() {
     let mut h = template_harness();
-    // Virgin closed combo: selected-text is bip44 — no "(none)" node exists.
-    assert!(
-        h.query_by_label("(none)").is_none(),
-        "virgin closed combo must not display (none) — the default is bip44"
-    );
+    // The closed combo's text is painted, not a node.
+    assert!(h.query_by_label("(none)").is_none());
 
     h.get_by_role(Role::ComboBox).click();
     h.run();
@@ -274,8 +272,7 @@ fn restore_templates_append_census() {
     assert_eq!(
         opts.first().copied(),
         Some("bip44"),
-        "APPEND pin: opts[0] must stay bip44 (virgin materialization seed) — a \
-         PREPEND would put \"\" here and flip the virgin default to unset"
+        "APPEND pin: opts[0] stays bip44"
     );
     assert_eq!(
         opts.last().copied(),
@@ -300,14 +297,13 @@ fn restore_templates_append_census() {
         "restore's real values must mirror the shared TEMPLATES in order"
     );
 
-    // Virgin settled form materializes --scheme == "bip44" (NOT "") — the
-    // gallery-PNG-stable steady state (mirrors export-wallet's append pin).
+    // Virgin settled form holds no scheme (mirrors export-wallet).
     let mut h = render_whole_form_harness(CliTab::Mnemonic, sub, FormState::default());
     h.run();
     h.run();
     assert_eq!(
         template_value(h.state()),
-        Some(FlagValue::Dropdown("bip44".into())),
-        "virgin settled restore must materialize --scheme == \"bip44\""
+        Some(FlagValue::Dropdown(String::new())),
+        "virgin settled restore must hold no --scheme"
     );
 }

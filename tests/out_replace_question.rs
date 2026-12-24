@@ -246,6 +246,7 @@ fn probe_confirm_gated_flag_with_existing_out() {
             ("--out", FlagValue::Path(p.clone())),
             ("--emit", FlagValue::Dropdown("md1".into())),
             ("--allow-invalid-miniscript", FlagValue::Boolean(true)),
+            ("--network", FlagValue::Dropdown("mainnet".into())),
         ]),
     );
     let mut h = Harness::builder()

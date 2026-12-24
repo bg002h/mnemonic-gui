@@ -285,6 +285,7 @@ fn restore_state(from: &str, pw: &str) -> FormState {
     let mut st = FormState::from_pairs(vec![
         ("--from", FlagValue::Text(from.into())),
         ("--scheme", FlagValue::Dropdown("bip84".into())),
+        ("--network", FlagValue::Dropdown("mainnet".into())),
     ]);
     st.secret_widgets
         .insert("--passphrase".into(), vec![SecretLineEdit::from_text(pw)]);
@@ -588,7 +589,10 @@ fn t6_shell_leg_printed_recipes_equal_argv_exact_in_bash_zsh_fish() {
         ]);
         assert!(want3.contains("match: m/84'/0'/0'"), "{want3}");
         let xs = &schema::mnemonic::SCHEMA;
-        let mut st = FormState::from_pairs(vec![("--target-xpub", FlagValue::Text(xpub.clone()))]);
+        let mut st = FormState::from_pairs(vec![
+            ("--target-xpub", FlagValue::Text(xpub.clone())),
+            ("--network", FlagValue::Dropdown("mainnet".into())),
+        ]);
         st.secret_widgets.insert(
             "--phrase".into(),
             vec![SecretLineEdit::from_text("@env:PHR")],

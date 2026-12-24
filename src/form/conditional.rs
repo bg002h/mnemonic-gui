@@ -1347,6 +1347,25 @@ pub fn run_blocker(cli: &str, sub: &str, state: &FormState) -> Option<&'static s
     {
         return Some(CHOOSE_NETWORK);
     }
+    // Journey 2026-12-24 i2: the other tools take mainnet, so a testnet card
+    // gives a mainnet address with exit 0.
+    if takes_mainnet_unasked(cli, sub) && state.dropdown_value("--network").unwrap_or("").is_empty()
+    {
+        return Some(CHOOSE_NETWORK_FIRST);
+    }
+    // Journey 2026-12-24 c1: a preset scheme reported correct cards as another
+    // wallet's. A descriptor stands in for the scheme.
+    if cli == "mnemonic"
+        && state.dropdown_value("--scheme").unwrap_or("").is_empty()
+        && !state.has_value("--descriptor")
+        && !state.has_value("--descriptor-file")
+    {
+        match sub {
+            "bundle" => return Some(CHOOSE_BUNDLE_SCHEME),
+            "verify-bundle" => return Some(CHOOSE_VERIFY_SCHEME),
+            _ => {}
+        }
+    }
     // SPEC_gui_positional_intake §4: cards pasted into the "Cards (any kind)"
     // rows are not part of the command until sorted into their fields. Never
     // auto-sort: the user sees where each card went before it is used.
@@ -1356,8 +1375,37 @@ pub fn run_blocker(cli: &str, sub: &str, state: &FormState) -> Option<&'static s
     None
 }
 
+/// Does this form have a `--network` list that begins with `mainnet`?
+fn takes_mainnet_unasked(cli: &str, sub: &str) -> bool {
+    let schema = match cli {
+        "mnemonic" => &crate::schema::mnemonic::SCHEMA,
+        "md" => &crate::schema::md::SCHEMA,
+        "ms" => &crate::schema::ms::SCHEMA,
+        "mk" => &crate::schema::mk::SCHEMA,
+        _ => return false,
+    };
+    schema
+        .subcommands
+        .iter()
+        .filter(|s| s.name == sub)
+        .flat_map(|s| s.flags)
+        .any(|f| {
+            f.name == "--network"
+                && matches!(f.kind, crate::schema::FlagKind::Dropdown(o) if o.first() == Some(&"mainnet"))
+        })
+}
+
 /// Why Run is off on an mr form before the holder chose a network.
 pub const CHOOSE_NETWORK: &str = "Choose the network this Refugium is on.";
+
+/// The same on the mnemonic, md, ms and mk forms.
+pub const CHOOSE_NETWORK_FIRST: &str = "Choose the network first.";
+
+/// Why Run is off on `mnemonic bundle` with no scheme and no descriptor.
+pub const CHOOSE_BUNDLE_SCHEME: &str = "Choose the wallet's scheme first.";
+
+/// The same on `mnemonic verify-bundle`.
+pub const CHOOSE_VERIFY_SCHEME: &str = "Choose the scheme the bundle was made with first.";
 
 /// Notices shown beside a form's result (DESIGN §B5).
 pub fn form_notices(cli: &str, sub: &str, state: &FormState) -> Vec<&'static str> {

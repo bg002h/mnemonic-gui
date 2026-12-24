@@ -33,14 +33,12 @@ const NO_POSITIONALS: &[PositionalArgSchema] = &[];
 const NETWORKS: &[&str] = &["mainnet", "testnet", "signet", "regtest"];
 /// F6 — the `""`-PREPENDED inference variant of [`NETWORKS`], used ONLY by
 /// `xpub-search-address-of-xpub --network`. The leading `""` is the inference
-/// sentinel: it materializes as the virgin default (opts[0]), stores as
-/// `Dropdown("")`, DISPLAYS as `(none)` (`widget::display_or`), and emits
-/// NOTHING (`emit_one` guards `!v.is_empty()`) — so a virgin form lets the
-/// toolkit INFER the network from the xpub's SLIP-0132 version byte rather than
-/// forcing `mainnet` (which would flip an inference exit-0 match into a
-/// false-negative "no match"). Contrast the shared `NETWORKS` (15 sites) whose
-/// concrete `mainnet` default is correct; this const is address-of-xpub-only.
-/// PREPEND (not append) is load-bearing — the virgin form materializes opts[0].
+/// sentinel: it stores as `Dropdown("")`, DISPLAYS as `(none)`
+/// (`widget::display_or`), and emits NOTHING (`emit_one` guards
+/// `!v.is_empty()`) — so the toolkit INFERS the network from the xpub's
+/// SLIP-0132 version byte. Every list that begins with `mainnet` (the shared
+/// `NETWORKS`) also starts with no choice, but shows `(choose)` and blocks Run
+/// until there is one (`schema::starts_unchosen`); this one does not.
 const NETWORKS_INFER: &[&str] = &["", "mainnet", "testnet", "signet", "regtest"];
 // mstring display-grouping (toolkit v0.56.0): `--separator` keyword values.
 // SPEC §I7 — the GUI MUST emit a KEYWORD (space|hyphen|comma), never a
@@ -86,7 +84,9 @@ const ALLOW_RULES: &[&str] = &[
     "sigless-branch",
 ];
 
-const TEMPLATES: &[&str] = &[
+/// The wallet schemes. A list of them starts with no choice
+/// (`schema::starts_unchosen`).
+pub(crate) const TEMPLATES: &[&str] = &[
     "bip44",
     "bip49",
     "bip84",
@@ -109,11 +109,9 @@ const TEMPLATES: &[&str] = &[
 // reachable from the GUI — pre-F1 the virgin `opts[0]` materialization kept
 // it permanently Disabled.
 //
-// APPENDED, never prepended: virgin materialization takes `opts[0]`
-// (`flag_defaults.rs`), which must stay `bip44` — a prepend would flip the
-// virgin default to unset, rewrite the on-load steady state and move the
-// 61-form gallery PNG. Pinned by `tests/export_wallet_template_none.rs::
-// virgin_default_stability_append_pin` + the exact-ASCII export-wallet pin
+// The list starts unset, "(none)": it holds `""` and declares no default
+// (`schema::starts_unchosen`). Pinned by
+// `tests/export_wallet_template_none.rs` + the exact-ASCII export-wallet pin
 // in `tests/gui_render_emit.rs`.
 //
 // DISTINCT from the shared `TEMPLATES` const above, which keeps feeding
@@ -140,11 +138,9 @@ const EXPORT_WALLET_TEMPLATES: &[&str] = &[
 // `EXPORT_WALLET_TEMPLATES`). Selecting it clears `--scheme`
 // (`Dropdown("")` ⇒ `has_value` false) so no `--scheme` token emits.
 //
-// APPENDED, never prepended: virgin materialization takes `opts[0]`
-// (`flag_defaults.rs`), which must stay `bip44` — a prepend would flip the
-// virgin default to unset, rewrite the on-load steady state and move the
-// gallery PNG. Pinned by `tests/restore_template_none.rs::
-// restore_templates_append_census`.
+// The list starts unset, "(none)": it holds `""` and declares no default
+// (`schema::starts_unchosen`). The order is pinned by
+// `tests/restore_template_none.rs::restore_templates_append_census`.
 //
 // Restore semantics (distinct from export-wallet's — restore has NO
 // template/descriptor mutex; its conditional keys ONLY on `--md1`):
@@ -205,6 +201,26 @@ const EXPORT_FORMATS: &[&str] = &[
     "descriptor",
     // toolkit coldcard-edge: taproot multisig file for Coldcard Edge firmware.
     "coldcard-edge",
+];
+
+/// `restore --format`: the [`EXPORT_FORMATS`] values in order, then the `""`
+/// "(none)" entry, where the list starts. A preset format without a scheme is
+/// refused by the tool (journey 2026-12-24 i5).
+const RESTORE_FORMATS: &[&str] = &[
+    "bitcoin-core",
+    "bitcoin-core-addresses",
+    "bip388",
+    "coldcard",
+    "coldcard-multisig",
+    "jade",
+    "sparrow",
+    "specter",
+    "electrum",
+    "green",
+    "bsms",
+    "descriptor",
+    "coldcard-edge",
+    "",
 ];
 
 const BSMS_FORMS: &[&str] = &["2-line", "4-line"];
@@ -639,7 +655,7 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--format",
-        kind: FlagKind::Dropdown(EXPORT_FORMATS),
+        kind: FlagKind::Dropdown(RESTORE_FORMATS),
         required: false,
         repeating: false,
         help: "Source export format (bitcoin-core, bip388, coldcard, …).",
@@ -651,8 +667,8 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
         name: "--scheme",
         // P1.3 (restore-R0 A1-APPEND): the per-flag `RESTORE_TEMPLATES` (10
         // shared values + a trailing `""` "(none)" sentinel). `default_value`
-        // STAYS `None` so the virgin form-loop still materializes `opts[0]`
-        // (`bip44`) — selecting "(none)" writes `Dropdown("")` ⇒ no `--scheme`.
+        // is `None`, so the form starts at "(none)": `Dropdown("")` ⇒ no
+        // `--scheme`.
         kind: FlagKind::Dropdown(RESTORE_TEMPLATES),
         required: false,
         repeating: false,
@@ -669,7 +685,7 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(NETWORKS),
         required: false,
         repeating: false,
-        help: "Network (default mainnet).",
+        help: "Network (no preset: choose one).",
         secret: false,
         default_value: None,
         global: false,
@@ -1804,7 +1820,7 @@ const EXPORT_WALLET_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(NETWORKS),
         required: false,
         repeating: false,
-        help: "Network (default mainnet).",
+        help: "Network (no preset: choose one).",
         secret: false,
         default_value: Some("mainnet"),
         global: false,
@@ -2036,7 +2052,7 @@ const DERIVE_CHILD_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(NETWORKS),
         required: false,
         repeating: false,
-        help: "Network for emitted hd-seed / xprv (default mainnet).",
+        help: "Network for emitted hd-seed / xprv (no preset: choose one).",
         secret: false,
         default_value: None,
         global: false,
@@ -3403,7 +3419,7 @@ const XPUB_SEARCH_PATH_OF_XPUB_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(NETWORKS),
         required: false,
         repeating: false,
-        help: "Network selector. Defaults to mainnet.",
+        help: "Network selector. No preset: choose one.",
         secret: false,
         default_value: Some("mainnet"),
         global: false,
@@ -3577,7 +3593,7 @@ const XPUB_SEARCH_ACCOUNT_OF_DESCRIPTOR_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(NETWORKS),
         required: false,
         repeating: false,
-        help: "Network selector. Defaults to mainnet.",
+        help: "Network selector. No preset: choose one.",
         secret: false,
         default_value: Some("mainnet"),
         global: false,
@@ -3862,7 +3878,7 @@ const XPUB_SEARCH_PASSPHRASE_OF_XPUB_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(NETWORKS),
         required: false,
         repeating: false,
-        help: "Network selector. Defaults to mainnet.",
+        help: "Network selector. No preset: choose one.",
         secret: false,
         default_value: Some("mainnet"),
         global: false,
@@ -4203,7 +4219,7 @@ const XPUB_SEARCH_ADDRESS_OF_SEED_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(NETWORKS),
         required: false,
         repeating: false,
-        help: "Network. Defaults to mainnet.",
+        help: "Network. No preset: choose one.",
         secret: false,
         default_value: Some("mainnet"),
         global: false,
@@ -4348,7 +4364,7 @@ const NOSTR_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(NETWORKS),
         required: false,
         repeating: false,
-        help: "Bitcoin network for address encoding (default mainnet).",
+        help: "Bitcoin network for address encoding (no preset: choose one).",
         secret: false,
         default_value: Some("mainnet"),
         global: false,
@@ -4495,7 +4511,7 @@ const SILENT_PAYMENT_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Bitcoin network: drives the HRP (sp mainnet / tsp else) and \
-               coin-type (default mainnet).",
+               coin-type (no preset: choose one).",
         secret: false,
         default_value: Some("mainnet"),
         global: false,
@@ -4992,7 +5008,7 @@ const BUILD_DESCRIPTOR_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(NETWORKS),
         required: false,
         repeating: false,
-        help: "Network (default mainnet).",
+        help: "Network (no preset: choose one).",
         secret: false,
         default_value: None,
         global: false,

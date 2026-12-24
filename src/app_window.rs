@@ -313,8 +313,8 @@ impl MnemonicGuiApp {
         // argv are schema-driven; no prune-on-load).
         let mut form_state = loaded.form_state_per_subcommand;
 
-        // Seed the bundle form with reasonable defaults for the screenshot
-        // demo (concrete enough to show realistic flag rendering).
+        // Seed the bundle form with the account and one slot row. No network
+        // and no scheme: the holder chooses them (journey 2026-12-24).
         //
         // v0.35.0 demo-seed merge rule (SPEC R0-r1 M2): the restored map
         // wins for keys it contains — the seed applies ONLY when the
@@ -322,21 +322,12 @@ impl MnemonicGuiApp {
         // user-emptied form).
         //
         // v0.16.0 P5: REMOVED the unconditional `--multisig-path-family =
-        // bip87` seed. With the default `--scheme = bip84` (single-sig),
-        // the new SPEC §6.10.7 rule "single-sig template disables
-        // --multisig-path-family" would render the flag widget Disabled
-        // anyway. Pre-v0.16.0 the seeded value emitted into argv and
-        // triggered the CLI's PATH_FAMILY_WITHOUT_MULTISIG byte-exact
-        // rejection (the motivating bug for this cycle). A future cycle
-        // (`gui-default-form-state-template-aware-seed`) may re-introduce
-        // a template-aware seed that only sets multisig defaults when the
-        // user picks a multisig template.
+        // bip87` seed: it emitted into argv and triggered the CLI's
+        // PATH_FAMILY_WITHOUT_MULTISIG rejection.
         if !form_state.contains_key("mnemonic:bundle") {
             form_state.insert(
                 "mnemonic:bundle".into(),
                 FormState::from_pairs(vec![
-                    ("--network", FlagValue::Dropdown("mainnet".into())),
-                    ("--scheme", FlagValue::Dropdown("bip84".into())),
                     ("--account", FlagValue::Number(0)),
                 ])
                 .with_slots(SlotState {
@@ -435,6 +426,7 @@ impl MnemonicGuiApp {
                 .map(|(k, v)| (k.clone(), persistence::redact_form(k, v)))
                 .collect(),
             mr_network: self.mr_network.clone(),
+            presets_are_choices: true,
             load_notice: None,
         }
     }
@@ -750,12 +742,18 @@ impl MnemonicGuiApp {
                 }
                 // md's invalid-miniscript warning shows even with the toggle off;
                 // a generated passphrase (me seal, sysw-pack) shows once whatever
-                // the toggle says (spec §4.2).
+                // the toggle says (spec §4.2). The exit line that points at an
+                // UNVERIFIED line shows stderr too.
+                let unverified = crate::exit_badge::unverified_pass(
+                    result.exit_code,
+                    &result.exit_scheme,
+                    &result.stderr,
+                );
                 let override_run = result
                     .argv
                     .iter()
                     .any(|t| crate::form::invocation::is_confirm_gated_flag(t));
-                if (self.show_stderr || override_run || secrecy.force_stderr)
+                if (self.show_stderr || unverified || override_run || secrecy.force_stderr)
                     && !result.stderr.is_empty()
                 {
                     if secrecy.force_stderr {
@@ -1067,15 +1065,16 @@ impl MnemonicGuiApp {
                     // value at run time anyway.
                     let descriptor: String =
                         state.text_value("--descriptor").unwrap_or("").to_string();
-                    let network: String = state
-                        .dropdown_value("--network")
-                        .unwrap_or("mainnet")
-                        .to_string();
+                    let network: String =
+                        state.dropdown_value("--network").unwrap_or("").to_string();
                     // Treat absence of --account as the implicit default
                     // 0 (matches toolkit's BundleArgs::account default).
                     // Out-of-u32-range values → None → banner/hint
                     // suppressed.
+                    // With no network chosen there is no coin type, so no
+                    // hint and no notice.
                     let account_opt: Option<u32> = match state.number_value("--account") {
+                        _ if network.is_empty() => None,
                         None => Some(0),
                         Some(n) => u32::try_from(n).ok(),
                     };
@@ -1977,7 +1976,7 @@ impl MnemonicGuiApp {
 
 /// Render the subprocess exit-code line in the output panel.
 ///
-/// Text and colour come from [`crate::exit_badge::classify`], which decodes
+/// Text and colour come from [`crate::exit_badge::classify_run`], which decodes
 /// the constellation's exit codes bit by bit (`SPEC_constellation_exit_codes.md`
 /// rev 5, R12) for a binary whose `--help` ends with the R11 legend, reads an
 /// older binary by the old per-command codes, and shows the number undecoded
@@ -1988,12 +1987,13 @@ impl MnemonicGuiApp {
 /// slot_editor.rs; red (220, 60, 60) the error red of the subprocess-error
 /// line; green (60, 180, 75) sits in the same chroma band.
 fn render_exit_badge(ui: &mut egui::Ui, result: &runner::RunResult) {
-    use crate::exit_badge::{classify, BadgeKind};
-    let badge = classify(
+    use crate::exit_badge::{classify_run, BadgeKind};
+    let badge = classify_run(
         &result.argv,
         result.exit_code,
         result.signal,
         &result.exit_scheme,
+        &result.stderr,
     );
     match badge.kind {
         BadgeKind::Plain => {

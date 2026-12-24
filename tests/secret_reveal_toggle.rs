@@ -533,6 +533,11 @@ fn cell4a_auto_hide_on_run_dispatch() {
     // `mnemonic convert` has two passphrase fields (`--passphrase`,
     // `--bip38-passphrase`: two eyes); a seed field has no eye (S3).
     let mut h = app_on_sub("convert");
+    // Run waits for a network.
+    h.state_mut().form_state.insert(
+        "mnemonic:convert".into(),
+        FormState::from_pairs(vec![("--network", FlagValue::Dropdown("mainnet".into()))]),
+    );
     h.run();
     assert_eq!(eye_count(&h), 2, "convert renders the --passphrase and --bip38-passphrase eyes");
 

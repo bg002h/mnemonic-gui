@@ -445,8 +445,8 @@ fn gui_tutorial_snapshots() {
 /// Assert the fresh headless app's determinism baseline EXPLICITLY (not just
 /// implicitly via the ch0 snapshot byte-compare + row-0 drive dependency): the
 /// active subcommand is `mnemonic:bundle`, and its form carries the demo seed —
-/// `--scheme=bip84`, `--network=mainnet`, and exactly ONE (empty, Xpub) slot
-/// row. A future demo-seed change then breaks HERE by name, not as an
+/// no `--scheme`, no `--network` (journey-b A4), and exactly ONE (empty, Xpub)
+/// slot row. A future demo-seed change then breaks HERE by name, not as an
 /// undiagnosed pixel diff or a `slots.rows[occ]` index panic (R0 m1;
 /// `src/app_window.rs` `new_headless` demo-seed block).
 fn assert_demo_seed_baseline() {
@@ -462,13 +462,13 @@ fn assert_demo_seed_baseline() {
     let form = &st.form_state["mnemonic:bundle"];
     assert_eq!(
         form.dropdown_value("--scheme"),
-        Some("bip84"),
-        "demo-seed baseline: bundle --scheme must pre-fill bip84 (SPEC §6.3)"
+        Some(""),
+        "demo-seed baseline: bundle --scheme must start unchosen"
     );
     assert_eq!(
         form.dropdown_value("--network"),
-        Some("mainnet"),
-        "demo-seed baseline: bundle --network must pre-fill mainnet (SPEC §6.3)"
+        Some(""),
+        "demo-seed baseline: bundle --network must start unchosen"
     );
     assert_eq!(
         form.slots.rows.len(),
@@ -1591,6 +1591,15 @@ fn same_frame_completion_direct_click_class() {
     run_pinned_tier_version_gate();
 
     let mut h = app_harness();
+    // No preset on a fresh bundle form: choose the network and the scheme.
+    for (flag, value) in [("--network", "mainnet"), ("--scheme", "bip84")] {
+        on_row_of(&h, flag, Role::ComboBox, 0).click();
+        h.run();
+        h.run();
+        h.get_by_label(value).click();
+        h.run();
+        close_popup(&mut h);
+    }
     // Fresh app is on the demo-seeded mnemonic:bundle with one empty Xpub slot
     // row. Type a PUBLIC xpub into it (no subkey flip — it is already Xpub, a
     // watch-only public subkey → a plain TextInput, no secret modal).

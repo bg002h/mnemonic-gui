@@ -32,21 +32,40 @@ pub struct Schema {
 }
 
 /// One subcommand (e.g. `mnemonic export-wallet`).
-/// The display label of a Dropdown's `""` UNSET sentinel: `(choose)` where
-/// the unset state is not a usable default (DESIGN §B5: `ms hashlock --kind`,
-/// where Run stays disabled until a kind is chosen), else `(none)`.
+/// The display label of a Dropdown's `""` UNSET value: `(choose)` where the
+/// unset state is not a usable answer (DESIGN §B5: `ms hashlock --kind`; a
+/// network list; the wallet scheme of bundle, verify-bundle and convert),
+/// else `(none)`.
 pub fn dropdown_unset_label(opts: &[&str]) -> &'static str {
-    if opts.contains(&crate::schema::ms::HASHLOCK_KIND_ALL) || is_mr_network_list(opts) {
+    if opts.contains(&crate::schema::ms::HASHLOCK_KIND_ALL)
+        || is_network_list(opts)
+        || opts == mnemonic::TEMPLATES
+    {
         "(choose)"
     } else {
         "(none)"
     }
 }
 
-/// `mr --network`: the one list that calls the main network `main`. mr takes
-/// `main` when the flag is missing, so a signet card reads as another wallet
-/// with exit 0. The GUI therefore starts with no choice, and always sends the
-/// one the holder made (journey 2026-12-23 i11).
+/// A network list: it begins with the main network, `main` (mr) or `mainnet`.
+/// The GUI starts such a list with no choice, and always sends the one the
+/// holder made, the main network too.
+pub fn is_network_list(opts: &[&str]) -> bool {
+    matches!(opts.first(), Some(&"main") | Some(&"mainnet"))
+}
+
+/// Does a list start with no choice? A preset here would answer a question the
+/// holder was never asked (journeys 2026-12-23 i11 and 2026-12-24): the
+/// network, the wallet scheme, and a list that offers "nothing" and whose tool
+/// declares no default.
+pub fn starts_unchosen(opts: &[&str], declared_default: Option<&str>) -> bool {
+    is_network_list(opts)
+        || opts == mnemonic::TEMPLATES
+        || (declared_default.is_none() && opts.contains(&""))
+}
+
+/// `mr --network`: mr takes `main` when the flag is missing, so a signet card
+/// reads as another wallet with exit 0 (journey 2026-12-23 i11).
 pub fn is_mr_network_list(opts: &[&str]) -> bool {
     opts.first() == Some(&"main")
 }
