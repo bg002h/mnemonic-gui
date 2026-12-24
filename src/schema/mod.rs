@@ -376,8 +376,8 @@ impl NumberMax {
 /// values }` variant for the v4 disable_options Effect. Dropped `Copy`
 /// because `serde_json::Value` isn't Copy; downstream consumers `.clone()`
 /// instead. Argv emission semantics per §6.10.4: Hidden/Disabled suppress;
-/// Required is decorative; PinValue REPLACES the user-typed value with
-/// `value` and emits the pair; DisableOptions is schema-time only (does
+/// Required is decorative; PinValue changes no value that is sent;
+/// DisableOptions is schema-time only (does
 /// NOT affect argv emission — stale state values still emit if their
 /// option was disabled mid-frame; CLI rows 10/11 catch the residual).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -392,9 +392,9 @@ pub enum Visibility {
     /// Render the flag greyed out — exclusive sibling is populated
     /// (SPEC §5 R1 I-3 mutual-exclusion encoding).
     Disabled,
-    /// Coerce the flag's argv value to `value`; render the widget as
-    /// read-only with a tooltip. SPEC §6.10.3 / §6.10.4 (v3). Argv
-    /// emission REPLACES whatever the user typed with this pinned value.
+    /// The tool takes only `value` here (SPEC §6.10.3 v3), as its schema says.
+    /// It never replaces what the holder entered: the field stays as it is,
+    /// its value is sent, and the tool answers it (promise hunt 2026-12-24 F1).
     PinValue { value: serde_json::Value },
     /// Dropdown-only: render the listed option values as greyed-out +
     /// non-selectable. Schema-time only per SPEC §6.10.4 (v4): does NOT

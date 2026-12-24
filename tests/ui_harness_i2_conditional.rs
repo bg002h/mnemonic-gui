@@ -23,7 +23,7 @@
 //! | `Required`       | normal (no asterisk wired for *conditional* Required — `main.rs` consumes only Hidden/Disabled; the schema `*` is separate) | label present + enabled |
 //! | `Hidden`         | form loop `continue`s the flag            | label ABSENT             |
 //! | `Disabled`       | `add_enabled_ui(false, …)`                | label present + disabled |
-//! | `PinValue{v}`    | NOT consumed in render (argv-only) — render assert is best-effort | label present + enabled; FIRM on argv |
+//! | `PinValue{v}`    | changes neither render nor argv (the tool's rule) | label present + enabled; argv says the shown value |
 //! | `DisableOptions` | Dropdown options greyed (NO live producer in the 17) | narrowed/synthetic; FIRM on argv |
 //!
 //! Source notes confirmed while authoring: `main.rs:648-686` applies ONLY
@@ -572,13 +572,13 @@ fn i1_mk_encode() {
     assert_disabled(&h, "--origin-fingerprint");
 }
 
-// ─── INVARIANT 1, PinValue FIRM (argv coercion), the bundle --account pin ────
+// ─── INVARIANT 1, PinValue FIRM (argv says what is shown), bundle --account ──
 
 #[test]
 fn i1_bundle_pinvalue_firm_argv() {
-    // PinValue's renderer leg is best-effort (not consumed in render); the FIRM
-    // claim is on argv: `--account` emits the COERCED `0`, NOT the user's typed
-    // value. Set --account 5 + a canonical --descriptor, settle, assemble.
+    // The field shows 5, so argv says 5 (promise hunt 2026-12-24 F1): a pin is
+    // the tool's rule and never replaces what the holder entered. Set
+    // --account 5 + a canonical --descriptor, settle, assemble.
     let sub = sub_of(CliTab::Mnemonic, "bundle");
     let mut state = FormState::default();
     seed(&mut state, sub, "--descriptor", "wpkh(@0)"); // canonical ⇒ pin fires
@@ -592,15 +592,11 @@ fn i1_bundle_pinvalue_firm_argv() {
     let pos = argv
         .iter()
         .position(|t| t == "--account")
-        .unwrap_or_else(|| panic!("--account must emit (pinned): {argv:?}"));
+        .unwrap_or_else(|| panic!("--account must emit: {argv:?}"));
     assert_eq!(
         argv.get(pos + 1).map(String::as_str),
-        Some("0"),
-        "PinValue must REPLACE the user's --account 5 with the coerced 0: {argv:?}"
-    );
-    assert!(
-        !argv.iter().any(|t| t == "5"),
-        "the user-typed --account value 5 must NOT survive the pin: {argv:?}"
+        Some("5"),
+        "the shown --account 5 must be sent: {argv:?}"
     );
 }
 
@@ -822,7 +818,7 @@ fn i1_render_matches_conditional_projection_over_all_17() {
 // INVARIANT 2 — value-suppression fenced to Hidden|Disabled
 // ════════════════════════════════════════════════════════════════════════
 // NOTE the fence: suppression is asserted ONLY for Hidden|Disabled. It is NOT
-// asserted for PinValue (emits-REPLACED — i1_bundle_pinvalue_firm_argv) nor
+// asserted for PinValue (emits as shown — i1_bundle_pinvalue_firm_argv) nor
 // DisableOptions (emits-STALE — i1_disable_options_render_best_effort_and_argv_firm);
 // asserting suppression there would false-RED documented-correct behavior.
 

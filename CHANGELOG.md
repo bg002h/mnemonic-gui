@@ -16,6 +16,7 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
   network to the toolkit, so they work on the test networks.
 
 - The version check now runs before every Run, not only before one that carries a secret: an old `md`, `mk`, `mr` or `mnemonic` is refused on public runs too.
+- Bundle with a plain descriptor sends the account the form shows. It used to send `--account 0` under any number, so the cards were those of account 0. `mnemonic` refuses another account beside such a descriptor and says why: write the account into the key's path. If you made a bundle that way with an account other than 0, compare its first address with your wallet.
 
 ## mnemonic-gui [0.73.1] — 2026-12-24
 

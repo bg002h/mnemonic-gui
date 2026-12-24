@@ -225,10 +225,10 @@ pub fn bundle(state: &FormState) -> FlagVisibility {
         vis.push(("--threshold", Visibility::Disabled));
         vis.push(("--multisig-path-family", Visibility::Disabled));
         // v0.17.0 SPEC §6.10.7 row 12 (DESCRIPTOR_WITH_NONZERO_ACCOUNT):
-        // --account is pinned to 0 when --descriptor is present AND the
-        // descriptor is canonical. PinValue REPLACES user-typed value in
-        // argv per §6.10.4 emission table — distinct from Disabled which
-        // would suppress.
+        // the tool takes only --account 0 when --descriptor is present AND
+        // the descriptor is canonical. The entry mirrors the tool's rule for
+        // the drift gate; the value the form shows is sent all the same, and
+        // the tool refuses another one by name (promise hunt 2026-12-24 F1).
         //
         // v0.8.0 Phase 6 R4 C1 fold (SPEC §6.10.7 row 12 amendment) — the
         // pin is canonicity-gated. Non-canonical descriptors (per SPEC

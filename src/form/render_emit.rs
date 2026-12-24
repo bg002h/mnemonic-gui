@@ -677,7 +677,7 @@ fn flag_body(flag: &FlagSchema, vis: &Visibility) -> String {
         format!("({}) ", markers.join(", "))
     };
 
-    let value = flag_value_str(flag, vis, is_secret, is_secret_bool);
+    let value = flag_value_str(flag, is_secret, is_secret_bool);
 
     // v0.57.0: a value-bearing masked secret row carries the reveal (👁) eye —
     // depicted as the strictly-ASCII ` [reveal]` marker (OQ-3 DEPICT ruling;
@@ -719,20 +719,12 @@ fn flag_body(flag: &FlagSchema, vis: &Visibility) -> String {
 }
 
 /// The rendered value for a flag under the canonical fixture. Secrets are
-/// the [`MASKED`] sentinel; a `PinValue` shows the pinned (coerced) value;
-/// everything else is the schema-default `FlagValue` (the SINGLE source of
-/// truth `default_flag_value_for_flag`, never re-implemented).
-fn flag_value_str(
-    flag: &FlagSchema,
-    vis: &Visibility,
-    is_secret: bool,
-    is_secret_bool: bool,
-) -> String {
+/// the [`MASKED`] sentinel; everything else is the schema-default `FlagValue`
+/// (the SINGLE source of truth `default_flag_value_for_flag`, never
+/// re-implemented).
+fn flag_value_str(flag: &FlagSchema, is_secret: bool, is_secret_bool: bool) -> String {
     if is_secret && !is_secret_bool {
         return if flag_is_passphrase(flag) { MASKED } else { SHOWN }.to_string();
-    }
-    if let Visibility::PinValue { value } = vis {
-        return format!("<pinned: {}>", json_plain(value));
     }
     match default_flag_value_for_flag(flag) {
         FlagValue::Boolean(b) => {
@@ -741,7 +733,7 @@ fn flag_value_str(
         // Hint-text-defaults (SPEC §3.5): a defaulted-but-empty Text/Path
         // renders `<hint:DEFAULT>` — the GHOST the user actually sees on
         // load (the render charter is "the screen the user sees on load"),
-        // a grammar sibling of `<empty>`/`<unset>`/`<masked>`/`<pinned: …>`.
+        // a grammar sibling of `<empty>`/`<unset>`/`<masked>`.
         // All live hint payloads are ASCII (`1.0`, `all`, `0`, `-`).
         FlagValue::Text(s) | FlagValue::Path(s) => {
             if !s.is_empty() {
@@ -868,13 +860,4 @@ fn join_opts(opts: &[&str]) -> String {
         .map(|o| o.replace('—', "--"))
         .collect::<Vec<_>>()
         .join(",")
-}
-
-/// A flat, ASCII-friendly rendering of a pinned JSON value (PinValue coerces
-/// `--account` to `0` etc.). Strings drop their quotes; scalars stringify.
-fn json_plain(v: &serde_json::Value) -> String {
-    match v {
-        serde_json::Value::String(s) => s.clone(),
-        other => other.to_string(),
-    }
 }

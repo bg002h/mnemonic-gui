@@ -237,7 +237,7 @@ pub const SECRET_MASK: &str = "••••";
 /// non-secret Text value of shape `<secret-node>=<value>`
 /// (`secrets::text_value_is_secret_node_token` — `restore --from ms1=…`). All other
 /// tokens (cli/subcommand names, flag
-/// names, PinValue tokens, non-secret values, sentinels) are masked `false`.
+/// names, non-secret values, sentinels) are masked `false`.
 pub fn assemble_argv_with_secret_mask(
     schema: &Schema,
     subcommand: &SubcommandSchema,
@@ -298,9 +298,10 @@ pub fn assemble_argv_with_sources(
     // render time but does NOT join the suppress set. If `state.values`
     // already holds a now-disabled option value (carried over from a
     // prior frame), argv emits it; CLI rows 10/11 catch the residual.
-    // `Visibility::PinValue` is also intentionally NOT in this set: it
-    // REPLACES the user-typed value with the pinned value and emits
-    // the pair (handled below in the per-flag emit branch).
+    // `Visibility::PinValue` changes nothing here (promise hunt 2026-12-24
+    // F1): the field shows the holder's value, so that value is sent and the
+    // tool answers it. Sending the pinned one made the cards of account 0
+    // under a form that said 5.
     let suppresses = |v: &Visibility| matches!(v, Visibility::Hidden | Visibility::Disabled);
 
     for flag in subcommand.flags {
@@ -312,31 +313,14 @@ pub fn assemble_argv_with_sources(
         // emitted — fixing a pre-v0.16.0 latent bug where the value would
         // emit and trigger clap's `conflicts_with` rejection downstream.
         //
-        // v0.6.0 §6.10.4 v3: PinValue REPLACES the user-typed value before
-        // emission. Handled below the suppress check so PinValue beats
-        // a stale state.values entry for the same flag.
         // F-679: GUI-managed flags never emit from form state (the Run path
         // adds `--allow-argv-secret` itself — `admit_argv_secret_for_run`).
         if is_gui_managed_flag(flag.name) {
             continue;
         }
         let flag_vis = visibility_of(flag.name);
-        if flag.name != "--slot" || !subcommand.allows_slots {
-            if suppresses(&flag_vis) {
-                continue;
-            }
-            if let Visibility::PinValue { value } = &flag_vis {
-                if let Some(rendered) = pin_value_to_argv_token(value) {
-                    argv.push(flag.name.to_string());
-                    mask.push(false);
-                    argv.push(rendered);
-                    mask.push(false); // pinned values are non-secret (only --account=0 lives today)
-                }
-                // PinValue is exclusive with the normal emit path — even
-                // when the JSON value can't be rendered we suppress the
-                // user's stale state.values entry.
-                continue;
-            }
+        if (flag.name != "--slot" || !subcommand.allows_slots) && suppresses(&flag_vis) {
+            continue;
         }
         // SPEC §6.4: when allows_slots == true, the `--slot` flag is
         // emitted from SlotState (not from `values`), in slot-index
@@ -559,28 +543,6 @@ pub fn assemble_argv_with_sources(
         "secret-mask length must track argv length — a push site is missing its mask.push"
     );
     (argv, mask, sites, eoo_at)
-}
-
-/// SPEC §6.10.4 v3 PinValue emission helper. Renders the pinned
-/// `serde_json::Value` as the argv string. Returns `None` for value shapes
-/// that have no clean string representation for the current FlagKind
-/// vocabulary (Object / Array / Null); the caller then suppresses emission
-/// entirely. v0.6.0 ships the row-12 use case (`pin_value(0)` on
-/// `--account`, a Number flag); String / Bool primitives are handled for
-/// future pin coercions over Dropdown / Text per the toolkit-side
-/// "permissive value" doc.
-fn pin_value_to_argv_token(v: &serde_json::Value) -> Option<String> {
-    match v {
-        serde_json::Value::Number(n) => Some(n.to_string()),
-        serde_json::Value::String(s) => Some(s.clone()),
-        // Bool: emit "true"/"false" as the literal token. Boolean FlagKind
-        // pins are uncommon (booleans typically use presence semantics) but
-        // the toolkit grammar permits them.
-        serde_json::Value::Bool(b) => Some(b.to_string()),
-        serde_json::Value::Null
-        | serde_json::Value::Object(_)
-        | serde_json::Value::Array(_) => None,
-    }
 }
 
 // v0.39.0: `mask` tracks `argv` 1:1 — every `argv.push` here pairs a
