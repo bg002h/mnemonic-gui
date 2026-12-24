@@ -108,7 +108,15 @@ Two more things every new tab inherits and must not reuse blindly:
 - `repair` (mt #36) follows the repair-move ruling (thread "Add mt repair
   verb"): if per-format repair becomes a hidden pointer to `mnemonic repair`,
   the tab does not show it.
-- `--bitcoin-cli PATH` is a path widget on `encode`, `decode` and `inspect` (not `verify`): they ask a local node by themselves when `bitcoin-cli` answers, with no timeout, so the window freezes while they run, and a desktop-launched GUI's short PATH may not find `bitcoin-cli`, so a node-less run goes offline silently. Naming the flag makes the node required (a failure adds 32). `--offline` (in mt 0.3.0) is mirrored on `encode`, `decode` and `inspect`; it conflicts with `--bitcoin-cli`. `verify` never asks a node and refuses both (64), so its form omits them. `--transaction PATH` is mirrored on `verify` only (compare by full txid); `decode` and `inspect` refuse it (64). The form says all of this.
+- `--bitcoin-cli PATH` is a path widget on `encode`, `decode` and `inspect` (not
+  `verify`): they ask a local node by themselves when `bitcoin-cli` answers, with no
+  timeout, so the window freezes while they run, and a desktop-launched GUI's short
+  PATH may not find `bitcoin-cli`, so a node-less run goes offline silently. Naming
+  the flag makes the node required (a failure adds 32). `--offline` (in mt 0.3.0) is
+  mirrored on `encode`, `decode` and `inspect`; it conflicts with `--bitcoin-cli`.
+  `verify` never asks a node and refuses both (64), so its form omits them.
+  `--transaction PATH` is mirrored on `verify` only (compare by full txid); `decode`
+  and `inspect` refuse it (64). The form says all of this.
 
 ### 3.2 `me` — `ndef`, `bundle`, `seal`, `sysw-pack`, `sysw-show`, `sysw-wipe`
 
