@@ -18,6 +18,8 @@ Fixes from a second walk through the program as a new holder.
 - Verify bundle no longer reports a mismatch because the form preset the scheme `bip44` for a bundle that was made with another one.
 - The exit line no longer says "every check passed". Exit 0 reads `exit: 0 — done`; when the output holds an `UNVERIFIED:` line it says so in amber and the error output is shown.
 - In Build descriptor's tree mode the two command copies now wait for the network, as Run does. Copy spec JSON stays on.
+- `mk address` no longer presets the address type `p2pkh`, which showed the wrong addresses for a card of another type. `convert` no longer presets the script type `p2wpkh` over a chosen scheme. `ms derive` no longer presets an origin path, `import-wallet` a format, or `sysw-pack` `--as`: the tool gets each only when chosen.
+- Bundle with an import envelope no longer asks for a scheme, and sends none.
 - With no preset, Restore without a `--format` gives the text form instead of the Bitcoin Core descriptors.
 
 ## mnemonic-gui [0.73.0] — 2026-12-23

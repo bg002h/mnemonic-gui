@@ -476,6 +476,133 @@ fn a7_row8_the_exit_line_does_not_claim_what_was_not_checked() {
     assert!(h.query_by_label(DONE).is_some());
 }
 
+/// Lists whose first entry went to the tool unasked and changed its answer:
+/// `(tab, form, flag, the earlier preset, another entry)`.
+const UNPRESET: [(CliTab, &str, &str, &str, &str); 5] = [
+    (CliTab::Mk, "address", "--address-type", "p2pkh", "p2tr"),
+    (CliTab::Mnemonic, "convert", "--script-type", "p2wpkh", "p2tr"),
+    (CliTab::Ms, "derive", "--origin-path", "bip44", "bip84"),
+    (CliTab::Mnemonic, "import-wallet", "--format", "bitcoin-core", "bsms"),
+    (CliTab::Me, "sysw-pack", "--as", "descriptor", "md1"),
+];
+
+/// A fresh form, with what makes `flag` live.
+fn open_live(tab: CliTab, sub: &str) -> Window {
+    let mut h = open(tab, sub, None);
+    if sub == "convert" {
+        set(&mut h, tab, sub, "--to", FlagValue::Dropdown("address".into()));
+    }
+    h
+}
+
+#[test]
+fn a9_row1_these_lists_start_empty_and_send_nothing() {
+    let mut wrong = Vec::new();
+    for (tab, sub, flag, _, _) in UNPRESET {
+        let h = open_live(tab, sub);
+        let got = (value(&h, tab, sub, flag), shown(&h, flag), preview(&h).contains(flag));
+        if got != (String::new(), "(none)".to_string(), false) {
+            wrong.push(format!("{sub} {flag}: {got:?}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+#[test]
+fn a9_row2_a_chosen_entry_is_sent() {
+    for (tab, sub, flag, preset, other) in UNPRESET {
+        for pick in [preset, other] {
+            let mut h = open_live(tab, sub);
+            choose(&mut h, flag, pick);
+            assert!(preview(&h).contains(&format!("{flag} {pick}")), "{sub}: {}", preview(&h));
+        }
+    }
+}
+
+#[test]
+fn a9_row3_the_saved_presets_of_these_lists_are_dropped_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("state.json");
+    let got = |st: &PersistedState, tab, sub, flag: &str| {
+        st.form_state_per_subcommand[&key(tab, sub)].dropdown_value(flag).map(str::to_string)
+    };
+    for old in [true, false] {
+        for first in [true, false] {
+            let mut st = PersistedState {
+                schema_version: persistence::SCHEMA_VERSION,
+                presets_are_choices: true,
+                ..Default::default()
+            };
+            for (tab, sub, flag, preset, other) in UNPRESET {
+                let v = FlagValue::Dropdown(if first { preset } else { other }.into());
+                st.form_state_per_subcommand
+                    .insert(key(tab, sub), FormState::from_pairs(vec![(flag, v)]));
+            }
+            let mut json = serde_json::to_value(&st).unwrap();
+            if old {
+                json.as_object_mut().unwrap().remove("presets_are_choices");
+            }
+            std::fs::write(&path, serde_json::to_vec(&json).unwrap()).unwrap();
+            let back = persistence::load(&path).unwrap();
+            for (tab, sub, flag, preset, other) in UNPRESET {
+                let want = match (old, first) {
+                    (true, true) => None,
+                    (false, true) => Some(preset.to_string()),
+                    (_, false) => Some(other.to_string()),
+                };
+                assert_eq!(got(&back, tab, sub, flag), want, "{sub} {flag} old={old}");
+            }
+        }
+    }
+}
+
+/// Needs the released `mk` (`MK_BIN`): a bip84 key card, no type chosen.
+#[test]
+fn a9_row4_a_bip84_key_card_gives_its_bc1q_address() {
+    let Some(bin) = std::env::var("MK_BIN").ok().filter(|p| !p.trim().is_empty()) else {
+        eprintln!("SKIP a9_row4: MK_BIN is unset");
+        return;
+    };
+    // The published BIP-84 account key, m/84'/0'/0'.
+    const CARD: &str = "mk1qpdw7hpqqsqsqqqqqqqqqqqqqvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qx7r9047ugax2kd0\n\
+                        mk1qpdw7hpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nd4m6u52cz30m6c494nnv\n";
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("card.mk1");
+    std::fs::write(&file, CARD).unwrap();
+    let (tab, sub) = (CliTab::Mk, "address");
+    let mut h = open(tab, sub, None);
+    choose(&mut h, "--network", "mainnet");
+    set(&mut h, tab, sub, "--in", FlagValue::Path(file.display().to_string()));
+    let sch = &schema::mk::SCHEMA;
+    let cmd = sch.subcommands.iter().find(|s| s.name == sub).unwrap();
+    let mut plan = channels::plan(sch, cmd, &h.state().form_state["mk:address"], &|_: &str| None, "linux")
+        .unwrap_or_else(|r| panic!("plan refused: {}", r.code));
+    plan.argv[0] = bin;
+    let r = mnemonic_gui::runner::run_plan(&plan).expect("runner");
+    assert_eq!(r.exit_code, Some(0), "{}", String::from_utf8_lossy(&r.stderr));
+    let out = String::from_utf8_lossy(&r.stdout);
+    assert!(out.contains("bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu"), "{out}");
+}
+
+#[test]
+fn a9_row5_bundle_from_an_import_envelope_asks_for_no_scheme() {
+    let (tab, sub) = (CliTab::Mnemonic, "bundle");
+    for chosen_before in [false, true] {
+        let mut h = open(tab, sub, None);
+        choose(&mut h, "--network", "testnet");
+        if chosen_before {
+            choose(&mut h, "--scheme", "bip84");
+        }
+        set(&mut h, tab, sub, "--import-json", FlagValue::Path("/tmp/envelope.json".into()));
+        assert!(!says(&h, ASK_BUNDLE), "chosen_before={chosen_before}");
+        assert!(!run_disabled(&h), "chosen_before={chosen_before}");
+        assert!(!preview(&h).contains("--scheme"), "{}", preview(&h));
+        for b in COPIES {
+            assert!(!disabled(&h, b), "{b}");
+        }
+    }
+}
+
 /// Needs the released `mnemonic` (`MNEMONIC_BIN`): the walk a holder takes to
 /// check a bip84 testnet bundle.
 #[test]

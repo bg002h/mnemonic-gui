@@ -310,7 +310,9 @@ const BIP85_APPLICATIONS: &[&str] = &[
     "rsa-gpg",
 ];
 
-const SCRIPT_TYPES: &[&str] = &["p2wpkh", "p2sh-p2wpkh", "p2tr"];
+// `""` first: with `--scheme` the tool infers the type from it, and a preset
+// would override the scheme.
+const SCRIPT_TYPES: &[&str] = &["", "p2wpkh", "p2sh-p2wpkh", "p2tr"];
 
 // R1 C-1 fold: upstream `parse_electrum_version_arg` (convert.rs:272-286)
 // accepts ONLY "standard" and "segwit". "standard-2fa" / "segwit-2fa" /
@@ -3266,6 +3268,8 @@ const IMPORT_WALLET_FLAGS: &[FlagSchema] = &[
 // line ~107-121 (re-verify against pinned toolkit tag at schema_mirror
 // gate fire-time).
 const IMPORT_WALLET_FORMATS: &[&str] = &[
+    // Nothing sent: the tool detects the format of the blob.
+    "",
     "bitcoin-core",
     "bsms",
     "coldcard",

@@ -245,7 +245,10 @@ pub fn bundle(state: &FormState) -> FlagVisibility {
     let has_passphrase_stdin = state.has_value("--passphrase-stdin");
     let template_is_single_sig = template_is_in(state, SINGLE_SIG_TEMPLATES);
 
-    if !has_descriptor && !has_descriptor_file {
+    // The envelope stands in for the scheme, and the tool refuses both.
+    if state.has_value("--import-json") {
+        vis.push(("--scheme", Visibility::Disabled));
+    } else if !has_descriptor && !has_descriptor_file {
         vis.push(("--scheme", Visibility::Required));
     }
     if has_descriptor_file {
@@ -1354,11 +1357,13 @@ pub fn run_blocker(cli: &str, sub: &str, state: &FormState) -> Option<&'static s
         return Some(CHOOSE_NETWORK_FIRST);
     }
     // Journey 2026-12-24 c1: a preset scheme reported correct cards as another
-    // wallet's. A descriptor stands in for the scheme.
+    // wallet's. A descriptor stands in for the scheme, and so does `bundle`'s
+    // import envelope (`verify-bundle` has no such input).
     if cli == "mnemonic"
         && state.dropdown_value("--scheme").unwrap_or("").is_empty()
         && !state.has_value("--descriptor")
         && !state.has_value("--descriptor-file")
+        && !(sub == "bundle" && state.has_value("--import-json"))
     {
         match sub {
             "bundle" => return Some(CHOOSE_BUNDLE_SCHEME),

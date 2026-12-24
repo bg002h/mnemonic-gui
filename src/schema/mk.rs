@@ -433,10 +433,13 @@ const ADDRESS_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--address-type",
-        kind: FlagKind::Dropdown(&["p2pkh", "p2sh-p2wpkh", "p2wpkh", "p2tr"]),
+        // `""` first: a fresh form sends no type, and the tool reads it from
+        // the card's origin path.
+        kind: FlagKind::Dropdown(&["", "p2pkh", "p2sh-p2wpkh", "p2wpkh", "p2tr"]),
         required: false,
         repeating: false,
-        help: "Address type; defaults to the account-depth origin-path heuristic.",
+        help: "Explicit script-type for address rendering. Accepts p2pkh / \
+               p2sh-p2wpkh / p2wpkh / p2tr.",
         secret: false,
         default_value: None,
         global: false,

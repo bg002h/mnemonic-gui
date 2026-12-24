@@ -614,8 +614,9 @@ fn normalize_loaded_form_values(state: &mut PersistedState) {
 }
 
 /// A value that an earlier version's form held without the holder choosing it:
-/// the main network, the first wallet scheme (and `bundle`'s bip84 seed), and
-/// `restore`'s first format.
+/// the main network, the first wallet scheme (and `bundle`'s bip84 seed),
+/// `restore`'s first format, and the first entry of the lists that now start
+/// empty.
 fn is_earlier_preset(
     tab: CliTab,
     sub: &str,
@@ -638,7 +639,15 @@ fn is_earlier_preset(
                     _ => false,
                 }
         }
-        "--format" => tab == CliTab::Mnemonic && sub == "restore" && s == "bitcoin-core",
+        "--format" => {
+            tab == CliTab::Mnemonic
+                && matches!(sub, "restore" | "import-wallet")
+                && s == "bitcoin-core"
+        }
+        "--address-type" => tab == CliTab::Mk && sub == "address" && s == "p2pkh",
+        "--script-type" => tab == CliTab::Mnemonic && sub == "convert" && s == "p2wpkh",
+        "--origin-path" => tab == CliTab::Ms && sub == "derive" && s == "bip44",
+        "--as" => tab == CliTab::Me && sub == "sysw-pack" && s == "descriptor",
         _ => false,
     }
 }
