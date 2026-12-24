@@ -67,6 +67,48 @@ fn seedqr_digits_beside_another_digit_row_are_refused() {
 }
 
 #[test]
+fn a_key_split_with_a_word_between_is_a_key() {
+    for word in ["wallet", "100"] {
+        for rows in [
+            vec![&WIF[..24], word, &WIF[24..48], &WIF[48..]],
+            vec![&WIF[..26], word, &WIF[26..]],
+        ] {
+            assert!(refused("mr lost-or-stolen", "<mr1 strings and ITEMs>", &rows), "{rows:?}");
+        }
+    }
+}
+
+/// A card whose words also pass a BIP-39 checksum (one in 128 of the 21-word
+/// cards, one in 256 of the 24-word ones). `mnemonic word-card
+/// --integrity-bits 33 --parity-words 2` of `wpkh(@0/<34;35>/*)`.
+#[test]
+fn a_word_card_with_a_right_bip39_checksum_stays_public() {
+    let card = "advice ability label gas ritual then mesh abandon abandon abandon abandon cactus away dutch ecology act awake cloud gas photo tornado anger usual mistake";
+    assert!(card.parse::<bip39::Mnemonic>().is_ok(), "the premise");
+    let rows: Vec<&str> = card.split(' ').collect();
+    assert!(!refused("mnemonic word-card", "<words>", &rows));
+}
+
+/// A word card typed row by row passes 11 to 20 words: the holder is told to
+/// go on, not only to clear the field.
+#[test]
+fn a_word_card_being_typed_is_not_only_told_to_clear() {
+    use mnemonic_gui::form::channels;
+    use mnemonic_gui::schema::{self, FormState};
+    let sch = &schema::mnemonic::SCHEMA;
+    let sub = sch.subcommands.iter().find(|s| s.name == "word-card").unwrap();
+    let st = FormState {
+        positionals: CARDS[0].split(' ').take(14).map(str::to_string).collect(),
+        ..FormState::default()
+    };
+    let why = match channels::plan(sch, sub, &st, &|_: &str| None, "linux") {
+        Ok(_) => panic!("14 words run"),
+        Err(e) => format!("{e:?}"),
+    };
+    assert!(why.contains("21 words or more: go on"), "{why}");
+}
+
+#[test]
 fn real_word_cards_stay_public() {
     for card in CARDS {
         let rows: Vec<&str> = card.split(' ').collect();

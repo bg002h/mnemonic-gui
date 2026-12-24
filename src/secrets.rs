@@ -324,6 +324,9 @@ pub enum PublicTextRefusal {
     InvalidNode,
     /// Seed words.
     SeedWords,
+    /// 11 to 20 seed words in the rows of a word card: a phrase, or a card
+    /// that is not all in yet.
+    ShortOfACard,
     /// An xprv, a WIF, a BIP-38 string, an nsec or an ms1 card.
     PrivateKey,
     /// A long hex number: entropy or a raw private key.
@@ -449,9 +452,16 @@ pub fn rows_refusal<'a>(
     if matches!(kind, Some(ValueForm::Word | ValueForm::PlateWords)) {
         let lower = zeroize::Zeroizing::new(joined.to_lowercase());
         let words: Vec<&str> = lower.split_whitespace().collect();
-        return (lower.parse::<bip39::Mnemonic>().is_ok()
-            || ((11..=20).contains(&words.len()) && all_seed_words(&words)))
-        .then_some(R::SeedWords);
+        // Words the tool reads as a card (its integrity tag checks) are a card,
+        // also when the same words pass a BIP-39 checksum.
+        if wc_codec::decode(&words).is_ok() {
+            return None;
+        }
+        if lower.parse::<bip39::Mnemonic>().is_ok() {
+            return Some(R::SeedWords);
+        }
+        return ((11..=20).contains(&words.len()) && all_seed_words(&words))
+            .then_some(R::ShortOfACard);
     }
     let digests = DIGEST_FIELDS
         .iter()
@@ -493,11 +503,17 @@ fn pieces_hold_private_key(rows: &[&str]) -> bool {
         .copied()
         .filter(|p| p.bytes().all(|b| b.is_ascii_alphanumeric()) && !proven_public(p))
         .collect();
-    (0..pieces.len()).filter(|&i| pieces[i].len() >= 11).any(|i| {
-        let mut whole = zeroize::Zeroizing::new(String::with_capacity(pieces.iter().map(|p| p.len()).sum()));
-        pieces[i..].iter().any(|p| {
-            whole.push_str(p);
-            text_holds_private_key(&whole)
+    // And the long pieces alone: a word such as "wallet" between two pieces
+    // is no part of the key.
+    let long: Vec<&str> = pieces.iter().copied().filter(|p| p.len() >= 11).collect();
+    [pieces, long].iter().any(|list| {
+        (0..list.len()).filter(|&i| list[i].len() >= 11).any(|i| {
+            let mut whole =
+                zeroize::Zeroizing::new(String::with_capacity(list.iter().map(|p| p.len()).sum()));
+            list[i..].iter().any(|p| {
+                whole.push_str(p);
+                text_holds_private_key(&whole)
+            })
         })
     })
 }

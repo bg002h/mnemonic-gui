@@ -92,6 +92,9 @@ unicode-normalization = "0.1"
 # `secret-taxonomy-public-api-promotion` FOLLOWUP for the full
 # architectural rationale.
 mnemonic-toolkit = { git = "https://github.com/bg002h/mnemonic-toolkit", tag = "mnemonic-toolkit-v0.111.0" }
+# The word card reader: a card's words may also pass a BIP-39 checksum. Same
+# tag as the toolkit.
+wc-codec = { git = "https://github.com/bg002h/mnemonic-toolkit", tag = "mnemonic-toolkit-v0.111.0" }
 
 [target.'cfg(unix)'.dependencies]
 signal-hook = "0.3"

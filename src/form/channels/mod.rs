@@ -1150,6 +1150,11 @@ fn public_refusal(field: &str, r: crate::secrets::PublicTextRefusal) -> Refusal 
             field,
             "this looks like seed words; a public field never takes a seed, and this value is not run, copied or saved: clear the field",
         ),
+        P::ShortOfACard => Refusal::new(
+            "invalid-public-input",
+            field,
+            "these are seed words so far. A word card has 21 words or more: go on until the whole card is in. If these are a seed, clear the field: a public field never takes one, and this value is not run, copied or saved",
+        ),
         P::InvalidNode => Refusal::new(
             "invalid-public-input",
             field,
