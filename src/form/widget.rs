@@ -779,6 +779,9 @@ pub const THRESHOLD_ABOVE_KEYS: &str =
     "More signatures than keys: add the missing keys or lower the threshold.";
 /// Shown beside such a number while it is 1 and there are several keys.
 pub const ONE_KEY_SPENDS: &str = "Any one of these keys alone can spend.";
+/// The same beside `--recovery-threshold`.
+pub const ONE_RECOVERY_KEY_SPENDS: &str =
+    "After the delay, any one of these keys alone can spend.";
 
 /// What stands at every md `--key` field.
 pub const KEY_EXAMPLE: &str = "@0=xpub... : the number is the key's place in the template";
@@ -912,7 +915,13 @@ fn render_row(
                 };
                 if by_keys && *n == 1 && keys > 1 && ui.is_enabled() && subcommand != "verify-bundle"
                 {
-                    ui.colored_label(ui.visuals().warn_fg_color, ONE_KEY_SPENDS);
+                    // The recovery keys wait for a timelock.
+                    let line = if flag.name == "--recovery-threshold" {
+                        ONE_RECOVERY_KEY_SPENDS
+                    } else {
+                        ONE_KEY_SPENDS
+                    };
+                    ui.colored_label(ui.visuals().warn_fg_color, line);
                 }
                 if words && !(*min..=resolved_max).contains(n) {
                     ui.colored_label(

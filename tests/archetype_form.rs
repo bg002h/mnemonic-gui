@@ -467,6 +467,37 @@ fn cell_threshold_of_1_over_two_key_rows_says_any_one_can_spend() {
     }
 }
 
+/// The recovery keys wait for a timelock in both schemes with this field, so
+/// beside `--recovery-threshold` the line says so. `--threshold` keeps the
+/// plain line.
+#[test]
+fn cell_recovery_threshold_of_1_says_any_one_can_spend_after_the_delay() {
+    const PLAIN: &str = "Any one of these keys alone can spend.";
+    const DELAYED: &str = "After the delay, any one of these keys alone can spend.";
+    for scheme in ["decaying-multisig", "tiered-recovery"] {
+        for (main, recovery) in [(2, 1), (1, 1), (1, 2)] {
+            let mut pairs = vec![("--scheme", FlagValue::Dropdown(scheme.into()))];
+            pairs.extend((0..2).map(|_| ("--key", FlagValue::Text("xpubA".into()))));
+            pairs.push(("--threshold", FlagValue::Number(main)));
+            pairs.extend((0..2).map(|_| ("--recovery-key", FlagValue::Text("xpubB".into()))));
+            pairs.push(("--recovery-threshold", FlagValue::Number(recovery)));
+            let mut harness = dispatch_form_harness(FormState::from_pairs(pairs));
+            harness.run();
+            let at = format!("{scheme}: main {main}, recovery {recovery}");
+            assert_eq!(
+                harness.query_by_label(DELAYED).is_some(),
+                recovery == 1,
+                "delayed line, {at}"
+            );
+            assert_eq!(
+                harness.query_by_label(PLAIN).is_some(),
+                main == 1,
+                "plain line, {at}"
+            );
+        }
+    }
+}
+
 #[test]
 fn cell_hex_digest_warning_renders_only_when_non_empty_and_invalid() {
     // SPEC §4 hex_digest arm: a NON-blocking "expected 64 hex chars"
