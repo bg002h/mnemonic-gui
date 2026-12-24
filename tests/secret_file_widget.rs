@@ -912,7 +912,9 @@ fn cancel_after_the_dialog_answers_never_reads() {
     );
     click_load(&mut h);
     settle(&mut h, "15a reader", |h| {
-        hooked.load(Ordering::SeqCst) == 1 && !h.get_by_label(LOAD_LABEL).is_disabled()
+        hooked.load(Ordering::SeqCst) == 1
+            && h.query_by_label(LOAD_LABEL)
+                .is_some_and(|n| !n.is_disabled())
     });
     assert_eq!(fake.calls(), 0, "the reader ran after the cancel");
     assert_eq!(rows_of(h.state(), "--phrase"), [""]);
