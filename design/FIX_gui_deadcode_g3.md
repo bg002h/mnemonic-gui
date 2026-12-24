@@ -9,7 +9,7 @@ the field so the form still mirrors the CLI".
 
 Repin note. The toolkit v0.109.0 repin (branch `pin/gui-tk109`, being built in `/scratch/cache/pin-gui-tk109/wt`,
 uncommitted at the time of writing) touches `pinned-upstream.toml` hunk `@@ -27,7 +27,7 @@` (the `[mnemonic].tag`
-line `:30`; hunk headers here and below are approximate, re-check at build, as the branch `pin/gui-tk109` is not pushed), `src/schema/mnemonic.rs` hunks `@@ -2846` (inserted after `REPAIR_FLAGS`) and `@@ -5394`,
+line `:30`; the hunk headers in this paragraph are approximate, re-check at build, as the branch `pin/gui-tk109` is not pushed), `src/schema/mnemonic.rs` hunks `@@ -2846` (inserted after `REPAIR_FLAGS`) and `@@ -5394`,
 `.github/workflows/schema-mirror.yml` `@@ -119`, `Cargo.toml`, `Cargo.lock` and `README.md`. None of the lines this
 document cites moves: the `gui-schema-capable` lines (`pinned-upstream.toml:33-37,57,78,88`) and the comment block
 above `:37` are below or outside its hunk, and the two help strings (`src/schema/mnemonic.rs:960-962`,
@@ -69,7 +69,7 @@ closed (its `None` arm `continue`s, then `:267-272` asserts every subcommand was
   Humantime duration (2h, 90min)."
 - The pinned toolkit says the flag is ignored. `mnemonic restore --help` and `mnemonic verify-bundle --help`, run on
   the pinned v0.108.0 (`/scratch/cache/tk-pinned-root/bin/mnemonic`, `mnemonic 0.108.0`) and on v0.109.0
-  (`/scratch/cache/pin-gui-tk109/pinned/bin/mnemonic`, `mnemonic 0.109.0`), print the same text on both:
+  (`/scratch/cache/pin-gui-tk109/pinned/bin/mnemonic`, `mnemonic 0.109.0`), print the same text for the lines quoted below only. The full `verify-bundle --help` differs at `--ms1`:
 
   restore (`--help` line 83):
 
