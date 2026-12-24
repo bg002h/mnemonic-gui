@@ -56,6 +56,12 @@ pub struct MnemonicGuiApp {
     mr_network: String,
     pub last_run: Option<runner::RunResult>,
     pub last_run_error: Option<String>,
+    /// The form's plan when the shown result was made. It holds the form's
+    /// secrets, so that another passphrase is seen as a change, and goes with
+    /// the result (promise hunt 2026-12-24 F3).
+    result_of: Option<PendingConfirm>,
+    /// A result was removed because the form changed or a run was cancelled.
+    result_removed: bool,
     show_cmdline: bool,
     show_stdout: bool,
     show_stderr: bool,
@@ -337,6 +343,8 @@ impl MnemonicGuiApp {
             mr_network: loaded.mr_network,
             last_run: None,
             last_run_error: None,
+            result_of: None,
+            result_removed: false,
             show_cmdline,
             show_stdout,
             show_stderr,
@@ -517,6 +525,9 @@ fn output_text(ui: &mut egui::Ui, text: &str, secret: bool) {
 /// The first words of the window (Brian 2026-12-23).
 const EXPERTS_NOTICE: &str = "For experts. This program is a set of forms for the mnemonic command-line tools. To make, use or restore a wallet, use Refugium Wallet instead.";
 
+/// In the place of a result that no longer belongs to the form.
+const RESULT_REMOVED: &str = "The last result was removed: it belonged to an earlier run, not to the form as it is now. Press Run for a new one.";
+
 /// Closes the notice about what loading the settings file did.
 const CLOSE_NOTICE: &str = "Close this message";
 
@@ -533,6 +544,10 @@ impl MnemonicGuiApp {
     /// `Harness::builder().build_state(|ctx, app| app.ui(ctx), app)`.
     pub fn ui(&mut self, ctx: &egui::Context) {
         crate::form::secret_file::install_load_registry(ctx, self.load_registry.clone());
+        // The form's plan in this frame, kept only while a run can start; a
+        // run that ends in this frame was made from it.
+        let mut form_now: Option<PendingConfirm> = None;
+        let result_before = self.result_no;
         // ── Per-frame geometry snapshot (v0.35.0 Phase-8 wiring) ────────
         // on_exit has no egui::Context, so window geometry is snapshotted
         // here every frame (cheap). Some-GUARDED (SPEC R0-r1 I3): while
@@ -812,6 +827,8 @@ impl MnemonicGuiApp {
                     self.copy_warn = secret_shown.take();
                     ctx.request_repaint();
                 }
+            } else if self.result_removed {
+                ui.colored_label(ui.visuals().warn_fg_color, RESULT_REMOVED);
             } else {
                 ui.label("(no run yet)");
             }
@@ -1621,6 +1638,19 @@ impl MnemonicGuiApp {
             let needed = details.content_size.y;
             let missing = needed.min(details_most) - needed.min(details.inner_rect.height());
             self.heights.bar = ui.cursor().top() - bar_top + missing;
+            // Promise hunt 2026-12-24 F3: a result stays only under the form
+            // that made it. The plan holds the secrets, so another passphrase
+            // counts; an empty key row changes no plan, but Run names it.
+            if self.result_of.as_ref().is_some_and(|of| {
+                form_block.is_some()
+                    || !matches!(&run_plan, Ok(now) if same_command(&of.plan, now))
+            }) {
+                self.remove_result();
+                ctx.request_repaint();
+            }
+            if run_clicked || self.pending_confirm_argv.is_some() || self.pending_replace.is_some() {
+                form_now = run_plan.as_ref().ok().map(|p| PendingConfirm { plan: p.clone() });
+            }
             if run_clicked {
                 // v0.57.0 reveal auto-hide §4.5-1: a secret is about to be passed
                 // to the child (the confirm modal opens masked) — force-mask any
@@ -1738,6 +1768,7 @@ impl MnemonicGuiApp {
                 });
             if go_back {
                 self.pending_replace = None;
+                self.remove_result();
             } else if replace {
                 let done = self
                     .pending_replace
@@ -1867,6 +1898,7 @@ impl MnemonicGuiApp {
                         if ui.button("Cancel").clicked() {
                             self.pending_confirm_argv = None; // old struct drops → scrub
                             self.pending_confirm_origin = None;
+                            self.remove_result();
                         }
                         if let Some(o) = origin.as_ref().filter(|_| loading) {
                             if ui.button(crate::form::secret_file::CANCEL_ALL_LABEL).clicked() {
@@ -1877,6 +1909,9 @@ impl MnemonicGuiApp {
                 });
             // `pending` (a full PendingConfirm) drops here on every path → its
             // Drop scrubs the per-frame transient clone.
+        }
+        if self.result_no != result_before {
+            self.result_of = form_now;
         }
 
         // ── v0.40.0 (Item 3): paste-warn modal ───────────────────────────
@@ -1962,8 +1997,18 @@ impl MnemonicGuiApp {
     pub fn clear_result(&mut self) {
         self.last_run = None;
         self.last_run_error = None;
+        self.result_of = None; // drops → scrub
+        self.result_removed = false;
         self.reveal_output = false;
         self.copy_warn = None;
+    }
+
+    /// Take away a result that no longer belongs to the form, and say so.
+    fn remove_result(&mut self) {
+        if self.last_run.is_some() {
+            self.clear_result();
+            self.result_removed = true;
+        }
     }
 
     /// Show `tab`; a result belongs to the form that made it.
@@ -2068,6 +2113,16 @@ struct ReplaceGrant {
 /// names the same command, and holds no secret.
 fn command_line(p: &crate::form::channels::RunPlan) -> String {
     render_copy_command_masked(&p.argv, &p.mask, ShellFlavor::Posix)
+}
+
+/// Do two plans run the same command with the same secrets? A Run clears a
+/// confirm-gated flag, so that one does not count.
+fn same_command(a: &crate::form::channels::RunPlan, b: &crate::form::channels::RunPlan) -> bool {
+    let gated = |t: &&String| !crate::form::invocation::is_confirm_gated_flag(t);
+    a.argv.iter().filter(gated).eq(b.argv.iter().filter(gated))
+        && a.stdin == b.stdin
+        && a.env == b.env
+        && a.fds == b.fds
 }
 
 /// Where a pending Run confirm was taken (whole-diff review I1).

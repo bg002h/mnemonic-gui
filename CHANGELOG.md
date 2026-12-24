@@ -23,6 +23,7 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 - An empty row no longer drops out of a command without a word: a slot, or a row of any repeating field, stops Run and Copy and is named, `Slot @2.phrase is empty: fill it in or remove it.` A 2-of-3 form with an empty third slot used to make a 2-of-2. The same holds for a `mr` seat row without its file or language, and for a file field that holds `-` where the tool takes no `-`.
 - A slot whose seed is not saved stays in the form after a restart, empty and marked `enter again`; it used to disappear, and the same form then made a wallet with one key fewer. A repeating field comes back with as many rows as it had, and a form that comes back says that a passphrase was not saved.
 - The slot editor and the archetype forms state the number of keys. Run stops if the command leaves one out. If you made a multisig with an earlier version, compare its number of keys with what you meant.
+- A result goes away once the form changes or the next run is cancelled, and a line says so. The addresses of one passphrase used to stay on the screen after another was typed, with nothing to tell them apart. Write down what a result shows before you change the form.
 
 ## mnemonic-gui [0.73.1] — 2026-12-24
 
