@@ -71,7 +71,7 @@ fn run_capped(path: &Path, arg: &str) -> Result<String, String> {
 
 /// Probe the binary at `path` as `expected`.
 pub fn probe(expected: &str, path: &Path) -> Result<(), String> {
-    // A `--version` that exits non-zero still names itself; judge its text.
+    // A failed version probe supplies no usable version text.
     let version = run_capped(path, "--version").unwrap_or_default();
     if version.is_empty() {
         return Err("`--version` printed nothing".to_string());
