@@ -18,6 +18,7 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 - The version check now runs before every Run, not only before one that carries a secret: an old `md`, `mk`, `mr` or `mnemonic` is refused on public runs too.
 - Bundle with a plain descriptor sends the account the form shows. It used to send `--account 0` under any number, so the cards were those of account 0. `mnemonic` refuses another account beside such a descriptor and says why: write the account into the key's path. If you made a bundle that way with an account other than 0, compare its first address with your wallet.
 - Verify bundle and Import wallet send an empty `--ms1` row that stands beside a filled one: it marks the key at that place as watch-only. It used to be left out, so Verify bundle called a correct multisig backup a mismatch when the first key had no seed card. The rows now name their key.
+- Convert takes a `--path` for the targets `xpub` and `xprv`. It was greyed out, and a path that was already typed was left out of the command.
 
 ## mnemonic-gui [0.73.1] — 2026-12-24
 

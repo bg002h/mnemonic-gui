@@ -1383,7 +1383,8 @@ fn cell_v0_10_convert_path_required_when_to_bip38() {
 
 #[test]
 fn cell_v0_10_convert_path_disabled_when_to_unrelated() {
-    let state = convert_state(Some("phrase"), &["entropy", "xpub"]);
+    // Promise hunt 2026-12-24 M1: xpub takes a path, entropy does not.
+    let state = convert_state(Some("phrase"), &["entropy"]);
     let vis = run_conditional("convert", &state);
     assert_eq!(vis_of(&vis, "--path"), Visibility::Disabled);
 }

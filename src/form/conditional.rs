@@ -554,12 +554,12 @@ pub fn convert(state: &FormState) -> FlagVisibility {
     //              xpub→address; toolkit refuses with refusal_address_no_path)
     // --path is mandatory for these edges regardless of --scheme
     // (template feeds script-type, NOT path inference — line 1465 only
-    // routes to script_type_from_template). Disable when --to has none
-    // of {wif, bip38, address}.
+    // routes to script_type_from_template). For xpub and xprv the path is
+    // taken beside or instead of --scheme (promise hunt 2026-12-24 M1), so it
+    // stays open. The tool refuses it for the other targets.
     if to_has_wif || to_has_bip38 || to_has_address {
         vis.push(("--path", Visibility::Required));
-    }
-    if !to_has_wif && !to_has_bip38 && !to_has_address {
+    } else if !to_has_xpub && !to_has_xprv {
         vis.push(("--path", Visibility::Disabled));
     }
 
