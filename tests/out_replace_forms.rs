@@ -11,6 +11,7 @@ use mnemonic_gui::app::{AppState, CliTab};
 use mnemonic_gui::app_window::MnemonicGuiApp;
 use mnemonic_gui::form::replace_question::{before_run, never_replaces, question, BeforeRun};
 use mnemonic_gui::path_detect::Detected;
+use mnemonic_gui::persistence;
 use mnemonic_gui::schema::out_existing::OUTPUT_ON_EXISTING;
 use mnemonic_gui::schema::{self, FlagKind, FlagValue, FormState, PathDialog, Schema};
 
@@ -265,6 +266,83 @@ fn ticked_box_asks_nothing() {
     press(&mut h, "Run");
     assert!(h.query_by_label(&question(&p)).is_none());
     assert!(confirm_open(&h), "straight to the secret confirm");
+}
+
+/// A session on the `ms encode` form over `saved`, the settings file.
+fn session(saved: &std::path::Path) -> Harness<'static, MnemonicGuiApp> {
+    let f = |p: &str| Detected::Found(PathBuf::from(p));
+    let state = AppState {
+        mnemonic_detect: f("/nonexistent-outq-1223/mnemonic"),
+        md_detect: f("/nonexistent-outq-1223/md"),
+        ms_detect: f("/nonexistent-outq-1223/ms"),
+        mk_detect: f("/nonexistent-outq-1223/mk"),
+        mr_detect: f("/nonexistent-outq-1223/mr"),
+        mt_detect: f("/nonexistent-outq-1223/mt"),
+        me_detect: f("/nonexistent-outq-1223/me"),
+        active_tab: CliTab::Ms,
+    };
+    let loaded = persistence::load(saved);
+    let mut app = MnemonicGuiApp::new_headless(state, loaded, Some(saved.to_path_buf()));
+    app.app_state.active_tab = CliTab::Ms;
+    app.active_subcommand.insert(CliTab::Ms, "encode".into());
+    Harness::builder()
+        .with_size(egui::Vec2::new(1400.0, 2400.0))
+        .with_max_steps(64)
+        .build_state(|ctx, app: &mut MnemonicGuiApp| app.ui(ctx), app)
+}
+
+/// In the session `h`, name another existing file and press Run: the box is
+/// unticked and the question comes.
+fn asks_for_another_file(mut h: Harness<'static, MnemonicGuiApp>, dir: &tempfile::TempDir) {
+    let other = dir.path().join("other.txt");
+    std::fs::write(&other, b"old").unwrap();
+    let other = other.to_string_lossy().into_owned();
+    assert!(!box_ticked(&h, "ms:encode"), "loads unticked");
+    let form = h.state_mut().form_state.get_mut("ms:encode").unwrap();
+    form.values.retain(|(n, _)| n != "--out" && n != "--hex");
+    for (n, v) in encode(&other) {
+        form.values.push((n.to_string(), v));
+    }
+    press(&mut h, "Run");
+    assert!(h.query_by_label(&question(&other)).is_some(), "the question");
+    assert!(!ran(&h));
+}
+
+#[test]
+fn replace_tick_is_not_kept_between_sessions() {
+    let d = tempfile::tempdir().unwrap();
+    let p = existing(&d);
+    let saved = d.path().join("state.json");
+    let mut h = session(&saved);
+    let mut v = encode(&p);
+    v.push(("--replace", FlagValue::Boolean(true)));
+    h.state_mut()
+        .form_state
+        .insert("ms:encode".into(), FormState::from_pairs(v));
+    press(&mut h, "Run");
+    press(&mut h, "Cancel");
+    assert!(box_ticked(&h, "ms:encode"), "stays within the session");
+    eframe::App::on_exit(h.state_mut());
+    let written = std::fs::read_to_string(&saved).unwrap();
+    assert!(!written.contains("--replace"), "not saved");
+    asks_for_another_file(session(&saved), &d);
+}
+
+#[test]
+fn replace_tick_in_a_state_file_loads_unticked() {
+    let d = tempfile::tempdir().unwrap();
+    let saved = d.path().join("state.json");
+    let mut p = persistence::PersistedState {
+        schema_version: persistence::SCHEMA_VERSION,
+        ..Default::default()
+    };
+    p.form_state_per_subcommand.insert(
+        "ms:encode".into(),
+        FormState::from_pairs(vec![("--replace", FlagValue::Boolean(true))]),
+    );
+    // Written directly, bypassing what `save` leaves out.
+    std::fs::write(&saved, serde_json::to_string(&p).unwrap()).unwrap();
+    asks_for_another_file(session(&saved), &d);
 }
 
 /// With the pinned `ms` (MS_BIN, first on PATH): Replace runs it with
