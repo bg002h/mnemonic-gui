@@ -1787,7 +1787,14 @@ impl MnemonicGuiApp {
                 .resizable(false)
                 .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
                 .show(ctx, |ui| {
+                    // Promise hunt 2026-12-24 F5: the command scrolls in what
+                    // the window leaves, and the buttons stay below it.
+                    let screen = ctx.screen_rect();
+                    ui.set_max_width((screen.width() - 48.0).max(0.0));
+                    let line = ui.text_style_height(&egui::TextStyle::Body);
+                    let command_most = (screen.height() - 7.0 * line - 60.0).max(line);
                     let plan = &pending.plan;
+                    egui::ScrollArea::vertical().max_height(command_most).show(ui, |ui| {
                     // DESIGN §A7 (Q1): the dialog stays; when the plan sends a
                     // secret over a private channel its first sentence says
                     // so. No plan carries a secret on argv (policy P1: the
@@ -1823,6 +1830,7 @@ impl MnemonicGuiApp {
                             ui.monospace(format!("  {}", b.line()));
                         }
                     }
+                    });
                     ui.separator();
                     // Whole-diff review I1: a load pending on the confirm's
                     // form would change the value after this plan was taken.
