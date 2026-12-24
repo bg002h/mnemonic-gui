@@ -424,6 +424,7 @@ impl MnemonicGuiApp {
                 .collect(),
             mr_network: self.mr_network.clone(),
             presets_are_choices: true,
+            slots_are_kept: true,
             load_notice: None,
         }
     }

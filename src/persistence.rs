@@ -67,6 +67,10 @@ pub struct PersistedState {
     /// as if the holder had chosen them; every save writes true.
     #[serde(default)]
     pub presets_are_choices: bool,
+    /// False in a file of an earlier version, which left out every slot that
+    /// held a seed or a private key; every save writes true.
+    #[serde(default)]
+    pub slots_are_kept: bool,
     /// What [`load`] did that the holder must read; never written.
     #[serde(skip)]
     pub load_notice: Option<String>,
@@ -289,6 +293,7 @@ pub fn redact_persisted_state(state: &PersistedState) -> PersistedState {
         form_state_per_subcommand,
         mr_network: state.mr_network.clone(),
         presets_are_choices: true,
+        slots_are_kept: true,
         load_notice: None,
     }
 }
@@ -461,6 +466,12 @@ pub const SAVED_SEED_REMOVED: &str = "An earlier version had saved a seed in thi
 settings file. It has been removed from the file. Old copies may still be on the disk or in \
 backups.";
 
+/// Shown the same way after [`load`] read slots an earlier version saved: a
+/// 2-of-3 whose third key was a seed comes back as a 2-of-2 that can run.
+pub const SLOTS_MAY_BE_MISSING: &str = "An earlier version saved these forms without the slots \
+that held a seed or a private key. Compare the number of keys in each form with your wallet \
+before you press Run.";
+
 /// [`SAVED_SEED_REMOVED`] when the file could not be rewritten.
 fn saved_seed_not_removed(path: &Path, e: &std::io::Error) -> String {
     format!(
@@ -551,6 +562,10 @@ pub fn load(path: &Path) -> Option<PersistedState> {
     if seed {
         parsed.load_notice = Some(SAVED_SEED_REMOVED.to_string());
     }
+    let slots_filled =
+        |f: &FormState| f.slots.rows.iter().any(|r| !r.value.trim().is_empty());
+    let slots_missing =
+        !parsed.slots_are_kept && parsed.form_state_per_subcommand.values().any(slots_filled);
     if scrubbed {
         if let Err(e) = save(&parsed, path) {
             tracing::warn!("could not remove unsafe values from saved GUI state: {e}");
@@ -558,6 +573,10 @@ pub fn load(path: &Path) -> Option<PersistedState> {
                 parsed.load_notice = Some(saved_seed_not_removed(path, &e));
             }
         }
+    }
+    if slots_missing {
+        let earlier = parsed.load_notice.take().map(|n| format!("{n}\n")).unwrap_or_default();
+        parsed.load_notice = Some(format!("{earlier}{SLOTS_MAY_BE_MISSING}"));
     }
     Some(parsed)
 }

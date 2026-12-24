@@ -1396,6 +1396,43 @@ pub fn run_block_text(cli: &str, sub: &str, state: &FormState) -> Option<String>
     run_blocker(cli, sub, state)
         .map(str::to_string)
         .or_else(|| left_out_blocker(cli, sub, state))
+        .or_else(|| not_used_blocker(cli, sub, state))
+}
+
+/// Review of #111: beside a descriptor that holds its own keys, or an import
+/// envelope, `mnemonic` takes another account and any slot with exit 0 and
+/// does not use them, so the cards were not those the form showed. What a
+/// `--descriptor-file` holds the form cannot see.
+fn not_used_blocker(cli: &str, sub: &str, state: &FormState) -> Option<String> {
+    if cli != "mnemonic" || !matches!(sub, "bundle" | "verify-bundle" | "export-wallet") {
+        return None;
+    }
+    let descriptor = !state.has_value("--descriptor-file")
+        && state.text_value("--descriptor").is_some_and(descriptor_holds_its_keys);
+    let envelope = sub == "bundle" && state.has_value("--import-json");
+    if let Some(n) = state.number_value("--account").filter(|n| *n != 0) {
+        if descriptor || envelope {
+            let source = if descriptor { "descriptor" } else { "envelope" };
+            return Some(format!(
+                "--account {n} is not used: the {source} holds its own keys and paths. Set it to 0."
+            ));
+        }
+    }
+    let rows = state.slots.rows_sorted();
+    let row = rows.iter().find(|r| descriptor && !r.value.trim().is_empty())?;
+    Some(format!(
+        "Slot @{}.{} is not used: the descriptor holds its own keys. Remove the slot.",
+        row.index,
+        row.subkey.as_str()
+    ))
+}
+
+/// A descriptor with keys in it, not places (`@0`) for them. A wallet policy
+/// (`{...}`) brings its keys beside its places.
+fn descriptor_holds_its_keys(d: &str) -> bool {
+    let d = d.trim();
+    let has_place = d.as_bytes().windows(2).any(|w| w[0] == b'@' && w[1].is_ascii_digit());
+    !d.is_empty() && (d.starts_with('{') || !has_place)
 }
 
 /// Promise hunt 2026-12-24 F2: a row that holds nothing is left out of the
