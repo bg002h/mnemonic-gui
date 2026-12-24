@@ -401,6 +401,8 @@ This cycle is **pin-NEUTRAL for the three sibling CLIs** (`md-cli` / `ms-cli` / 
 
 ## mnemonic-gui [0.51.0] — 2026-06-23
 
+The fully static claim below was withdrawn. Version 0.64.0 discontinued the musl GUI archives.
+
 **SemVer-MINOR — fully-static musl GUI release binaries + a combined `SHA256SUMS` integrity asset.** The `build.yml` release matrix gains `x86_64-unknown-linux-musl` (native on `ubuntu-latest`) and `aarch64-unknown-linux-musl` (via `cross`) rows, so each `mnemonic-gui-v*` tag now also ships fully-static, dependency-free Linux GUI tarballs for air-gapped / Alpine / musl deployments alongside the existing gnu/darwin/windows assets. A new combined `SHA256SUMS` asset (emitted in the `release` job between artifact download and the GitHub-release publish) lets an air-gapped user verify any downloaded blob out-of-band. New user-visible release assets → MINOR.
 
 This cycle is **pin-NEUTRAL for the four sibling CLIs**: `pinned-upstream.toml`, the `README.md` sibling `--tag` install lines, and the `Cargo.toml` toolkit git-dep tag are left UNCHANGED. The lockstep CLI PATCH bumps (`mnemonic-toolkit` 0.73.2 / `md-cli` 0.11.2 / `ms-cli` 0.13.2 / `mk-cli` 0.11.2) are binary-asset + CI only and add NO clap-flag surface, so `gui-schema` output is byte-identical — bumping any sibling pin would either RED `readme_pin_coherence` / `pin_coherence` or force `schema_mirror` to install/run against unreleased tags. The GUI bumps ONLY its own four version sites.
