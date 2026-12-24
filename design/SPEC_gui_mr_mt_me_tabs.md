@@ -166,7 +166,8 @@ planner work (§4.3), so it comes in steps.
   the path and never opens the file; `mr` reads and checks it (§4.3). The paths in these rows are remembered between runs like any other path row (the file contents never are) (Brian 2026-12-02). They
   are `SECRET_FILE_FLAGS` in `mr gui-schema` (each `secret: false`), so there
   is no GUI-held secret, no channel row, no release archive and no planner
-  change, and the rows work on every OS. The parentage form stays CLI-only.
+  change, and the rows work on every OS. The parentage form stays CLI-only. See the mr specification §19,
+  item 4 for `--hot-record` and the eleven flags that require it.
   The build derives the `CLI_ONLY_FLAGS` list from the verbs' `--help`, and a
   test fails if a flag that reads a seed or a passphrase (from stdin, a file
   or a prompt) is in neither `CLI_ONLY_FLAGS` nor `SECRET_FILE_FLAGS`.
