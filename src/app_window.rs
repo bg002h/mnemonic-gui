@@ -509,6 +509,9 @@ fn without_final_break(s: &str) -> &str {
     s.strip_suffix("\r\n").or_else(|| s.strip_suffix('\n')).unwrap_or(s)
 }
 
+/// The first words of the window (Brian 2026-12-23).
+const EXPERTS_NOTICE: &str = "For experts. This program is a form for every command of the mnemonic tools. To make, use or restore a wallet, use Refugium Wallet instead.";
+
 /// Closes the notice about what loading the settings file did.
 const CLOSE_NOTICE: &str = "Close this message";
 
@@ -565,6 +568,8 @@ impl MnemonicGuiApp {
 
         // ── Top tab strip ────────────────────────────────────────────────
         egui::TopBottomPanel::top("tabs").show(ctx, |ui| {
+            // Brian 2026-12-23: first, on every form, outside every scroll area.
+            ui.label(EXPERTS_NOTICE);
             if let Some(notice) = &self.load_notice {
                 ui.colored_label(ui.visuals().warn_fg_color, notice.as_str());
                 if ui.button(CLOSE_NOTICE).clicked() {
