@@ -269,7 +269,15 @@ fn aos_no_secret_reaches_state_json() {
         .values
         .iter()
         .any(|(k, v)| k == "--target-address" && *v == FlagValue::Text(TARGET.into())));
-    assert!(!form.values.iter().any(|(k, _)| k == "--from"));
+    // The rows of `--from` stay, empty (promise hunt 2026-12-24 F2).
+    let from: Vec<_> = form.values.iter().filter(|(k, _)| k == "--from").collect();
+    assert!(!from.is_empty());
+    for (_, v) in from {
+        assert!(
+            matches!(v, FlagValue::NodeValueComposite { value, .. } if value.is_empty()),
+            "a --from row came back with something in it"
+        );
+    }
     assert!(form.secret_widgets.is_empty());
 }
 
