@@ -453,8 +453,9 @@ Per repo, in its own process:
   legend, so `exit_badge` decodes them as Bits (me invalid input is 2; `mr
   repair` is 16, amber "Corrected", never green). The build adds tests that
   the three real binaries' root help is classified Bits.
-- `missing_binary_tooltip` names a real install line per CLI (today it
-  prints a literal `<repo-url>`); for `me`, the release archive (it carries
+- `missing_binary_tooltip` uses the URL and tag embedded from `pinned-upstream.toml`
+  for each CLI. Use `--features cli-compiler` for md and a complete cargo
+  command for mt; for `me`, the release archive (it carries
   the sidecar); for `mr`, that it has no archive yet.
 - Forms that wait on a node or on `me-preview` say "the window waits while
   this runs" (a worker thread for runs is a separate follow-up).
