@@ -287,16 +287,17 @@ pub fn render_edit_as_tree(ui: &mut egui::Ui, state: &mut FormState, bin: &str) 
 
 /// The FIXED Validate argv (SPEC §2.2): `["mnemonic", "build-descriptor",
 /// "--spec", "-", "--json"]` (`argv[0]` = the CLI binary name, the runner
-/// contract — R0-r1 M1) PLUS the user's `--allow` occurrences (R0-r2 M3 —
-/// `--allow` changes the VERDICT, not a view: a deliberately-overridden
-/// tree must not show permanently-red Validate while Run succeeds). The
-/// user's OTHER flags belong to Run (`--network` only affects the human
-/// view, not `--json`).
+/// contract — R0-r1 M1) PLUS what changes the VERDICT: the chosen
+/// `--network` (the keys are checked against it) and the user's `--allow`
+/// occurrences (R0-r2 M3: a deliberately-overridden tree must not show
+/// permanently-red Validate while Run succeeds). The user's OTHER flags
+/// belong to Run.
 pub fn validate_argv(state: &FormState) -> Vec<String> {
     let mut argv: Vec<String> = ["mnemonic", "build-descriptor", "--spec", "-", "--json"]
         .iter()
         .map(|s| s.to_string())
         .collect();
+    push_network(&mut argv, state);
     for (k, v) in &state.values {
         if k == "--allow" {
             if let FlagValue::Dropdown(rule) = v {

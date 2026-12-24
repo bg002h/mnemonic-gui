@@ -295,7 +295,7 @@ fn cell_validate_argv_fixed_prefix_plus_allow_occurrences() {
         ("--allow", FlagValue::Dropdown("sigless-branch".into())),
         ("--allow", FlagValue::Dropdown(String::new())), // untouched row
         ("--allow", FlagValue::Dropdown("timelock-mixing".into())),
-        ("--network", FlagValue::Dropdown("testnet".into())), // NOT Validate's
+        ("--network", FlagValue::Dropdown("testnet".into())), // the verdict's
         ("--json", FlagValue::Boolean(true)),                 // already fixed
     ]);
     assert_eq!(
@@ -306,15 +306,32 @@ fn cell_validate_argv_fixed_prefix_plus_allow_occurrences() {
             "--spec",
             "-",
             "--json",
+            "--network",
+            "testnet",
             "--allow",
             "sigless-branch",
             "--allow",
             "timelock-mixing",
         ],
-        "fixed prefix + --allow pass-through only (the other flags belong to Run)"
+        "fixed prefix + the network + --allow (the other flags belong to Run)"
     );
     assert_eq!(
         tree_form::validate_argv(&FormState::default()),
+        ["mnemonic", "build-descriptor", "--spec", "-", "--json"],
+    );
+}
+
+/// netrule-r3-d-i4: Validate judges the tree on the form's network.
+#[test]
+fn nr8f_validate_argv_carries_network() {
+    let chosen = FormState::from_pairs(vec![("--network", FlagValue::Dropdown("signet".into()))]);
+    assert_eq!(
+        tree_form::validate_argv(&chosen),
+        ["mnemonic", "build-descriptor", "--spec", "-", "--json", "--network", "signet"],
+    );
+    let unset = FormState::from_pairs(vec![("--network", FlagValue::Dropdown(String::new()))]);
+    assert_eq!(
+        tree_form::validate_argv(&unset),
         ["mnemonic", "build-descriptor", "--spec", "-", "--json"],
     );
 }
