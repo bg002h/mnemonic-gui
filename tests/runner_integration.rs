@@ -86,7 +86,7 @@ fn cell_1_mnemonic_export_wallet_byte_exact() {
         ("--scheme", FlagValue::Dropdown("bip84".into())),
         ("--network", FlagValue::Dropdown("mainnet".into())),
         ("--format", FlagValue::Dropdown("coldcard".into())),
-        ("--output", FlagValue::Path("-".into())),
+        ("--out", FlagValue::Path("-".into())),
     ])
     .with_slots(slots);
 

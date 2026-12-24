@@ -17,7 +17,7 @@
 | `mnemonic verify-bundle --from seedqr=` | exit 2: error: slot count 0 out of range 1..=16 | **unmeasured** |
 | `mnemonic verify-bundle --from minikey=` | exit 2: error: slot count 0 out of range 1..=16 | **unmeasured** |
 | `mnemonic verify-bundle --slot @N.xprv=` | exit 2: error: --slot @0.xprv not supported in v0.4.2; deferred to v0.5+ pending ms-codec XPRV-tag extension. See FOLLOWUP `unified-slot-xprv-resolution-needs | CLI rejects this input itself |
-| `mnemonic verify-bundle --slot @N.wif=` | exit 1: (no error line) | **unmeasured** |
+| `mnemonic verify-bundle --slot @N.wif=` | exit 2: error: the key in slot @0 needs an explicit origin path | **unmeasured** |
 | `mnemonic verify-nonce --from xprv=` | exit 2: error: --from xprv is not a seed source for verify-nonce (use phrase/entropy/ms1/seedqr) | CLI rejects this input itself |
 | `mnemonic verify-nonce --from wif=` | exit 2: error: --from wif is not a seed source for verify-nonce (use phrase/entropy/ms1/seedqr) | CLI rejects this input itself |
 | `mnemonic verify-nonce --from bip38=` | exit 2: error: --from bip38 is not a seed source for verify-nonce (use phrase/entropy/ms1/seedqr) | CLI rejects this input itself |

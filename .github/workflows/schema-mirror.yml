@@ -129,21 +129,21 @@ jobs:
             --tag "$TAG" \
             mnemonic-engrave
 
-      # mr is NOT installed here: mnemonic-refugium is a private repo, so the
-      # job's GITHUB_TOKEN cannot clone it (`cargo install --git` fails with
-      # "failed to authenticate"). The mr real-binary tests skip visibly when
-      # MR_BIN is unset; the local gate (MR_BIN set) runs them. Restore the
-      # install and MR_BIN here once the repo is public or has a release archive.
+      # mr is NOT installed here: the toolkit installer has no mr line, and this
+      # job does not build mr from source. The mr real-binary tests skip visibly
+      # when MR_BIN is unset; the local gate (MR_BIN set) runs them. Restore the
+      # install and MR_BIN here once the installer or a release archive has mr.
       # DESIGN secret channels (Part A) §A0 / §A9: the real-binary legs (T2,
       # T3', T7) and the derived-data gate (T4) run against the PREBUILT
       # release binaries whose sha256 `measured_with.json` records — not the
       # source builds above (a source build's sha256 differs). The toolkit
-      # installer at this commit pins exactly pinned-upstream.toml's four tags
-      # and refuses a download whose digest does not match the release's
-      # SHA256SUMS; T4 then checks each binary's sha256 against the cache.
+      # installer at this commit pins pinned-upstream.toml's tags for mnemonic,
+      # md, ms, mk, mt and me (it has no mr line) and refuses a download whose
+      # digest does not match the release's SHA256SUMS; T4 then checks each
+      # binary's sha256 against the cache.
       - name: install-pinned-release-binaries
         env:
-          INSTALLER_SHA: 2752a4e6cb095fbe6b7beff4dee8ba670c7b1587
+          INSTALLER_SHA: dd163975f4182bd2c1267ef287a38d2256b57b16
         run: |
           curl -fsSL --proto '=https' --tlsv1.2 \
             "https://raw.githubusercontent.com/bg002h/mnemonic-toolkit/$INSTALLER_SHA/scripts/install.sh" \

@@ -74,7 +74,7 @@ fn mk_schema_flag_names_match_help_text() {
 }
 
 // gui#90 review fold (s2 I5, s1 I2): the mr flag-name mirror. Skips visibly
-// when MR_BIN is unset (CI cannot install the private mr); runs under the
+// when MR_BIN is unset (CI does not install mr); runs under the
 // local gate, which sets MR_BIN.
 #[test]
 fn mr_schema_flag_names_match_help_text() {
@@ -115,7 +115,7 @@ const DEFAULT_EXCEPTIONS: &[(&str, &str, &str)] = &[
     ("mt", "inspect", "--bitcoin-cli"),
 ];
 
-/// mr lives in a private repo (mnemonic-refugium), so CI cannot install it and
+/// The toolkit installer has no mr line, so CI does not install it and
 /// leaves `MR_BIN` unset; the local gate sets it. For mr only: when `MR_BIN` is
 /// unset (or empty) print a visible SKIP line naming it and report true so the
 /// caller returns. Never a silent pass.
@@ -127,8 +127,8 @@ fn skip_mr_without_mr_bin(cli: &str) -> bool {
         return false;
     }
     eprintln!(
-        "SKIP mr schema mirror: MR_BIN is unset (mnemonic-refugium is a private repo, so CI \
-         cannot install mr); the local gate sets MR_BIN and runs this check"
+        "SKIP mr schema mirror: MR_BIN is unset (CI does not install mr); the local gate \
+         sets MR_BIN and runs this check"
     );
     true
 }
@@ -311,15 +311,15 @@ fn ci_workflow_snapshot() {
     }
 
     // gui#90 review fold (s1 I3, coordinator ruling): mr is NOT installed in
-    // CI. mnemonic-refugium is a private repo, so `cargo install --git` of it
-    // fails in the job with "failed to authenticate", turning every PR red.
+    // CI. The toolkit installer has no mr line, and the job does not build mr
+    // from source.
     // The mr real-binary tests skip visibly when MR_BIN is unset; the local
     // gate sets MR_BIN. Restore the install, smoke step and MR_BIN when the
-    // repo is public or has a release archive (then move these asserts).
+    // installer or a release archive has mr (then move these asserts).
     for gone in ["install-mr-cli", "smoke-gui-schema-mr", "MR_BIN"] {
         assert!(
             !body.lines().any(|l| !l.trim_start().starts_with('#') && l.contains(gone.trim_end())),
-            "schema-mirror.yml must not run `{}` (private repo; CI cannot fetch mr)",
+            "schema-mirror.yml must not run `{}` (CI does not install mr)",
             gone.trim_end()
         );
     }

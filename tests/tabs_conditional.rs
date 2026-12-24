@@ -71,6 +71,19 @@ fn me_ndef_out_is_required_unless_a_text_encoding_is_chosen() {
     assert_eq!(vis_of(&conditional::me_ndef(&hex), "--out"), None);
 }
 
+// The GUI passes `me sysw show` its file as an argument; `--path-stdin` reads
+// the file NAME from stdin, which the form never sends, so it must not be offered.
+#[test]
+fn me_sysw_show_hides_path_stdin() {
+    let sub = mnemonic_gui::schema::me::SCHEMA
+        .subcommands
+        .iter()
+        .find(|s| s.name == "sysw-show")
+        .unwrap();
+    let vis = sub.conditional.expect("sysw-show has a visibility rule")(&FormState::default());
+    assert_eq!(vis_of(&vis, "--path-stdin"), Some(Visibility::Hidden));
+}
+
 #[test]
 fn off_linux_the_field_is_disabled_and_the_text_names_in() {
     assert!(enabled_on("linux"));

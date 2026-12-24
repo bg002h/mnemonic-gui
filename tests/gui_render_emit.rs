@@ -117,7 +117,7 @@ fn exact_render_seeded_conditional_form_disables_multisig_only_flags() {
   --format                  dropdown[bitcoin-core,bitcoin-core-addresses,bip388,coldcard,coldcard-multisig,jade,sparrow,specter,electrum,green,bsms,descriptor,coldcard-edge]  -> bitcoin-core
   --allow                   dropdown[malleable,mixed-timelock,repeated-keys,resource-limit,sigless-branch]  (repeating) -> malleable
   --count                   number  -> <unset>
-  --output                  path(stdio)  -> <hint:-> [browse:save]
+  --out                     path(stdio)  -> <hint:-> [browse:save]
   --range                   range  -> <unset>
   --timestamp               timestamp  -> <unset>
   --bitcoin-core-version    number  -> <unset>

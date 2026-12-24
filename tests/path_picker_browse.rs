@@ -37,10 +37,10 @@ use PathDialog::{Directory as D, Open as O, Save as S};
 const EXPECTED: &[(&str, &str, &str, PathDialog)] = &[
     ("mnemonic", "bundle", "--descriptor-file", O),
     ("mnemonic", "bundle", "--import-json", O),
-    ("mnemonic", "restore", "--output", S),
+    ("mnemonic", "restore", "--out", S),
     ("mnemonic", "verify-bundle", "--descriptor-file", O),
     ("mnemonic", "verify-bundle", "--bundle-json", O),
-    ("mnemonic", "export-wallet", "--output", S),
+    ("mnemonic", "export-wallet", "--out", S),
     ("mnemonic", "export-wallet", "--from-import-json", O),
     ("mnemonic", "slip39-split", "--json-out", S),
     ("mnemonic", "slip39-combine", "--json-out", S),
@@ -91,6 +91,7 @@ const EXPECTED: &[(&str, &str, &str, PathDialog)] = &[
     ("ms", "encode", "--in", O),
     ("ms", "encode", "--out", S),
     ("ms", "decode", "--in", O),
+    ("ms", "decode", "--out", S),
     ("ms", "verify", "--in", O),
     ("ms", "derive", "--in", O),
     ("ms", "repair", "--in", O),
@@ -98,6 +99,7 @@ const EXPECTED: &[(&str, &str, &str, PathDialog)] = &[
     ("ms", "split", "--in", O),
     ("ms", "split", "--out", S),
     ("ms", "combine", "--in", O),
+    ("ms", "combine", "--out", S),
     ("ms", "hashlock", "--in", O),
     ("ms", "hashlock", "--out", S),
     ("mk", "inspect", "--in", O),
@@ -179,7 +181,7 @@ fn every_path_flag_declares_its_dialog() {
     for k in expected.keys() {
         assert!(actual.contains_key(k), "EXPECTED row {k:?} is no Path flag");
     }
-    assert_eq!(actual.len(), 96, "the Path-flag census moved");
+    assert_eq!(actual.len(), 98, "the Path-flag census moved");
 }
 
 /// Every flag the CLI writes to is a Save or Directory dialog, never Open:
@@ -550,7 +552,7 @@ fn late_answer_is_dropped_when_the_field_changed_since_the_click() {
 fn browse_sits_beside_an_editable_field() {
     let tab = CliTab::Mnemonic;
     let sub = ui_harness::sub_of(tab, "export-wallet");
-    let flag = ui_harness::flag_of(sub, "--output");
+    let flag = ui_harness::flag_of(sub, "--out");
     let h = ui_harness::render_flag_harness(tab, sub, flag, FormState::default());
     assert!(h.query_by_label(BROWSE_LABEL).is_some());
     assert!(h.query_by_label("stdio").is_some());
@@ -658,7 +660,7 @@ fn pinned_help_agrees_with_every_path_dialog() {
         }
     }
     assert_eq!(
-        checked, 96,
+        checked, 98,
         "every Path flag checked against its pinned help"
     );
     assert!(

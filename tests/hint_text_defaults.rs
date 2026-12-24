@@ -192,18 +192,18 @@ fn value_of<'a>(fs: &'a FormState, flag: &str) -> Option<&'a FlagValue> {
     fs.values.iter().find(|(k, _)| k == flag).map(|(_, v)| v)
 }
 
-/// Vector 1: a persisted `("--output", Path("-"))` — the pre-fix seeded
+/// Vector 1: a persisted `("--out", Path("-"))` — the pre-fix seeded
 /// default — is DROPPED on load (the ghost now carries the display duty).
 #[test]
 fn migration_drops_persisted_value_equal_to_schema_default() {
     let restored = save_load_form(vec![(
         "mnemonic:export-wallet",
-        FormState::from_pairs(vec![("--output", FlagValue::Path("-".into()))]),
+        FormState::from_pairs(vec![("--out", FlagValue::Path("-".into()))]),
     )]);
     let fs = restored.get("mnemonic:export-wallet").expect("key survives");
     assert!(
-        value_of(fs, "--output").is_none(),
-        "Path(\"-\") equals export-wallet --output's schema default — must be dropped; got {:?}",
+        value_of(fs, "--out").is_none(),
+        "Path(\"-\") equals export-wallet --out's schema default — must be dropped; got {:?}",
         fs.values
     );
 }
@@ -232,11 +232,11 @@ fn migration_drops_persisted_text_default() {
 fn migration_keeps_non_default_path_value() {
     let restored = save_load_form(vec![(
         "mnemonic:export-wallet",
-        FormState::from_pairs(vec![("--output", FlagValue::Path("/tmp/x".into()))]),
+        FormState::from_pairs(vec![("--out", FlagValue::Path("/tmp/x".into()))]),
     )]);
     let fs = restored.get("mnemonic:export-wallet").expect("key survives");
     assert_eq!(
-        value_of(fs, "--output"),
+        value_of(fs, "--out"),
         Some(&FlagValue::Path("/tmp/x".into())),
         "non-default user value must survive verbatim"
     );
@@ -249,11 +249,11 @@ fn migration_keeps_non_default_path_value() {
 fn migration_keeps_empty_path_value() {
     let restored = save_load_form(vec![(
         "mnemonic:export-wallet",
-        FormState::from_pairs(vec![("--output", FlagValue::Path(String::new()))]),
+        FormState::from_pairs(vec![("--out", FlagValue::Path(String::new()))]),
     )]);
     let fs = restored.get("mnemonic:export-wallet").expect("key survives");
     assert_eq!(
-        value_of(fs, "--output"),
+        value_of(fs, "--out"),
         Some(&FlagValue::Path(String::new())),
         "Path(\"\") does not equal the default \"-\" — must survive (§3.4d)"
     );
@@ -267,7 +267,7 @@ fn migration_fails_open_on_unknown_subcommand_and_flag() {
     let restored = save_load_form(vec![
         (
             "mnemonic:no-such-sub",
-            FormState::from_pairs(vec![("--output", FlagValue::Path("-".into()))]),
+            FormState::from_pairs(vec![("--out", FlagValue::Path("-".into()))]),
         ),
         (
             "mnemonic:export-wallet",
@@ -276,7 +276,7 @@ fn migration_fails_open_on_unknown_subcommand_and_flag() {
     ]);
     let unknown_sub = restored.get("mnemonic:no-such-sub").expect("key survives");
     assert_eq!(
-        value_of(unknown_sub, "--output"),
+        value_of(unknown_sub, "--out"),
         Some(&FlagValue::Path("-".into())),
         "unknown subcommand: entry must survive verbatim (fail-open)"
     );

@@ -79,6 +79,14 @@ pub fn is_confirm_gated_flag(name: &str) -> bool {
     name == ALLOW_INVALID_MINISCRIPT
 }
 
+/// Boxes that are never saved to state.json and never come back ticked from it
+/// (`persistence`): the confirm-gated ones and `--replace`, which a later
+/// session would otherwise use on another file with no question. Unlike a
+/// confirm-gated box, `--replace` stays as set for the session.
+pub fn is_never_saved_flag(name: &str) -> bool {
+    is_confirm_gated_flag(name) || name == crate::schema::out_existing::REPLACE_FLAG
+}
+
 /// F-679 — flags the GUI manages itself. They are mirrored in the schema (so
 /// the schema-mirror gate stays set-equal with the CLI) but are never rendered
 /// as a widget and never emitted from form state: the form cannot set them,

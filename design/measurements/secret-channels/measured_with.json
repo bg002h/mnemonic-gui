@@ -1,32 +1,32 @@
 {
  "mnemonic": {
-  "pinned_tag": "mnemonic-toolkit-v0.111.0",
-  "version": "0.111.0",
-  "sha256": "e9454220d73fcdc44ad1feecfdd8dff562b7304d1489e0247d117002392ea81c"
+  "pinned_tag": "mnemonic-toolkit-v0.113.0",
+  "version": "0.113.0",
+  "sha256": "e6bb09ca1aae65c2a9d561dd2d1d5fcfe1a457ec016ef177cf8de44c36986ef0"
  },
  "md": {
-  "pinned_tag": "descriptor-mnemonic-md-cli-v0.24.0",
-  "version": "0.24.0",
-  "sha256": "aaf88db72563661fe6e843e427af42e14f2f6399f27e1510ae15360aac1c7909"
+  "pinned_tag": "descriptor-mnemonic-md-cli-v0.25.0",
+  "version": "0.25.0",
+  "sha256": "cc6bf5b973d26354ea5a37086b0cadecb6536f877a0f278b5b2b7b3f3dfe5ded"
  },
  "ms": {
-  "pinned_tag": "ms-cli-v0.24.0",
-  "version": "0.24.0",
-  "sha256": "2591e8965a10441090a58fd9b786bb27b90d1c2c22f3396965ef3e7c1acccf94"
+  "pinned_tag": "ms-cli-v0.26.0",
+  "version": "0.26.0",
+  "sha256": "0935c7ef5a294d506b31e2d78ed8b7297e93a10a01780b345fb81c8b9964cf06"
  },
  "mk": {
-  "pinned_tag": "mk-cli-v0.20.0",
-  "version": "0.20.0",
-  "sha256": "a43a234e188f8bb6f14d4975d5bbd5f13231fc35a2651baa7c01b1bfadb4b70d"
+  "pinned_tag": "mk-cli-v0.21.0",
+  "version": "0.21.0",
+  "sha256": "f462f025a586f0ba2d0ae8679a351e8db34e1e2144c6634f2af443b69d3f74c1"
  },
  "mt": {
-  "pinned_tag": "mt-cli-v0.4.0",
-  "version": "0.4.0",
-  "sha256": "64218610e49f61d373d00e16447028380f9ada228fb26c184bb973b65638fbc1"
+  "pinned_tag": "mt-cli-v0.5.0",
+  "version": "0.5.0",
+  "sha256": "4f09b26208f1ab1400cd06365161abe83066cfc9b3c2c0f7a8113690884487cb"
  },
  "me": {
-  "pinned_tag": "v0.15.0",
-  "version": "0.15.0",
-  "sha256": "59c5fbb541320540843ae1e008e2ca3a1573d9252c5266b07d0054a2013f22a6"
+  "pinned_tag": "v0.16.0",
+  "version": "0.16.0",
+  "sha256": "39d731cff8b403f5e0ec1b780114231fcea2d7f896d4b18545876b0e1d0b6edf"
  }
 }

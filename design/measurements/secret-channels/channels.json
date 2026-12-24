@@ -477,7 +477,7 @@
    "stdin `--phrase -`": "OK",
    "`--phrase @env:VAR`": "no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is a BIP-39 mnemonic.)",
    "`--phrase-stdin`": "no (exit 64: error: unexpected argument '--phrase-stdin' found)",
-   "`--phrase-file F`": "no (exit 64: error: unexpected argument '--phrase-file' found)",
+   "`--phrase-file F`": "no (exit 64: error: unexpected argument at position 2 (not echoed))",
    "`--in F`": "OK"
   }
  },
@@ -490,9 +490,9 @@
   "channels": {
    "stdin `--hex -`": "OK",
    "`--hex @env:VAR`": "no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)",
-   "`--hex-stdin`": "no (exit 64: error: unexpected argument '--hex-stdin' found)",
-   "`--hex-file F`": "no (exit 64: error: unexpected argument '--hex-file' found)",
-   "`--in F`": "no (exit 2: ms encode --hex - < '/tmp/tmpq6m_aj7q/tmpjwrljalo.txt')"
+   "`--hex-stdin`": "no (exit 64: error: unexpected argument at position 2 (not echoed))",
+   "`--hex-file F`": "no (exit 64: error: unexpected argument at position 2 (not echoed))",
+   "`--in F`": "no (exit 2: ms encode --hex - < '/tmp/tmprvztxx9r/tmphl2p2n_v.txt')"
   }
  },
  {
@@ -566,8 +566,8 @@
   "channels": {
    "stdin `--hex -`": "OK",
    "`--hex @env:VAR`": "no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)",
-   "`--hex-stdin`": "no (exit 64: error: unexpected argument '--hex-stdin' found)",
-   "`--hex-file F`": "no (exit 64: error: unexpected argument '--hex-file' found)",
+   "`--hex-stdin`": "no (exit 64: error: unexpected argument at position 2 (not echoed))",
+   "`--hex-file F`": "no (exit 64: error: unexpected argument at position 2 (not echoed))",
    "`--in F`": "no (exit 2: error: string length 32 not in v0.1 set [50, 56, 62, 69, 75])"
   }
  },
@@ -580,8 +580,8 @@
   "channels": {
    "stdin `--phrase -`": "OK",
    "`--phrase @env:VAR`": "no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is a BIP-39 mnemonic.)",
-   "`--phrase-stdin`": "no (exit 64: error: there is no --phrase-stdin: on `derive`, stdin carries the ms1, not a BIP-39 phrase.)",
-   "`--phrase-file F`": "no (exit 64: error: unexpected argument '--phrase-file' found)",
+   "`--phrase-stdin`": "no (exit 64: error: there is no --phrase-stdin. For mnemonic words on stdin use)",
+   "`--phrase-file F`": "no (exit 64: error: unexpected argument at position 2 (not echoed))",
    "`--in F`": "no (exit 2: error: string length 82 not in v0.1 set [50, 56, 62, 69, 75])"
   }
  },
@@ -595,7 +595,7 @@
    "stdin `--passphrase -`": "OK",
    "`--passphrase @env:VAR`": "OK",
    "`--passphrase-stdin`": "OK",
-   "`--passphrase-file F`": "no (exit 64: error: unexpected argument '--passphrase-file' found)",
+   "`--passphrase-file F`": "no (exit 64: error: unexpected argument (not echoed))",
    "`--in F`": "no (exit 64: error: the argument '--phrase <PHRASE>' cannot be used with '--in <FILE>')"
   }
  },
@@ -608,8 +608,8 @@
   "channels": {
    "stdin `--ms1 -`": "OK",
    "`--ms1 @env:VAR`": "no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is an ms1 string.)",
-   "`--ms1-stdin`": "no (exit 64: error: unexpected argument '--ms1-stdin' found)",
-   "`--ms1-file F`": "no (exit 64: error: unexpected argument '--ms1-file' found)",
+   "`--ms1-stdin`": "no (exit 64: error: unexpected argument at position 2 (not echoed))",
+   "`--ms1-file F`": "no (exit 64: error: unexpected argument at position 2 (not echoed))",
    "`--in F`": "OK"
   }
  },
@@ -928,7 +928,7 @@
    "stdin `--phrase -`": "OK",
    "`--phrase @env:VAR`": "no (exit 8: ms: argument 7 on ARGV (arguments count from 0, and 0 is `ms` itself) is a BIP-39 mnemonic.)",
    "`--phrase-stdin`": "no (exit 64: error: unexpected argument '--phrase-stdin' found)",
-   "`--phrase-file F`": "no (exit 64: error: unexpected argument '--phrase-file' found)",
+   "`--phrase-file F`": "no (exit 64: error: unexpected argument at position 6 (not echoed))",
    "`--in F`": "OK"
   }
  },
@@ -941,9 +941,9 @@
   "channels": {
    "stdin `--hex -`": "OK",
    "`--hex @env:VAR`": "no (exit 8: ms: argument 7 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)",
-   "`--hex-stdin`": "no (exit 64: error: unexpected argument '--hex-stdin' found)",
-   "`--hex-file F`": "no (exit 64: error: unexpected argument '--hex-file' found)",
-   "`--in F`": "no (exit 2: ms split -k 2 -n 2 --hex - < '/tmp/tmpq6m_aj7q/tmpsw_dugbi.txt')"
+   "`--hex-stdin`": "no (exit 64: error: unexpected argument at position 6 (not echoed))",
+   "`--hex-file F`": "no (exit 64: error: unexpected argument at position 6 (not echoed))",
+   "`--in F`": "no (exit 2: ms split -k 2 -n 2 --hex - < '/tmp/tmprvztxx9r/tmp7ugj67ee.txt')"
   }
  },
  {
@@ -968,7 +968,7 @@
    "stdin `--hashlock-phrase -`": "OK",
    "`--hashlock-phrase @env:VAR`": "no (exit 8: ms: argument 5 on ARGV (arguments count from 0, and 0 is `ms` itself) is a hashlock phrase.)",
    "`--hashlock-phrase-stdin`": "OK",
-   "`--hashlock-phrase-file F`": "no (exit 64: error: unexpected argument '--hashlock-phrase-file' found)",
+   "`--hashlock-phrase-file F`": "no (exit 64: error: unexpected argument at position 4 (not echoed))",
    "`--in F`": "no (exit 2: error: string length 25 not in v0.1 set [50, 56, 62, 69, 75])"
   }
  },
@@ -981,9 +981,9 @@
   "channels": {
    "stdin `--hex -`": "OK",
    "`--hex @env:VAR`": "no (exit 8: ms: argument 5 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)",
-   "`--hex-stdin`": "no (exit 64: error: unexpected argument '--hex-stdin' found)",
-   "`--hex-file F`": "no (exit 64: error: unexpected argument '--hex-file' found)",
-   "`--in F`": "no (exit 2: error: BCH checksum invalid (short code); engraving error or transcription typo)"
+   "`--hex-stdin`": "no (exit 64: error: unexpected argument at position 4 (not echoed))",
+   "`--hex-file F`": "no (exit 64: error: unexpected argument at position 4 (not echoed))",
+   "`--in F`": "no (exit 2: error: BCH checksum invalid (short code); engraving error or transcription typo; ms repair --ms1 - may fix it)"
   }
  }
 ]

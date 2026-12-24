@@ -15,7 +15,7 @@
 //! | CLI       | subcommand       | fixed input (public)                    | asserted fields                       |
 //! |-----------|------------------|-----------------------------------------|---------------------------------------|
 //! | mnemonic  | `decode-address` | `bc1qw508…f3t4` (BIP-173 P2WPKH)        | `valid`, `script_type`, `networks`    |
-//! | md        | `decode`         | `md1yqpqqxqq8xtwhw4xwn4qh` (md `--help`)| `schema`, `descriptor.tree.tag`       |
+//! | md        | `decode`         | `md1pqqgqpsqw3qj3kpgceney` (md `--help`)| `schema`, `descriptor.tree.tag`       |
 //! | ms        | `decode`         | `ms10entrs…34v7f` (all-zero `ms vectors`)| `entropy_hex`, `word_count`, `language` |
 //! | mk        | `decode`         | the 2-string V1 card (`mk vectors`)     | `xpub`, `origin_fingerprint`, `chunks`|
 //!
@@ -54,7 +54,7 @@ use ui_harness::{drive, flag_of, render_flag_harness, schema_for, sub_of, Identi
 const ADDR_BC1Q_P2WPKH: &str = "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4";
 
 /// `md decode --help` EXAMPLES vector → `wpkh(@0/<0;1>/*)` (keyless template).
-const MD1_WPKH_TEMPLATE: &str = "md1yqpqqxqq8xtwhw4xwn4qh";
+const MD1_WPKH_TEMPLATE: &str = "md1pqqgqpsqw3qj3kpgceney";
 
 /// `ms vectors` first entry: 12-word all-zero entropy (BIP-39 `[0; 16]`). The
 /// recovered phrase is the published "abandon … about" canonical vector — a

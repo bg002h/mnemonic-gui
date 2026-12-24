@@ -249,7 +249,7 @@ fn c1_a_seed_in_any_public_text_field_never_leaves_the_form() {
 fn c1_ordinary_paths_and_labels_are_not_secrets() {
     let s = sub(toolkit(), "restore");
     for p in ["/home/u/ms1-card.txt", "ms1.txt", "xprv-notes/out.json", "cards/ms1backup"] {
-        let st = FormState::from_pairs(vec![("--output", FlagValue::Path(p.into()))]);
+        let st = FormState::from_pairs(vec![("--out", FlagValue::Path(p.into()))]);
         assert!(plan(toolkit(), s, &st, &none, "linux").is_ok(), "{p}");
         assert!(saved_json("mnemonic:restore", st).contains(p), "{p}");
     }

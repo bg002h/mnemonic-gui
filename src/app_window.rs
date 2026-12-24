@@ -86,6 +86,10 @@ pub struct MnemonicGuiApp {
     /// asked before the secret-bearing confirm, then the run. The plan rides
     /// in a `PendingConfirm` so its secrets scrub on drop.
     pending_replace: Option<PendingReplace>,
+    /// A Run stopped because its program never replaces the file.
+    stopped_run: Option<StoppedRun>,
+    /// The Run that Replace gave `--replace`.
+    replace_grant: Option<ReplaceGrant>,
     /// The form whose confirm a load closed: it shows
     /// `secret_file::CONFIRM_CLOSED_NOTE` until Run is pressed again or the
     /// form is left.
@@ -363,6 +367,8 @@ impl MnemonicGuiApp {
             pending_confirm_argv: None,
             pending_confirm_origin: None,
             pending_replace: None,
+            stopped_run: None,
+            replace_grant: None,
             confirm_closed_by_load: None,
             pending_paste_warn: false,
             last_template: BTreeMap::new(),
@@ -1248,6 +1254,34 @@ impl MnemonicGuiApp {
             let (copy_posix_state, copy_windows_state) =
                 crate::form::channels::copy::copy_commands(sch, sub, state, &user_env);
             let (masked_argv, masked_mask) = assemble_argv_with_secret_mask(sch, sub, state);
+            // While the run that Replace gave `--replace` waits for its secret
+            // confirm, or its result is shown, the command shown and copied is
+            // that run's. `run_plan` stays the form's own: the next Run asks
+            // again.
+            let granted = self.replace_grant.as_ref().is_some_and(|g| {
+                let confirming = self
+                    .pending_confirm_origin
+                    .as_ref()
+                    .is_some_and(|o| o.bin == g.bin && o.sub == g.sub)
+                    && g.result_no == self.result_no + 1;
+                let shown = self.last_run.is_some() && g.result_no == self.result_no;
+                g.bin == sch.cli_name
+                    && g.sub == sub.name
+                    && (confirming || shown)
+                    && matches!(&run_plan, Ok(p) if command_line(p) == g.form_line)
+            });
+            let replace_shown = granted.then(|| {
+                crate::form::replace_question::with_replace(state, |s| {
+                    (
+                        crate::form::channels::plan(sch, sub, s, &user_env, os),
+                        crate::form::channels::copy::copy_commands(sch, sub, s, &user_env),
+                    )
+                })
+            });
+            let (shown_plan, copy_posix_state, copy_windows_state) = match replace_shown {
+                Some((p, (posix, windows))) => (Some(p), posix, windows),
+                None => (None, copy_posix_state, copy_windows_state),
+            };
             // v0.32.0 (node-tree SPEC §2.2 Run leg): in tree mode the host
             // appends `--spec -` (the conditional suppressed any stale
             // --spec/--scheme/param emission) and pipes the generated
@@ -1306,7 +1340,7 @@ impl MnemonicGuiApp {
             // The on-screen Preview is the PLANNED argv: on the private path
             // it carries no secret byte (channel references only). A refused
             // plan previews the masked form argv beside the refusal.
-            let (preview, binding_lines, refusal) = match &run_plan {
+            let (preview, binding_lines, refusal) = match shown_plan.as_ref().unwrap_or(&run_plan) {
                 Ok(p) => (
                     render_copy_command_masked(&p.argv, &p.mask, ShellFlavor::Posix),
                     p.bindings.iter().map(|b| b.line()).collect::<Vec<_>>(),
@@ -1514,7 +1548,8 @@ impl MnemonicGuiApp {
             {
                 let activity =
                     crate::form::secret_file::registry(ctx).activity(sch.cli_name, sub.name);
-                let same = match (&self.pending_confirm_argv, &run_plan) {
+                let shown = shown_plan.as_ref().unwrap_or(&run_plan);
+                let same = match (&self.pending_confirm_argv, shown) {
                     (Some(p), Ok(now)) => p.plan == *now,
                     _ => false,
                 };
@@ -1558,6 +1593,14 @@ impl MnemonicGuiApp {
                     self.pending_replace = None;
                 }
             }
+            // The same for a stopped run's message.
+            if self.stopped_run.as_ref().is_some_and(|s| {
+                s.bin == sch.cli_name
+                    && s.sub == sub.name
+                    && !matches!(&run_plan, Ok(now) if command_line(now) == s.form_line)
+            }) {
+                self.stopped_run = None;
+            }
             // What the messages need, not what this frame had left for them:
             // else the bar creeps to its height, or never gets there.
             let needed = details.content_size.y;
@@ -1590,20 +1633,51 @@ impl MnemonicGuiApp {
                         activity: crate::form::secret_file::registry(ctx)
                             .activity(sch.cli_name, sub.name),
                     };
-                    let existing =
-                        crate::form::replace_question::existing_save_paths(sub.flags, &plan.argv);
-                    if existing.is_empty() {
-                        self.pending_replace = None;
-                        self.proceed_run(plan, needs_confirm, origin);
-                    } else {
-                        self.pending_replace = Some(PendingReplace {
-                            plan: PendingConfirm { plan },
-                            questions: crate::form::replace_question::ReplaceQuestions::new(
-                                existing,
-                            ),
-                            needs_confirm,
-                            origin,
-                        });
+                    use crate::form::replace_question::{before_run, BeforeRun};
+                    self.stopped_run = None;
+                    self.replace_grant = None;
+                    match before_run(sch.cli_name, sub.name, sub.flags, &plan.argv) {
+                        BeforeRun::Stop(path) => {
+                            self.pending_replace = None;
+                            // A stopped run shows no earlier run's result.
+                            self.clear_result();
+                            self.stopped_run = Some(StoppedRun {
+                                bin: sch.cli_name,
+                                sub: sub.name,
+                                form_line: command_line(&plan),
+                                path,
+                            });
+                        }
+                        BeforeRun::Ask { paths, .. } if paths.is_empty() => {
+                            self.pending_replace = None;
+                            self.proceed_run(plan, needs_confirm, origin);
+                        }
+                        BeforeRun::Ask {
+                            paths,
+                            pass_replace,
+                        } => {
+                            let with_replace = self
+                                .form_state
+                                .get_mut(&key)
+                                .filter(|_| pass_replace)
+                                .and_then(|st| {
+                                    crate::form::replace_question::with_replace(st, |s| {
+                                        crate::form::channels::plan(sch, sub, s, &user_env, os).ok()
+                                    })
+                                });
+                            // No plan with `--replace`: no question whose
+                            // Replace would run without it.
+                            if !pass_replace || with_replace.is_some() {
+                                self.pending_replace = Some(PendingReplace {
+                                    plan: PendingConfirm { plan },
+                                    with_replace: with_replace.map(|plan| PendingConfirm { plan }),
+                                    questions:
+                                        crate::form::replace_question::ReplaceQuestions::new(paths),
+                                    needs_confirm,
+                                    origin,
+                                });
+                            }
+                        }
                     }
                 }
             }
@@ -1656,9 +1730,39 @@ impl MnemonicGuiApp {
                     .is_some_and(|p| p.questions.replace());
                 if done {
                     if let Some(p) = self.pending_replace.take() {
-                        self.proceed_run(p.plan.plan.clone(), p.needs_confirm, p.origin.clone());
+                        let plan = match &p.with_replace {
+                            Some(r) => {
+                                self.replace_grant = Some(ReplaceGrant {
+                                    bin: p.origin.bin,
+                                    sub: p.origin.sub,
+                                    form_line: command_line(&p.plan.plan),
+                                    result_no: self.result_no + 1,
+                                });
+                                r.plan.clone()
+                            }
+                            None => p.plan.plan.clone(),
+                        };
+                        self.proceed_run(plan, p.needs_confirm, p.origin.clone());
                     }
                 }
+            }
+        }
+
+        // ── A run stopped on an existing file ────────────────────────────
+        if let Some(stopped) = &self.stopped_run {
+            let text = crate::form::replace_question::never_replaces(&stopped.path);
+            let mut go_back = false;
+            egui::Window::new("stopped run")
+                .title_bar(false)
+                .collapsible(false)
+                .resizable(false)
+                .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+                .show(ctx, |ui| {
+                    ui.label(text);
+                    go_back = ui.button(crate::form::replace_question::GO_BACK).clicked();
+                });
+            if go_back {
+                self.stopped_run = None;
             }
         }
 
@@ -1910,9 +2014,36 @@ fn render_exit_badge(ui: &mut egui::Ui, result: &runner::RunResult) {
 /// A Run waiting on its "Replace?" questions (`form::replace_question`).
 struct PendingReplace {
     plan: PendingConfirm,
+    /// The plan that Replace runs, for a program that needs `--replace`.
+    with_replace: Option<PendingConfirm>,
     questions: crate::form::replace_question::ReplaceQuestions,
     needs_confirm: bool,
     origin: ConfirmOrigin,
+}
+
+/// A Run stopped before it started: the file at `path` is never replaced.
+struct StoppedRun {
+    bin: &'static str,
+    sub: &'static str,
+    /// [`command_line`] of the form at the click.
+    form_line: String,
+    path: String,
+}
+
+/// The one Run that Replace gave `--replace`.
+struct ReplaceGrant {
+    bin: &'static str,
+    sub: &'static str,
+    /// [`command_line`] of the form at the click, without `--replace`.
+    form_line: String,
+    /// `result_no` of that run's result.
+    result_no: u64,
+}
+
+/// A plan's command line with its secrets masked: tells whether the form still
+/// names the same command, and holds no secret.
+fn command_line(p: &crate::form::channels::RunPlan) -> String {
+    render_copy_command_masked(&p.argv, &p.mask, ShellFlavor::Posix)
 }
 
 /// Where a pending Run confirm was taken (whole-diff review I1).

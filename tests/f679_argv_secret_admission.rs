@@ -275,7 +275,7 @@ fn real_md_decode_in_file() {
     };
     let dir = tempfile::tempdir().unwrap();
     let inp = dir.path().join("card.md1");
-    std::fs::write(&inp, "md1yqpqqxqq8xtwhw4xwn4qh\n").unwrap();
+    std::fs::write(&inp, "md1pqqgqpsqw3qj3kpgceney\n").unwrap();
     let state = FormState::from_pairs(vec![
         ("--in", FlagValue::Path(inp.to_string_lossy().into())),
         ("--json", FlagValue::Boolean(true)),
@@ -342,11 +342,11 @@ fn real_every_offered_separator_is_accepted() {
 
 // ─── F-679 fold 1 (review I2): `--` before positionals ─────────────────────
 
-/// A keyless wpkh policy card (md 0.20.3) and the two mk1 cards of the BIP-84
+/// A keyless wpkh policy card (the `md decode --help` example, md 0.25.0) and the two mk1 cards of the BIP-84
 /// account-0 xpub of the published "abandon … about" vector (mk 0.13.0,
 /// `--policy-id-stub 00000000`). Watch-only; the composed first address is the
 /// well-known `bc1qcr8te4…`.
-const MD1_KEYLESS_WPKH: &str = "md1yq802gggqpsqwgtua24e7ssf3";
+const MD1_KEYLESS_WPKH: &str = "md1pqqgqpsqw3qj3kpgceney";
 const MK1_ACCT0_A: &str = "mk1qpe9m4pqqsqsqqqqqpeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qjt8k8r9fgxmzmht";
 const MK1_ACCT0_B: &str =
     "mk1qpe9m4pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6n0yhwh6mr79jfqallmwff";

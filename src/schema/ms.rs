@@ -52,6 +52,19 @@ const ALLOW_ARGV_SECRET_FLAG: FlagSchema = FlagSchema {
     ..super::mnemonic::ALLOW_ARGV_SECRET_FLAG
 };
 
+/// ms 0.26.0: `--out` refuses an existing file unless this is given; without
+/// `--out` the CLI exits 64.
+const REPLACE_FLAG: FlagSchema = FlagSchema {
+    name: "--replace",
+    kind: FlagKind::Boolean,
+    required: false,
+    repeating: false,
+    help: "Replace an existing --out file; its old contents are gone. Needs --out.",
+    secret: false,
+    default_value: None,
+    global: false,
+};
+
 // ─── inspect ─────────────────────────────────────────────────────────────
 
 // `ms inspect [MS1] [--json]`
@@ -199,11 +212,13 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Write the canonical artifact to FILE, owner-only (0600), instead \
-               of stdout. OVERWRITES an existing file.",
+               of stdout. An existing FILE is refused (exit 8) unless --replace \
+               is ticked or you answer Replace at Run.",
         secret: false,
         default_value: None,
         global: false,
     },
+    REPLACE_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -247,6 +262,23 @@ const DECODE_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    FlagSchema {
+        name: "--out",
+        kind: FlagKind::Path {
+            stdio_sentinel: true,
+            dialog: PathDialog::Save,
+        },
+        required: false,
+        repeating: false,
+        help: "Write the recovered phrase (a preimage card: its 64 hex) to a new \
+               owner-only FILE instead of showing it. An existing FILE is refused \
+               (exit 8) unless --replace is ticked or you answer Replace at Run. \
+               `-` means stdout.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    REPLACE_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -531,11 +563,13 @@ const REPAIR_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Write the canonical artifact to FILE, owner-only (0600), instead \
-               of stdout. OVERWRITES an existing file.",
+               of stdout. An existing FILE is refused (exit 8) unless --replace \
+               is ticked or you answer Replace at Run.",
         secret: false,
         default_value: None,
         global: false,
     },
+    REPLACE_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -710,6 +744,23 @@ const COMBINE_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    FlagSchema {
+        name: "--out",
+        kind: FlagKind::Path {
+            stdio_sentinel: true,
+            dialog: PathDialog::Save,
+        },
+        required: false,
+        repeating: false,
+        help: "Write the recovered secret, in the --to form, to a new owner-only \
+               FILE instead of showing it. An existing FILE is refused (exit 8) \
+               unless --replace is ticked or you answer Replace at Run. `-` means \
+               stdout.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    REPLACE_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -860,7 +911,21 @@ const HASHLOCK_FLAGS: &[FlagSchema] = &[
         },
         required: false,
         repeating: false,
-        help: "Write the preimage ms1 string to FILE, owner-only. Never suppresses stdout.",
+        help: "Write the preimage ms1 string to a new owner-only FILE. An existing \
+               FILE is refused (exit 8) unless --replace is ticked or you answer \
+               Replace at Run (with --random always). The public digest stays on \
+               stdout.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--replace",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Replace an existing --out file; its old contents are gone. Needs \
+               --out. Not with --random.",
         secret: false,
         default_value: None,
         global: false,
@@ -1063,6 +1128,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 
 pub const SCHEMA: Schema = Schema {
     cli_name: "ms",
-    pinned_version: "ms 0.24.0",
+    pinned_version: "ms 0.26.0",
     subcommands: SUBCOMMANDS,
 };

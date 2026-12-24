@@ -95,7 +95,7 @@ fn select_template(h: &mut Harness<'static, FormState>, opt: &str) {
 }
 
 /// Type `text` into the `--descriptor` TextEdit. The export-wallet form
-/// renders four TextInput-role nodes (`--descriptor`, `--output`,
+/// renders four TextInput-role nodes (`--descriptor`, `--out`,
 /// `--wallet-name`, `--from-import-json`); `--descriptor` is the FIRST in
 /// tree order (schema order, byte-pinned by `gui_render_emit.rs`'s
 /// exact-ASCII render). The caller's state/argv assertion (`--descriptor`

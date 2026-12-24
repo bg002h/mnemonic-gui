@@ -167,7 +167,8 @@ pub(crate) fn redact_form(key: &str, state: &FormState) -> FormState {
         .values
         .iter()
         // Brian 2026-11-30: a confirm-gated override is never saved.
-        .filter(|(k, _)| !crate::form::invocation::is_confirm_gated_flag(k))
+        // Nor is the `--replace` tick.
+        .filter(|(k, _)| !crate::form::invocation::is_never_saved_flag(k))
         .filter(|(k, v)| !draft_value_is_secret(key, k, v) && !draft_rows_are_secret(key, k, &state.values))
         // One choice for the whole tab: saved as `mr_network`.
         .filter(|(k, _)| !is_mr_network(key, k))
@@ -486,9 +487,10 @@ pub fn load(path: &Path) -> Option<PersistedState> {
     }
     // Brian 2026-11-30: a confirm-gated override in a hand-edited file never
     // comes back ticked (save never writes one).
+    // Nor does `--replace`.
     for st in parsed.form_state_per_subcommand.values_mut() {
         st.values
-            .retain(|(k, _)| !crate::form::invocation::is_confirm_gated_flag(k));
+            .retain(|(k, _)| !crate::form::invocation::is_never_saved_flag(k));
     }
     if seed {
         parsed.load_notice = Some(SAVED_SEED_REMOVED.to_string());
@@ -604,8 +606,9 @@ fn normalize_loaded_form_values(state: &mut PersistedState) {
 /// toolkit `--template` → `--scheme` on the five wallet-scheme verbs and
 /// `build-descriptor --archetype` → `--scheme`; `md compose --preset` →
 /// `--scheme`; `md compose --path` → `--spend-path` (md-cli v0.23.0);
-/// `ms derive --template` → `--origin-path`. The CLIs keep the
-/// old spellings as hidden aliases, but the GUI looks values up by the
+/// `ms derive --template` → `--origin-path`; and `export-wallet` / `restore`
+/// `--output` → `--out` (toolkit 0.113.0, which dropped the old spelling). The
+/// other CLIs' old spellings are hidden aliases, but the GUI looks values up by the
 /// schema's flag name, so an autosave written before the rename would
 /// otherwise lose the user's choice (the old entry is an unknown flag:
 /// kept, never rendered, never emitted).
@@ -619,6 +622,8 @@ pub const LEGACY_FLAG_RENAMES: &[(&str, &str, &str)] = &[
     ("md:compose", "--preset", "--scheme"),
     ("md:compose", "--path", "--spend-path"),
     ("ms:derive", "--template", "--origin-path"),
+    ("mnemonic:export-wallet", "--output", "--out"),
+    ("mnemonic:restore", "--output", "--out"),
 ];
 
 /// Load-time rename of [`LEGACY_FLAG_RENAMES`] keys in the persisted

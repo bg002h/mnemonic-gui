@@ -1,4 +1,4 @@
-//! Pinned schema for the `mt` CLI (mt-cli-v0.4.0).
+//! Pinned schema for the `mt` CLI (mt-cli-v0.5.0).
 //!
 //! First written from the pinned binary's `gui-schema` JSON and `--help` text; hand edits
 //! are fine. `tests/schema_mirror.rs` is the drift gate (flag names), and
@@ -537,6 +537,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 
 pub const SCHEMA: Schema = Schema {
     cli_name: "mt",
-    pinned_version: "mt 0.4.0",
+    pinned_version: "mt 0.5.0",
     subcommands: SUBCOMMANDS,
 };
