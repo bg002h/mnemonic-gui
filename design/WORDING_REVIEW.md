@@ -27,3 +27,16 @@
 - **GUICX-W10** (design SPEC_gui_mr_mt_me_tabs section 4.2 old-tab rows; status: DECIDED, builder): the per-verb output-class table
 - **GUICX-W11** (gui CHANGELOG Unreleased security note; status: DECIDED, builder): the three bullets under "## Unreleased"
 - **GUICX-W12** (gui test names; status: DECIDED, builder): `other_tabs_are_not_masked` is renamed `public_tab_verbs_are_not_masked` (ms decode is now masked)
+
+### gui 0.73.0 (11 wordings, GUI-R73-W1..W11; recorded by Claude Sonnet 5.6 claude-sonnet-5-6, 2026-12-24; texts as released in mnemonic-gui-v0.73.0)
+- **GUI-R73-W1** (gui first screen, line for experts, src/app_window.rs; gui#106; status: DECIDED, coordinator): > "For experts. This program is a set of forms for the mnemonic command-line tools. To make, use or restore a wallet, use Refugium Wallet instead."
+- **GUI-R73-W2** (gui refusal for seed words short of a word card, src/form/channels/mod.rs; gui#106; status: DECIDED, review): > "these are seed words so far. A word card has 21 words or more: go on until the whole card is in. If these are a seed, clear the field: a public field never takes one, and this value is not run, copied or saved"
+- **GUI-R73-W3** (gui help, export-wallet and restore `--out`; gui#107; status: DECIDED, builder): > "Output file. `-` (default) -> stdout. A new file only: an existing one is refused (exit 32)."
+- **GUI-R73-W4** (gui help, ms `--replace`; gui#107; status: DECIDED, builder): > "Replace an existing --out file; its old contents are gone. Needs --out."
+- **GUI-R73-W5** (gui help, ms hashlock `--replace`; gui#107; status: DECIDED, builder): > "Replace an existing --out file; its old contents are gone. Needs --out. Not with --random."
+- **GUI-R73-W6** (gui help, ms encode and repair `--out`; gui#107; status: DECIDED, builder): the sentence "An existing FILE is refused (exit 8) unless --replace is ticked or you answer Replace at Run."
+- **GUI-R73-W7** (gui help, ms decode and combine `--out`; gui#107; status: DECIDED, builder): > "... owner-only FILE instead of showing it. An existing FILE is refused (exit 8) unless --replace is ticked or you answer Replace at Run. `-` means stdout."
+- **GUI-R73-W8** (gui help, ms hashlock `--out`; gui#107; status: DECIDED, builder): > "Write the preimage ms1 string to a new owner-only FILE. An existing FILE is refused (exit 8) unless --replace is ticked or you answer Replace at Run (with --random always). The public digest stays on stdout."
+- **GUI-R73-W9** (gui README install paragraph; gui#107; status: DECIDED, builder): > "It does not install `mr`, which has no release archive: install it with the `cargo install` line below."
+- **GUI-R73-W10** (gui CHANGELOG; gui#107 and gui#108; status: DECIDED, builder): the section under "## mnemonic-gui [0.73.0] — 2026-12-23"
+- **GUI-R73-W11** (gui window when a form's command never replaces the named file, src/form/replace_question.rs, button "Go back"; gui#107; status: DECIDED, builder): > "A file already exists at PATH. This command never replaces a file. Choose another file name."
