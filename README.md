@@ -14,17 +14,22 @@ beyond display. The CLI remains the byte-exact source of truth.
 
 ## Status
 
-Latest release: `mnemonic-gui-v0.72.0` (2026-12-14), tracking
-`mnemonic-toolkit-v0.111.0`. The GUI is a mature cross-platform overlay for
+Latest release: `mnemonic-gui-v0.73.0` (2026-12-23), tracking
+`mnemonic-toolkit-v0.113.0`. The GUI is a mature cross-platform overlay for
 all seven constellation CLIs (`mnemonic` / `md` / `ms` / `mk` / `mr` / `mt` / `me`): every
 subcommand is form-driven from a hand-maintained `gui-schema` mirror, guarded
 by a schema flag-name/defaults/choices drift gate plus `egui_kittest`
 render-snapshot tests across the form surface. CI runs on every push to
-`master` and on release tags, not on pull requests, so the gates run after a
-merge.
+`master` and on release tags; on pull requests only the `schema-mirror`
+workflow runs, so the other gates run after a merge.
 
 Recent releases:
 
+- **v0.73.0** — pins 2026-12-23's releases of all seven tools. **`md1` and
+  `mr1` cards made by earlier releases are not read any more**, so install all
+  seven tools before you make any card, and keep your old cards and old
+  programs until the new cards are made and checked. Export wallet and Restore
+  write with `--out`; "Replace it?" now does what it says. See CHANGELOG.
 - **v0.72.0** — md-cli v0.24.0 and mk-cli v0.20.0 pins; see CHANGELOG.
 - **v0.71.0** — seeds you type are now shown as you type them, in every field
   that takes a seed (BIP-39 words, `ms1` cards and shares, entropy hex, SeedQR
@@ -151,7 +156,7 @@ rather than failing the whole install.
 To install just the GUI from source at the latest release:
 
 ```sh
-cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.72.0 mnemonic-gui
+cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.73.0 mnemonic-gui
 ```
 
 The GUI subprocess-runs the seven CLIs (`mnemonic`, `md`, `ms`, `mk`, `mr`, `mt`, `me`). If you skip the

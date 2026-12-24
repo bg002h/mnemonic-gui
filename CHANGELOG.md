@@ -3,7 +3,7 @@
 All notable changes to `mnemonic-gui` are recorded here. Follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
-## Unreleased
+## mnemonic-gui [0.73.0] — 2026-12-23
 
 Upgrading the GUI alone is not enough: before a secret-bearing Run the GUI refuses a `mnemonic` older than 0.113.0, an `md` older than 0.25.0, an `ms` older than 0.26.0, an `mk` older than 0.21.0, an `mr` older than 0.1.0-alpha.4, an `mt` older than 0.5.0 or an `me` older than 0.16.0 (all seven floors move). It checks a version only before a Run that carries a secret. The `md`, `mk` and `mr` forms never carry one, so they are never checked, and neither is a watch-only `mnemonic` run: an old `mnemonic`, `md` or `mr` still runs from this GUI and makes `md1` or `mr1` cards that the new releases do not read. Install all seven pinned CLI versions before you make any card: they are listed in the README's "Install" section. `mr` has no release archive, so the constellation installer does not install it: use the `cargo install` line in that section.
 
