@@ -33,8 +33,8 @@ fn real_mt_me_mr_root_help_is_classified_bits() {
         checked += 1;
     }
     // MT_BIN set (CI and the local gate): mt and me must both be checked. mr must
-    // be checked too unless it is absent (MR_BIN unset and not on PATH): CI cannot
-    // install mr (mnemonic-refugium is private), so that leg skipped, visibly, above.
+    // be checked too unless it is absent (MR_BIN unset and not on PATH): CI does not
+    // install mr, so that leg skipped, visibly, above.
     if std::env::var_os("MT_BIN").is_some() {
         let mr = usize::from(std::env::var_os("MR_BIN").is_some() || which("mr"));
         assert_eq!(checked, 2 + mr, "MT_BIN is set: mt and me (and mr when present) must be checked");

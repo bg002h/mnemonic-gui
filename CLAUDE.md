@@ -23,7 +23,7 @@ The GUI does not implement CLI logic itself — it assembles flag-argv arrays an
 - [`ms-codec`](https://github.com/bg002h/mnemonic-secret) — BIP-39 entropy codec; CLI `ms`.
 - [`mnemonic-transaction`](https://github.com/bg002h/mnemonic-transaction) — engravable backups of signed transactions; CLI `mt`.
 - [`mnemonic-engrave`](https://github.com/bg002h/mnemonic-engrave) — SeedHammer II engraving and NFC payloads; CLI `me`.
-- `mnemonic-refugium` (private) — CLI `mr`.
+- `mnemonic-refugium` — CLI `mr`.
 
 ## Cross-repo follow-ups
 

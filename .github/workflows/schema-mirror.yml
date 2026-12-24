@@ -129,11 +129,10 @@ jobs:
             --tag "$TAG" \
             mnemonic-engrave
 
-      # mr is NOT installed here: mnemonic-refugium is a private repo, so the
-      # job's GITHUB_TOKEN cannot clone it (`cargo install --git` fails with
-      # "failed to authenticate"). The mr real-binary tests skip visibly when
-      # MR_BIN is unset; the local gate (MR_BIN set) runs them. Restore the
-      # install and MR_BIN here once the repo is public or has a release archive.
+      # mr is NOT installed here: the toolkit installer has no mr line, and this
+      # job does not build mr from source. The mr real-binary tests skip visibly
+      # when MR_BIN is unset; the local gate (MR_BIN set) runs them. Restore the
+      # install and MR_BIN here once the installer or a release archive has mr.
       # DESIGN secret channels (Part A) §A0 / §A9: the real-binary legs (T2,
       # T3', T7) and the derived-data gate (T4) run against the PREBUILT
       # release binaries whose sha256 `measured_with.json` records — not the
