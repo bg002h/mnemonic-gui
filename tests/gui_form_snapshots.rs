@@ -1,4 +1,4 @@
-//! P1 — the PERMANENT 61-form snapshot suite (visual-screenshot track; plan
+//! P1 — the PERMANENT full-form snapshot suite (visual-screenshot track; plan
 //! `IMPLEMENTATION_PLAN_gui_visual_screenshot_track.md` P1, spec §4/§5;
 //! ratifications in `agent-reports/visual-track-p0-r0-review.md`).
 //!
@@ -107,7 +107,7 @@ fn expected_backend(env: &str) -> Option<eframe::wgpu::Backend> {
 }
 
 #[test]
-fn gui_form_snapshots_all_61() {
+fn gui_form_snapshots_all_forms() {
     if std::env::var("GUI_SNAPSHOTS").as_deref() != Ok("1") {
         eprintln!(
             "SNAPSHOTS-SKIP: GUI_SNAPSHOTS != 1 — gui_form_snapshots skipped \
@@ -146,7 +146,7 @@ fn gui_form_snapshots_all_61() {
         }
     }
 
-    // ── census: the enumeration must cover exactly the 61 forms ──
+    // ── census: the enumeration must cover all forms ──
     let all = render_emit::all_forms();
     assert_eq!(
         all.len(),
