@@ -3,7 +3,7 @@
 All notable changes to `mnemonic-gui` are recorded here. Follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
-## Unreleased
+## mnemonic-gui [0.73.1] — 2026-12-24
 
 Fixes from a second walk through the program as a new holder.
 
@@ -21,7 +21,8 @@ Fixes from a second walk through the program as a new holder.
 - `mk address` no longer presets the address type `p2pkh`, which showed the wrong addresses for a card of another type. `convert` no longer presets the script type `p2wpkh` over a chosen scheme. `ms derive` no longer presets an origin path, `import-wallet` a format, or `sysw-pack` `--as`: the tool gets each only when chosen.
 - Bundle with an import envelope no longer asks for a scheme, and sends none.
 - Choosing a multisig scheme no longer fills in the path family `bip48` and the threshold 2. Verify bundle reported a mismatch for a correct `bip87` bundle. Bundle, Verify bundle and Export wallet wait for the path family; Bundle and Export wallet wait for the threshold.
-- A threshold above the number of key rows stays as you entered it, and the form says so. It used to be lowered to the number of rows without a word, so a 3-of-3 wallet could become 1-of-3.
+- A threshold above the number of key rows stays as you entered it, and the form says so. It used to be lowered to the number of rows without a word, so a 3-of-3 wallet could become 1-of-3. If you made a wallet of several keys with an earlier version, check how many signatures it needs.
+- Beside a threshold of 1 with more than one key, Bundle, Export wallet and Build descriptor now say `Any one of these keys alone can spend.`
 - `md compose`, `md compile` and `md encode` from a policy no longer preset taproot. Run waits for the script wrapper or the script context.
 - Bundle and Verify bundle no longer send the scheme beside a descriptor file. `mnemonic` refused the two together.
 - With no preset, Restore without a `--format` gives the text form instead of the Bitcoin Core descriptors.
