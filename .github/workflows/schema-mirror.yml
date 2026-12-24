@@ -137,12 +137,12 @@ jobs:
       # T3', T7) and the derived-data gate (T4) run against the PREBUILT
       # release binaries whose sha256 `measured_with.json` records — not the
       # source builds above (a source build's sha256 differs). The toolkit
-      # installer at this commit pins exactly pinned-upstream.toml's four tags
-      # and refuses a download whose digest does not match the release's
+      # installer at this commit pins pinned-upstream.toml's tags for mnemonic,
+      # md, ms, mk, mt and me (it has no mr line) and refuses a download whose digest does not match the release's
       # SHA256SUMS; T4 then checks each binary's sha256 against the cache.
       - name: install-pinned-release-binaries
         env:
-          INSTALLER_SHA: 2752a4e6cb095fbe6b7beff4dee8ba670c7b1587
+          INSTALLER_SHA: dd163975f4182bd2c1267ef287a38d2256b57b16
         run: |
           curl -fsSL --proto '=https' --tlsv1.2 \
             "https://raw.githubusercontent.com/bg002h/mnemonic-toolkit/$INSTALLER_SHA/scripts/install.sh" \
