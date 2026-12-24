@@ -500,7 +500,7 @@ Per repo, in its own process:
 | --- | --- |
 | mnemonic-gui #64 (file picker, card intake, load-from-file), #58, #59 (exit codes), #61, #60, #65 | the tabs PR bases on master after #64 merges, or stacks on #64's branch. |
 | mt #33 (exit codes, `--offline`), #36 (`mt repair`), #35 (musl release) | mirror has `--offline`; `repair` per the repair-move ruling; the installer reads the release archives #35 changes. |
-| me #69 (exit codes), #71 (musl), #70, #72 | exit table from #69; CLI-10 passphrase renames if they land first. |
+| me #69 (exit codes), #71 (musl), #70, #72 | shared exit legend from #69; CLI-10 passphrase renames if they land first. |
 | mr #250 (`--template-preset` → `--scheme`), #249 (exit codes), #246 (passphrase on read verbs) | step 1 mirrors `--scheme` (it matters in step 3); #246's prompts are step 2's concern. |
 | toolkit repair move (`mnemonic repair`) | decides whether `mr repair` and `mt repair` appear. |
 
