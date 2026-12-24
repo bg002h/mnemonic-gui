@@ -3,6 +3,10 @@
 All notable changes to `mnemonic-gui` are recorded here. Follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## Unreleased
+
+- The version check now runs before every Run, not only before one that carries a secret: an old `md`, `mk`, `mr` or `mnemonic` is refused on public runs too.
+
 ## mnemonic-gui [0.73.1] — 2026-12-24
 
 Fixes from a second walk through the program as a new holder.

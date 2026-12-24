@@ -1,4 +1,4 @@
-//! Runtime version gate for secret-bearing runs (bug hunt 2026-11-25, G1).
+//! Runtime version gate for every Run (bug hunt 2026-11-25, G1).
 //!
 //! The secret-channel planner (`form::channels`) sends a secret as
 //! `--passphrase @env:MNEMONIC_GUI_S<i>`, as `-` / `--X-stdin`, or as
@@ -9,10 +9,10 @@
 //! before the argv guard takes `@env:MNEMONIC_GUI_S0` literally as the BIP-39
 //! passphrase and exits 0 with a different wallet.
 //!
-//! So before any run that carries a secret, the GUI asks the binary for
-//! `--version` and refuses the run unless the binary names itself as the
-//! expected CLI at a version at least the pinned one. The gate never changes
-//! the plan: a run it admits is byte-identical to a run without it.
+//! So before any Run, the GUI asks the binary for `--version` and refuses the
+//! run unless the binary names itself as the expected CLI at a version at
+//! least the pinned one. The gate never changes the plan: a run it admits is
+//! byte-identical to a run without it.
 
 use crate::exit_badge::CodeScheme;
 use crate::form::channels::RunPlan;
@@ -119,28 +119,41 @@ pub fn refusal_text(reason: &str, pinned: &str) -> String {
 
 /// Ask `bin` for its version: stdout of `<bin> --version` on exit 0.
 /// Bounded by [`PROBE_TIMEOUT`] (review M2): a `--version` that hangs refuses
-/// the secret run instead of freezing the window.
+/// the run instead of freezing the window.
 pub fn probe(bin: &str) -> Result<String, String> {
     run_probe(bin, "--version", PROBE_TIMEOUT)
         .map_err(|e| format!("{e}; cannot confirm the binary's version"))
 }
 
-/// The gate: a plan with no secret binding passes unprobed; a plan with one
-/// passes only if `probe(argv[0])` reports a version accepted by
-/// [`check_reported`]. `probe` is injectable for tests; production passes
-/// [`probe`].
-pub fn gate_secret_run(
+/// The refusal of a run that carries no secret.
+pub fn public_refusal_text(reason: &str, pinned: &str) -> String {
+    let cli = pinned.split_whitespace().next().unwrap_or(pinned);
+    format!(
+        "{reason}. This GUI's forms are made for {pinned}; an older or different \
+         program can give other results. Install {pinned} or newer (README, \
+         \"Install\") so that it is the `{cli}` found first on the search path, \
+         then retry."
+    )
+}
+
+/// The gate: a plan passes only if `probe(argv[0])` reports a version accepted
+/// by [`check_reported`], with or without a secret (an old CLI also makes
+/// cards that the current releases do not read). `probe` is injectable for
+/// tests; production passes [`probe`].
+pub fn gate_run(
     plan: &RunPlan,
     probe: impl FnOnce(&str) -> Result<String, String>,
 ) -> Result<(), String> {
-    if !plan.has_secrets() {
-        return Ok(());
-    }
     let bin = plan.argv.first().map(String::as_str).unwrap_or("");
     let pinned = pinned_version_for(bin)
-        .ok_or_else(|| format!("refusing a secret-bearing run of unknown binary `{bin}`"))?;
-    let reported = probe(bin).map_err(|e| refusal_text(&e, pinned))?;
-    check_reported(pinned, &reported).map_err(|e| refusal_text(&e, pinned))
+        .ok_or_else(|| format!("refusing a run of unknown binary `{bin}`"))?;
+    let text = if plan.has_secrets() {
+        refusal_text
+    } else {
+        public_refusal_text
+    };
+    let reported = probe(bin).map_err(|e| text(&e, pinned))?;
+    check_reported(pinned, &reported).map_err(|e| text(&e, pinned))
 }
 
 /// How long a probe of a CLI (`--version`, `--help`) may take before the GUI
@@ -406,9 +419,11 @@ mod tests {
     }
 
     #[test]
-    fn plan_without_secrets_is_not_probed() {
+    fn plan_without_secrets_is_probed_too() {
         let p = RunPlan::plain(vec!["ms".into(), "decode".into()]);
-        assert_eq!(gate_secret_run(&p, |_| panic!("must not probe")), Ok(()));
+        let t = gate_run(&p, |_| Ok("ms 0.0.1\n".into())).unwrap_err();
+        assert!(t.contains("older than the pinned ms "), "{t}");
+        assert!(!t.contains("secret"), "{t}");
     }
 
     #[cfg(unix)]

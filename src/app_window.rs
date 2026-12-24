@@ -2053,12 +2053,12 @@ fn spawn_and_capture(app: &mut MnemonicGuiApp, plan: crate::form::channels::RunP
         }
     };
     let program_str = program.to_string_lossy().into_owned();
-    // G1 (bug hunt 2026-11-25): a run that carries a secret goes only to a
-    // binary that reports the pinned version or newer — an older CLI can take
-    // `@env:MNEMONIC_GUI_S<i>` (or `-`) literally as the secret itself. The
-    // gate never alters the plan; a refusal spawns nothing.
-    if let Err(why) =
-        crate::cli_version::gate_secret_run(&plan, |_| crate::cli_version::probe(&program_str))
+    // G1 (bug hunt 2026-11-25): a run goes only to a binary that reports the
+    // pinned version or newer — an older CLI can take
+    // `@env:MNEMONIC_GUI_S<i>` (or `-`) literally as the secret itself, and
+    // makes cards the current releases do not read. The gate never alters the
+    // plan; a refusal spawns nothing.
+    if let Err(why) = crate::cli_version::gate_run(&plan, |_| crate::cli_version::probe(&program_str))
     {
         app.last_run_error = Some(format!("Run refused — {why}"));
         return;

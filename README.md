@@ -181,12 +181,12 @@ cargo install --locked --git https://github.com/bg002h/mnemonic-transaction --ta
 cargo install --locked --git https://github.com/bg002h/mnemonic-engrave     --tag v0.16.0                             mnemonic-engrave
 ```
 
-**Upgrading the GUI alone is not enough for secret-bearing runs.** Before any
-Run that carries a secret (a passphrase, phrase, ms1 card…), the GUI asks the
+**Upgrading the GUI alone is not enough.** Before every Run, the GUI asks the
 CLI for `--version` and refuses the run unless it is the pinned version above
-or newer: an older CLI can read the GUI's `@env:`/stdin reference as the
-secret itself and derive the wrong wallet. The copied command has the same
-requirement. Runs without a secret are not checked.
+or newer: an older CLI can make cards that the current releases do not read,
+and can read the GUI's `@env:`/stdin reference as the secret itself and derive
+the wrong wallet. The copied command has the same requirement. Validate and
+Edit as tree in the descriptor builder do not check the version.
 
 **Exit codes.** The output panel decodes each CLI's exit status by the
 constellation's exit codes: 0 done, 64 bad command line, 101 internal error,

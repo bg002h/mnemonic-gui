@@ -5606,10 +5606,10 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 
 // `pinned_version` is rendered as a monospace label in the action-bar
 // `Pinned:` row (`src/app_window.rs`), AND since the bug hunt 2026-11-25 G1
-// fix it is FUNCTIONAL: `cli_version::gate_secret_run` refuses a
-// secret-bearing run unless `mnemonic --version` reports this version or
-// newer. Bump it in lockstep with the toolkit tag; a value ahead of the
-// installed binary refuses every secret-bearing run.
+// fix it is FUNCTIONAL: `cli_version::gate_run` refuses a run unless
+// `mnemonic --version` reports this version or newer. Bump it in lockstep
+// with the toolkit tag; a value ahead of the installed binary refuses every
+// run.
 pub const SCHEMA: Schema = Schema {
     cli_name: "mnemonic",
     pinned_version: "mnemonic 0.113.0",
