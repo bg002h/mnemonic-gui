@@ -421,3 +421,23 @@ fn replace_runs_the_program_and_the_file_changes() {
     assert!(copied(&mut h, "Copy command (POSIX)").contains("--replace"));
     assert!(!box_ticked(&h, "ms:decode"));
 }
+
+#[test]
+fn stopped_notice_follows_only_the_current_form() {
+    for tab in [CliTab::Ms, CliTab::Md] {
+        let d = tempfile::tempdir().unwrap();
+        let p = existing(&d);
+        let mut h = harness(CliTab::Ms, "split", {
+            let mut v = encode(&p);
+            v.push(("--threshold", FlagValue::Number(2)));
+            v.push(("--shares", FlagValue::Number(3)));
+            v
+        });
+        press(&mut h, "Run");
+        assert!(h.query_by_label(&never_replaces(&p)).is_some());
+        h.state_mut().app_state.active_tab = tab;
+        h.state_mut().active_subcommand.insert(tab, "encode".into());
+        h.run();
+        assert!(h.query_by_label(&never_replaces(&p)).is_none());
+    }
+}
