@@ -5,6 +5,11 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 
 ## Unreleased
 
+- A revealed secret result can no longer be selected with the mouse. Ctrl+C
+  on it asks the question the Copy button asks.
+- "Edit as tree" and Validate in the descriptor builder pass the form's
+  network to the toolkit, so they work on the test networks.
+
 - The version check now runs before every Run, not only before one that carries a secret: an old `md`, `mk`, `mr` or `mnemonic` is refused on public runs too.
 
 ## mnemonic-gui [0.73.1] — 2026-12-24

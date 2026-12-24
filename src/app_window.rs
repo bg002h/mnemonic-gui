@@ -496,6 +496,13 @@ fn without_final_break(s: &str) -> &str {
     s.strip_suffix("\r\n").or_else(|| s.strip_suffix('\n')).unwrap_or(s)
 }
 
+/// One captured stream. A secret one cannot be selected: a selection would
+/// copy it with no question.
+fn output_text(ui: &mut egui::Ui, text: &str, secret: bool) {
+    let label = egui::Label::new(egui::RichText::new(text).monospace());
+    ui.add(if secret { label.selectable(false) } else { label });
+}
+
 /// The first words of the window (Brian 2026-12-23).
 const EXPERTS_NOTICE: &str = "For experts. This program is a set of forms for the mnemonic command-line tools. To make, use or restore a wallet, use Refugium Wallet instead.";
 
@@ -702,6 +709,8 @@ impl MnemonicGuiApp {
                 }
                 render_exit_badge(ui, result);
                 let secrecy = crate::output_secrecy::classify(&result.argv);
+                // The revealed secret text on the screen, if any.
+                let mut secret_shown = None;
                 if secrecy.mask_stdout || secrecy.mask_stderr {
                     ui.horizontal(|ui| {
                         ui.checkbox(&mut self.reveal_output, "reveal")
@@ -726,7 +735,12 @@ impl MnemonicGuiApp {
                     if masked {
                         ui.monospace(crate::output_secrecy::mask_text(&text));
                     } else {
-                        ui.monospace(&*text);
+                        output_text(ui, &text, secrecy.mask_stdout);
+                        if secrecy.mask_stdout {
+                            secret_shown = Some(zeroize::Zeroizing::new(
+                                without_final_break(&text).to_string(),
+                            ));
+                        }
                     }
                 }
                 // md's invalid-miniscript warning shows even with the toggle off;
@@ -764,8 +778,28 @@ impl MnemonicGuiApp {
                     if masked {
                         ui.monospace(crate::output_secrecy::mask_text(&text));
                     } else {
-                        ui.monospace(&*text);
+                        output_text(ui, &text, secrecy.mask_stderr);
+                        if secrecy.mask_stderr && secret_shown.is_none() {
+                            secret_shown = Some(zeroize::Zeroizing::new(
+                                without_final_break(&text).to_string(),
+                            ));
+                        }
                     }
+                }
+                // gui-select-copy-secret-no-warning: a revealed secret cannot
+                // be selected, so the copy key asks what the Copy button asks.
+                // A selection elsewhere, or a focused field, keeps the key.
+                if secret_shown.is_some()
+                    && ui.input(|i| {
+                        i.events
+                            .iter()
+                            .any(|e| matches!(e, egui::Event::Copy | egui::Event::Cut))
+                    })
+                    && !egui::text_selection::LabelSelectionState::load(ctx).has_selection()
+                    && !ctx.wants_keyboard_input()
+                {
+                    self.copy_warn = secret_shown.take();
+                    ctx.request_repaint();
                 }
             } else {
                 ui.label("(no run yet)");
