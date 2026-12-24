@@ -484,7 +484,7 @@ fn i1_leaf_value_proptest() {
         .unwrap();
 }
 
-/// I2 renderer↔rule faithfulness over RANDOM states: for each of the 17
+/// I2 renderer↔rule faithfulness over RANDOM states: for each of the 36
 /// conditional subs, set a random subset of flags "present", render the WHOLE
 /// form (the mode-aware path — M1), and assert every eligible flag's rendered
 /// presence/disabled state equals `conditional(state)`'s effect. Catches a
@@ -503,7 +503,7 @@ fn i2_render_faithfulness_proptest() {
                 .map(move |s| (tab, s))
         })
         .collect();
-    assert_eq!(conditional_subs.len(), 17, "expected 17 conditional subs");
+    assert_eq!(conditional_subs.len(), 36, "expected 36 conditional subs");
 
     for (tab, sub) in conditional_subs {
         let n = sub.flags.len();
