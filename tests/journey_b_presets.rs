@@ -656,3 +656,248 @@ fn a7_row9_a_bip84_testnet_bundle_checked_with_bip84_is_ok() {
     assert_eq!(r.exit_code, Some(0));
     assert!(String::from_utf8_lossy(&r.stdout).lines().any(|l| l == "result: ok"));
 }
+
+const FAMILY: &str = "--multisig-path-family";
+const MULTI_FORMS: [&str; 3] = ["bundle", "verify-bundle", "export-wallet"];
+const ASK_FAMILY: &str = "Choose the multisig path family first.";
+const ASK_FAMILY_VERIFY: &str = "Choose the multisig path family the bundle was made with first.";
+const ASK_THRESHOLD: &str = "Enter the number of signatures the wallet needs (threshold) first.";
+
+fn three_slots(h: &mut Window, sub: &str, subkey: SlotSubkey, values: [&str; 3]) {
+    let form = h.state_mut().form_state.get_mut(&key(CliTab::Mnemonic, sub)).unwrap();
+    form.slots = SlotState {
+        rows: values
+            .iter()
+            .enumerate()
+            .map(|(i, v)| SlotRow { index: i as u8, subkey, value: (*v).into() })
+            .collect(),
+    };
+    h.run();
+}
+
+/// A multisig form on testnet with three slot rows.
+fn open_multisig(sub: &str) -> Window {
+    let mut h = open(CliTab::Mnemonic, sub, None);
+    choose(&mut h, "--network", "testnet");
+    choose(&mut h, "--scheme", "wsh-sortedmulti");
+    // Public keys of the published test words, m/87'/1'/0'.
+    const KEYS: [&str; 3] = [
+        "tpubDCChhoz5Qdrkn7Z7KXawq6Ad6r3A4MUkCoVTqeWxfTkA6bHNJ3CHUEtALQdkNeixNz4446PcAmw4WKcj3mV2vb29H7sg9EPzbyCU1y2merw",
+        "tpubDC2ji5AZnYmXs3g3QeA5UEuN5na7z1z96GRRrRhtwKyxUGrtjgoHXNvzsjZ4AMNs91x92jQN4qhFUwZWNfvteyHMuXsma8D6dFmoe7im9kN",
+        "tpubDC44ZFebbFm5ZXnG5Xt8k9PpdSZXUQ4HyuU8e8u5zfutYuu8EW4MLKS54EFTfGYgeqt7P2jEEd1iCF5kSPi7Xrj6EZcsStCcAjPy97DSiLb",
+    ];
+    three_slots(&mut h, sub, SlotSubkey::Xpub, KEYS);
+    h
+}
+
+fn has(h: &Window, sub: &str, flag: &str) -> bool {
+    h.state().form_state[&key(CliTab::Mnemonic, sub)].has_value(flag)
+}
+
+#[test]
+fn a10_row1_a_multisig_scheme_seeds_nothing_and_run_waits() {
+    for sub in MULTI_FORMS {
+        let tab = CliTab::Mnemonic;
+        let mut h = open_multisig(sub);
+        assert_eq!(value(&h, tab, sub, FAMILY), "", "{sub}");
+        assert_eq!(shown(&h, FAMILY), "(choose)", "{sub}");
+        assert!(!has(&h, sub, "--threshold"), "{sub}");
+        let p = preview(&h);
+        assert!(!p.contains(FAMILY) && !p.contains("--threshold"), "{p}");
+        let ask = if sub == "verify-bundle" { ASK_FAMILY_VERIFY } else { ASK_FAMILY };
+        assert!(says(&h, ask), "{sub}");
+        assert!(!says(&h, "(threshold) first."), "{sub}: the path family is asked first");
+        assert!(run_disabled(&h), "{sub}");
+        for b in COPIES {
+            assert!(disabled(&h, b), "{sub}: {b}");
+        }
+        choose(&mut h, FAMILY, "bip87");
+        assert!(!says(&h, ask), "{sub}");
+        // The tool refuses `verify-bundle` by name without a threshold.
+        let waits = sub != "verify-bundle";
+        assert_eq!(says(&h, ASK_THRESHOLD), waits, "{sub}");
+        assert!(!says(&h, "the bundle was made with (threshold)"), "{sub}");
+        assert_eq!(run_disabled(&h), waits, "{sub}");
+        for b in COPIES {
+            assert_eq!(disabled(&h, b), waits, "{sub}: {b}");
+        }
+    }
+}
+
+#[test]
+fn a10_row2_a_chosen_path_family_and_threshold_are_sent() {
+    for sub in MULTI_FORMS {
+        for family in ["bip48", "bip87"] {
+            let mut h = open_multisig(sub);
+            choose(&mut h, FAMILY, family);
+            set(&mut h, CliTab::Mnemonic, sub, "--threshold", FlagValue::Number(2));
+            let p = preview(&h);
+            assert!(p.contains(&format!("{FAMILY} {family}")), "{sub}: {p}");
+            assert!(p.contains("--threshold 2"), "{sub}: {p}");
+            assert!(!run_disabled(&h), "{sub}");
+        }
+    }
+}
+
+#[test]
+fn a10_row3_a_single_key_scheme_a_descriptor_and_an_envelope_ask_neither() {
+    let quiet = |h: &Window, what: &str| {
+        assert!(!says(h, "multisig path family") && !says(h, "(threshold) first."), "{what}");
+        let p = preview(h);
+        assert!(!p.contains(FAMILY) && !p.contains("--threshold"), "{what}: {p}");
+    };
+    let tab = CliTab::Mnemonic;
+    for sub in MULTI_FORMS {
+        let mut h = open(tab, sub, None);
+        choose(&mut h, "--network", "testnet");
+        choose(&mut h, "--scheme", "bip84");
+        assert!(!has(&h, sub, "--threshold"), "{sub}");
+        quiet(&h, sub);
+        let mut h = open(tab, sub, None);
+        choose(&mut h, "--network", "testnet");
+        set(&mut h, tab, sub, "--descriptor", FlagValue::Text("wpkh(@0)".into()));
+        quiet(&h, sub);
+        let mut h = open_multisig(sub);
+        set(&mut h, tab, sub, "--descriptor", FlagValue::Text("wpkh(@0)".into()));
+        quiet(&h, sub);
+    }
+    let mut h = open_multisig("bundle");
+    set(&mut h, tab, "bundle", "--import-json", FlagValue::Path("/tmp/envelope.json".into()));
+    quiet(&h, "import-json");
+    assert!(!run_disabled(&h));
+}
+
+#[test]
+fn a10_row4_the_saved_seeds_of_path_family_and_threshold_are_dropped_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("state.json");
+    for old in [true, false] {
+        for seeded in [true, false] {
+            let (family, k) = if seeded { ("bip48", 2) } else { ("bip87", 3) };
+            let mut st = PersistedState {
+                schema_version: persistence::SCHEMA_VERSION,
+                presets_are_choices: true,
+                ..Default::default()
+            };
+            for sub in MULTI_FORMS {
+                st.form_state_per_subcommand.insert(
+                    key(CliTab::Mnemonic, sub),
+                    FormState::from_pairs(vec![
+                        (FAMILY, FlagValue::Dropdown(family.into())),
+                        ("--threshold", FlagValue::Number(k)),
+                    ]),
+                );
+            }
+            let mut json = serde_json::to_value(&st).unwrap();
+            if old {
+                json.as_object_mut().unwrap().remove("presets_are_choices");
+            }
+            std::fs::write(&path, serde_json::to_vec(&json).unwrap()).unwrap();
+            let back = persistence::load(&path).unwrap();
+            for sub in MULTI_FORMS {
+                let form = &back.form_state_per_subcommand[&key(CliTab::Mnemonic, sub)];
+                let kept = !(old && seeded);
+                assert_eq!(
+                    form.dropdown_value(FAMILY),
+                    kept.then_some(family),
+                    "{sub} old={old} {family}"
+                );
+                assert_eq!(form.has_value("--threshold"), kept, "{sub} old={old} {k}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a10_row5_the_path_family_help_says_it_changes_the_wallet() {
+    const SENTENCE: &str = "The path family decides which keys the wallet uses: bip48 and bip87 \
+                            give different wallets from the same seeds.";
+    for (sub, want) in [("bundle", true), ("verify-bundle", true), ("export-wallet", false)] {
+        let s = schema::mnemonic::SCHEMA.subcommands.iter().find(|s| s.name == sub).unwrap();
+        let f = s.flags.iter().find(|f| f.name == FAMILY).unwrap();
+        assert_eq!(f.help.contains(SENTENCE), want, "{sub}: {}", f.help);
+    }
+}
+
+/// Run what the form would run, with the released tool.
+fn run_form(h: &Window, sub: &str, bin: &str) -> RunResult {
+    let sch = &schema::mnemonic::SCHEMA;
+    let cmd = sch.subcommands.iter().find(|s| s.name == sub).unwrap();
+    let form = &h.state().form_state[&key(CliTab::Mnemonic, sub)];
+    let mut plan = channels::plan(sch, cmd, form, &|_: &str| None, "linux")
+        .unwrap_or_else(|r| panic!("plan refused: {}", r.code));
+    plan.argv[0] = bin.to_string();
+    mnemonic_gui::runner::run_plan(&plan).expect("runner")
+}
+
+/// Needs the released `mnemonic` (`MNEMONIC_BIN`): a 2-of-3 bundle of each path
+/// family, made on the Bundle form and checked on the Verify bundle form.
+#[test]
+fn a10_row6_a_2_of_3_bundle_of_each_path_family_is_ok() {
+    let Some(bin) = std::env::var("MNEMONIC_BIN").ok().filter(|p| !p.trim().is_empty()) else {
+        eprintln!("SKIP a10_row6: MNEMONIC_BIN is unset");
+        return;
+    };
+    // Published BIP-39 test words.
+    const PHRASES: [&str; 3] = [
+        "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+        "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong",
+        "legal winner thank year wave sausage worth useful legal winner thank yellow",
+    ];
+    let tab = CliTab::Mnemonic;
+    let fill = |sub: &str, family: &str| {
+        let mut h = open(tab, sub, None);
+        choose(&mut h, "--network", "testnet");
+        choose(&mut h, "--scheme", "wsh-sortedmulti");
+        three_slots(&mut h, sub, SlotSubkey::Phrase, PHRASES);
+        choose(&mut h, FAMILY, family);
+        set(&mut h, tab, sub, "--threshold", FlagValue::Number(2));
+        h
+    };
+    for (family, origin) in [("bip87", "m/87'/1'/0'"), ("bip48", "m/48'/1'/0'/2'")] {
+        let mut h = fill("bundle", family);
+        set(&mut h, tab, "bundle", "--json", FlagValue::Boolean(true));
+        set(&mut h, tab, "bundle", "--no-engraving-card", FlagValue::Boolean(true));
+        assert!(!run_disabled(&h), "{}", preview(&h));
+        let made = run_form(&h, "bundle", &bin);
+        assert_eq!(made.exit_code, Some(0), "{}", String::from_utf8_lossy(&made.stderr));
+        let json: serde_json::Value = serde_json::from_slice(&made.stdout).unwrap();
+        assert_eq!(json["multisig"]["cosigners"][0]["origin_path"], origin);
+
+        let mut h = fill("verify-bundle", family);
+        let form = h.state_mut().form_state.get_mut("mnemonic:verify-bundle").unwrap();
+        form.values.retain(|(k, _)| k != "--mk1" && k != "--md1");
+        let strings = |v: &serde_json::Value| -> Vec<String> {
+            v.as_array()
+                .unwrap()
+                .iter()
+                .flat_map(|x| match x.as_array() {
+                    Some(a) => a.clone(),
+                    None => vec![x.clone()],
+                })
+                .map(|x| x.as_str().unwrap().to_string())
+                .collect()
+        };
+        for (flag, field) in [("--mk1", "mk1"), ("--md1", "md1")] {
+            for card in strings(&json[field]) {
+                form.values.push((flag.into(), FlagValue::Text(card)));
+            }
+        }
+        form.secret_widgets.insert(
+            "--ms1".into(),
+            strings(&json["ms1"])
+                .iter()
+                .map(|s| mnemonic_gui::form::secret_model::SecretLineEdit::from_text(s))
+                .collect(),
+        );
+        h.run();
+        assert!(!run_disabled(&h), "{}", preview(&h));
+        let r = run_form(&h, "verify-bundle", &bin);
+        let out = String::from_utf8_lossy(&r.stdout);
+        assert!(
+            r.exit_code == Some(0) && out.lines().any(|l| l == "result: ok"),
+            "{family}: {out}{}",
+            String::from_utf8_lossy(&r.stderr)
+        );
+    }
+}

@@ -446,7 +446,10 @@ fn t6_windows_copy_for_env_only_bindings_uses_rem_set_lines() {
         .iter()
         .find(|s| s.name == "bundle wsh-multi 2 slots")
         .unwrap();
-    let (schema, sub, st) = form_state(sh, &values_of(sh));
+    let (schema, sub, mut st) = form_state(sh, &values_of(sh));
+    // A multisig copy waits for a path family; the shape names none.
+    st.values
+        .push(("--multisig-path-family".into(), FlagValue::Dropdown("bip48".into())));
     let (_, windows) = copy_commands(schema, sub, &st, &env_of(&[]));
     let t = ready(&windows);
     assert!(

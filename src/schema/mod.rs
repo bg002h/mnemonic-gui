@@ -34,12 +34,13 @@ pub struct Schema {
 /// One subcommand (e.g. `mnemonic export-wallet`).
 /// The display label of a Dropdown's `""` UNSET value: `(choose)` where the
 /// unset state is not a usable answer (DESIGN §B5: `ms hashlock --kind`; a
-/// network list; the wallet scheme of bundle, verify-bundle and convert),
-/// else `(none)`.
+/// network list; the wallet scheme of bundle, verify-bundle and convert; the
+/// multisig path family), else `(none)`.
 pub fn dropdown_unset_label(opts: &[&str]) -> &'static str {
     if opts.contains(&crate::schema::ms::HASHLOCK_KIND_ALL)
         || is_network_list(opts)
         || opts == mnemonic::TEMPLATES
+        || opts == mnemonic::MULTISIG_PATH_FAMILIES
     {
         "(choose)"
     } else {

@@ -50,25 +50,6 @@ pub const MULTISIG_TEMPLATES: &[&str] = &[
     "tr-sortedmulti-a",
 ];
 
-/// The toolkit subcommands whose `--scheme` is the named-wallet-scheme
-/// dropdown (`CliTemplate`; `--template` before the 2026-11-26 rename).
-/// `build-descriptor --scheme` (ex-`--archetype`) is a different value set
-/// and is deliberately absent.
-pub const SCHEME_TEMPLATE_SUBCOMMANDS: &[&str] =
-    &["bundle", "verify-bundle", "convert", "export-wallet", "restore"];
-
-/// The `--scheme` value the template-aware seed hook reacts to: `Some` only
-/// on a `mnemonic` form in [`SCHEME_TEMPLATE_SUBCOMMANDS`], so
-/// `build-descriptor --scheme`, `md compose --scheme` and `ms derive
-/// --origin-path` never seed `--threshold` / `--multisig-path-family`.
-pub fn scheme_seed_value<'a>(cli: &str, sub: &str, state: &'a FormState) -> Option<&'a str> {
-    if cli == "mnemonic" && SCHEME_TEMPLATE_SUBCOMMANDS.contains(&sub) {
-        state.dropdown_value("--scheme")
-    } else {
-        None
-    }
-}
-
 /// SPEC §6.10.7 taproot-multi-leaf template set (templates that require an
 /// explicit internal key). Same source-of-truth + drift-gate posture as
 /// `SINGLE_SIG_TEMPLATES`.
@@ -176,43 +157,6 @@ fn is_descriptor_non_canonical(state: &FormState) -> bool {
         .unwrap_or(false)
 }
 
-/// v0.6.0 P4 — return the template-aware default flag values for a given
-/// `--scheme` selection. Single-sig templates have no template-specific
-/// defaults (the universal defaults at the form-state seed already cover
-/// `--network` / `--account`). Multisig templates default `--threshold = 2`
-/// AND `--multisig-path-family = bip48` so the form is one-click-runnable
-/// after the user picks a multisig template.
-///
-/// The egui-frame hook in `main.rs` consumes this on `--scheme` change,
-/// applying defaults ONLY to flags that aren't already set (seed-on-empty
-/// pattern — preserves any value the user explicitly typed across template
-/// switches). The visibility gate handles the inverse direction (single-sig
-/// template → Disabled threshold/path-family); this helper handles the
-/// "fresh form ergonomics" direction.
-///
-/// SPEC reference: §6.10.7 row T1 (THRESHOLD_WITHOUT_MULTISIG),
-/// row T2 (PATH_FAMILY_WITHOUT_MULTISIG). The defaults match
-/// `mnemonic-toolkit::cmd::bundle`'s implicit "what to set for multisig
-/// templates" — `bip48` is the canonical multisig path family;
-/// threshold-of-2 is the smallest non-degenerate threshold.
-pub fn template_defaults_for(template: &str) -> Vec<(&'static str, crate::schema::FlagValue)> {
-    use crate::schema::FlagValue;
-    if SINGLE_SIG_TEMPLATES.contains(&template) {
-        // Single-sig: no template-specific defaults.
-        Vec::new()
-    } else {
-        // All other templates are multisig (or external like --descriptor
-        // mode, which doesn't use --scheme). Seed canonical defaults.
-        vec![
-            ("--threshold", FlagValue::Number(2)),
-            (
-                "--multisig-path-family",
-                FlagValue::Dropdown("bip48".into()),
-            ),
-        ]
-    }
-}
-
 fn template_is_in(state: &FormState, names: &[&str]) -> bool {
     state
         .dropdown_value("--scheme")
@@ -221,9 +165,8 @@ fn template_is_in(state: &FormState, names: &[&str]) -> bool {
 }
 
 /// `--multisig-path-family` belongs to a multisig scheme (bundle, verify-bundle,
-/// export-wallet). Its list has no "(none)", so without this the first entry,
-/// `bip48`, went to the tool with every scheme, and with a one-key scheme the
-/// tool refuses the whole command (journey 2026-12-23 c2).
+/// export-wallet): with a one-key scheme the tool refuses the whole command
+/// (journey 2026-12-23 c2), so a value left from another scheme is not sent.
 fn path_family_needs_multisig(state: &FormState, vis: &mut FlagVisibility) {
     let scheme_off = state.has_value("--descriptor");
     if scheme_off || !template_is_in(state, MULTISIG_TEMPLATES) {
@@ -248,6 +191,8 @@ pub fn bundle(state: &FormState) -> FlagVisibility {
     // The envelope stands in for the scheme, and the tool refuses both.
     if state.has_value("--import-json") {
         vis.push(("--scheme", Visibility::Disabled));
+        vis.push(("--threshold", Visibility::Disabled));
+        vis.push(("--multisig-path-family", Visibility::Disabled));
     } else if !has_descriptor && !has_descriptor_file {
         vis.push(("--scheme", Visibility::Required));
     }
@@ -1371,6 +1316,28 @@ pub fn run_blocker(cli: &str, sub: &str, state: &FormState) -> Option<&'static s
             _ => {}
         }
     }
+    // A multisig wallet's path family and threshold are the holder's: a seeded
+    // bip48 called a correct bip87 bundle a mismatch, and a seeded 2 made a
+    // 3-of-5 wallet 2-of-5. `verify-bundle` refuses a missing threshold by
+    // name; `export-wallet` takes every key as the threshold, unasked.
+    if cli == "mnemonic"
+        && matches!(sub, "bundle" | "verify-bundle" | "export-wallet")
+        && template_is_in(state, MULTISIG_TEMPLATES)
+        && !state.has_value("--descriptor")
+        && !state.has_value("--descriptor-file")
+        && !(sub == "bundle" && state.has_value("--import-json"))
+    {
+        if state.dropdown_value("--multisig-path-family").unwrap_or("").is_empty() {
+            return Some(if sub == "verify-bundle" {
+                CHOOSE_VERIFY_PATH_FAMILY
+            } else {
+                CHOOSE_PATH_FAMILY
+            });
+        }
+        if sub != "verify-bundle" && !state.has_value("--threshold") {
+            return Some(ENTER_THRESHOLD);
+        }
+    }
     // SPEC_gui_positional_intake §4: cards pasted into the "Cards (any kind)"
     // rows are not part of the command until sorted into their fields. Never
     // auto-sort: the user sees where each card went before it is used.
@@ -1411,6 +1378,17 @@ pub const CHOOSE_BUNDLE_SCHEME: &str = "Choose the wallet's scheme first.";
 
 /// The same on `mnemonic verify-bundle`.
 pub const CHOOSE_VERIFY_SCHEME: &str = "Choose the scheme the bundle was made with first.";
+
+/// Why Run is off on a multisig `bundle` or `export-wallet` with no path family.
+pub const CHOOSE_PATH_FAMILY: &str = "Choose the multisig path family first.";
+
+/// The same on `mnemonic verify-bundle`.
+pub const CHOOSE_VERIFY_PATH_FAMILY: &str =
+    "Choose the multisig path family the bundle was made with first.";
+
+/// Why Run is off on a multisig `bundle` or `export-wallet` with no threshold.
+pub const ENTER_THRESHOLD: &str =
+    "Enter the number of signatures the wallet needs (threshold) first.";
 
 /// Notices shown beside a form's result (DESIGN §B5).
 pub fn form_notices(cli: &str, sub: &str, state: &FormState) -> Vec<&'static str> {

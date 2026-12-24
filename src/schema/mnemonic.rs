@@ -182,7 +182,9 @@ const LANGUAGES: &[&str] = &[
     "spanish",
 ];
 
-const MULTISIG_PATH_FAMILIES: &[&str] = &["bip48", "bip87"];
+// `""` first, shown "(choose)": the two give different wallets, so none is
+// preset.
+pub(crate) const MULTISIG_PATH_FAMILIES: &[&str] = &["", "bip48", "bip87"];
 
 const EXPORT_FORMATS: &[&str] = &[
     "bitcoin-core",
@@ -559,7 +561,9 @@ const BUNDLE_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(MULTISIG_PATH_FAMILIES),
         required: false,
         repeating: false,
-        help: "Multisig derivation path family (default bip87).",
+        help: "Multisig derivation path family (default bip87). The path family decides \
+               which keys the wallet uses: bip48 and bip87 give different wallets from the \
+               same seeds.",
         secret: false,
         default_value: None,
         global: false,
@@ -1490,7 +1494,8 @@ const VERIFY_BUNDLE_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(MULTISIG_PATH_FAMILIES),
         required: false,
         repeating: false,
-        help: "Multisig derivation path family.",
+        help: "Multisig derivation path family. The path family decides which keys the \
+               wallet uses: bip48 and bip87 give different wallets from the same seeds.",
         secret: false,
         default_value: None,
         global: false,

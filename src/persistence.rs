@@ -615,18 +615,25 @@ fn normalize_loaded_form_values(state: &mut PersistedState) {
 
 /// A value that an earlier version's form held without the holder choosing it:
 /// the main network, the first wallet scheme (and `bundle`'s bip84 seed),
-/// `restore`'s first format, and the first entry of the lists that now start
-/// empty.
+/// `restore`'s first format, the first entry of the lists that now start
+/// empty, and a scheme choice's `bip48` and threshold 2.
 fn is_earlier_preset(
     tab: CliTab,
     sub: &str,
     flag: &crate::schema::FlagSchema,
     value: &FlagValue,
 ) -> bool {
+    // The path family and threshold that a scheme choice used to seed.
+    let multisig_form = tab == CliTab::Mnemonic
+        && matches!(sub, "bundle" | "verify-bundle" | "export-wallet");
+    if flag.name == "--threshold" {
+        return multisig_form && matches!(value, FlagValue::Number(2));
+    }
     let FlagValue::Dropdown(s) = value else {
         return false;
     };
     match flag.name {
+        "--multisig-path-family" => multisig_form && s == "bip48",
         "--network" => {
             s == "mainnet"
                 && matches!(flag.kind, FlagKind::Dropdown(o) if o.first() == Some(&"mainnet"))

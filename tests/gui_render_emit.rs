@@ -103,7 +103,7 @@ fn exact_render_seeded_conditional_form_disables_multisig_only_flags() {
   --scheme                  dropdown[bip44,bip49,bip84,bip86,wsh-multi,wsh-sortedmulti,sh-wsh-multi,sh-wsh-sortedmulti,tr-multi-a,tr-sortedmulti-a,(none)]  (required) -> <empty>
   --descriptor              text  (required) -> <empty>
   --threshold               number  -> <unset>
-  --multisig-path-family    dropdown[bip48,bip87]  -> bip48 [disabled]
+  --multisig-path-family    dropdown[(choose),bip48,bip87]  -> <empty> [disabled]
   --network                 dropdown[mainnet,testnet,signet,regtest]  -> <empty>
   --account                 number  -> <unset>
   --format                  dropdown[bitcoin-core,bitcoin-core-addresses,bip388,coldcard,coldcard-multisig,jade,sparrow,specter,electrum,green,bsms,descriptor,coldcard-edge]  -> bitcoin-core

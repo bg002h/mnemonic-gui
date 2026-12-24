@@ -98,16 +98,6 @@ pub struct MnemonicGuiApp {
     /// paste this frame (via the `secret_widget::paste_warn_id()` ctx-data
     /// bus); drives the informational paste-warn modal. Cleared on Dismiss.
     pending_paste_warn: bool,
-    /// v0.6.0 P4 — last-observed `--scheme` value per form key, used by
-    /// the per-frame template-aware-seed hook in `update()`. None means
-    /// "no template was selected last frame" (either the form is new or
-    /// the user cleared --scheme). On every frame, if the current
-    /// template differs from this value, the hook seeds template-specific
-    /// defaults for any Unset/absent flags via
-    /// `form::conditional::template_defaults_for`. Seed-on-empty
-    /// discipline preserves user-typed values across template switches —
-    /// no auto-clear, no destructive mutation, no undo affordance needed.
-    last_template: BTreeMap<String, Option<String>>,
     /// v0.35.0 Phase-8 wiring: the state.json path resolved ONCE in
     /// `main()` (SPEC Decision 1 — `on_exit` saves to THIS stored path;
     /// re-resolving could diverge if the env mutated mid-run). `None` →
@@ -362,7 +352,6 @@ impl MnemonicGuiApp {
             replace_grant: None,
             confirm_closed_by_load: None,
             pending_paste_warn: false,
-            last_template: BTreeMap::new(),
             state_path,
             draft_warning,
             load_notice: loaded.load_notice,
@@ -858,10 +847,6 @@ impl MnemonicGuiApp {
             // SPEC_gui_secret_from_file §3.8: a post-load note ends when the
             // form is left.
             crate::form::secret_file::note_form(ctx, &key);
-            // v0.6.0 P4: snapshot last-frame's --scheme BEFORE the
-            // `form_state` mutable borrow, so the post-render hook can
-            // compare without a second `self.last_template` borrow conflict.
-            let last_template_for_key = self.last_template.get(&key).cloned().flatten();
             let state = self
                 .form_state
                 .entry(key.clone())
@@ -1204,38 +1189,6 @@ impl MnemonicGuiApp {
 
             ui.separator();
 
-            // v0.6.0 P4 — template-aware default seed. Fires on transitions
-            // (current template != last-frame's template). For each
-            // template-specific default returned by `template_defaults_for`,
-            // seeds into state.values ONLY when the flag isn't already set
-            // (seed-on-empty discipline — preserves any user-typed value
-            // across template switches; never overwrites, never clears).
-            // The visibility gate handles the opposite direction
-            // (single-sig template → Disabled threshold/path-family); this
-            // hook handles the "fresh form ergonomics" direction.
-            // Scoped to the toolkit wallet-scheme consumers: since the
-            // 2026-11-26 rename `build-descriptor --scheme` (ex-`--archetype`)
-            // shares the flag name but is not a `CliTemplate`, and seeding
-            // `--threshold` there would change its argv.
-            let current_template = crate::form::conditional::scheme_seed_value(
-                active_tab.bin_name(),
-                sub.name,
-                state,
-            )
-            .map(String::from);
-            let template_changed = current_template != last_template_for_key;
-            if template_changed {
-                if let Some(new_template) = &current_template {
-                    for (name, default_value) in
-                        crate::form::conditional::template_defaults_for(new_template)
-                    {
-                        if !state.has_value(name) {
-                            state.values.push((name.to_string(), default_value));
-                        }
-                    }
-                }
-            }
-
             // Snapshot the PLANNED invocation BEFORE the action bar so we can
             // drop the `state` mutable borrow ahead of any `self`-touching
             // callback (Run / pending_confirm_argv).
@@ -1410,13 +1363,6 @@ impl MnemonicGuiApp {
             let unsorted_cards =
                 crate::form::card_intake::unsorted_count(sch.cli_name, sub.name, state);
             let _ = state; // explicit end-of-life for clarity
-            // v0.6.0 P4 — update last_template AFTER state borrow ends.
-            // `template_changed` was computed inside the state-borrow scope;
-            // the inserted value is the post-render `current_template`.
-            if template_changed {
-                self.last_template.insert(key.clone(), current_template);
-            }
-
             let mut copy_posix = false;
             let mut copy_windows = false;
             let mut copy_spec = false;
