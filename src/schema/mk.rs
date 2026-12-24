@@ -64,15 +64,7 @@ const INSPECT_POSITIONALS: &[PositionalArgSchema] = &[PositionalArgSchema {
 
 // `mk encode --xpub --origin-path [--origin-fingerprint|--privacy-preserving]
 //            [--policy-id-stub]... [--from-md1]... [--chunk-set-id]
-//            [--force-chunked]
-//
-// MIRRORED SINCE THE PIN MOVED TO mk-cli-v0.13.0. It exists in mk-cli 0.13.0 but this repo
-// pins mk-cli-v0.11.0 (pinned-upstream.toml), and this schema mirrors the
-// PINNED CLI, not whatever is on the developer's PATH. Adding it made
-// `mk_schema_flag_names_match_help_text` pass locally against a 0.13.0 build
-// and FAIL in CI with the drift inverted ("only in schema"). Re-add it in the
-// same commit that moves the pin to >= 0.13.0.
-//            [--force-long-code] [--json]`
+//            [--json]`
 //
 // Upstream mutual-exclusion: `--origin-fingerprint` ↔ `--privacy-preserving`,
 // enforced ONLY by a runtime guard at `mk-cli/src/cmd/encode.rs:58-62`
