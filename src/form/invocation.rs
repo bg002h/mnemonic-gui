@@ -430,7 +430,7 @@ pub fn assemble_argv_with_sources(
                         // scalar = 1-element vec; row order = vec order =
                         // visual order (argv order preserved). Empty rows
                         // (added-but-blank) emit nothing; Run names them
-                        // (`conditional::empty_row_blocker`).
+                        // (`conditional::left_out_blocker`).
                         if w.is_empty() && by_place {
                             argv.push(flag.name.to_string());
                             mask.push(false);

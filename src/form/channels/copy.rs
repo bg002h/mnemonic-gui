@@ -109,6 +109,11 @@ pub fn copy_commands_with(
             return (CopyState::Disabled(t.clone()), CopyState::Disabled(t));
         }
     };
+    // Run's other stop: a key the form states and the command leaves out.
+    if let Some(b) = crate::form::conditional::keys_not_sent(sub, state, &plan.argv) {
+        let t = format!("Copy disabled — {b}");
+        return (CopyState::Disabled(t.clone()), CopyState::Disabled(t));
+    }
     // cmd.exe has no pipe fd: the Windows Copy plans with the environment
     // before a pipe (policy P2 puts stdin and fds first for Run and for the
     // POSIX Copy), so a holder with no Run path off Linux keeps the env-bound

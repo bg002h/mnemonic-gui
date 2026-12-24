@@ -10,6 +10,7 @@ use hunt_common::{
     a_value, blocked, off, pick, says, schemas, slots, sub_of, text, window, with_form, A, ABANDON,
     B, LEGAL,
 };
+use mnemonic_gui::form::channels::copy::{copy_commands, CopyState};
 use mnemonic_gui::form::conditional::keys_not_sent;
 use mnemonic_gui::form::invocation::{assemble_argv, is_gui_managed_flag};
 use mnemonic_gui::form::secret_widget::SecretLineEdit;
@@ -281,6 +282,24 @@ fn hunt_f2_the_stated_keys_are_compared_with_the_command() {
     let short: Vec<String> = argv.into_iter().filter(|t| !t.starts_with("@2.")).collect();
     let why = keys_not_sent(sub_of("bundle"), &st, &short).expect("a key is missing");
     assert!(why.contains("3 keys") && why.contains("@2"), "{why}");
+    // Copy stops where Run stops. No form of the program leaves a filled slot
+    // out, so this one is `bundle` without its `--slot` flag.
+    let real = sub_of("bundle");
+    let flags: Vec<_> = real.flags.iter().filter(|f| f.name != "--slot").cloned().collect();
+    let dropping = SubcommandSchema {
+        name: real.name,
+        human_name: real.human_name,
+        flags: flags.leak(),
+        positional_args: real.positional_args,
+        allows_slots: real.allows_slots,
+        stdin_secret: real.stdin_secret,
+        secret_output: real.secret_output,
+        conditional: real.conditional,
+    };
+    let said = "Copy disabled — The form has 3 keys, but the command leaves out @0, @1, @2.";
+    let (posix, windows) = copy_commands(&schema::mnemonic::SCHEMA, &dropping, &st, &|_| None);
+    assert_eq!(posix, CopyState::Disabled(said.into()));
+    assert_eq!(windows, CopyState::Disabled(said.into()));
 }
 
 /// The draft side of every form: a repeating field comes back with as many
