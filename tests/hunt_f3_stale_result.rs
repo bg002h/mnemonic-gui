@@ -13,7 +13,7 @@ use mnemonic_gui::form::slot_editor::{SlotRow, SlotSubkey};
 use mnemonic_gui::schema::FormState;
 
 const MADE: &str = "tb1q-of-this-run";
-const GONE: &str = "The last result was removed";
+const GONE: &str = "The last result was removed: it belonged to an earlier run. Press Run for a new one.";
 
 /// A `mnemonic` that prints one line, alone on `$PATH`. (nextest runs each row
 /// in its own process.)

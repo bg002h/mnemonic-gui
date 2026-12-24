@@ -527,7 +527,7 @@ fn output_text(ui: &mut egui::Ui, text: &str, secret: bool) {
 const EXPERTS_NOTICE: &str = "For experts. This program is a set of forms for the mnemonic command-line tools. To make, use or restore a wallet, use Refugium Wallet instead.";
 
 /// In the place of a result that no longer belongs to the form.
-const RESULT_REMOVED: &str = "The last result was removed: it belonged to an earlier run, not to the form as it is now. Press Run for a new one.";
+const RESULT_REMOVED: &str = "The last result was removed: it belonged to an earlier run. Press Run for a new one.";
 
 /// Closes the notice about what loading the settings file did.
 const CLOSE_NOTICE: &str = "Close this message";
