@@ -803,8 +803,24 @@ pub fn mk_encode(state: &FormState) -> FlagVisibility {
     if SINGLE_CARD.iter().any(|f| state.has_value(f)) {
         vis.push(("--in", Visibility::Disabled));
     }
+    // gui-journey-no-guidance-order: mk refuses a card bound to no wallet
+    // policy (with `--in` too); any one of the three binds it.
+    if !has_policy_binding(state) {
+        for flag in POLICY_BINDING {
+            vis.push((flag, Visibility::Required));
+        }
+    }
     vis
 }
+
+const POLICY_BINDING: [&str; 3] = ["--policy-id-stub", "--from-md1", "--from-md1-set"];
+
+fn has_policy_binding(state: &FormState) -> bool {
+    POLICY_BINDING.iter().any(|f| state.has_value(f))
+}
+
+const FILL_ONE_POLICY_BINDING: &str =
+    "Fill one of --policy-id-stub, --from-md1 or --from-md1-set first.";
 
 /// v0.2 D.3: `md encode` conditionals.
 ///
@@ -1291,6 +1307,9 @@ pub fn run_blocker(cli: &str, sub: &str, state: &FormState) -> Option<&'static s
                  whatever your wallet's kind is",
             );
         }
+    }
+    if cli == "mk" && sub == "encode" && !has_policy_binding(state) {
+        return Some(FILL_ONE_POLICY_BINDING);
     }
     // Journey 2026-12-23 i11: without a network mr takes main, and a signet
     // card reads as another wallet with exit 0. Measured on the pinned mr:

@@ -620,7 +620,7 @@ fn emit_one(
             if !v.is_empty() => {
                 argv.push(flag.name.to_string());
                 mask.push(false);
-                argv.push(v.clone());
+                argv.push(crate::secrets::unlabelled_xpub(flag.name, v).to_string());
                 // A non-secret Text flag whose VALUE names a secret node
                 // (`restore --from ms1=<card>`) is a secret SOURCE by
                 // content (DESIGN §A4.1), whatever follows the `=`.

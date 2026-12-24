@@ -577,9 +577,20 @@ const HEX_VALUE_FIELDS: &[(&str, &str)] = &[
     ("mt encode", "--to"),
 ];
 
+/// The `--xpub` value without the label of the line `ms derive` prints it on
+/// (`account_xpub:        xpub…`). Only that label before an extended PUBLIC
+/// key is taken off; any other text comes back unchanged and is judged whole.
+pub fn unlabelled_xpub<'a>(flag: &str, value: &'a str) -> &'a str {
+    match value.trim().strip_prefix("account_xpub:").map(str::trim) {
+        Some(key) if flag == "--xpub" && parses_as_extended_public_key(key) => key,
+        _ => value,
+    }
+}
+
 fn judge_text(form: &str, flag: &str, value: &str) -> Standing {
     use crate::value_forms::ValueForm;
     use PublicTextRefusal as R;
+    let value = unlabelled_xpub(flag, value);
     if value.is_empty() {
         return Standing::Public;
     }
