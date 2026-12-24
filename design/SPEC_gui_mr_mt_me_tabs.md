@@ -331,8 +331,8 @@ it never exits for it (adapted from Astra's platform.rs).
 1. **Toolkit installer** learns `mt` and `me` (release archives exist), and
    `mr` once `w1-bi-13` ships one. The installer pins exact tags, and
    `INSTALLER_SHA` must agree with `pinned-upstream.toml`, so this is two
-   steps: the installer code (it can pin today's `mt-cli-v0.2.0` and
-   `v0.13.0`), then, after step 4's tags, a pin bump in the installer and a
+   steps: the installer code (the first musl archive tags were `mt-cli-v0.3.0` and
+   `v0.14.0`), then, after step 4's tags, a pin bump in the installer and a
    new `INSTALLER_SHA` in the same change as the GUI's `[mt] [me]` pins.
    Without it the secret-channel gate goes red the moment `[mt] [me]` are
    pinned (C1).
