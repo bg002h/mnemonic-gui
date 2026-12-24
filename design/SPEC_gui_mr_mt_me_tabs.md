@@ -105,9 +105,7 @@ Two more things every new tab inherits and must not reuse blindly:
 
 ### 3.1 `mt` — `encode`, `decode`, `verify`, `inspect`
 
-- `repair` (mt #36) follows the repair-move ruling (thread "Add mt repair
-  verb"): if per-format repair becomes a hidden pointer to `mnemonic repair`,
-  the tab does not show it.
+- The tab omits `mt repair`, now a hidden pointer to `mnemonic repair`.
 - `--bitcoin-cli PATH` is a path widget on `encode`, `decode` and `inspect` (not
   `verify`): they ask a local node by themselves when `bitcoin-cli` answers, with no
   timeout, so the window freezes while they run, and a desktop-launched GUI's short
