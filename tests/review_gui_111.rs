@@ -41,6 +41,10 @@ fn an_account_or_slot_the_tool_does_not_use_stops_the_run() {
             .with_slots(slots(&[(0, SlotSubkey::Phrase, LEGAL)]));
         let why = blocked(sch, sub_of(sub), &st);
         assert!(why.contains("Slot @0.phrase is not used"), "{sub}: {why:?}");
+        // The other remedy, as printed: with the slot removed the run is open.
+        let mut st = st;
+        st.slots.rows.remove(0);
+        assert_eq!(blocked(sch, sub_of(sub), &st), "", "{sub}");
         // A descriptor with places for its keys needs the slots.
         let st = beside("--descriptor", text(AT), 0).with_slots(slots(&[(0, SlotSubkey::Xpub, A)]));
         assert_eq!(blocked(sch, sub_of(sub), &st), "", "{sub}");
