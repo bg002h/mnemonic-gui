@@ -230,7 +230,7 @@ DECIDED (the repo records every holder-visible and gate change there):
 - The four mirror tests keep their names (`{mnemonic,md,ms,mk}_schema_flag_names_match_help_text`). DECIDED: CI
   and other docs name them; a rename is churn with no reader.
 - NEW `schema_mirror_fails_when_gui_schema_fails` (TRACE G6-1), `#[cfg(unix)]`. It writes a stub script to
-  `env!("CARGO_TARGET_TMPDIR")/g6-stub-md` (a compile-time macro: the variable is unset at run time, so `std::env::var` would panic) (mode 0755) that, when its first argument is `gui-schema`, prints
+  `Path::new(env!("CARGO_TARGET_TMPDIR")).join("g6-stub-md")` (mode 0755, using the compile-time directory) that, when its first argument is `gui-schema`, prints
   `stub: gui-schema refused` to stderr and exits 1, and otherwise `exec`s the real md (`resolve_bin("md")`) with all
   arguments. It then runs its own test binary (`std::env::current_exe()`) with arguments
   `md_schema_flag_names_match_help_text --exact` and `MD_BIN` set to the stub, captures stdout and stderr, and
