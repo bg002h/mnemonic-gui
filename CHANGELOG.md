@@ -157,6 +157,8 @@ Upgrading the GUI alone is not enough: before a secret-bearing Run the GUI refus
 
 ## mnemonic-gui [0.65.0] — 2026-12-01
 
+Internal cleanup removed unused code (#75) and revised documentation (#78).
+
 Upgrading the GUI alone is not enough: before a secret-bearing Run the GUI refuses a `mnemonic` older than 0.110.0, an `md` older than 0.23.0 or an `mk` older than 0.19.0 (`ms` stays at 0.22.0). Install the pinned CLI versions listed in the README's "Install" section.
 
 Pin mnemonic-toolkit v0.110.0 (was v0.109.0). md-cli v0.23.0, ms-cli v0.22.0 and mk-cli v0.19.0 stay.
