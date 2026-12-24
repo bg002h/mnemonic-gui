@@ -196,6 +196,86 @@ fn a7_row1_the_22_forms_start_with_no_network_and_run_waits() {
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
+const COPIES: [&str; 2] = ["Copy command (POSIX)", "Copy command (Windows)"];
+
+fn disabled(h: &Window, label: &str) -> bool {
+    h.get_by_label(label).is_disabled()
+}
+
+/// Both copy commands of an ordinary form, as `channels` gives them.
+fn copy_states(h: &Window, tab: CliTab, sub: &str) -> Vec<channels::copy::CopyState> {
+    let sch = match tab {
+        CliTab::Mnemonic => &schema::mnemonic::SCHEMA,
+        CliTab::Md => &schema::md::SCHEMA,
+        CliTab::Ms => &schema::ms::SCHEMA,
+        CliTab::Mk => &schema::mk::SCHEMA,
+        _ => panic!("no network form on this tab"),
+    };
+    let s = sch.subcommands.iter().find(|s| s.name == sub).unwrap();
+    let (posix, windows) =
+        channels::copy::copy_commands(sch, s, &h.state().form_state[&key(tab, sub)], &|_| None);
+    vec![posix, windows]
+}
+
+/// A copied command never leaves out a choice Run waits for.
+#[test]
+fn a3_no_copy_leaves_out_a_choice_run_waits_for() {
+    let off = |text: &str| {
+        let state = channels::copy::CopyState::Disabled(format!("Copy disabled — {text}"));
+        vec![state.clone(), state]
+    };
+    for (tab, sub) in FORMS {
+        let h = open(tab, sub, None);
+        assert_eq!(copy_states(&h, tab, sub), off(ASK_NETWORK), "{sub}");
+        for b in COPIES {
+            assert!(disabled(&h, b), "{sub}: {b}");
+        }
+    }
+    for (sub, ask) in [("bundle", ASK_BUNDLE), ("verify-bundle", ASK_VERIFY)] {
+        let tab = CliTab::Mnemonic;
+        let mut h = open(tab, sub, None);
+        choose(&mut h, "--network", "testnet");
+        assert_eq!(copy_states(&h, tab, sub), off(ask), "{sub}");
+        for b in COPIES {
+            assert!(disabled(&h, b), "{sub}: {b}");
+        }
+    }
+}
+
+/// Tree mode builds its copy texts apart from the other forms.
+#[test]
+fn a3_tree_mode_copies_wait_for_the_network() {
+    use mnemonic_gui::form::tree_model::{TreeNode, TreeState};
+
+    let (tab, sub) = (CliTab::Mnemonic, "build-descriptor");
+    let mut h = open(tab, sub, None);
+    let mut tree = TreeState::fresh();
+    tree.enabled = true;
+    tree.root = TreeNode {
+        kind: "pk".into(),
+        key: "xpub6CatWdiZiodmUeTDp8LT5or8nmbKNcuyvz7WyksVFkKB4RHwCD3XyuvPEbvqAQY3rAPshWcMLoP2fMFMKHPJ4ZeZXYVUhLv1VMrjPC7PW6V".into(),
+        ..Default::default()
+    };
+    tree.recompute_next_id();
+    h.state_mut().form_state.get_mut(&key(tab, sub)).unwrap().tree = Some(tree);
+    h.run();
+
+    assert!(run_disabled(&h));
+    for b in COPIES {
+        assert!(disabled(&h, b), "no network: {b}");
+    }
+    // The spec JSON carries no network.
+    assert!(!disabled(&h, "Copy spec JSON"));
+    h.get_by_label(COPIES[0]).hover();
+    h.run();
+    assert!(says(&h, &format!("Copy disabled — {ASK_NETWORK}")));
+
+    choose(&mut h, "--network", "testnet");
+    for b in COPIES {
+        assert!(!disabled(&h, b), "network chosen: {b}");
+    }
+}
+
 #[test]
 fn a7_row2_a_chosen_mainnet_stands_in_the_command() {
     let mut h = open(CliTab::Md, "address", None);

@@ -1332,6 +1332,12 @@ impl MnemonicGuiApp {
             } else {
                 None
             };
+            // The tree-mode command copies are gated as Run is, like the others
+            // (`copy_commands`). The spec JSON carries no network and stays.
+            let tree_command_block = tree_mode
+                .then(|| crate::form::conditional::run_blocker(sch.cli_name, sub.name, state))
+                .flatten()
+                .map(|b| format!("Copy disabled — {b}"));
             let needs_confirm = secrets::should_confirm_run(sub, state)
                 || run_plan
                     .as_ref()
@@ -1384,6 +1390,14 @@ impl MnemonicGuiApp {
                     crate::form::channels::copy::CopyState::Disabled(w) => (None, Some(w.clone())),
                 }
             };
+            let ((copy_posix_text, copy_posix_tip), (copy_windows_text, copy_windows_tip)) =
+                match tree_command_block {
+                    Some(t) => ((None, Some(t.clone())), (None, Some(t))),
+                    None => (
+                        (copy_posix_text, copy_posix_tip),
+                        (copy_windows_text, copy_windows_tip),
+                    ),
+                };
             // DESIGN §B5: a form may block Run until a choice is made (ms
             // hashlock's --kind), and carry notices beside its result.
             // SPEC_gui_secret_from_file §3.6: a pending load blocks Run and
