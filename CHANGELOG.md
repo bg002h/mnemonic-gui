@@ -114,7 +114,6 @@ Upgrading the GUI alone is not enough: before a secret-bearing Run the GUI refus
 Pin move to ms-cli v0.24.0, and a dependency security bump. Only the `ms` pin changes; every other pin in `pinned-upstream.toml` is as in 0.68.0.
 
 - **Dependency advisory fix.** `serde_json` is now 1.0.157 (RUSTSEC-2026-0649 and RUSTSEC-2026-0650). Nothing else in the dependency lock moved.
-
 - **Pin ms-cli v0.24.0 (was v0.23.0).** mnemonic-toolkit v0.110.0, md-cli v0.23.0 and mk-cli v0.19.0 stay. `ms gui-schema` is byte-identical to 0.23.0, so no form, flag or default changes. The schema's `pinned_version` floor moves with the tag: a secret-bearing Run now refuses an `ms` older than 0.24.0. The README install line and the secret-channel identity files (`measured_with.json` with the new sha256, `reinterpret.json`) move too. The one output change the GUI shows is the `ms hashlock` card, which now names ms-cli 0.24.0.
 - **Secret channels re-measured** against ms 0.24.0 on the installer's binaries: no row, plan or Copy recipe changed, only the version strings and the identity file.
 - **CI.** `schema-mirror.yml` INSTALLER_SHA is now da9863a5, the toolkit merge commit (tk#297) whose installer ships ms 0.24.0; every other installer pin is unchanged.
