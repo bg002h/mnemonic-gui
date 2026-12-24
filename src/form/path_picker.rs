@@ -338,7 +338,7 @@ pub fn browse_button(
 }
 
 /// The note shown when a dialog answers a path that is not valid UTF-8.
-pub const NOT_UTF8_NOTE: &str = "that path is not valid UTF-8; type it instead";
+pub const NOT_UTF8_NOTE: &str = "That path is not valid UTF-8. Please rename it or choose another path.";
 
 #[cfg(test)]
 mod tests {
