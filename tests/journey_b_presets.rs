@@ -1114,3 +1114,12 @@ fn threshold_warning_counts_slot_indices_not_rows() {
     set(&mut h, tab, sub, "--threshold", FlagValue::Number(2));
     assert!(!says(&h, "More signatures than keys"));
 }
+
+#[test]
+fn window_wait_note_tracks_the_offline_switch() {
+    use mnemonic_gui::run_note::WAIT_NOTE;
+    let mut h = open(CliTab::Mt, "decode", None);
+    assert!(says(&h, WAIT_NOTE));
+    set(&mut h, CliTab::Mt, "decode", "--offline", FlagValue::Boolean(true));
+    assert!(!says(&h, WAIT_NOTE));
+}
