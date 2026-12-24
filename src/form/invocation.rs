@@ -15,14 +15,13 @@ use crate::schema::{
     TimestampValue, Visibility,
 };
 
-/// F5 — the 5 nested `#[command(subcommand)]` parents in the toolkit's
-/// `mnemonic` CLI. The toolkit's `gui-schema` FLATTENS every nested
+/// F5 — the nested `#[command(subcommand)]` parents in the supported CLIs. The toolkit's `gui-schema` FLATTENS every nested
 /// subcommand as `format!("{parent}-{child}")`, but clap parses the NESTED
 /// grammar (`mnemonic seed-xor combine …`, NOT `mnemonic seed-xor-combine …`
 /// — the latter is an "unrecognized subcommand", clap exit 64). Both parent
 /// AND child names contain hyphens, so no naive hyphen-split works; the ONLY
 /// reliable discriminator is this CLOSED set of complete-token prefixes.
-/// A future 6th nested parent MUST be added here (the tripwire unit test fires
+/// A future nested parent MUST be added here (the tripwire unit test fires
 /// if a schema subcommand flattens under an unlisted parent).
 const NESTED_PARENTS: &[&str] = &[
     "seed-xor",
@@ -199,7 +198,7 @@ pub enum ShellFlavor {
 ///   1. `argv[0]` = `schema.cli_name`. No absolute path.
 ///   2. `argv[1..]` (before flags) = the NESTED token sequence for
 ///      `subcommand.name` per [`subcommand_argv_tokens`] — a `[parent, child]`
-///      pair for the 5 nested `#[command(subcommand)]` parents (F5), else the
+///      pair for the nested `#[command(subcommand)]` parents (F5), else the
 ///      flat name as a single token.
 ///   3. Flag emission order = `subcommand.flags` declaration order.
 ///   4. Repeating flags emit one argv pair per FormState entry in form-
@@ -267,7 +266,7 @@ pub fn assemble_argv_with_sources(
     let mut mask: Vec<bool> = Vec::new();
     argv.push(schema.cli_name.to_string());
     mask.push(false);
-    // F5: emit the NESTED token sequence (`[parent, child]` for the 5 nested
+    // F5: emit the NESTED token sequence (`[parent, child]` for the nested
     // `#[command(subcommand)]` parents, else the flat name). One
     // `mask.push(false)` per token — both tokens are non-secret, so mask/argv
     // parallelism is preserved.
@@ -919,10 +918,10 @@ pub(crate) fn cmd_quote(s: &str) -> String {
 mod nested_argv_tests {
     use super::{subcommand_argv_tokens, NESTED_PARENTS};
 
-    /// F5 tripwire: the 5 nested parents split into a `[parent, child]` pair,
+    /// F5 tripwire: the nested parents split into a `[parent, child]` pair,
     /// and flat subcommands pass through UNSPLIT. Guards the closed-prefix
     /// split rule against a naive hyphen-split regression and against a
-    /// future 6th nested parent being added to the schema without being
+    /// future nested parent being added to the schema without being
     /// registered in `NESTED_PARENTS`.
     #[test]
     fn nested_parents_split_flat_subcommands_pass_through() {
