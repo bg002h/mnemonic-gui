@@ -47,3 +47,17 @@ fn network_help_matches_the_form() {
         assert!(f.help.contains("no preset"));
     }
 }
+
+#[test]
+fn input_file_help_distinguishes_literal_dash() {
+    for schema in [&mnemonic_gui::schema::md::SCHEMA, &mk::SCHEMA] {
+        for sub in schema.subcommands {
+            for flag in sub.flags {
+                if matches!(flag.name, "--in" | "--verify-against" | "--from-md1-set") {
+                    assert!(flag.help.contains("./-"), "{} {}", sub.name, flag.name);
+                }
+            }
+        }
+        assert!(help(schema, "encode", "--out").contains("--out -"));
+    }
+}

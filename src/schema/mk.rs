@@ -35,7 +35,8 @@ const INSPECT_FLAGS: &[FlagSchema] = &[
         help: "Read mk1 strings from FILE, one per line, instead of (or in \
                addition to) the positional arguments. Display separators are \
                stripped, so a card transcribed in \
-               grouped form re-ingests.",
+               grouped form re-ingests. \
+               The CLI reads stdin for -. Choose a file here, using ./- for a file named -.",
         secret: false,
         default_value: None,
         global: false,
@@ -139,7 +140,8 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         help: "Read the key records from FILE, `mk encode`'s own input \
                material (one `[fingerprint/path]xpub` per line). Mutually \
                exclusive with --xpub, --origin-path, --origin-fingerprint \
-               and --privacy-preserving.",
+               and --privacy-preserving. \
+               The CLI reads stdin for -. Choose a file here, using ./- for a file named -.",
         secret: false,
         default_value: None,
         global: false,
@@ -153,7 +155,8 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Write the mk1 artifact to FILE, created 0600, instead of to \
-               stdout. OVERWRITES an existing file.",
+               stdout. OVERWRITES an existing file. \
+               Use ./- for a file named -. With --out - the output goes to stdout, which conflicts with --json.",
         secret: false,
         default_value: None,
         global: false,
@@ -189,7 +192,8 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         help: "Choose a file, do not paste a card here. Repeatable. Read md1 strings from FILE (what `md encode --out` \
                writes) and bind their stubs exactly as repeated --from-md1 \
                does. Lines that are not md1 strings are skipped; a file with \
-               no md1 string is refused.",
+               no md1 string is refused. \
+               The CLI reads stdin for -. Choose a file here, using ./- for a file named -.",
         secret: false,
         default_value: None,
         global: false,
@@ -250,7 +254,8 @@ const DECODE_FLAGS: &[FlagSchema] = &[
         help: "Read mk1 strings from FILE, one per line, instead of (or in \
                addition to) the positional arguments. Display separators are \
                stripped, so a card transcribed in \
-               grouped form re-ingests.",
+               grouped form re-ingests. \
+               The CLI reads stdin for -. Choose a file here, using ./- for a file named -.",
         secret: false,
         default_value: None,
         global: false,
@@ -293,7 +298,8 @@ const VERIFY_FLAGS: &[FlagSchema] = &[
         help: "Read mk1 strings from FILE, one per line, instead of (or in \
                addition to) the positional arguments. Display separators are \
                stripped, so a card transcribed in \
-               grouped form re-ingests.",
+               grouped form re-ingests. \
+               The CLI reads stdin for -. Choose a file here, using ./- for a file named -.",
         secret: false,
         default_value: None,
         global: false,
@@ -418,7 +424,8 @@ const ADDRESS_FLAGS: &[FlagSchema] = &[
         help: "Read mk1 strings from FILE, one per line, instead of (or in \
                addition to) the positional arguments. Display separators are \
                stripped, so a card transcribed in \
-               grouped form re-ingests.",
+               grouped form re-ingests. \
+               The CLI reads stdin for -. Choose a file here, using ./- for a file named -.",
         secret: false,
         default_value: None,
         global: false,
@@ -511,7 +518,8 @@ const DERIVE_FLAGS: &[FlagSchema] = &[
         help: "Read mk1 strings from FILE, one per line, instead of (or in \
                addition to) the positional arguments. Display separators are \
                stripped, so a card transcribed in \
-               grouped form re-ingests.",
+               grouped form re-ingests. \
+               The CLI reads stdin for -. Choose a file here, using ./- for a file named -.",
         secret: false,
         default_value: None,
         global: false,

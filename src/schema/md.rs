@@ -59,7 +59,8 @@ const INSPECT_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Read md1 strings from FILE, one per line, instead of the \
-               positional.",
+               positional. \
+               The CLI reads stdin for -. Choose a file here, using ./- for a file named -.",
         secret: false,
         default_value: None,
         global: false,
@@ -226,7 +227,8 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Read the BIP 388 template from FILE instead of the positional. \
-               Surrounding whitespace is trimmed.",
+               Surrounding whitespace is trimmed. \
+               The CLI reads stdin for -. Choose a file here, using ./- for a file named -.",
         secret: false,
         default_value: None,
         global: false,
@@ -240,7 +242,8 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Write the md1 artifact to FILE (created 0600; OVERWRITES) instead \
-               of stdout; the file holds exactly what stdout would.",
+               of stdout; the file holds exactly what stdout would. \
+               Use ./- for a file named -. With --out - the output goes to stdout, which conflicts with --json.",
         secret: false,
         default_value: None,
         global: false,
@@ -291,7 +294,8 @@ const DECODE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Read md1 strings from FILE, one per line, instead of the \
-               positional.",
+               positional. \
+               The CLI reads stdin for -. Choose a file here, using ./- for a file named -.",
         secret: false,
         default_value: None,
         global: false,
@@ -362,7 +366,8 @@ const VERIFY_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Read md1 strings from FILE, one per line, instead of the \
-               positional.",
+               positional. \
+               The CLI reads stdin for -. Choose a file here, using ./- for a file named -.",
         secret: false,
         default_value: None,
         global: false,
@@ -424,7 +429,8 @@ const BYTECODE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Read md1 strings from FILE, one per line, instead of the \
-               positional.",
+               positional. \
+               The CLI reads stdin for -. Choose a file here, using ./- for a file named -.",
         secret: false,
         default_value: None,
         global: false,
@@ -986,7 +992,8 @@ const DESCRIPTOR_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Write the KEYED md1 artifact to FILE (created 0600) instead of stdout. \
-               Only with --emit md1.",
+               Only with --emit md1. \
+               Use ./- for a file named -. With --out - the output goes to stdout.",
         secret: false,
         default_value: None,
         global: false,
@@ -1032,7 +1039,8 @@ const DESCRIPTOR_FLAGS: &[FlagSchema] = &[
         repeating: false,
         help: "SPEND-EQUAL comparison target: an md1 string or a FILE holding one or \
                more. Exit 0 = spend-equal; NOT spend-equal is a no verdict (exit 1, \
-               or 5 from an md before the constellation exit codes). Any input mode.",
+               or 5 from an md before the constellation exit codes). Any input mode. \
+               The CLI reads stdin for -. Choose a file here, using ./- for a file named -.",
         secret: false,
         default_value: None,
         global: false,
@@ -1090,7 +1098,8 @@ const DECOMPOSE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Read the descriptor from FILE instead of argv. Blank lines and `#` \
-               comments are skipped. Mutually exclusive with the positional.",
+               comments are skipped. Mutually exclusive with the positional. \
+               The CLI reads stdin for -. Choose a file here, using ./- for a file named -.",
         secret: false,
         default_value: None,
         global: false,
