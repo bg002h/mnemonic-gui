@@ -444,8 +444,14 @@ pub fn rows_refusal<'a>(
     let kind = value_form(&canonical, field);
     let joined = zeroize::Zeroizing::new(rows.join(" "));
     // The rows of a public word card are seed words: only a whole phrase counts.
+    // No word card is shorter than 21 words, so 12, 15 or 18 of them are a
+    // phrase whatever the checksum says.
     if matches!(kind, Some(ValueForm::Word | ValueForm::PlateWords)) {
-        return joined.parse::<bip39::Mnemonic>().is_ok().then_some(R::SeedWords);
+        let lower = zeroize::Zeroizing::new(joined.to_lowercase());
+        let words: Vec<&str> = lower.split_whitespace().collect();
+        return (lower.parse::<bip39::Mnemonic>().is_ok()
+            || (matches!(words.len(), 12 | 15 | 18) && all_seed_words(&words)))
+        .then_some(R::SeedWords);
     }
     let digests = DIGEST_FIELDS
         .iter()
@@ -454,21 +460,65 @@ pub fn rows_refusal<'a>(
     if let Some(r) = secret_shape(&joined, Shape { hex_from: usize::MAX, digests, ..Shape::ANY }) {
         return Some(r);
     }
-    // A key cut in long pieces.
-    if rows.iter().all(|r| r.len() >= 11 && r.bytes().all(|b| b.is_ascii_alphanumeric())) {
-        let whole = zeroize::Zeroizing::new(rows.concat());
-        if text_holds_private_key(&whole) {
-            return Some(R::PrivateKey);
+    if pieces_hold_private_key(rows.iter().copied()) {
+        return Some(R::PrivateKey);
+    }
+    if holds_seedqr_rows(&rows) {
+        return Some(R::SeedWords);
+    }
+    if HEX_VALUE_FIELDS.contains(&(canonical.as_str(), field)) {
+        return None;
+    }
+    // Entropy cut in pieces. Four bytes are an id where the field takes hex;
+    // no id or digest is shorter than eight digits.
+    let least = if matches!(kind, Some(ValueForm::Hex)) { 9 } else { 8 };
+    let entropy = |lengths: std::ops::Range<usize>| {
+        let hex: Vec<&str> = rows
+            .iter()
+            .copied()
+            .filter(|r| lengths.contains(&r.len()) && r.bytes().all(|b| b.is_ascii_hexdigit()))
+            .collect();
+        hex.iter().any(|r| r.bytes().any(|b| b.is_ascii_alphabetic()))
+            && hex.iter().map(|r| r.len()).sum::<usize>() >= Shape::ANY.hex_from
+    };
+    (entropy(least..usize::MAX) || entropy(2..8)).then_some(R::RawHex)
+}
+
+/// A key cut in long pieces: the pieces that are not public values themselves,
+/// put together. A short or other row beside them does not hide them.
+pub(crate) fn pieces_hold_private_key<'a>(pieces: impl Iterator<Item = &'a str>) -> bool {
+    let mut whole = zeroize::Zeroizing::new(String::new());
+    for p in pieces {
+        if p.len() >= 11 && p.bytes().all(|b| b.is_ascii_alphanumeric()) && !proven_public(p) {
+            whole.push_str(p);
         }
     }
-    // Entropy cut in pieces. Four bytes are an id where the field takes hex.
-    let least = if matches!(kind, Some(ValueForm::Hex)) { 9 } else { 8 };
-    let digits = |r: &str| r.len() >= least && r.bytes().all(|b| b.is_ascii_hexdigit());
-    let hex: Vec<&str> = rows.iter().copied().filter(|r| digits(r)).collect();
-    (!HEX_VALUE_FIELDS.contains(&(canonical.as_str(), field))
-        && hex.iter().any(|r| r.bytes().any(|b| b.is_ascii_alphabetic()))
-        && hex.iter().map(|r| r.len()).sum::<usize>() >= Shape::ANY.hex_from)
-        .then_some(R::RawHex)
+    text_holds_private_key(&whole)
+}
+
+/// A seed as SeedQR writes it, four digits a word, in rows of whole words.
+/// Asked for a leading zero, which most word numbers have and no amount has,
+/// and for a right checksum.
+fn holds_seedqr_rows(rows: &[&str]) -> bool {
+    let groups: Vec<&str> = rows
+        .iter()
+        .copied()
+        .filter(|r| r.len() >= 4 && r.len() % 4 == 0 && r.bytes().all(|b| b.is_ascii_digit()))
+        .collect();
+    if !groups.iter().any(|r| r.starts_with('0')) {
+        return false;
+    }
+    let digits = zeroize::Zeroizing::new(groups.concat());
+    let list = bip39::Language::English.word_list();
+    let mut phrase = zeroize::Zeroizing::new(String::new());
+    for i in (0..digits.len()).step_by(4) {
+        let Some(word) = digits[i..i + 4].parse::<usize>().ok().and_then(|n| list.get(n)) else {
+            return false;
+        };
+        phrase.push_str(word);
+        phrase.push(' ');
+    }
+    phrase.parse::<bip39::Mnemonic>().is_ok()
 }
 
 /// [`rows_refusal`] of flag `flag` in `values`, a form's stored flag values.

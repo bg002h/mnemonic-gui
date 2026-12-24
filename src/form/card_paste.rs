@@ -149,7 +149,9 @@ fn note_text(kept: usize, dropped: &[Zeroizing<String>]) -> String {
         n => format!("Pasted {n} rows, one for each line."),
     };
     let together = Zeroizing::new(dropped.iter().map(|l| l.as_str()).collect::<Vec<_>>().join(" "));
-    if crate::secrets::text_has_secret_shape(&together) {
+    // What follows a label, for a key cut into labelled lines.
+    let values = dropped.iter().map(|l| l.rsplit([':', '#']).next().unwrap_or("").trim());
+    if crate::secrets::text_has_secret_shape(&together) || crate::secrets::pieces_hold_private_key(values) {
         s.push_str(" Left out: lines that may hold a secret.");
     } else if !dropped.is_empty() {
         let names: Vec<String> = dropped

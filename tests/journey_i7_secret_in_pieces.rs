@@ -1,0 +1,106 @@
+//! A secret cut into pieces that the first rows check let through. Only
+//! published test words and keys are used.
+
+use mnemonic_gui::form::card_paste;
+use mnemonic_gui::secrets::rows_refusal;
+
+const WIF: &str = "KwDiBf89QgGbjEhKnhXJuH7LrciVrZi3qYjgd9M7rFU73sVHnoWn";
+const PHRASE: &str = "legal winner thank year wave sausage worth useful legal winner thank yellow";
+/// Real word cards of a keyless `wpkh` template: 22 words, and 21 with the
+/// shortest integrity tag (`mnemonic word-card`, 0.111.0).
+const CARDS: [&str; 2] = [
+    "advice ability cereal gas lunar then guide abandon abandon abandon abandon cactus avoid alcohol arrest manage draft session length pen usual genuine",
+    "advice ability category gas lion then gain abandon abandon abandon abandon cactus avoid alcohol arrest manage draft scale physical usual flame",
+];
+
+fn refused(form: &str, field: &str, rows: &[&str]) -> bool {
+    rows_refusal(form, field, rows.iter().copied()).is_some()
+}
+
+#[test]
+fn a_key_split_beside_a_short_row_is_a_key() {
+    for rows in [
+        vec![&WIF[..24], &WIF[24..48], &WIF[48..]],
+        vec![&WIF[..20], &WIF[20..40], &WIF[40..], "hot"],
+        vec!["@1", &WIF[..26], &WIF[26..]],
+    ] {
+        assert!(refused("mr lost-or-stolen", "<mr1 strings and ITEMs>", &rows), "{rows:?}");
+    }
+}
+
+#[test]
+fn a_phrase_in_word_rows_is_refused_in_capitals_and_with_a_bad_checksum() {
+    let upper = PHRASE.to_uppercase();
+    let capitals: Vec<&str> = upper.split(' ').collect();
+    assert!(refused("mnemonic word-card", "<words>", &capitals), "capitals");
+    let halves = [capitals[..6].join(" "), capitals[6..].join(" ")];
+    assert!(refused("mnemonic word-card", "--decode-plate", &[&halves[0], &halves[1]]), "plates");
+    for n in [12, 15, 18] {
+        assert!(refused("mnemonic word-card", "<words>", &vec!["abandon"; n]), "{n} words");
+    }
+}
+
+#[test]
+fn real_word_cards_stay_public() {
+    for card in CARDS {
+        let rows: Vec<&str> = card.split(' ').collect();
+        assert!(!refused("mnemonic word-card", "<words>", &rows), "{card}");
+    }
+    assert!(!refused("mnemonic word-card", "--decode-plate", &CARDS));
+}
+
+#[test]
+fn entropy_in_short_groups_is_refused() {
+    let groups = ["7f7f"; 8];
+    for (form, field) in [("md compose", "--spend-path"), ("mk encode", "--policy-id-stub")] {
+        assert!(refused(form, field, &groups), "{form} {field}");
+        assert!(refused(form, field, &[&groups[..], &["hot"]].concat()), "{form} {field}, one more row");
+    }
+}
+
+#[test]
+fn seedqr_digits_in_rows_are_refused() {
+    // `abandon` eleven times and `about`, as SeedQR writes them.
+    let mut four = vec!["0000"; 11];
+    four.push("0003");
+    let mut eight = vec!["00000000"; 5];
+    eight.push("00000003");
+    for rows in [four.clone(), eight, [&four[..], &["hot"]].concat()] {
+        assert!(refused("mt encode", "--input-value", &rows), "{rows:?}");
+    }
+}
+
+#[test]
+fn amounts_stay_public() {
+    for rows in [
+        vec!["100000"; 8],
+        vec!["10000000"; 6],
+        vec!["1000"; 12],
+        vec!["2100000000000000"; 8],
+        vec!["546"; 16],
+    ] {
+        assert!(!refused("mt encode", "--input-value", &rows), "{rows:?}");
+    }
+}
+
+#[test]
+fn the_note_does_not_repeat_the_pieces_of_a_key() {
+    let text = format!("a: {}\nb: {}\nc: {}\nmk1qqqq", &WIF[..24], &WIF[24..48], &WIF[48..]);
+    let ctx = egui::Context::default();
+    let id = egui::Id::new("cards");
+    let input = egui::RawInput { events: vec![egui::Event::Paste(text)], ..Default::default() };
+    let mut seen = String::new();
+    let out = ctx.run(input, |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            ui.memory_mut(|m| m.request_focus(id));
+            card_paste::take(ui, id, true, card_paste::INTAKE);
+            card_paste::note(ui, id);
+        });
+    });
+    for s in &out.shapes {
+        if let egui::Shape::Text(t) = &s.shape {
+            seen.push_str(t.galley.text());
+        }
+    }
+    assert!(seen.contains("may hold a secret") && !seen.contains("KwDi"), "{seen}");
+}
