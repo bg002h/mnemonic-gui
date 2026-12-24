@@ -7,6 +7,8 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 
 Fixes from a second walk through the program as a new holder.
 
+Upgrading the GUI alone is not enough: before a secret-bearing Run the GUI refuses a `mnemonic` older than 0.113.0, an `md` older than 0.25.0, an `ms` older than 0.26.0, an `mk` older than 0.21.0, an `mr` older than 0.1.0-alpha.4, an `mt` older than 0.5.0 or an `me` older than 0.16.0 (no floor moves in this release).
+
 ### Changed
 
 - No form presets the network any more. On 22 forms of the `mnemonic`, `md`, `ms` and `mk` tabs the list starts at `(choose)`, Run is off with `Choose the network first.`, and the chosen network always stands in the command, `--network mainnet` included.
