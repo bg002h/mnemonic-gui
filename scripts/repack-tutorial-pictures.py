@@ -27,7 +27,7 @@ def content(data):
 
 def main():
     names = subprocess.run(
-        ["git", "ls-files", "-z", "tests/snapshots/tutorial/*.png"],
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z", "tests/snapshots/tutorial/*.png"],
         cwd=ROOT, check=True, capture_output=True, text=True,
     ).stdout.split("\0")[:-1]
     if not names:
