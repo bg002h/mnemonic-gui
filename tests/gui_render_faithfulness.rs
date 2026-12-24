@@ -167,7 +167,7 @@ fn gui_render_emit_is_faithful_to_real_form_for_all_61_forms() {
     assert_eq!(
         all.len(),
         86,
-        "expected exactly 86 GUI subcommand forms (mnemonic 34 + md 12 + ms 11 + mk 8 + mr 10 + mt 4 + me 6)"
+        "expected exactly 86 GUI subcommand forms (mnemonic 34 + md 13 + ms 11 + mk 8 + mr 10 + mt 4 + me 6)"
     );
 
     // Coordinate-only divergence accumulator (NEVER the tree / form state).
