@@ -186,7 +186,7 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         },
         required: false,
         repeating: true,
-        help: "Repeatable. Read md1 strings from FILE (what `md encode --out` \
+        help: "Choose a file, do not paste a card here. Repeatable. Read md1 strings from FILE (what `md encode --out` \
                writes) and bind their stubs exactly as repeated --from-md1 \
                does. Lines that are not md1 strings are skipped; a file with \
                no md1 string is refused.",
