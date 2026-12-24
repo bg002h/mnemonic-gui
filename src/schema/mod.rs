@@ -31,16 +31,17 @@ pub struct Schema {
     pub subcommands: &'static [SubcommandSchema],
 }
 
-/// One subcommand (e.g. `mnemonic export-wallet`).
 /// The display label of a Dropdown's `""` UNSET value: `(choose)` where the
 /// unset state is not a usable answer (DESIGN §B5: `ms hashlock --kind`; a
 /// network list; the wallet scheme of bundle, verify-bundle and convert; the
-/// multisig path family), else `(none)`.
+/// multisig path family; md's script context and wrapper), else `(none)`.
 pub fn dropdown_unset_label(opts: &[&str]) -> &'static str {
     if opts.contains(&crate::schema::ms::HASHLOCK_KIND_ALL)
         || is_network_list(opts)
         || opts == mnemonic::TEMPLATES
         || opts == mnemonic::MULTISIG_PATH_FAMILIES
+        || opts == md::SCRIPT_CONTEXTS
+        || opts == md::COMPOSE_WRAPPERS
     {
         "(choose)"
     } else {
@@ -81,6 +82,7 @@ pub fn dropdown_value_is_gui_only(value: &str) -> bool {
 /// CLI module keeps its own history note for the one-value list).
 pub(crate) const SEPARATORS: &[&str] = &["space"];
 
+/// One subcommand (e.g. `mnemonic export-wallet`).
 pub struct SubcommandSchema {
     /// Argv name (e.g. `"export-wallet"`).
     pub name: &'static str,
@@ -310,10 +312,9 @@ impl PathDialog {
 /// **Resolve discipline (defensive bound):** when slot_count == 0 (no
 /// slots configured), the resolved max is `1` (matching the `min`
 /// declared by the toolkit's clap-derive `value_parser!(1..)`). The
-/// degenerate range `1..=1` is valid (the user can only enter `1`, which
-/// is also the only valid threshold for a 1-slot configuration that hasn't
-/// been built yet); CLI row 9 catches the residual case if the user emits
-/// argv with slot_count==0.
+/// widget does not change a higher number to this bound: it keeps what the
+/// holder entered and shows `widget::THRESHOLD_ABOVE_KEYS`, because the keys
+/// may be added later. CLI row 9 refuses a threshold above the key count.
 ///
 /// **Toolkit wire-format:** the toolkit does NOT emit `FromSlotCount` over
 /// the wire — this is a GUI-internal extension (Option A per the v0.7.0

@@ -561,9 +561,9 @@ const BUNDLE_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(MULTISIG_PATH_FAMILIES),
         required: false,
         repeating: false,
-        help: "Multisig derivation path family (default bip87). The path family decides \
-               which keys the wallet uses: bip48 and bip87 give different wallets from the \
-               same seeds.",
+        help: "Multisig derivation path family (no preset: choose one). The path family \
+               decides which keys the wallet uses: bip48 and bip87 give different wallets \
+               from the same seeds.",
         secret: false,
         default_value: None,
         global: false,
@@ -1817,7 +1817,7 @@ const EXPORT_WALLET_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(MULTISIG_PATH_FAMILIES),
         required: false,
         repeating: false,
-        help: "Multisig path family (default bip87).",
+        help: "Multisig path family (no preset: choose one).",
         secret: false,
         default_value: None,
         global: false,

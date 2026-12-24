@@ -603,8 +603,157 @@ fn a9_row5_bundle_from_an_import_envelope_asks_for_no_scheme() {
     }
 }
 
-/// Needs the released `mnemonic` (`MNEMONIC_BIN`): the walk a holder takes to
-/// check a bip84 testnet bundle.
+/// Script types that `md` refuses to guess and a preset answered with taproot:
+/// `(form, flag, the earlier preset, another entry, what Run asks for)`.
+const SCRIPT_TYPE: [(&str, &str, &str, &str, &str); 3] = [
+    ("compose", "--wrapper", "tr", "wsh", "Choose the script wrapper first."),
+    ("compile", "--context", "tap", "segwitv0", "Choose the script context first."),
+    ("encode", "--context", "tap", "segwitv0", "Choose the script context first."),
+];
+
+/// A fresh md form, with what makes `flag` live.
+fn open_script_type(sub: &str) -> Window {
+    let mut h = open(CliTab::Md, sub, None);
+    if sub == "encode" {
+        choose(&mut h, "--network", "signet");
+        set(&mut h, CliTab::Md, sub, "--from-policy", FlagValue::Text("pk(@0)".into()));
+    }
+    h
+}
+
+#[test]
+fn a11_row1_md_asks_for_the_script_type_and_never_answers_taproot() {
+    for (sub, flag, preset, other, ask) in SCRIPT_TYPE {
+        let h = open_script_type(sub);
+        assert_eq!(value(&h, CliTab::Md, sub, flag), "", "{sub}");
+        assert_eq!(shown(&h, flag), "(choose)", "{sub}");
+        assert!(!preview(&h).contains(flag), "{sub}: {}", preview(&h));
+        assert!(run_disabled(&h) && says(&h, ask), "{sub}");
+        for b in COPIES {
+            assert!(disabled(&h, b), "{sub}: {b}");
+        }
+        for pick in [preset, other] {
+            let mut h = open_script_type(sub);
+            choose(&mut h, flag, pick);
+            assert!(preview(&h).contains(&format!("{flag} {pick}")), "{sub}: {}", preview(&h));
+            assert!(!run_disabled(&h) && !says(&h, ask), "{sub}");
+        }
+    }
+    // `md encode` from a template takes no context.
+    let mut h = open(CliTab::Md, "encode", None);
+    choose(&mut h, "--network", "signet");
+    assert!(!run_disabled(&h) && !says(&h, SCRIPT_TYPE[2].4));
+}
+
+#[test]
+fn a11_row2_the_saved_taproot_presets_are_dropped_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("state.json");
+    for (sub, flag, preset, other, _) in SCRIPT_TYPE {
+        for (old, saved, want) in [
+            (true, preset, None),
+            (true, other, Some(other)),
+            (false, preset, Some(preset)),
+        ] {
+            let mut st = PersistedState {
+                schema_version: persistence::SCHEMA_VERSION,
+                presets_are_choices: true,
+                ..Default::default()
+            };
+            st.form_state_per_subcommand.insert(
+                key(CliTab::Md, sub),
+                FormState::from_pairs(vec![(flag, FlagValue::Dropdown(saved.into()))]),
+            );
+            let mut json = serde_json::to_value(&st).unwrap();
+            if old {
+                json.as_object_mut().unwrap().remove("presets_are_choices");
+            }
+            std::fs::write(&path, serde_json::to_vec(&json).unwrap()).unwrap();
+            let back = persistence::load(&path).unwrap();
+            let got = back.form_state_per_subcommand[&key(CliTab::Md, sub)].dropdown_value(flag);
+            assert_eq!(got, want, "{sub} {flag} {saved} old={old}");
+        }
+    }
+}
+
+/// The tool refuses `--descriptor-file` with a scheme (and, on bundle, with a
+/// threshold or path family), and a chosen scheme cannot be unchosen.
+#[test]
+fn a11_row3_a_descriptor_file_replaces_a_scheme_chosen_before() {
+    let tab = CliTab::Mnemonic;
+    for sub in ["bundle", "verify-bundle"] {
+        let mut h = open(tab, sub, None);
+        choose(&mut h, "--network", "signet");
+        choose(&mut h, "--scheme", "wsh-sortedmulti");
+        choose(&mut h, "--multisig-path-family", "bip87");
+        set(&mut h, tab, sub, "--threshold", FlagValue::Number(2));
+        set(&mut h, tab, sub, "--descriptor-file", FlagValue::Path("/tmp/d.txt".into()));
+        let cmd = preview(&h);
+        assert!(cmd.contains("--descriptor-file /tmp/d.txt"), "{cmd}");
+        for flag in ["--scheme", "--threshold", "--multisig-path-family"] {
+            assert!(!cmd.contains(flag), "{sub} {flag}: {cmd}");
+        }
+        assert!(!run_disabled(&h), "{sub}");
+    }
+}
+
+/// The holder's threshold is never lowered to the number of slot rows: a 3
+/// entered before the slots were added became 1, a 1-of-3 wallet, and one row
+/// taken out and put back made 3-of-3 into 2-of-3.
+#[test]
+fn a11_row4_the_threshold_stays_what_the_holder_entered() {
+    const FEW: &str = "More signatures than keys: add the missing keys or lower the threshold.";
+    let tab = CliTab::Mnemonic;
+    for sub in MULTI_FORMS {
+        let mut h = open(tab, sub, None);
+        choose(&mut h, "--network", "signet");
+        choose(&mut h, "--scheme", "wsh-sortedmulti");
+        set(&mut h, tab, sub, "--threshold", FlagValue::Number(3));
+        assert!(preview(&h).contains("--threshold 3"), "{sub}: {}", preview(&h));
+        assert!(says(&h, FEW), "{sub}");
+        three_slots(&mut h, sub, SlotSubkey::Xpub, KEYS);
+        assert!(preview(&h).contains("--threshold 3"), "{sub}: {}", preview(&h));
+        assert!(!says(&h, FEW), "{sub}");
+        let row = h.state_mut().form_state.get_mut(&key(tab, sub)).unwrap().slots.rows.pop();
+        h.run();
+        let form = h.state_mut().form_state.get_mut(&key(tab, sub)).unwrap();
+        form.slots.rows.extend(row);
+        h.run();
+        assert!(preview(&h).contains("--threshold 3"), "{sub}: {}", preview(&h));
+    }
+}
+
+/// The same with the mouse and keyboard: "Set", then 3 typed into the number
+/// while `bundle` holds its one starting row.
+#[test]
+fn a11_row5_a_typed_threshold_is_kept_with_one_slot_row() {
+    let mut h = open(CliTab::Mnemonic, "bundle", None);
+    choose(&mut h, "--network", "signet");
+    choose(&mut h, "--scheme", "wsh-sortedmulti");
+    let y = h.query_all_by_label_contains("--threshold").next().unwrap().raw_bounds().unwrap().y0;
+    h.query_all_by_label("Set")
+        .min_by_key(|n| (n.raw_bounds().unwrap().y0 - y).abs() as i64)
+        .unwrap()
+        .click();
+    h.run();
+    assert!(preview(&h).contains("--threshold 1"), "{}", preview(&h));
+    let near = |h: &Window| {
+        h.query_all_by_role(Role::SpinButton)
+            .min_by_key(|n| (n.raw_bounds().unwrap().y0 - y).abs() as i64)
+            .unwrap()
+            .click()
+    };
+    near(&h);
+    h.run();
+    h.input_mut().events.push(egui::Event::Text("3".into()));
+    h.run();
+    h.press_key(egui::Key::Enter);
+    h.run();
+    assert!(preview(&h).contains("--threshold 3"), "{}", preview(&h));
+}
+
+/// Needs the released `mnemonic` (`MNEMONIC_BIN`): a7_row9 is the walk a holder
+/// takes to check a bip84 testnet bundle.
 #[test]
 fn a7_row9_a_bip84_testnet_bundle_checked_with_bip84_is_ok() {
     let Some(bin) = std::env::var("MNEMONIC_BIN").ok().filter(|p| !p.trim().is_empty()) else {
@@ -675,17 +824,18 @@ fn three_slots(h: &mut Window, sub: &str, subkey: SlotSubkey, values: [&str; 3])
     h.run();
 }
 
+/// Public keys of the published test words, m/87'/1'/0'.
+const KEYS: [&str; 3] = [
+    "tpubDCChhoz5Qdrkn7Z7KXawq6Ad6r3A4MUkCoVTqeWxfTkA6bHNJ3CHUEtALQdkNeixNz4446PcAmw4WKcj3mV2vb29H7sg9EPzbyCU1y2merw",
+    "tpubDC2ji5AZnYmXs3g3QeA5UEuN5na7z1z96GRRrRhtwKyxUGrtjgoHXNvzsjZ4AMNs91x92jQN4qhFUwZWNfvteyHMuXsma8D6dFmoe7im9kN",
+    "tpubDC44ZFebbFm5ZXnG5Xt8k9PpdSZXUQ4HyuU8e8u5zfutYuu8EW4MLKS54EFTfGYgeqt7P2jEEd1iCF5kSPi7Xrj6EZcsStCcAjPy97DSiLb",
+];
+
 /// A multisig form on testnet with three slot rows.
 fn open_multisig(sub: &str) -> Window {
     let mut h = open(CliTab::Mnemonic, sub, None);
     choose(&mut h, "--network", "testnet");
     choose(&mut h, "--scheme", "wsh-sortedmulti");
-    // Public keys of the published test words, m/87'/1'/0'.
-    const KEYS: [&str; 3] = [
-        "tpubDCChhoz5Qdrkn7Z7KXawq6Ad6r3A4MUkCoVTqeWxfTkA6bHNJ3CHUEtALQdkNeixNz4446PcAmw4WKcj3mV2vb29H7sg9EPzbyCU1y2merw",
-        "tpubDC2ji5AZnYmXs3g3QeA5UEuN5na7z1z96GRRrRhtwKyxUGrtjgoHXNvzsjZ4AMNs91x92jQN4qhFUwZWNfvteyHMuXsma8D6dFmoe7im9kN",
-        "tpubDC44ZFebbFm5ZXnG5Xt8k9PpdSZXUQ4HyuU8e8u5zfutYuu8EW4MLKS54EFTfGYgeqt7P2jEEd1iCF5kSPi7Xrj6EZcsStCcAjPy97DSiLb",
-    ];
     three_slots(&mut h, sub, SlotSubkey::Xpub, KEYS);
     h
 }
@@ -816,6 +966,7 @@ fn a10_row5_the_path_family_help_says_it_changes_the_wallet() {
         let s = schema::mnemonic::SCHEMA.subcommands.iter().find(|s| s.name == sub).unwrap();
         let f = s.flags.iter().find(|f| f.name == FAMILY).unwrap();
         assert_eq!(f.help.contains(SENTENCE), want, "{sub}: {}", f.help);
+        assert!(!f.help.contains("default"), "{sub}: {}", f.help);
     }
 }
 

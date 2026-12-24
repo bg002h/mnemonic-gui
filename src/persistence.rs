@@ -655,6 +655,8 @@ fn is_earlier_preset(
         "--script-type" => tab == CliTab::Mnemonic && sub == "convert" && s == "p2wpkh",
         "--origin-path" => tab == CliTab::Ms && sub == "derive" && s == "bip44",
         "--as" => tab == CliTab::Me && sub == "sysw-pack" && s == "descriptor",
+        "--context" => tab == CliTab::Md && s == "tap",
+        "--wrapper" => tab == CliTab::Md && s == "tr",
         _ => false,
     }
 }

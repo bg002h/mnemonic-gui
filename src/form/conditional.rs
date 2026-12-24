@@ -168,7 +168,7 @@ fn template_is_in(state: &FormState, names: &[&str]) -> bool {
 /// export-wallet): with a one-key scheme the tool refuses the whole command
 /// (journey 2026-12-23 c2), so a value left from another scheme is not sent.
 fn path_family_needs_multisig(state: &FormState, vis: &mut FlagVisibility) {
-    let scheme_off = state.has_value("--descriptor");
+    let scheme_off = state.has_value("--descriptor") || state.has_value("--descriptor-file");
     if scheme_off || !template_is_in(state, MULTISIG_TEMPLATES) {
         vis.push(("--multisig-path-family", Visibility::Disabled));
     }
@@ -198,6 +198,11 @@ pub fn bundle(state: &FormState) -> FlagVisibility {
     }
     if has_descriptor_file {
         vis.push(("--descriptor", Visibility::Disabled));
+        // The tool refuses the file with any of these three, and a chosen
+        // scheme cannot be unchosen.
+        vis.push(("--scheme", Visibility::Disabled));
+        vis.push(("--threshold", Visibility::Disabled));
+        vis.push(("--multisig-path-family", Visibility::Disabled));
     }
     if has_descriptor {
         vis.push(("--descriptor-file", Visibility::Disabled));
@@ -398,12 +403,13 @@ pub fn verify_bundle(state: &FormState) -> FlagVisibility {
     }
     // v0.16.0 SPEC §6.10.7: --scheme disabled when --descriptor present
     // (mirrors bundle rule). SPEC §6.6 row 2 (verify-bundle mirror).
-    if has_descriptor {
+    // A chosen scheme cannot be unchosen, and the tool refuses both.
+    if has_descriptor || has_descriptor_file {
         vis.push(("--scheme", Visibility::Disabled));
     }
     // v0.16.0 SPEC §6.10.7: single-sig template disables --threshold
-    // (mirrors bundle rule T1).
-    if template_is_single_sig {
+    // (mirrors bundle rule T1); with a descriptor the tool ignores it.
+    if template_is_single_sig || has_descriptor || has_descriptor_file {
         vis.push(("--threshold", Visibility::Disabled));
     }
     path_family_needs_multisig(state, &mut vis);
@@ -1338,6 +1344,24 @@ pub fn run_blocker(cli: &str, sub: &str, state: &FormState) -> Option<&'static s
             return Some(ENTER_THRESHOLD);
         }
     }
+    // md refuses to guess the script type; a preset answered taproot.
+    if cli == "md" {
+        let unset = |flag| state.dropdown_value(flag).unwrap_or("").is_empty();
+        match sub {
+            "compose" if unset("--wrapper") => return Some(CHOOSE_WRAPPER),
+            "compile" if unset("--context") => return Some(CHOOSE_CONTEXT),
+            // A template (typed or `--in`) switches `--from-policy` off.
+            "encode"
+                if state.has_value("--from-policy")
+                    && !state.has_positional(0)
+                    && !state.has_value("--in")
+                    && unset("--context") =>
+            {
+                return Some(CHOOSE_CONTEXT)
+            }
+            _ => {}
+        }
+    }
     // SPEC_gui_positional_intake §4: cards pasted into the "Cards (any kind)"
     // rows are not part of the command until sorted into their fields. Never
     // auto-sort: the user sees where each card went before it is used.
@@ -1389,6 +1413,12 @@ pub const CHOOSE_VERIFY_PATH_FAMILY: &str =
 /// Why Run is off on a multisig `bundle` or `export-wallet` with no threshold.
 pub const ENTER_THRESHOLD: &str =
     "Enter the number of signatures the wallet needs (threshold) first.";
+
+/// Why Run is off on `md compose` with no wrapper.
+pub const CHOOSE_WRAPPER: &str = "Choose the script wrapper first.";
+
+/// Why Run is off on `md compile`, and on `md encode` from a policy, with no context.
+pub const CHOOSE_CONTEXT: &str = "Choose the script context first.";
 
 /// Notices shown beside a form's result (DESIGN §B5).
 pub fn form_notices(cli: &str, sub: &str, state: &FormState) -> Vec<&'static str> {

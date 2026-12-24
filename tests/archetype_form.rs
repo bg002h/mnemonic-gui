@@ -11,7 +11,8 @@
 //!     (`archetype_form::active_archetype` + `archetype_form::render` —
 //!     R0-r1 I2: main.rs only dispatches): mode switch, data preservation
 //!     round-trip, the C1 surplus-rows arm, mode-independent visibility,
-//!     the hex-digest hint, and the threshold clamp-on-render.
+//!     the hex-digest hint, and a threshold above the key rows
+//!     (kept and named, never lowered).
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
@@ -424,11 +425,9 @@ fn cell_mode_independent_flags_render_in_archetype_mode() {
 }
 
 #[test]
-fn cell_threshold_clamps_to_live_key_row_count_on_render() {
-    // SPEC §6 clamp cell (render leg): an over-max stored --threshold
-    // clamps on the next render — the bespoke Number widget's max is
-    // NumberMax::FromRowCount("--key") and egui DragValue clamps the
-    // existing value to range by default.
+fn cell_threshold_above_the_key_rows_is_kept_and_named() {
+    // An entered --threshold is never lowered to the --key rows entered so
+    // far: rows added later would make a weaker wallet than the holder typed.
     let initial = FormState::from_pairs(vec![
         ("--scheme", FlagValue::Dropdown("kofn-recovery".into())),
         ("--key", FlagValue::Text("xpubA".into())),
@@ -447,11 +446,8 @@ fn cell_threshold_clamps_to_live_key_row_count_on_render() {
             _ => None,
         })
         .expect("--threshold row present");
-    assert_eq!(
-        threshold, 2,
-        "an over-max stored threshold (5) must clamp to the live --key \
-         row count (2) on render"
-    );
+    assert_eq!(threshold, 5, "the holder's threshold stays");
+    assert!(harness.query_by_label_contains("More signatures than keys").is_some());
 }
 
 #[test]

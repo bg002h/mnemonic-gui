@@ -32,7 +32,9 @@ pub const NETWORKS: &[&str] = &["mainnet", "testnet", "signet", "regtest"];
 use super::SEPARATORS;
 
 /// Script contexts accepted by `md encode --context` and `md compile --context`.
-pub const SCRIPT_CONTEXTS: &[&str] = &["tap", "segwitv0"];
+/// `""` first: md refuses to guess, and a preset `tap` made a taproot wallet of
+/// a policy nobody asked that for.
+pub const SCRIPT_CONTEXTS: &[&str] = &["", "tap", "segwitv0"];
 
 // ─── inspect ─────────────────────────────────────────────────────────────
 
@@ -725,7 +727,9 @@ const GEN_MAN_POSITIONALS: &[PositionalArgSchema] = &[];
 // XOR `--scheme` (`--preset` before the 2026-11-26 rename, now a hidden
 // alias); `--unspendable` only with `--wrapper tr`. Conditional fn at
 // `form::conditional::md_compose`.
-pub const COMPOSE_WRAPPERS: &[&str] = &["tr", "wsh", "sh-wsh", "sh"];
+//
+// `""` first, as in `SCRIPT_CONTEXTS`: the holder chooses the wrapper.
+pub const COMPOSE_WRAPPERS: &[&str] = &["", "tr", "wsh", "sh-wsh", "sh"];
 /// `--unspendable`: the leading `""` is the GUI-side "(none)" sentinel (never
 /// emitted) — omitting the flag is md's own default.
 pub const COMPOSE_UNSPENDABLE: &[&str] = &["", "nums", "liana"];
