@@ -5,13 +5,13 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 
 ## Unreleased
 
-Upgrading the GUI alone is not enough: before a secret-bearing Run the GUI refuses a `mnemonic` older than 0.113.0, an `md` older than 0.25.0, an `ms` older than 0.26.0, an `mk` older than 0.21.0, an `mr` older than 0.1.0-alpha.4, an `mt` older than 0.5.0 or an `me` older than 0.16.0 (all seven floors move). Install the pinned CLI versions listed in the README's "Install" section. `mr` has no release archive, so the constellation installer does not install it: use the `cargo install` line in that section.
+Upgrading the GUI alone is not enough: before a secret-bearing Run the GUI refuses a `mnemonic` older than 0.113.0, an `md` older than 0.25.0, an `ms` older than 0.26.0, an `mk` older than 0.21.0, an `mr` older than 0.1.0-alpha.4, an `mt` older than 0.5.0 or an `me` older than 0.16.0 (all seven floors move). It checks a version only before a Run that carries a secret. The `md`, `mk` and `mr` forms never carry one, so they are never checked, and neither is a watch-only `mnemonic` run: an old `mnemonic`, `md` or `mr` still runs from this GUI and makes `md1` or `mr1` cards that the new releases do not read. Install all seven pinned CLI versions before you make any card: they are listed in the README's "Install" section. `mr` has no release archive, so the constellation installer does not install it: use the `cargo install` line in that section.
 
 New releases of all seven tools, a set of fixes to what the program accepts and saves, and fixes from a walk through the program as a new holder.
 
 ### Breaking
 
-- **Breaking: `md1` and `mr1` cards made by earlier releases are not read any more.** The new `mnemonic`, `md` and `me` refuse an old `md1` card with `md1 version N is not one this release reads (it reads 1)`, and the new `mr` refuses an old `mr1` card with `mr1 version 0 is not one this release reads (it reads 1)`. The number after "version" is not a release number. `mk1`, `ms1` and `mt1` strings are still read. A word card made from an `mk1` card is still read; a word card made from an old `md1` card is refused. There is no converter: keep the old card and the old program until the new card is made and checked. The steps are in the mnemonic-toolkit 0.113.0 changelog.
+- **Breaking: `md1` and `mr1` cards made by earlier releases are not read any more.** The new `mnemonic`, `md` and `me` refuse an old `md1` card with `md1 version N is not one this release reads (it reads 1)`, and the new `mr` refuses an old `mr1` card with `mr1 version 0 is not one this release reads (it reads 1)`. The number after "version" is not a release number. `mk1`, `ms1` and `mt1` strings are still read. A word card made from an `mk1` card is still read; a word card made from an old `md1` card is refused. There is no converter: keep the old card and the old program until the new card is made and checked. The steps are in the mnemonic-toolkit 0.113.0 changelog. Installing the new tools replaces the old programs, so copy your old `mnemonic`, `md` and `me` to another folder first.
 - **Breaking: no released SeedHammer II firmware supports the new `md1` and `mr1` cards yet.** It cannot read the new `md1` cards, and it does not refuse the new `mr1` cards but counts each chunk of a split card as a separate card, so do not load new `mr1` cards on it.
 - **Breaking: the output file field of Export wallet and Restore is now `--out`** (it was `--output`). A value saved under the old name moves to the new one. These two forms never replace a file.
 - **Breaking: the `ms` forms no longer replace an output file unless you tick `--replace`.** Encode, Repair and Hashlock (from a phrase) used to replace it. A `--random` preimage is never written over a file, ticked or not. Without the tick, answering Replace to the "A file already exists" question passes `--replace` for that run.
@@ -19,7 +19,7 @@ New releases of all seven tools, a set of fixes to what the program accepts and 
 
 ### Changed results
 
-- **Restore of a template card uses the path the card carries (funds).** `mnemonic` 0.59.0 through 0.112.0 ignored it and could show the wallet at account 0 instead, with no warning. If you restored from a template card with an earlier release, read the mnemonic-toolkit 0.113.0 changelog for how to check the address you were shown.
+- **Restore of a template card uses the path the card carries (funds).** `mnemonic` 0.59.0 through 0.112.0 ignored it and could show the wallet at account 0 instead, with no warning; multisig template cards were affected too, because your key was derived at the cosigners' path family, not at the path the card gives for it. If you restored from a template card with an earlier release, read the mnemonic-toolkit 0.113.0 changelog for how to check the address you were shown.
 
 ### Secrets
 
@@ -34,7 +34,7 @@ New releases of all seven tools, a set of fixes to what the program accepts and 
 - Verify bundle works for wallets with one key. It always sent `--multisig-path-family`, and `mnemonic` refused (exit 64).
 - The `mr` tab no longer assumes mainnet. You choose the network once, the choice is saved and always stands in the command. Until you choose, Run is off, except on `procedure` and `units`.
 - A descriptor with a checksum no longer shows a false line about a default account path.
-- A tool whose version is a prerelease below the pinned one is now refused.
+- A tool whose version is a prerelease below the pinned one is now refused on a Run that carries a secret.
 - The `me` form says that generated passphrases have 2 to 24 words.
 
 ### Changed

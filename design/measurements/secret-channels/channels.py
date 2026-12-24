@@ -13,7 +13,7 @@ NSEC2="0000000000000000000000000000000000000000000000000000000000000002"
 PW="hunter2-passphrase"; PW2="other-passphrase"
 ENV="GUI_SECRET_T"
 NL=os.environ.get("NL","\n")
-TMP=tempfile.mkdtemp()
+TMP=tempfile.mkdtemp(dir="/tmp")  # channels.json quotes this path: never under a local TMPDIR
 import atexit, shutil
 atexit.register(shutil.rmtree, TMP, True)
 EXTRA={}  # filled by setup

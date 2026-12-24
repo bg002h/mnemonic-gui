@@ -138,8 +138,9 @@ jobs:
       # release binaries whose sha256 `measured_with.json` records — not the
       # source builds above (a source build's sha256 differs). The toolkit
       # installer at this commit pins pinned-upstream.toml's tags for mnemonic,
-      # md, ms, mk, mt and me (it has no mr line) and refuses a download whose digest does not match the release's
-      # SHA256SUMS; T4 then checks each binary's sha256 against the cache.
+      # md, ms, mk, mt and me (it has no mr line) and refuses a download whose
+      # digest does not match the release's SHA256SUMS; T4 then checks each
+      # binary's sha256 against the cache.
       - name: install-pinned-release-binaries
         env:
           INSTALLER_SHA: dd163975f4182bd2c1267ef287a38d2256b57b16
