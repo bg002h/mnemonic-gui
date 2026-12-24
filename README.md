@@ -104,10 +104,10 @@ See [`CHANGELOG.md`](CHANGELOG.md) for full release notes and
 
 The fastest path is the constellation installer in the toolkit repo,
 which installs the GUI + six sibling CLIs (`mnemonic`, `md`, `ms`, `mk`,
-`mt`, `me`) at a pin-coherent set of tags. It does not install `mr`:
-mnemonic-refugium is a private repository with no release archive, so neither
-the installer nor a public `cargo install` gets it, and the `mr` tab stays
-disabled until an `mr` that passes the identity probe is on `PATH`:
+`mt`, `me`) at a pin-coherent set of tags. It does not install `mr`, which
+has no release archive: install it with the `cargo install` line below. The
+`mr` tab stays disabled until an `mr` that passes the identity probe is on
+`PATH`:
 
 ```sh
 sh -c "$(curl -fsSL https://raw.githubusercontent.com/bg002h/mnemonic-toolkit/master/scripts/install.sh)"
@@ -159,15 +159,15 @@ constellation installer, install each one separately, at the tags that
 release pins (its `pinned-upstream.toml`):
 
 ```sh
-cargo install --locked --git https://github.com/bg002h/mnemonic-toolkit     --tag mnemonic-toolkit-v0.111.0           mnemonic-toolkit
-cargo install --locked --git https://github.com/bg002h/descriptor-mnemonic  --tag descriptor-mnemonic-md-cli-v0.24.0  md-cli
-cargo install --locked --git https://github.com/bg002h/mnemonic-secret      --tag ms-cli-v0.24.0                      ms-cli
-cargo install --locked --git https://github.com/bg002h/mnemonic-key         --tag mk-cli-v0.20.0                      mk-cli
-# mr: needs access to the private mnemonic-refugium repository; no public install
-cargo install --locked --git https://github.com/bg002h/mnemonic-refugium    --tag mr-cli-v0.1.0-alpha.3               mr-cli
-cargo install --locked --git https://github.com/bg002h/mnemonic-transaction --tag mt-cli-v0.4.0                       mt-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-toolkit     --tag mnemonic-toolkit-v0.113.0           mnemonic-toolkit
+cargo install --locked --git https://github.com/bg002h/descriptor-mnemonic  --tag descriptor-mnemonic-md-cli-v0.25.0  md-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-secret      --tag ms-cli-v0.26.0                      ms-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-key         --tag mk-cli-v0.21.0                      mk-cli
+# mr: no release archive; cargo builds it from the source
+cargo install --locked --git https://github.com/bg002h/mnemonic-refugium    --tag mr-cli-v0.1.0-alpha.4               mr-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-transaction --tag mt-cli-v0.5.0                       mt-cli
 # me: prefer the release archive (it carries the me-preview sidecar that `me bundle --preview` needs)
-cargo install --locked --git https://github.com/bg002h/mnemonic-engrave     --tag v0.15.0                             mnemonic-engrave
+cargo install --locked --git https://github.com/bg002h/mnemonic-engrave     --tag v0.16.0                             mnemonic-engrave
 ```
 
 **Upgrading the GUI alone is not enough for secret-bearing runs.** Before any

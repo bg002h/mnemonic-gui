@@ -1,4 +1,4 @@
-//! Pinned schema for the `mr` CLI (mr-cli-v0.1.0-alpha.3).
+//! Pinned schema for the `mr` CLI (mr-cli-v0.1.0-alpha.4).
 //!
 //! First written from the pinned binary's `gui-schema` JSON and `--help` text; hand edits
 //! are fine. `tests/schema_mirror.rs` is the drift gate (flag names), and
@@ -1724,6 +1724,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 
 pub const SCHEMA: Schema = Schema {
     cli_name: "mr",
-    pinned_version: "mr 0.1.0-alpha.3",
+    pinned_version: "mr 0.1.0-alpha.4",
     subcommands: SUBCOMMANDS,
 };
