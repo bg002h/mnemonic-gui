@@ -521,7 +521,7 @@ D amended by Brian 2026-12-02: file inputs move into step 1.
 | I4 parentage prompt; stdin order normative | §3.3 CLI-only, §4.3, Decision A rewritten |
 | I5 converter mt1; sysw classes; `hash` | §4.1 rows, §3.2 `hash` deferred |
 | I6 secret/bearer/binary output | §4.2, §3.2 `--out` required |
-| I7 exit badge | §1, §7 per-CLI badge |
+| I7 exit badge | §1, §7 shared legend and fallback schemes |
 | I8 `secret` on paths and positionals | §4.1, §6 shape, §7 gate |
 | I9 repo process gates | §6 per repo, Decision E |
 | I10 `me-preview` detection | §3.2 not gated |
