@@ -784,7 +784,8 @@ fn fixture(name: &str) -> serde_json::Value {
 /// An archetype-mode FormState whose kofn-recovery params reproduce the
 /// vendored `kofn-recovery.json` fixture (the params it was generated
 /// from), PLUS stale mode-independent flags that must NOT enter the
-/// `--emit-spec` argv (`--json`/`--format` are clap-conflicting with it).
+/// `--emit-spec` argv (`--json`/`--format` are clap-conflicting with it) and
+/// the network of its keys, which does.
 fn kofn_archetype_form() -> FormState {
     FormState::from_pairs(vec![
         ("--scheme", FlagValue::Dropdown("kofn-recovery".into())),
@@ -797,7 +798,7 @@ fn kofn_archetype_form() -> FormState {
         // Mode-independent flags that must NOT ride along.
         ("--json", FlagValue::Boolean(true)),
         ("--format", FlagValue::Dropdown("descriptor".into())),
-        ("--network", FlagValue::Dropdown("testnet".into())),
+        ("--network", FlagValue::Dropdown("mainnet".into())),
         ("--allow", FlagValue::Dropdown("sigless-branch".into())),
     ])
 }
@@ -837,10 +838,12 @@ fn cell_emit_spec_argv_archetype_params_only() {
             XPUB_D,
             "--older",
             "52560",
+            "--network",
+            "mainnet",
             "--emit-spec",
         ],
-        "archetype + declared params (schema order, all rows) + --emit-spec; \
-         nothing else"
+        "archetype + declared params (schema order, all rows) + the network + \
+         --emit-spec; nothing else"
     );
 
     // Empty Text rows skip (the emit_one rule); missing params are not
@@ -851,6 +854,29 @@ fn cell_emit_spec_argv_archetype_params_only() {
     ]);
     assert_eq!(
         tree_form::emit_spec_argv(&sparse, spec),
+        ["mnemonic", "build-descriptor", "--scheme", "kofn-recovery", "--emit-spec"],
+    );
+}
+
+/// netrule-r3-d-c1: `build-descriptor --emit-spec` checks the keys against the
+/// network, so a test-network wallet needs the form's `--network` here too.
+#[test]
+fn nr8f_emit_spec_argv_carries_network() {
+    let spec = mnemonic_gui::schema::archetypes::find("kofn-recovery").expect("kofn");
+    let chosen = FormState::from_pairs(vec![
+        ("--scheme", FlagValue::Dropdown("kofn-recovery".into())),
+        ("--network", FlagValue::Dropdown("signet".into())),
+    ]);
+    assert_eq!(
+        tree_form::emit_spec_argv(&chosen, spec),
+        ["mnemonic", "build-descriptor", "--scheme", "kofn-recovery", "--network", "signet", "--emit-spec"],
+    );
+    let unset = FormState::from_pairs(vec![
+        ("--scheme", FlagValue::Dropdown("kofn-recovery".into())),
+        ("--network", FlagValue::Dropdown(String::new())),
+    ]);
+    assert_eq!(
+        tree_form::emit_spec_argv(&unset, spec),
         ["mnemonic", "build-descriptor", "--scheme", "kofn-recovery", "--emit-spec"],
     );
 }

@@ -151,12 +151,13 @@ pub fn posix_pipeline_command(state: &FormState, argv: &[String]) -> Option<Stri
 /// v0.32.0 P3 (SPEC §3) — the `--emit-spec` argv for the CURRENTLY
 /// selected archetype + its param rows: `["mnemonic", "build-descriptor",
 /// "--scheme", <id>, <declared param rows in schema order>,
-/// "--emit-spec"]` (`argv[0]` = the CLI binary name, the runner contract).
+/// ["--network", <chosen>], "--emit-spec"]` (`argv[0]` = the CLI binary name,
+/// the runner contract).
 ///
 /// PURPOSE-BUILT rather than `assemble_argv` reuse: `--emit-spec` is
 /// `conflicts_with_all = [--format, --json]` (probed against v0.52.0), so
-/// the user's mode-independent flags must NOT ride along — the lowering
-/// input is the archetype + params ONLY. Every matching `state.values`
+/// the user's other mode-independent flags must NOT ride along — the lowering
+/// input is the archetype, its params and the network. Every matching `state.values`
 /// row emits (parity with the archetype-mode Run argv, which emits every
 /// row off the static `FlagSchema.repeating` — the v0.31.0 C1 "what emits
 /// is what renders" corollary); empty Text rows skip (the `emit_one`
@@ -189,8 +190,18 @@ pub fn emit_spec_argv(state: &FormState, spec: &'static ArchetypeSpec) -> Vec<St
             }
         }
     }
+    push_network(&mut argv, state);
     argv.push("--emit-spec".to_string());
     argv
+}
+
+/// The form's `--network`, when one is chosen: `build-descriptor` checks the
+/// keys against it, so a test-network wallet is refused without it.
+fn push_network(argv: &mut Vec<String>, state: &FormState) {
+    if let Some(network) = state.dropdown_value("--network").filter(|n| !n.is_empty()) {
+        argv.push("--network".to_string());
+        argv.push(network.to_string());
+    }
 }
 
 /// v0.32.0 P3 (SPEC §3) — apply one `--emit-spec` subprocess result:
