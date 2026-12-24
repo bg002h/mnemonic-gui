@@ -1121,11 +1121,12 @@ fn the_17_conditional_subcommands_are_enumerated() {
     // — the `--in` input-source exclusivity), 17 -> 23. DESIGN secret
     // channels Part B: md compose/shape-key/descriptor/decompose and ms
     // hashlock, 23 -> 28. The mt (4) and me (3: ndef, seal, sysw-pack) tabs:
-    // the stdin-vs-`--in` exclusivity and the hidden flags, 28 -> 35.
+    // the stdin-vs-`--in` exclusivity and the hidden flags, 28 -> 35. me 0.16.0:
+    // `me sysw show` hides `--path-stdin`, 35 -> 36.
     assert_eq!(
         found.len(),
-        35,
-        "expected exactly 35 conditional subcommands (mnemonic 12 + md 7 + ms 8 + mk 1 + mt 4 + me 3); got {found:?}"
+        36,
+        "expected exactly 36 conditional subcommands (mnemonic 12 + md 7 + ms 8 + mk 1 + mt 4 + me 4); got {found:?}"
     );
     // Spot-pin the per-CLI counts.
     let mn = found.iter().filter(|s| s.starts_with("mnemonic/")).count();
@@ -1136,7 +1137,7 @@ fn the_17_conditional_subcommands_are_enumerated() {
     let me = found.iter().filter(|s| s.starts_with("me/")).count();
     assert_eq!(
         (mn, md, ms, mk, mt, me),
-        (12, 7, 8, 1, 4, 3),
+        (12, 7, 8, 1, 4, 4),
         "per-CLI conditional counts drifted: {found:?}"
     );
 }

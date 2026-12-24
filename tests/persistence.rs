@@ -638,7 +638,13 @@ fn schema_sub(form_key: &str) -> &'static mnemonic_gui::schema::SubcommandSchema
 #[test]
 fn legacy_flag_renames_name_real_schema_flags() {
     use mnemonic_gui::persistence::LEGACY_FLAG_RENAMES;
-    assert_eq!(LEGACY_FLAG_RENAMES.len(), 9);
+    assert_eq!(LEGACY_FLAG_RENAMES.len(), 11);
+    for form_key in ["mnemonic:export-wallet", "mnemonic:restore"] {
+        assert!(
+            LEGACY_FLAG_RENAMES.contains(&(form_key, "--output", "--out")),
+            "{form_key}: a saved --output file name must move to --out"
+        );
+    }
     for (form_key, old, new) in LEGACY_FLAG_RENAMES {
         let sub = schema_sub(form_key);
         assert!(
@@ -662,6 +668,8 @@ fn legacy_flag_rename_moves_a_pre_rename_value_on_load() {
             FlagValue::Text("2of3".into())
         } else if *form_key == "md:compose" {
             FlagValue::Text("kofn-recovery,2of3,older=26280".into())
+        } else if *old == "--output" {
+            FlagValue::Path("/tmp/x.txt".into())
         } else if *form_key == "mnemonic:build-descriptor" {
             FlagValue::Dropdown("decaying-multisig".into())
         } else {

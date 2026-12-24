@@ -1459,6 +1459,12 @@ pub fn me_seal(state: &FormState) -> FlagVisibility {
     vis
 }
 
+/// `me sysw show`: the form passes the file as an argument and never sends a file
+/// name on stdin, so `--path-stdin` is hidden.
+pub fn me_sysw_show(_state: &FormState) -> FlagVisibility {
+    vec![("--path-stdin", Visibility::Hidden)]
+}
+
 /// `me sysw pack`.
 pub fn me_sysw_pack(state: &FormState) -> FlagVisibility {
     let mut vis = vec![(NEVER_OFFERED, Visibility::Hidden)];

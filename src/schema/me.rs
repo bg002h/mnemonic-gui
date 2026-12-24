@@ -437,7 +437,16 @@ const SYSW_PACK_FLAGS: &[FlagSchema] = &[
 
 // `me sysw-show`
 const SYSW_SHOW_FLAGS: &[FlagSchema] = &[
-
+    FlagSchema {
+        name: "--path-stdin",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Read the blob file name from stdin instead of the argument.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
 ];
 
 const SYSW_SHOW_POSITIONALS: &[PositionalArgSchema] = &[
@@ -532,7 +541,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         allows_slots: false,
         stdin_secret: false,
         secret_output: crate::schema::SecretOutput::Stdout,
-        conditional: None,
+        conditional: Some(crate::form::conditional::me_sysw_show),
     },
     SubcommandSchema {
         name: "sysw-wipe",

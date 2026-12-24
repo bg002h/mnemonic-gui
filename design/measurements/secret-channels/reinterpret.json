@@ -1,6 +1,6 @@
 {
  "mnemonic": {
-  "version": "0.111.0",
+  "version": "0.113.0",
   "spellings": [
    "-",
    "@env:{V}"
@@ -149,7 +149,7 @@
   }
  },
  "ms": {
-  "version": "0.24.0",
+  "version": "0.26.0",
   "spellings": [
    "-",
    "@env:{V}"

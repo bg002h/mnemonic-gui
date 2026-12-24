@@ -107,7 +107,7 @@ fn cell_3_export_wallet_range_timestamp_argv() {
         subcommand("export-wallet"),
         &state,
     );
-    // Schema declares: --scheme, ..., --format, --output, --range,
+    // Schema declares: --scheme, ..., --format, --out, --range,
     // --timestamp, ... — so --format precedes --range / --timestamp per
     // SPEC §6.3. Default-suppression drops --range + --format.
     assert_eq!(
@@ -233,11 +233,11 @@ fn cell_5_bundle_descriptor_file_argv() {
 fn cell_5b_export_wallet_output_stdio_sentinel_argv() {
     // Covers Path { stdio_sentinel: true } — `-` is a real argv token.
     //
-    // v0.10.0 B.3 (D33): `--output -` is the toolkit v5 default;
+    // v0.10.0 B.3 (D33): `--out -` is the toolkit default;
     // default-suppression drops it from argv. To force emission, supply a
     // non-default path (`/tmp/foo` etc). Emission behavior for non-default
     // paths is covered by `cell_5_bundle_descriptor_file_argv`.
-    let state = FormState::from_pairs(vec![("--output", FlagValue::Path("-".into()))]);
+    let state = FormState::from_pairs(vec![("--out", FlagValue::Path("-".into()))]);
     let argv = assemble_argv(
         &schema::mnemonic::SCHEMA,
         subcommand("export-wallet"),
@@ -425,25 +425,25 @@ mod d33_default_suppression {
 
     #[test]
     fn d33_path_at_default_suppresses_output_dash() {
-        // export-wallet --output schema default is "-" (toolkit v5).
+        // export-wallet --out schema default is "-".
         // Path("-") → suppressed.
-        let state = FormState::from_pairs(vec![("--output", FlagValue::Path("-".into()))]);
+        let state = FormState::from_pairs(vec![("--out", FlagValue::Path("-".into()))]);
         let argv = assemble_argv(
             &schema::mnemonic::SCHEMA,
             subcommand("export-wallet"),
             &state,
         );
         assert!(
-            !argv.iter().any(|a| a == "--output"),
-            "--output - (schema default) must be suppressed; got {argv:?}"
+            !argv.iter().any(|a| a == "--out"),
+            "--out - (schema default) must be suppressed; got {argv:?}"
         );
     }
 
     #[test]
     fn d33_path_non_default_emits() {
-        // Negative control: --output /tmp/foo is NOT the default → emits.
+        // Negative control: --out /tmp/foo is NOT the default → emits.
         let state = FormState::from_pairs(vec![(
-            "--output",
+            "--out",
             FlagValue::Path("/tmp/foo.json".into()),
         )]);
         let argv = assemble_argv(
@@ -453,7 +453,7 @@ mod d33_default_suppression {
         );
         assert!(
             argv.iter().any(|a| a == "/tmp/foo.json"),
-            "--output /tmp/foo.json (non-default) must emit; got {argv:?}"
+            "--out /tmp/foo.json (non-default) must emit; got {argv:?}"
         );
     }
 

@@ -787,7 +787,7 @@ fn c1_a_labelled_secret_in_a_positional_or_a_path_is_refused() {
         if !l.is_empty() {
             leaked.push(format!("positional {v}: {}", l.join(", ")));
         }
-        let path = || FormState::from_pairs(vec![("--output", FlagValue::Path(v.clone()))]);
+        let path = || FormState::from_pairs(vec![("--out", FlagValue::Path(v.clone()))]);
         let l = leaks(tk, sub(tk, "restore"), path, &v);
         if !l.is_empty() {
             leaked.push(format!("path {v}: {}", l.join(", ")));
@@ -795,7 +795,7 @@ fn c1_a_labelled_secret_in_a_positional_or_a_path_is_refused() {
     }
     // A secret as the name of a file in a folder is a secret on the command line too.
     for v in [format!("/home/u/{MS1}.txt"), format!("cards/{WIF}"), format!("./{PHRASE}.txt")] {
-        let path = || FormState::from_pairs(vec![("--output", FlagValue::Path(v.clone()))]);
+        let path = || FormState::from_pairs(vec![("--out", FlagValue::Path(v.clone()))]);
         let l = leaks(tk, sub(tk, "restore"), path, &v);
         if !l.is_empty() {
             leaked.push(format!("path {v}: {}", l.join(", ")));
@@ -814,7 +814,7 @@ fn c1_a_labelled_secret_in_a_positional_or_a_path_is_refused() {
         "/dev/fd/5",
         "-",
     ] {
-        let st = || FormState::from_pairs(vec![("--output", FlagValue::Path(p.into()))]);
+        let st = || FormState::from_pairs(vec![("--out", FlagValue::Path(p.into()))]);
         assert!(plan(tk, sub(tk, "restore"), &st(), &none, "linux").is_ok(), "{p}");
         assert!(saved_json("mnemonic:restore", st()).contains(p), "{p}");
     }

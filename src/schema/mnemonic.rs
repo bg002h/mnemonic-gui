@@ -807,14 +807,15 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
-        name: "--output",
+        name: "--out",
         kind: FlagKind::Path {
             stdio_sentinel: true,
             dialog: PathDialog::Save,
         },
         required: false,
         repeating: false,
-        help: "Output path. `-` (default) -> stdout.",
+        help: "Output file. `-` (default) -> stdout. A new file only: an existing \
+               one is refused (exit 32).",
         secret: false,
         default_value: Some("-"),
         global: false,
@@ -1873,14 +1874,15 @@ const EXPORT_WALLET_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
-        name: "--output",
+        name: "--out",
         kind: FlagKind::Path {
             stdio_sentinel: true,
             dialog: PathDialog::Save,
         },
         required: false,
         repeating: false,
-        help: "Output path. `-` (default) -> stdout.",
+        help: "Output file. `-` (default) -> stdout. A new file only: an existing \
+               one is refused (exit 32).",
         secret: false,
         default_value: Some("-"),
         global: false,

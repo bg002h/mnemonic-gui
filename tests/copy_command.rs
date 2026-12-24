@@ -383,7 +383,7 @@ fn g2_windows_copy_disabled_when_a_secret_plan_carries_a_cmd_unsafe_token() {
     let with_output = |out: &str| {
         FormState::from_pairs(vec![
             ("--from", FlagValue::Text("ms1=@env:SEED".into())),
-            ("--output", FlagValue::Path(out.into())),
+            ("--out", FlagValue::Path(out.into())),
         ])
     };
     // control: the secret branch is reached and copies on Windows

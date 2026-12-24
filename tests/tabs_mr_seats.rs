@@ -12,7 +12,7 @@ use mnemonic_gui::form::channels::plan;
 use mnemonic_gui::form::invocation::assemble_argv;
 use mnemonic_gui::schema::{self, FlagValue, FormState, SubcommandSchema};
 
-const CARD: &str = "mr1q2qgytesqqs2pprl6hkvsyppqqxpxpgnxjakqqn88sqhsjdx5fvq46wyrwc8kym3hjfgx6uc";
+const CARD: &str = "mr1ppgq3s0yd2rzp3jcgl74anyqpqggqpsfs2ye5hdsqyeeuq9uynf4ztq9wn3qmkwesa8rgv0usn5";
 const FRENCH: &str =
     "abaisser abaisser abaisser abaisser abaisser abaisser abaisser abaisser abaisser abaisser abaisser abeille\n";
 
