@@ -203,7 +203,7 @@ Bug hunt 2026-11-25 fixes (G1–G5).
 - **G4 — paste warning matches the OS's channel path.** On an OS in `private_channels_on` (Linux) the warning no longer says the pasted value goes on the command line.
 - **G5 — pin comments.** `pinned-upstream.toml`'s header no longer describes a runtime soft-check or banner that did not exist; the `[md]`/`[mk]` comments describe the current pins. No pin moved (md-cli v0.21.1 waits for the toolkit installer; mk has no newer tag).
 
-Flag renames (2026-11-26, `--scheme` / `--origin-path`). The GUI invokes and mirrors the new spellings of the sibling CLIs (toolkit, `md` and `ms` branches `claude/project-thread-0jg5n7`). Toolkit 0.108.0, `md` 0.22.1 and `ms` 0.22.0 are the first releases that carry the rename; the re-pin below moves the pins to them (FOLLOWUPS `scheme-origin-path-rename-pin-bump`).
+Flag renames (2026-11-26, `--scheme` / `--origin-path`). The GUI invokes and mirrors the new spellings of the sibling CLIs (toolkit, `md` and `ms` branches `claude/project-thread-0jg5n7`). Toolkit 0.108.0, `md` 0.22.1 and `ms` 0.22.0 are the first releases that carry the rename; the re-pin below moves the pins to them.
 
 - **`mnemonic`:** `bundle`, `verify-bundle`, `convert`, `export-wallet` and `restore` emit `--scheme` (was `--template`); `build-descriptor` emits `--scheme` (was `--archetype`), including the tree-mode "load from scheme" run (`--scheme … --emit-spec`). Same values; help says "named wallet scheme". The build-descriptor mode selector reads "Scheme" (was "Archetype").
 - **`md compose`:** `--scheme` (was `--preset`). `md`'s other `--template` flags are BIP 388 template text and are unchanged.
