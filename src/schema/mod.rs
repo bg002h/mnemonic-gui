@@ -13,6 +13,7 @@ pub mod mr;
 pub mod mt;
 pub mod ms;
 pub mod nodes;
+pub mod out_existing;
 
 /// Static description of one CLI binary's flag surface.
 pub struct Schema {
