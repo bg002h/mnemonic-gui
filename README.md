@@ -83,6 +83,8 @@ Recent releases:
   `--force-chunked` / `--force-long-code`, `md encode --force-long-code` and
   `mnemonic export-wallet --language` flags are gone because the CLIs hide
   them, so 66 forms in all; `md compose --path` is now `--spend-path`.
+  The `mnemonic repair` form gained mt1 support and file input and output
+  with toolkit 0.109.0.
 - **v0.64.0** — re-pinned to toolkit `v0.108.0`, md `v0.22.1`, ms `v0.22.0`,
   mk `v0.18.0`; each md1, ms1 and mk1 string printed once; `mk inspect --in`
   surfaced; `mk encode --separator` is `space` only; two new forms
