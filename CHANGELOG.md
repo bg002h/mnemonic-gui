@@ -7,6 +7,48 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 
 Upgrading the GUI alone is not enough: before a secret-bearing Run the GUI refuses a `mnemonic` older than 0.113.0, an `md` older than 0.25.0, an `ms` older than 0.26.0, an `mk` older than 0.21.0, an `mr` older than 0.1.0-alpha.4, an `mt` older than 0.5.0 or an `me` older than 0.16.0 (all seven floors move). Install the pinned CLI versions listed in the README's "Install" section. `mr` has no release archive, so the constellation installer does not install it: use the `cargo install` line in that section.
 
+New releases of all seven tools, a set of fixes to what the program accepts and saves, and fixes from a walk through the program as a new holder.
+
+### Breaking
+
+- **Breaking: `md1` and `mr1` cards made by earlier releases are not read any more.** The new `mnemonic`, `md` and `me` refuse an old `md1` card with `md1 version N is not one this release reads (it reads 1)`, and the new `mr` refuses an old `mr1` card with `mr1 version 0 is not one this release reads (it reads 1)`. The number after "version" is not a release number. `mk1`, `ms1` and `mt1` strings are still read. A word card made from an `mk1` card is still read; a word card made from an old `md1` card is refused. There is no converter: keep the old card and the old program until the new card is made and checked. The steps are in the mnemonic-toolkit 0.113.0 changelog.
+- **Breaking: no released SeedHammer II firmware supports the new `md1` and `mr1` cards yet.** It cannot read the new `md1` cards, and it does not refuse the new `mr1` cards but counts each chunk of a split card as a separate card, so do not load new `mr1` cards on it.
+- **Breaking: the output file field of Export wallet and Restore is now `--out`** (it was `--output`). A value saved under the old name moves to the new one. These two forms never replace a file: a path that exists is refused, also after you answer Replace to the "A file already exists" question.
+- **Breaking: the `ms` forms no longer replace an output file unless you tick `--replace`.** Encode, Repair and Hashlock used to replace it. Answering Replace to the "A file already exists" question does not tick the box: without it `ms` refuses and writes nothing.
+
+### Changed results
+
+- **Restore of a template card uses the path the card carries (funds).** `mnemonic` 0.59.0 through 0.112.0 ignored it and could show the wallet at account 0 instead, with no warning. If you restored from a template card with an earlier release, read the mnemonic-toolkit 0.113.0 changelog for how to check the address you were shown.
+
+### Secrets
+
+- A seed typed without `phrase=` into a "kind=value" field used to be shown in the preview, saved in the settings file and put on the command line. A field now takes as public only what has the form of its own values. Anything else is masked, not saved and not run, and the field asks what it is. A settings file that holds such a value is cleaned when it is loaded, and you are told.
+- 12 to 24 seed words typed into a public text field are refused: they are not run, copied or saved. While you type a word card, 11 to 20 words are refused with a line that says to go on.
+- Spellings of a public node label in capitals or with spaces no longer pass as public.
+- A settings file that cannot be read is now left as it is and saving is turned off, with a line that names the file and says what to do. Versions before 0.68.0 saved some secret values in it.
+- A result, its staged copy and "reveal" now go away together on a new run and on a change of form or tab. A refused run used to leave the old "Copy anyway" question, which still copied the old secret.
+
+### Fixed
+
+- Verify bundle works for wallets with one key. It always sent `--multisig-path-family`, and `mnemonic` refused (exit 64).
+- The `mr` tab no longer assumes mainnet. You choose the network once, the choice is saved and always stands in the command. Until you choose, Run is off, except on `procedure` and `units`.
+- A descriptor with a checksum no longer shows a false line about a default account path.
+- A tool whose version is a prerelease below the pinned one is now refused.
+- The `me` form says that generated passphrases have 2 to 24 words.
+
+### Changed
+
+- The window says first that the program is for experts, and names Refugium Wallet for making, using or restoring a wallet.
+- Run, the Copy buttons and the preview stay in the window at every size. The result takes the height that is left and can be resized. Public results have a Copy button, and Copy leaves out the final line break.
+- Several pasted card lines become several rows.
+- Text boxes keep the keyboard. The `md` template and keys show an example. A greyed tab says why. The notice after a pasted secret is rewritten.
+- The `ms` Decode and Combine forms have `--out`, to write the result to a new file.
+
+### Pins
+
+- mnemonic-toolkit v0.113.0 (was v0.111.0), md-cli v0.25.0 (was v0.24.0), ms-cli v0.26.0 (was v0.24.0), mk-cli v0.21.0 (was v0.20.0), mr-cli v0.1.0-alpha.4 (was alpha.3), mt-cli v0.5.0 (was v0.4.0), me v0.16.0 (was v0.15.0). What else each tool prints or refuses now is in its release notes.
+- Secret channels measured again on the released binaries of the six tools that take a secret.
+
 ## mnemonic-gui [0.72.0] — 2026-12-14
 
 Upgrading the GUI alone is not enough: before a secret-bearing Run the GUI refuses a `mnemonic` older than 0.111.0, an `md` older than 0.24.0, an `ms` older than 0.24.0, an `mk` older than 0.20.0, an `mr` older than 0.1.0-alpha.3, an `mt` older than 0.4.0 or an `me` older than 0.15.0 (the `md` floor moves from 0.23.0 to 0.24.0 and the `mk` floor from 0.19.0 to 0.20.0; the other five are unchanged from 0.71.0). Install the pinned CLI versions listed in the README's "Install" section. `mr` has no public install: mnemonic-refugium is a private repository with no release archive, so neither the constellation installer nor a public `cargo install` gets it, and the `mr` tab stays disabled until an `mr` that passes the identity probe is on `PATH`.
