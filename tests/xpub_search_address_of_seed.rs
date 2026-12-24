@@ -73,6 +73,9 @@ fn filled_form() -> FormState {
     state
         .values
         .push(("--cosigner".into(), FlagValue::Text(COSIGNER.into())));
+    state
+        .values
+        .push(("--network".into(), FlagValue::Dropdown("mainnet".into())));
     state.values.push(composite("phrase", PHRASE2));
     state.values.push(composite("ms1", MS1));
     state.values.push(composite("entropy", ENTROPY));
@@ -189,6 +192,7 @@ fn aos_run_and_copy_plan_private_channels() {
     let none = |_: &str| None;
     let from_only = FormState::from_pairs(vec![
         ("--target-address", FlagValue::Text(TARGET.into())),
+        ("--network", FlagValue::Dropdown("mainnet".into())),
         (
             "--from",
             FlagValue::NodeValueComposite {
@@ -632,8 +636,10 @@ fn aos_each_source_alone_plans_or_refuses_dash() {
         ("--passphrase", PASSPHRASE),
     ] {
         for v in [literal, "@env:AOS_SET", "-"] {
-            let mut s =
-                FormState::from_pairs(vec![("--target-address", FlagValue::Text(TARGET.into()))]);
+            let mut s = FormState::from_pairs(vec![
+                ("--target-address", FlagValue::Text(TARGET.into())),
+                ("--network", FlagValue::Dropdown("mainnet".into())),
+            ]);
             s.secret_widgets
                 .insert(flag_name.into(), vec![SecretLineEdit::from_text(v)]);
             states.push((format!("{flag_name} {v}"), v == "-", s));
@@ -646,8 +652,10 @@ fn aos_each_source_alone_plans_or_refuses_dash() {
         ("seedqr", SEEDQR),
     ] {
         for v in [literal, "@env:AOS_SET", "-"] {
-            let mut s =
-                FormState::from_pairs(vec![("--target-address", FlagValue::Text(TARGET.into()))]);
+            let mut s = FormState::from_pairs(vec![
+                ("--target-address", FlagValue::Text(TARGET.into())),
+                ("--network", FlagValue::Dropdown("mainnet".into())),
+            ]);
             s.values.push(composite(node, v));
             states.push((format!("--from {node}={v}"), v == "-", s));
         }

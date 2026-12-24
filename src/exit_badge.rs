@@ -109,9 +109,38 @@ pub fn classify(
     }
 }
 
+/// Did a run end with 0 and yet say, on a stderr line of its own, that
+/// something was not checked (journey 2026-12-24 i3)? Only the new codes, and a
+/// binary that could not be asked; the old codes are read as before.
+pub fn unverified_pass(exit_code: Option<i32>, scheme: &CodeScheme, stderr: &[u8]) -> bool {
+    exit_code == Some(0)
+        && *scheme != CodeScheme::Legacy
+        && stderr
+            .split(|b| *b == b'\n')
+            .any(|line| line.starts_with(b"UNVERIFIED:"))
+}
+
+/// [`classify`], and what the run's `stderr` adds to it: the badge of the
+/// output panel.
+pub fn classify_run(
+    argv: &[String],
+    exit_code: Option<i32>,
+    signal: Option<i32>,
+    scheme: &CodeScheme,
+    stderr: &[u8],
+) -> Badge {
+    if unverified_pass(exit_code, scheme, stderr) {
+        return badge(
+            BadgeKind::VerifyMe,
+            "exit: 0 — done, but not everything was checked: read the UNVERIFIED line in stderr",
+        );
+    }
+    classify(argv, exit_code, signal, scheme)
+}
+
 fn bits_scheme(code: i32) -> Badge {
     match decode(code) {
-        Decoded::Ok => badge(BadgeKind::Plain, "exit: 0 — done, every check passed"),
+        Decoded::Ok => badge(BadgeKind::Plain, "exit: 0 — done"),
         Decoded::Usage => badge(
             BadgeKind::Failed,
             "exit: 64 — bad command line, nothing ran",

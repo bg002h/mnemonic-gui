@@ -421,6 +421,10 @@ fn run_is_disabled_while_the_intake_holds_rows() {
     let b = run_blocker("mnemonic", "inspect", &st).expect("blocked");
     assert!(b.contains("sort the cards"), "{b}");
     // Other forms ignore a stray intake key.
+    let mut st = st;
+    for (flag, v) in [("--network", "mainnet"), ("--scheme", "bip84")] {
+        st.values.push((flag.into(), mnemonic_gui::schema::FlagValue::Dropdown(v.into())));
+    }
     assert!(run_blocker("mnemonic", "bundle", &st).is_none());
 }
 

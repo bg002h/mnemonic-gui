@@ -98,16 +98,6 @@ pub struct MnemonicGuiApp {
     /// paste this frame (via the `secret_widget::paste_warn_id()` ctx-data
     /// bus); drives the informational paste-warn modal. Cleared on Dismiss.
     pending_paste_warn: bool,
-    /// v0.6.0 P4 — last-observed `--scheme` value per form key, used by
-    /// the per-frame template-aware-seed hook in `update()`. None means
-    /// "no template was selected last frame" (either the form is new or
-    /// the user cleared --scheme). On every frame, if the current
-    /// template differs from this value, the hook seeds template-specific
-    /// defaults for any Unset/absent flags via
-    /// `form::conditional::template_defaults_for`. Seed-on-empty
-    /// discipline preserves user-typed values across template switches —
-    /// no auto-clear, no destructive mutation, no undo affordance needed.
-    last_template: BTreeMap<String, Option<String>>,
     /// v0.35.0 Phase-8 wiring: the state.json path resolved ONCE in
     /// `main()` (SPEC Decision 1 — `on_exit` saves to THIS stored path;
     /// re-resolving could diverge if the env mutated mid-run). `None` →
@@ -313,8 +303,8 @@ impl MnemonicGuiApp {
         // argv are schema-driven; no prune-on-load).
         let mut form_state = loaded.form_state_per_subcommand;
 
-        // Seed the bundle form with reasonable defaults for the screenshot
-        // demo (concrete enough to show realistic flag rendering).
+        // Seed the bundle form with the account and one slot row. No network
+        // and no scheme: the holder chooses them (journey 2026-12-24).
         //
         // v0.35.0 demo-seed merge rule (SPEC R0-r1 M2): the restored map
         // wins for keys it contains — the seed applies ONLY when the
@@ -322,21 +312,12 @@ impl MnemonicGuiApp {
         // user-emptied form).
         //
         // v0.16.0 P5: REMOVED the unconditional `--multisig-path-family =
-        // bip87` seed. With the default `--scheme = bip84` (single-sig),
-        // the new SPEC §6.10.7 rule "single-sig template disables
-        // --multisig-path-family" would render the flag widget Disabled
-        // anyway. Pre-v0.16.0 the seeded value emitted into argv and
-        // triggered the CLI's PATH_FAMILY_WITHOUT_MULTISIG byte-exact
-        // rejection (the motivating bug for this cycle). A future cycle
-        // (`gui-default-form-state-template-aware-seed`) may re-introduce
-        // a template-aware seed that only sets multisig defaults when the
-        // user picks a multisig template.
+        // bip87` seed: it emitted into argv and triggered the CLI's
+        // PATH_FAMILY_WITHOUT_MULTISIG rejection.
         if !form_state.contains_key("mnemonic:bundle") {
             form_state.insert(
                 "mnemonic:bundle".into(),
                 FormState::from_pairs(vec![
-                    ("--network", FlagValue::Dropdown("mainnet".into())),
-                    ("--scheme", FlagValue::Dropdown("bip84".into())),
                     ("--account", FlagValue::Number(0)),
                 ])
                 .with_slots(SlotState {
@@ -371,7 +352,6 @@ impl MnemonicGuiApp {
             replace_grant: None,
             confirm_closed_by_load: None,
             pending_paste_warn: false,
-            last_template: BTreeMap::new(),
             state_path,
             draft_warning,
             load_notice: loaded.load_notice,
@@ -435,6 +415,7 @@ impl MnemonicGuiApp {
                 .map(|(k, v)| (k.clone(), persistence::redact_form(k, v)))
                 .collect(),
             mr_network: self.mr_network.clone(),
+            presets_are_choices: true,
             load_notice: None,
         }
     }
@@ -750,12 +731,18 @@ impl MnemonicGuiApp {
                 }
                 // md's invalid-miniscript warning shows even with the toggle off;
                 // a generated passphrase (me seal, sysw-pack) shows once whatever
-                // the toggle says (spec §4.2).
+                // the toggle says (spec §4.2). The exit line that points at an
+                // UNVERIFIED line shows stderr too.
+                let unverified = crate::exit_badge::unverified_pass(
+                    result.exit_code,
+                    &result.exit_scheme,
+                    &result.stderr,
+                );
                 let override_run = result
                     .argv
                     .iter()
                     .any(|t| crate::form::invocation::is_confirm_gated_flag(t));
-                if (self.show_stderr || override_run || secrecy.force_stderr)
+                if (self.show_stderr || unverified || override_run || secrecy.force_stderr)
                     && !result.stderr.is_empty()
                 {
                     if secrecy.force_stderr {
@@ -860,10 +847,6 @@ impl MnemonicGuiApp {
             // SPEC_gui_secret_from_file §3.8: a post-load note ends when the
             // form is left.
             crate::form::secret_file::note_form(ctx, &key);
-            // v0.6.0 P4: snapshot last-frame's --scheme BEFORE the
-            // `form_state` mutable borrow, so the post-render hook can
-            // compare without a second `self.last_template` borrow conflict.
-            let last_template_for_key = self.last_template.get(&key).cloned().flatten();
             let state = self
                 .form_state
                 .entry(key.clone())
@@ -1067,15 +1050,16 @@ impl MnemonicGuiApp {
                     // value at run time anyway.
                     let descriptor: String =
                         state.text_value("--descriptor").unwrap_or("").to_string();
-                    let network: String = state
-                        .dropdown_value("--network")
-                        .unwrap_or("mainnet")
-                        .to_string();
+                    let network: String =
+                        state.dropdown_value("--network").unwrap_or("").to_string();
                     // Treat absence of --account as the implicit default
                     // 0 (matches toolkit's BundleArgs::account default).
                     // Out-of-u32-range values → None → banner/hint
                     // suppressed.
+                    // With no network chosen there is no coin type, so no
+                    // hint and no notice.
                     let account_opt: Option<u32> = match state.number_value("--account") {
+                        _ if network.is_empty() => None,
                         None => Some(0),
                         Some(n) => u32::try_from(n).ok(),
                     };
@@ -1205,38 +1189,6 @@ impl MnemonicGuiApp {
 
             ui.separator();
 
-            // v0.6.0 P4 — template-aware default seed. Fires on transitions
-            // (current template != last-frame's template). For each
-            // template-specific default returned by `template_defaults_for`,
-            // seeds into state.values ONLY when the flag isn't already set
-            // (seed-on-empty discipline — preserves any user-typed value
-            // across template switches; never overwrites, never clears).
-            // The visibility gate handles the opposite direction
-            // (single-sig template → Disabled threshold/path-family); this
-            // hook handles the "fresh form ergonomics" direction.
-            // Scoped to the toolkit wallet-scheme consumers: since the
-            // 2026-11-26 rename `build-descriptor --scheme` (ex-`--archetype`)
-            // shares the flag name but is not a `CliTemplate`, and seeding
-            // `--threshold` there would change its argv.
-            let current_template = crate::form::conditional::scheme_seed_value(
-                active_tab.bin_name(),
-                sub.name,
-                state,
-            )
-            .map(String::from);
-            let template_changed = current_template != last_template_for_key;
-            if template_changed {
-                if let Some(new_template) = &current_template {
-                    for (name, default_value) in
-                        crate::form::conditional::template_defaults_for(new_template)
-                    {
-                        if !state.has_value(name) {
-                            state.values.push((name.to_string(), default_value));
-                        }
-                    }
-                }
-            }
-
             // Snapshot the PLANNED invocation BEFORE the action bar so we can
             // drop the `state` mutable borrow ahead of any `self`-touching
             // callback (Run / pending_confirm_argv).
@@ -1333,6 +1285,12 @@ impl MnemonicGuiApp {
             } else {
                 None
             };
+            // The tree-mode command copies are gated as Run is, like the others
+            // (`copy_commands`). The spec JSON carries no network and stays.
+            let tree_command_block = tree_mode
+                .then(|| crate::form::conditional::run_blocker(sch.cli_name, sub.name, state))
+                .flatten()
+                .map(|b| format!("Copy disabled — {b}"));
             let needs_confirm = secrets::should_confirm_run(sub, state)
                 || run_plan
                     .as_ref()
@@ -1385,6 +1343,14 @@ impl MnemonicGuiApp {
                     crate::form::channels::copy::CopyState::Disabled(w) => (None, Some(w.clone())),
                 }
             };
+            let ((copy_posix_text, copy_posix_tip), (copy_windows_text, copy_windows_tip)) =
+                match tree_command_block {
+                    Some(t) => ((None, Some(t.clone())), (None, Some(t))),
+                    None => (
+                        (copy_posix_text, copy_posix_tip),
+                        (copy_windows_text, copy_windows_tip),
+                    ),
+                };
             // DESIGN §B5: a form may block Run until a choice is made (ms
             // hashlock's --kind), and carry notices beside its result.
             // SPEC_gui_secret_from_file §3.6: a pending load blocks Run and
@@ -1397,13 +1363,6 @@ impl MnemonicGuiApp {
             let unsorted_cards =
                 crate::form::card_intake::unsorted_count(sch.cli_name, sub.name, state);
             let _ = state; // explicit end-of-life for clarity
-            // v0.6.0 P4 — update last_template AFTER state borrow ends.
-            // `template_changed` was computed inside the state-borrow scope;
-            // the inserted value is the post-render `current_template`.
-            if template_changed {
-                self.last_template.insert(key.clone(), current_template);
-            }
-
             let mut copy_posix = false;
             let mut copy_windows = false;
             let mut copy_spec = false;
@@ -1977,7 +1936,7 @@ impl MnemonicGuiApp {
 
 /// Render the subprocess exit-code line in the output panel.
 ///
-/// Text and colour come from [`crate::exit_badge::classify`], which decodes
+/// Text and colour come from [`crate::exit_badge::classify_run`], which decodes
 /// the constellation's exit codes bit by bit (`SPEC_constellation_exit_codes.md`
 /// rev 5, R12) for a binary whose `--help` ends with the R11 legend, reads an
 /// older binary by the old per-command codes, and shows the number undecoded
@@ -1988,12 +1947,13 @@ impl MnemonicGuiApp {
 /// slot_editor.rs; red (220, 60, 60) the error red of the subprocess-error
 /// line; green (60, 180, 75) sits in the same chroma band.
 fn render_exit_badge(ui: &mut egui::Ui, result: &runner::RunResult) {
-    use crate::exit_badge::{classify, BadgeKind};
-    let badge = classify(
+    use crate::exit_badge::{classify_run, BadgeKind};
+    let badge = classify_run(
         &result.argv,
         result.exit_code,
         result.signal,
         &result.exit_scheme,
+        &result.stderr,
     );
     match badge.kind {
         BadgeKind::Plain => {

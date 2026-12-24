@@ -53,7 +53,14 @@ fn c2_path_family_is_sent_only_with_a_multisig_scheme() {
     let mut bad = Vec::new();
     for s in forms {
         for scheme in SINGLE_SIG_TEMPLATES.iter().chain(MULTISIG_TEMPLATES).chain(&[""]) {
-            let st = drawn(s, &[("--scheme", FlagValue::Dropdown(scheme.to_string()))]);
+            // A family the holder chose, left over from any scheme.
+            let st = drawn(
+                s,
+                &[
+                    ("--scheme", FlagValue::Dropdown(scheme.to_string())),
+                    (FAMILY, FlagValue::Dropdown("bip87".into())),
+                ],
+            );
             let sent = assemble_argv(&schema::mnemonic::SCHEMA, s, &st).iter().any(|t| t == FAMILY);
             if sent != MULTISIG_TEMPLATES.contains(scheme) {
                 bad.push(format!("{} --scheme {scheme:?}: sent = {sent}", s.name));
@@ -65,6 +72,7 @@ fn c2_path_family_is_sent_only_with_a_multisig_scheme() {
             &[
                 ("--scheme", FlagValue::Dropdown("wsh-sortedmulti".into())),
                 ("--descriptor", FlagValue::Text("wpkh(@0/<0;1>/*)".into())),
+                (FAMILY, FlagValue::Dropdown("bip87".into())),
             ],
         );
         let argv = assemble_argv(&schema::mnemonic::SCHEMA, s, &st);
@@ -104,6 +112,7 @@ fn c2_a_bundle_verifies_for_every_one_key_scheme_and_a_multisig_one() {
         ];
         if multi {
             set.push(("--threshold", FlagValue::Number(2)));
+            set.push((FAMILY, FlagValue::Dropdown("bip48".into())));
         }
         let slots = SlotState {
             rows: seeds

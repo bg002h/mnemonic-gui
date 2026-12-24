@@ -96,19 +96,15 @@ fn cell_01_bundle_template_required_unless_any_descriptor() {
         "v0.16.0: --scheme Disabled when --descriptor present \
          (SPEC §6.10.7; DESCRIPTOR_AND_TEMPLATE)"
     );
-    // Populating --descriptor-file relaxes Required but does NOT disable
-    // --scheme (the mutex is between --descriptor and --scheme-or-
-    // --descriptor-file). v0.16.0 cycle did not add a rule disabling
-    // --scheme when --descriptor-file is set (the existing GUI rule
-    // already disables --descriptor when --descriptor-file is set,
-    // which is symmetric).
+    // --descriptor-file does the same: the tool refuses it with --scheme too
+    // (exit 64), and a chosen scheme cannot be unchosen.
     let with_desc_file = FormState::from_pairs(vec![(
         "--descriptor-file",
         FlagValue::Path("/tmp/d.txt".into()),
     )]);
     assert_eq!(
         vis_of(&run_conditional("bundle", &with_desc_file), "--scheme"),
-        Visibility::Visible
+        Visibility::Disabled
     );
 }
 

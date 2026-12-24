@@ -188,7 +188,10 @@ fn mr_mt_me_choices_and_defaults_match_pinned_gui_schema() {
                 // (b) dropdown values, where the live schema lists choices
                 if let Some(live) = jc.get(f.name).cloned().flatten() {
                     let hand: Vec<String> = match &f.kind {
-                        schema::FlagKind::Dropdown(o) => o.iter().map(|x| x.to_string()).collect(),
+                        // `""` is the GUI's own "send nothing" entry.
+                        schema::FlagKind::Dropdown(o) => {
+                            o.iter().filter(|x| !x.is_empty()).map(|x| x.to_string()).collect()
+                        }
                         _ => vec![],
                     };
                     if hand != live {

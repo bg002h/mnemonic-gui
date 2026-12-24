@@ -106,10 +106,15 @@ const fn refusal_step(
 
 // ─── shared drive fragments ──────────────────────────────────────────────────
 
+/// No form presets a network (journey-b A2): every running step chooses it,
+/// except `compare-cost`, which has no `--network`.
+const MAINNET: Drive = Drive::SelectDropdown { flag: "--network", value: "mainnet" };
+
 /// export-wallet descriptor-mode prefix: F1 `(none)` unlock, then `--descriptor`.
 macro_rules! export_descriptor_text {
     ($val:expr, $fmt:expr) => {
         &[
+            MAINNET,
             Drive::SelectDropdown { flag: "--scheme", value: "" },
             Drive::TypeText { flag: "--descriptor", value: $val },
             Drive::SelectDropdown { flag: "--format", value: $fmt },
@@ -119,6 +124,7 @@ macro_rules! export_descriptor_text {
 macro_rules! export_descriptor_fixture {
     ($fix:expr, $fmt:expr) => {
         &[
+            MAINNET,
             Drive::SelectDropdown { flag: "--scheme", value: "" },
             Drive::TypeTextFromFixture { flag: "--descriptor", fixture: $fix },
             Drive::SelectDropdown { flag: "--format", value: $fmt },
@@ -132,6 +138,7 @@ macro_rules! convert_drives {
         &[
             Drive::TypeComposite { flag: "--from", node: "phrase", value: $seed },
             Drive::SelectRowDropdown { flag: "--to", next_flag: "--network", value: $to },
+            MAINNET,
             Drive::SelectDropdown { flag: "--scheme", value: "wsh-sortedmulti" },
         ]
     };
@@ -146,6 +153,7 @@ macro_rules! convert_drives {
 macro_rules! restore_drives {
     ($template:expr, $feed:expr) => {
         &[
+            MAINNET,
             Drive::SelectDropdown { flag: "--scheme", value: $template },
             Drive::TypeMd1Chain { flag: "--md1", chain_from: $feed },
         ]
@@ -175,6 +183,8 @@ pub const MANIFEST: &[Step] = &[
         subcommand: "bundle",
         select: None,
         drives: &[
+            MAINNET,
+            Drive::SelectDropdown { flag: "--scheme", value: "bip84" },
             Drive::FlipSlotSubkey { anchor: "@", occ: 0, to: SlotSubkey::Phrase },
             Drive::TypeSlot { anchor: "@", occ: 0, subkey: SlotSubkey::Phrase, value: S0 },
         ],
@@ -234,7 +244,7 @@ pub const MANIFEST: &[Step] = &[
         export_descriptor_text!(MULTISIG_DESC, "bsms")),
     // 06. engrave the shared watch-only card set (F2: --descriptor TEXT).
     run_step("tut-j2-06-bundle-watch-only", "bundle", None,
-        &[Drive::TypeText { flag: "--descriptor", value: MULTISIG_DESC }]),
+        &[MAINNET, Drive::TypeText { flag: "--descriptor", value: MULTISIG_DESC }]),
     // 07. all-seeds bundle (§3.4): 3 slots, masked phrases, confirm-modal shot.
     Step {
         stem: "tut-j2-07-bundle-all-seeds",
@@ -242,6 +252,7 @@ pub const MANIFEST: &[Step] = &[
         subcommand: "bundle",
         select: None,
         drives: &[
+            MAINNET,
             Drive::SelectDropdown { flag: "--scheme", value: "wsh-sortedmulti" },
             Drive::SelectDropdown { flag: "--multisig-path-family", value: "bip87" },
             Drive::AddSlots { count: 2 },
@@ -270,7 +281,7 @@ pub const MANIFEST: &[Step] = &[
     },
     // chain feed for the J2 restore (multisig md1).
     feed_step("tut-j2-restore-feed-bundle-json", "bundle", None,
-        &[Drive::TypeText { flag: "--descriptor", value: MULTISIG_DESC },
+        &[MAINNET, Drive::TypeText { flag: "--descriptor", value: MULTISIG_DESC },
           Drive::ToggleBoolean { flag: "--json" }], false, true),
     // 08. restore the 2-of-3 from its md1 card alone (default text form).
     run_step("tut-j2-08-restore", "restore", Some(HN_RESTORE),
@@ -279,7 +290,7 @@ pub const MANIFEST: &[Step] = &[
     // ══ Journey 3 — pathological 4-tier degrading wsh vault (§5). ══
     // 09. the guided builder REFUSES the 11-key policy (--spec file path).
     refusal_step("tut-j3-09-build-descriptor-refusal", "build-descriptor", Some(HN_BUILD),
-        &[Drive::TypePath { flag: "--spec", value: "policy.json" }]),
+        &[MAINNET, Drive::TypePath { flag: "--spec", value: "policy.json" }]),
     // 10. canonicalise the hand-written miniscript descriptor.
     run_step("tut-j3-10-canonicalise", "export-wallet", Some(HN_EXPORT),
         export_descriptor_fixture!("policy.desc", "descriptor")),
@@ -288,10 +299,10 @@ pub const MANIFEST: &[Step] = &[
         export_descriptor_fixture!("policy.desc", "bsms")),
     // 12. engrave the watch-only card set (F2: --descriptor TEXT).
     run_step("tut-j3-12-engrave", "bundle", None,
-        &[Drive::TypeTextFromFixture { flag: "--descriptor", fixture: "policy.desc" }]),
+        &[MAINNET, Drive::TypeTextFromFixture { flag: "--descriptor", fixture: "policy.desc" }]),
     // chain feed for the J3 restore (11-key vault md1).
     feed_step("tut-j3-restore-feed-bundle-json", "bundle", None,
-        &[Drive::TypeTextFromFixture { flag: "--descriptor", fixture: "policy.desc" },
+        &[MAINNET, Drive::TypeTextFromFixture { flag: "--descriptor", fixture: "policy.desc" },
           Drive::ToggleBoolean { flag: "--json" }], false, true),
     // 13. restore round-trip — reconstructs the same first address.
     run_step("tut-j3-13-restore", "restore", Some(HN_RESTORE),
@@ -311,10 +322,10 @@ pub const MANIFEST: &[Step] = &[
         export_descriptor_fixture!("taproot.desc", "descriptor")),
     // 16. engrave the taproot card set (F2: --descriptor TEXT).
     run_step("tut-j4-16-engrave", "bundle", None,
-        &[Drive::TypeTextFromFixture { flag: "--descriptor", fixture: "taproot.desc" }]),
+        &[MAINNET, Drive::TypeTextFromFixture { flag: "--descriptor", fixture: "taproot.desc" }]),
     // chain feed for the J4 taproot restore.
     feed_step("tut-j4-restore-feed-bundle-json", "bundle", None,
-        &[Drive::TypeTextFromFixture { flag: "--descriptor", fixture: "taproot.desc" },
+        &[MAINNET, Drive::TypeTextFromFixture { flag: "--descriptor", fixture: "taproot.desc" },
           Drive::ToggleBoolean { flag: "--json" }], false, true),
     // 17. restore + first address (proves the real internal key round-trips).
     run_step("tut-j4-17-restore", "restore", Some(HN_RESTORE),
@@ -345,7 +356,7 @@ pub const MANIFEST: &[Step] = &[
         export_descriptor_text!(TAPROOT_MULTI_DESC, "descriptor")),
     // NUMS bundle/restore — transcript-only (§5.3).
     feed_step("tut-j4-nums-feed-bundle-json", "bundle", None,
-        &[Drive::TypeText { flag: "--descriptor", value: TAPROOT_MULTI_DESC },
+        &[MAINNET, Drive::TypeText { flag: "--descriptor", value: TAPROOT_MULTI_DESC },
           Drive::ToggleBoolean { flag: "--json" }], false, true),
     feed_step("tut-j4-nums-restore", "restore", Some(HN_RESTORE),
         restore_drives!("", "tut-j4-nums-feed-bundle-json"), false, true),
@@ -353,16 +364,16 @@ pub const MANIFEST: &[Step] = &[
     // ══ Journey 5 — watch-only export (§4): the md1 chain, shot-bearing. ══
     // 22. bundle --json (multisig) → produces the md1 the restores consume.
     run_step("tut-j5-22-bundle-json", "bundle", None,
-        &[Drive::TypeText { flag: "--descriptor", value: MULTISIG_DESC },
+        &[MAINNET, Drive::TypeText { flag: "--descriptor", value: MULTISIG_DESC },
           Drive::ToggleBoolean { flag: "--json" }]),
     // 23. restore --format descriptor (chained md1 → bare canonical descriptor).
     run_step("tut-j5-23-restore-descriptor", "restore", Some(HN_RESTORE),
-        &[Drive::SelectDropdown { flag: "--scheme", value: "" },
+        &[MAINNET, Drive::SelectDropdown { flag: "--scheme", value: "" },
           Drive::SelectDropdown { flag: "--format", value: "descriptor" },
           Drive::TypeMd1Chain { flag: "--md1", chain_from: "tut-j5-22-bundle-json" }]),
     // 24. restore --format bitcoin-core (chained md1 → importdescriptors array).
     run_step("tut-j5-24-restore-core", "restore", Some(HN_RESTORE),
-        &[Drive::SelectDropdown { flag: "--scheme", value: "" },
+        &[MAINNET, Drive::SelectDropdown { flag: "--scheme", value: "" },
           Drive::SelectDropdown { flag: "--format", value: "bitcoin-core" },
           Drive::TypeMd1Chain { flag: "--md1", chain_from: "tut-j5-22-bundle-json" }]),
 ];

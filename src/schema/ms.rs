@@ -400,7 +400,10 @@ const DERIVE_FLAGS: &[FlagSchema] = &[
         // JSON) rather than its --help prose. The three bip48-* entries are
         // MULTISIG account paths at depth 4; the first four are single-sig at
         // depth 3.
+        // `""` first: a fresh form prints the master fingerprint only, as the
+        // tool does, and no account xpub nobody asked for.
         kind: FlagKind::Dropdown(&[
+            "",
             "bip44",
             "bip49",
             "bip84",

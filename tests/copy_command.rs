@@ -353,15 +353,15 @@ fn g2_windows_copy_button_disabled_for_a_cmd_unsafe_field_posix_unaffected() {
         .find(|s| s.name == "export-wallet")
         .unwrap();
     let none = |_: &str| None;
-    let st = FormState::from_pairs(vec![(
-        "--wallet-name",
-        FlagValue::Text(r#"x" & calc.exe & rem ""#.into()),
-    )]);
+    let st = FormState::from_pairs(vec![
+        ("--wallet-name", FlagValue::Text(r#"x" & calc.exe & rem ""#.into())),
+        ("--network", FlagValue::Dropdown("mainnet".into())),
+    ]);
     let (posix, windows) = copy_commands(&gui_schema::mnemonic::SCHEMA, export, &st, &none);
     assert!(matches!(posix, CopyState::Ready(_)), "{posix:?}");
     assert_eq!(windows, CopyState::Disabled(WINDOWS_CMD_UNSAFE_TOOLTIP.into()));
     // control: an ordinary value still copies on Windows
-    let st = FormState::from_pairs(vec![("--from", FlagValue::Text("xpub=xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8".into()))]);
+    let st = FormState::from_pairs(vec![("--from", FlagValue::Text("xpub=xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8".into())), ("--network", FlagValue::Dropdown("mainnet".into()))]);
     let addresses = gui_schema::mnemonic::SCHEMA.subcommands.iter().find(|s| s.name == "addresses").unwrap();
     let (_, windows) = copy_commands(&gui_schema::mnemonic::SCHEMA, addresses, &st, &none);
     assert!(matches!(windows, CopyState::Ready(_)), "{windows:?}");
@@ -383,6 +383,7 @@ fn g2_windows_copy_disabled_when_a_secret_plan_carries_a_cmd_unsafe_token() {
     let with_output = |out: &str| {
         FormState::from_pairs(vec![
             ("--from", FlagValue::Text("ms1=@env:SEED".into())),
+            ("--network", FlagValue::Dropdown("mainnet".into())),
             ("--out", FlagValue::Path(out.into())),
         ])
     };
@@ -419,7 +420,10 @@ fn fm1_secret_copy_starts_with_the_version_warning() {
         (k == "SEED").then(|| "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f".to_string())
     };
     let pinned = pinned_version_for("mnemonic").unwrap();
-    let st = FormState::from_pairs(vec![("--from", FlagValue::Text("ms1=@env:SEED".into()))]);
+    let st = FormState::from_pairs(vec![
+        ("--from", FlagValue::Text("ms1=@env:SEED".into())),
+        ("--network", FlagValue::Dropdown("mainnet".into())),
+    ]);
     let (posix, windows) = copy_commands(&gui_schema::mnemonic::SCHEMA, restore, &st, &env);
     for (state, c) in [(&posix, "#"), (&windows, "REM")] {
         let CopyState::Ready(t) = state else {
@@ -438,7 +442,7 @@ fn fm1_secret_copy_starts_with_the_version_warning() {
         );
     }
     let none = |_: &str| None;
-    let st = FormState::from_pairs(vec![("--from", FlagValue::Text("xpub=xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8".into()))]);
+    let st = FormState::from_pairs(vec![("--from", FlagValue::Text("xpub=xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8".into())), ("--network", FlagValue::Dropdown("mainnet".into()))]);
     let addresses = gui_schema::mnemonic::SCHEMA.subcommands.iter().find(|s| s.name == "addresses").unwrap();
     let (posix, _) = copy_commands(&gui_schema::mnemonic::SCHEMA, addresses, &st, &none);
     assert!(!posix.text().unwrap().contains("Needs "), "{posix:?}");

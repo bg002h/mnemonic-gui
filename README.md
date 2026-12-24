@@ -14,7 +14,7 @@ beyond display. The CLI remains the byte-exact source of truth.
 
 ## Status
 
-Latest release: `mnemonic-gui-v0.73.0` (2026-12-23), tracking
+Latest release: `mnemonic-gui-v0.73.1` (2026-12-24), tracking
 `mnemonic-toolkit-v0.113.0`. The GUI is a mature cross-platform overlay for
 all seven constellation CLIs (`mnemonic` / `md` / `ms` / `mk` / `mr` / `mt` / `me`): every
 subcommand is form-driven from a hand-maintained `gui-schema` mirror, guarded
@@ -25,6 +25,12 @@ workflow runs, so the other gates run after a merge.
 
 Recent releases:
 
+- **v0.73.1** — no form chooses a part of your wallet any more: the network,
+  the scheme, the address type, the path family and the number of signatures
+  wait for you. **A number of signatures entered before the keys was lowered
+  without a word (3-of-3 could become 1-of-3); if you made a wallet of several
+  keys with an earlier version, check how many signatures it needs.** See
+  CHANGELOG.
 - **v0.73.0** — pins 2026-12-23's releases of all seven tools. **`md1` and
   `mr1` cards made by earlier releases are not read any more**, so install all
   seven tools before you make any card, and keep your old cards and old
@@ -156,7 +162,7 @@ rather than failing the whole install.
 To install just the GUI from source at the latest release:
 
 ```sh
-cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.73.0 mnemonic-gui
+cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.73.1 mnemonic-gui
 ```
 
 The GUI subprocess-runs the seven CLIs (`mnemonic`, `md`, `ms`, `mk`, `mr`, `mt`, `me`). If you skip the

@@ -12,6 +12,8 @@
 //! so the P1.4 kittest probe (`harness.query_by_label("?")` against a
 //! single `render_with_dispatch` call) can locate it.
 
+use std::collections::BTreeSet;
+
 use eframe::egui;
 
 use crate::app::CliTab;
@@ -19,7 +21,7 @@ use crate::form::card_paste;
 use crate::form::secret_file::{self, LoadKey};
 use crate::help::url;
 use crate::schema::{
-    FlagKind, FlagSchema, FlagValue, FormState, TaggedOrIndexedValue, TimestampValue,
+    FlagKind, FlagSchema, FlagValue, FormState, NumberMax, TaggedOrIndexedValue, TimestampValue,
 };
 
 // P1 `gui`-feature split: the egui-free default/placeholder resolvers moved
@@ -770,6 +772,17 @@ pub fn text_box_id(bin: &str, subcommand: &str, field: &str, row: Option<usize>)
 /// What an empty md template box shows (journey 2026-12-23 i9).
 pub const TEMPLATE_EXAMPLE: &str = "wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*))";
 
+/// The largest threshold a number bounded by the keys entered so far takes.
+const MOST_KEYS: i64 = 20;
+/// Shown beside such a number while it is above the keys entered so far.
+pub const THRESHOLD_ABOVE_KEYS: &str =
+    "More signatures than keys: add the missing keys or lower the threshold.";
+/// Shown beside such a number while it is 1 and there are several keys.
+pub const ONE_KEY_SPENDS: &str = "Any one of these keys alone can spend.";
+/// The same beside `--recovery-threshold`.
+pub const ONE_RECOVERY_KEY_SPENDS: &str =
+    "After the delay, any one of these keys alone can spend.";
+
 /// What stands at every md `--key` field.
 pub const KEY_EXAMPLE: &str = "@0=xpub... : the number is the key's place in the template";
 
@@ -877,11 +890,39 @@ fn render_row(
                 // words. Preserve the invalid value until explicitly edited.
                 let words = (tab, subcommand, flag.name)
                     == (CliTab::Me, "sysw-pack", "--passphrase-words");
+                // A threshold bounded by the keys entered so far is never
+                // lowered to them: 3 typed before the keys became 1, and the
+                // keys added later made a 1-of-N wallet with exit 0. The tool
+                // refuses a threshold above the number of keys.
+                let by_keys = !matches!(max, NumberMax::Static(_));
+                let top = if by_keys { resolved_max.max(MOST_KEYS) } else { resolved_max };
                 ui.add(
                     egui::DragValue::new(&mut *n)
-                        .range(*min..=resolved_max)
-                        .clamp_existing_to_range(!words),
+                        .range(*min..=top)
+                        .clamp_existing_to_range(!words && !by_keys),
                 );
+                if by_keys && *n > resolved_max {
+                    ui.colored_label(ui.visuals().warn_fg_color, THRESHOLD_ABOVE_KEYS);
+                }
+                // "Set" puts 1 there and turns Run on. A slot may hold several
+                // rows, so keys are counted by slot index. A greyed number is
+                // not sent, and verify-bundle only checks a made wallet.
+                let keys = match max {
+                    NumberMax::FromSlotCount => {
+                        state.slots.rows.iter().map(|r| r.index).collect::<BTreeSet<_>>().len() as i64
+                    }
+                    _ => resolved_max,
+                };
+                if by_keys && *n == 1 && keys > 1 && ui.is_enabled() && subcommand != "verify-bundle"
+                {
+                    // The recovery keys wait for a timelock.
+                    let line = if flag.name == "--recovery-threshold" {
+                        ONE_RECOVERY_KEY_SPENDS
+                    } else {
+                        ONE_KEY_SPENDS
+                    };
+                    ui.colored_label(ui.visuals().warn_fg_color, line);
+                }
                 if words && !(*min..=resolved_max).contains(n) {
                     ui.colored_label(
                         ui.visuals().warn_fg_color,

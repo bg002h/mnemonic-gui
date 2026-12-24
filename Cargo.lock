@@ -2373,7 +2373,7 @@ dependencies = [
 
 [[package]]
 name = "mnemonic-gui"
-version = "0.73.0"
+version = "0.73.1"
 dependencies = [
  "bip39",
  "bitcoin",

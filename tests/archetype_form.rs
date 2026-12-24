@@ -11,7 +11,8 @@
 //!     (`archetype_form::active_archetype` + `archetype_form::render` —
 //!     R0-r1 I2: main.rs only dispatches): mode switch, data preservation
 //!     round-trip, the C1 surplus-rows arm, mode-independent visibility,
-//!     the hex-digest hint, and the threshold clamp-on-render.
+//!     the hex-digest hint, and a threshold above the key rows
+//!     (kept and named, never lowered).
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
@@ -424,11 +425,9 @@ fn cell_mode_independent_flags_render_in_archetype_mode() {
 }
 
 #[test]
-fn cell_threshold_clamps_to_live_key_row_count_on_render() {
-    // SPEC §6 clamp cell (render leg): an over-max stored --threshold
-    // clamps on the next render — the bespoke Number widget's max is
-    // NumberMax::FromRowCount("--key") and egui DragValue clamps the
-    // existing value to range by default.
+fn cell_threshold_above_the_key_rows_is_kept_and_named() {
+    // An entered --threshold is never lowered to the --key rows entered so
+    // far: rows added later would make a weaker wallet than the holder typed.
     let initial = FormState::from_pairs(vec![
         ("--scheme", FlagValue::Dropdown("kofn-recovery".into())),
         ("--key", FlagValue::Text("xpubA".into())),
@@ -447,11 +446,56 @@ fn cell_threshold_clamps_to_live_key_row_count_on_render() {
             _ => None,
         })
         .expect("--threshold row present");
-    assert_eq!(
-        threshold, 2,
-        "an over-max stored threshold (5) must clamp to the live --key \
-         row count (2) on render"
-    );
+    assert_eq!(threshold, 5, "the holder's threshold stays");
+    assert!(harness.query_by_label_contains("More signatures than keys").is_some());
+}
+
+#[test]
+fn cell_threshold_of_1_over_two_key_rows_says_any_one_can_spend() {
+    const ANY: &str = "Any one of these keys alone can spend.";
+    for (keys, threshold, shown) in [(2, 1, true), (2, 2, false), (1, 1, false)] {
+        let mut pairs = vec![("--scheme", FlagValue::Dropdown("kofn-recovery".into()))];
+        pairs.extend((0..keys).map(|_| ("--key", FlagValue::Text("xpubA".into()))));
+        pairs.push(("--threshold", FlagValue::Number(threshold)));
+        let mut harness = dispatch_form_harness(FormState::from_pairs(pairs));
+        harness.run();
+        assert_eq!(
+            harness.query_by_label_contains(ANY).is_some(),
+            shown,
+            "{threshold} of {keys}"
+        );
+    }
+}
+
+/// The recovery keys wait for a timelock in both schemes with this field, so
+/// beside `--recovery-threshold` the line says so. `--threshold` keeps the
+/// plain line.
+#[test]
+fn cell_recovery_threshold_of_1_says_any_one_can_spend_after_the_delay() {
+    const PLAIN: &str = "Any one of these keys alone can spend.";
+    const DELAYED: &str = "After the delay, any one of these keys alone can spend.";
+    for scheme in ["decaying-multisig", "tiered-recovery"] {
+        for (main, recovery) in [(2, 1), (1, 1), (1, 2)] {
+            let mut pairs = vec![("--scheme", FlagValue::Dropdown(scheme.into()))];
+            pairs.extend((0..2).map(|_| ("--key", FlagValue::Text("xpubA".into()))));
+            pairs.push(("--threshold", FlagValue::Number(main)));
+            pairs.extend((0..2).map(|_| ("--recovery-key", FlagValue::Text("xpubB".into()))));
+            pairs.push(("--recovery-threshold", FlagValue::Number(recovery)));
+            let mut harness = dispatch_form_harness(FormState::from_pairs(pairs));
+            harness.run();
+            let at = format!("{scheme}: main {main}, recovery {recovery}");
+            assert_eq!(
+                harness.query_by_label(DELAYED).is_some(),
+                recovery == 1,
+                "delayed line, {at}"
+            );
+            assert_eq!(
+                harness.query_by_label(PLAIN).is_some(),
+                main == 1,
+                "plain line, {at}"
+            );
+        }
+    }
 }
 
 #[test]

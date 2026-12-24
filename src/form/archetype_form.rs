@@ -156,7 +156,7 @@ fn render_param(
         // the static FlagSchema's (R0-r2 m3); `max` binds to the LIVE
         // row count of the paired key param via NumberMax::FromRowCount
         // (bespoke-only — the static entries keep Static(20), R0-r1 I3a).
-        // Clamp-on-render is the existing egui DragValue behavior.
+        // A value above it stays as entered, with a warning beside it.
         "threshold" => {
             let paired = paired_key_flag(param.flag).unwrap_or_else(|| {
                 panic!("threshold param {} has no paired key flag", param.flag)

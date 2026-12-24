@@ -3,6 +3,32 @@
 All notable changes to `mnemonic-gui` are recorded here. Follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## mnemonic-gui [0.73.1] — 2026-12-24
+
+Fixes from a second walk through the program as a new holder.
+
+Upgrading the GUI alone is not enough: before a secret-bearing Run the GUI refuses a `mnemonic` older than 0.113.0, an `md` older than 0.25.0, an `ms` older than 0.26.0, an `mk` older than 0.21.0, an `mr` older than 0.1.0-alpha.4, an `mt` older than 0.5.0 or an `me` older than 0.16.0 (no floor moves in this release).
+
+### Changed
+
+- No form presets the network any more. On 22 forms of the `mnemonic`, `md`, `ms` and `mk` tabs the list starts at `(choose)`, Run is off with `Choose the network first.`, and the chosen network always stands in the command, `--network mainnet` included.
+- Bundle and Verify bundle no longer preset a scheme. Without a descriptor, Run is off until you choose one. The other scheme lists and Restore's `--format` start empty.
+- A settings file saved by an earlier version loses once the values that version preset: `mainnet`, `--scheme bip44` (and `bip84` on Bundle), Restore's and Import wallet's `--format bitcoin-core`, the path family `bip48`, the threshold 2, the address type `p2pkh` of `mk address`, the script type `p2wpkh` of `convert`, the origin path `bip44` of `ms derive`, `--as descriptor` of `sysw-pack`, and `tr` and `tap` on the `md` forms. If you had chosen one of these yourself, choose it once more. Other saved values stay.
+
+### Fixed
+
+- Verify bundle no longer reports a mismatch because the form preset the scheme `bip44` for a bundle that was made with another one.
+- The exit line no longer says "every check passed". Exit 0 reads `exit: 0 — done`; when the output holds an `UNVERIFIED:` line it says so in amber and the error output is shown.
+- In Build descriptor's tree mode the two command copies now wait for the network, as Run does. Copy spec JSON stays on.
+- `mk address` no longer presets the address type `p2pkh`, which showed the wrong addresses for a card of another type. `convert` no longer presets the script type `p2wpkh` over a chosen scheme. `ms derive` no longer presets an origin path, `import-wallet` a format, or `sysw-pack` `--as`: the tool gets each only when chosen.
+- Bundle with an import envelope no longer asks for a scheme, and sends none.
+- Choosing a multisig scheme no longer fills in the path family `bip48` and the threshold 2. Verify bundle reported a mismatch for a correct `bip87` bundle. Bundle, Verify bundle and Export wallet wait for the path family; Bundle and Export wallet wait for the threshold.
+- A threshold above the number of key rows stays as you entered it, and the form says so. It used to be lowered to the number of rows without a word, so a 3-of-3 wallet could become 1-of-3. If you made a wallet of several keys with an earlier version, check how many signatures it needs.
+- Beside a threshold of 1 with more than one key, Bundle, Export wallet and Build descriptor now say `Any one of these keys alone can spend.`
+- `md compose`, `md compile` and `md encode` from a policy no longer preset taproot. Run waits for the script wrapper or the script context.
+- Bundle and Verify bundle no longer send the scheme beside a descriptor file. `mnemonic` refused the two together.
+- With no preset, Restore without a `--format` gives the text form instead of the Bitcoin Core descriptors.
+
 ## mnemonic-gui [0.73.0] — 2026-12-23
 
 Upgrading the GUI alone is not enough: before a secret-bearing Run the GUI refuses a `mnemonic` older than 0.113.0, an `md` older than 0.25.0, an `ms` older than 0.26.0, an `mk` older than 0.21.0, an `mr` older than 0.1.0-alpha.4, an `mt` older than 0.5.0 or an `me` older than 0.16.0 (all seven floors move). It checks a version only before a Run that carries a secret. The `md`, `mk` and `mr` forms never carry one, so they are never checked, and neither is a watch-only `mnemonic` run: an old `mnemonic`, `md` or `mr` still runs from this GUI and makes `md1` or `mr1` cards that the new releases do not read. Install all seven pinned CLI versions before you make any card: they are listed in the README's "Install" section. `mr` has no release archive, so the constellation installer does not install it: use the `cargo install` line in that section.

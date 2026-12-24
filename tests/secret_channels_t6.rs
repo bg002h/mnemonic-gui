@@ -285,6 +285,7 @@ fn restore_state(from: &str, pw: &str) -> FormState {
     let mut st = FormState::from_pairs(vec![
         ("--from", FlagValue::Text(from.into())),
         ("--scheme", FlagValue::Dropdown("bip84".into())),
+        ("--network", FlagValue::Dropdown("mainnet".into())),
     ]);
     st.secret_widgets
         .insert("--passphrase".into(), vec![SecretLineEdit::from_text(pw)]);
@@ -445,7 +446,10 @@ fn t6_windows_copy_for_env_only_bindings_uses_rem_set_lines() {
         .iter()
         .find(|s| s.name == "bundle wsh-multi 2 slots")
         .unwrap();
-    let (schema, sub, st) = form_state(sh, &values_of(sh));
+    let (schema, sub, mut st) = form_state(sh, &values_of(sh));
+    // A multisig copy waits for a path family; the shape names none.
+    st.values
+        .push(("--multisig-path-family".into(), FlagValue::Dropdown("bip48".into())));
     let (_, windows) = copy_commands(schema, sub, &st, &env_of(&[]));
     let t = ready(&windows);
     assert!(
@@ -588,7 +592,10 @@ fn t6_shell_leg_printed_recipes_equal_argv_exact_in_bash_zsh_fish() {
         ]);
         assert!(want3.contains("match: m/84'/0'/0'"), "{want3}");
         let xs = &schema::mnemonic::SCHEMA;
-        let mut st = FormState::from_pairs(vec![("--target-xpub", FlagValue::Text(xpub.clone()))]);
+        let mut st = FormState::from_pairs(vec![
+            ("--target-xpub", FlagValue::Text(xpub.clone())),
+            ("--network", FlagValue::Dropdown("mainnet".into())),
+        ]);
         st.secret_widgets.insert(
             "--phrase".into(),
             vec![SecretLineEdit::from_text("@env:PHR")],

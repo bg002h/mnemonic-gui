@@ -44,7 +44,7 @@ const NAMES: [(i32, &str); 6] = [
 fn zero_is_done() {
     let b = bits(0);
     assert_eq!(b.kind, BadgeKind::Plain);
-    assert_eq!(b.text, "exit: 0 — done, every check passed");
+    assert_eq!(b.text, "exit: 0 — done");
 }
 
 #[test]

@@ -54,7 +54,7 @@ fn b_all_five_forms_are_mirrored_with_the_design_tables_kinds() {
     let md = &schema::md::SCHEMA;
     let c = sub(md, "compose");
     assert!(
-        matches!(flag_kind(c, "--wrapper"), FlagKind::Dropdown(o) if *o == ["tr", "wsh", "sh-wsh", "sh"])
+        matches!(flag_kind(c, "--wrapper"), FlagKind::Dropdown(o) if *o == ["", "tr", "wsh", "sh-wsh", "sh"])
     );
     assert!(
         c.flags

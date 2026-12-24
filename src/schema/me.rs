@@ -288,7 +288,9 @@ const SYSW_PACK_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--as",
-        kind: FlagKind::Dropdown(&["descriptor", "md1"]),
+        // `""` first: card records take no `--as`; a descriptor is refused
+        // by name until one is chosen.
+        kind: FlagKind::Dropdown(&["", "descriptor", "md1"]),
         required: false,
         repeating: false,
         help: "How a wallet DESCRIPTOR is packed. Required whenever the input \

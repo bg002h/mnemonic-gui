@@ -61,6 +61,10 @@ pub struct PersistedState {
     /// until there is a choice (journey 2026-12-23 i11).
     #[serde(default)]
     pub mr_network: String,
+    /// False in a file of an earlier version, which saved the forms' presets
+    /// as if the holder had chosen them; every save writes true.
+    #[serde(default)]
+    pub presets_are_choices: bool,
     /// What [`load`] did that the holder must read; never written.
     #[serde(skip)]
     pub load_notice: Option<String>,
@@ -242,6 +246,7 @@ pub fn redact_persisted_state(state: &PersistedState) -> PersistedState {
         show_stderr: state.show_stderr,
         form_state_per_subcommand,
         mr_network: state.mr_network.clone(),
+        presets_are_choices: true,
         load_notice: None,
     }
 }
@@ -556,6 +561,9 @@ fn normalize_loaded_form_values(state: &mut PersistedState) {
     for (key, form) in state.form_state_per_subcommand.iter_mut() {
         form.values.retain(|(k, _)| !is_mr_network(key, k));
     }
+    // Journey 2026-12-24: a file of an earlier version holds the presets of
+    // every form the holder opened. Those were no choices.
+    let drop_presets = !state.presets_are_choices;
     for (key, form) in state.form_state_per_subcommand.iter_mut() {
         let Some((tab_name, sub_name)) = key.split_once(':') else {
             continue; // (b) malformed key → fail-open
@@ -577,6 +585,9 @@ fn normalize_loaded_form_values(state: &mut PersistedState) {
             let Some(flag) = sub.flags.iter().find(|f| f.name == name.as_str()) else {
                 return true; // (b) unknown flag → keep
             };
+            if drop_presets && is_earlier_preset(tab, sub_name, flag, value) {
+                return false;
+            }
             // F6 (I-3): drop the stale materialized inference-dropdown values
             // (BEFORE the default_value gate — both flags are None-default).
             if is_address_of_xpub {
@@ -599,6 +610,54 @@ fn normalize_loaded_form_values(state: &mut PersistedState) {
                 _ => true,
             }
         });
+    }
+}
+
+/// A value that an earlier version's form held without the holder choosing it:
+/// the main network, the first wallet scheme (and `bundle`'s bip84 seed),
+/// `restore`'s first format, the first entry of the lists that now start
+/// empty, and a scheme choice's `bip48` and threshold 2.
+fn is_earlier_preset(
+    tab: CliTab,
+    sub: &str,
+    flag: &crate::schema::FlagSchema,
+    value: &FlagValue,
+) -> bool {
+    // The path family and threshold that a scheme choice used to seed.
+    let multisig_form = tab == CliTab::Mnemonic
+        && matches!(sub, "bundle" | "verify-bundle" | "export-wallet");
+    if flag.name == "--threshold" {
+        return multisig_form && matches!(value, FlagValue::Number(2));
+    }
+    let FlagValue::Dropdown(s) = value else {
+        return false;
+    };
+    match flag.name {
+        "--multisig-path-family" => multisig_form && s == "bip48",
+        "--network" => {
+            s == "mainnet"
+                && matches!(flag.kind, FlagKind::Dropdown(o) if o.first() == Some(&"mainnet"))
+        }
+        "--scheme" => {
+            tab == CliTab::Mnemonic
+                && match sub {
+                    "bundle" => s == "bip44" || s == "bip84",
+                    "verify-bundle" | "convert" | "export-wallet" | "restore" => s == "bip44",
+                    _ => false,
+                }
+        }
+        "--format" => {
+            tab == CliTab::Mnemonic
+                && matches!(sub, "restore" | "import-wallet")
+                && s == "bitcoin-core"
+        }
+        "--address-type" => tab == CliTab::Mk && sub == "address" && s == "p2pkh",
+        "--script-type" => tab == CliTab::Mnemonic && sub == "convert" && s == "p2wpkh",
+        "--origin-path" => tab == CliTab::Ms && sub == "derive" && s == "bip44",
+        "--as" => tab == CliTab::Me && sub == "sysw-pack" && s == "descriptor",
+        "--context" => tab == CliTab::Md && s == "tap",
+        "--wrapper" => tab == CliTab::Md && s == "tr",
+        _ => false,
     }
 }
 

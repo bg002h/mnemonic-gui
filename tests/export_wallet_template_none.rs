@@ -16,26 +16,23 @@
 //! → `has_value` false → the mutex releases by construction (NO conditional
 //! rule changed).
 //!
-//! APPEND (not the archetype's prepend) is load-bearing: `opts[0]` must stay
-//! `bip44` so the virgin settled form still materializes `bip44`, keeping
-//! the 61-form gallery PNG byte-stable and the taught "clear Template to
-//! unlock Descriptor" flow honest. Test 5 below is the census guard pinning
-//! that placement; `gui_render_emit.rs`'s exact-ASCII export-wallet pin is
-//! the redundant structural guard.
+//! Since the second journey of 2026-12-24 the virgin form starts at `(none)`:
+//! the list holds `""` and declares no default (`schema::starts_unchosen`).
+//! Test 5 below pins the start and the order of the list;
+//! `gui_render_emit.rs`'s exact-ASCII export-wallet pin is the redundant
+//! structural guard.
 //!
 //! The mini-R0's 5 TDD cells (all always-run, not env-gated):
 //!   1. Reachability — (none) → type a descriptor → `--descriptor` enabled,
 //!      argv carries it, NO `--scheme` token (the F1 regression test).
 //!   2. `(none)` never leaks `""` into argv or the masked copy-command;
 //!      re-selecting a real template re-emits + re-disables `--descriptor`.
-//!   3. Materialization/`has_value` — virgin true (bip44); after `(none)`
-//!      false; the mutex tracks both transitions.
+//!   3. Materialization/`has_value` — virgin false (`(none)`); the mutex
+//!      tracks both transitions.
 //!   4. `(none)` display — the sentinel renders `(none)` in the OPEN popup
 //!      list AND the closed combo after selection, never a bare `""`.
-//!   5. Virgin-default stability (the append-pin) — virgin settled state
-//!      materializes `--scheme == "bip44"` and `--descriptor` Disabled on
-//!      load; opts placement pinned first==bip44 / last=="" (the tripwire
-//!      against a future silent prepend).
+//!   5. Virgin start — the settled state holds `--scheme == ""` and
+//!      `--descriptor` enabled; the order of the list is pinned.
 
 mod ui_harness;
 
@@ -58,7 +55,7 @@ use ui_harness::{
 const DESCRIPTOR: &str = "wsh(sortedmulti(2,@0,@1))";
 
 /// A settled virgin export-wallet whole-form harness: the construction frame
-/// materializes `--scheme` to `opts[0]` (the form-loop write-back), the two
+/// materializes `--scheme` to `""` (the form-loop write-back), the two
 /// follow-up frames let `conditional::export_wallet` re-evaluate against the
 /// materialized value (the on-load steady state the GUI shows).
 fn settled_virgin_form() -> Harness<'static, FormState> {
@@ -130,12 +127,13 @@ fn template_value(h: &Harness<'static, FormState>) -> Option<FlagValue> {
 #[test]
 fn none_sentinel_unlocks_descriptor_arm_and_argv_carries_it() {
     let mut h = settled_virgin_form();
-    // Virgin steady state: materialized bip44 holds the mutex — the
-    // descriptor arm starts locked (this is exactly the pre-F1 trap).
+    // Virgin steady state: no scheme, the descriptor arm is open.
+    assert_eq!(label_disabled(&h, "--descriptor"), Some(false));
+    select_template(&mut h, "bip44");
     assert_eq!(
         label_disabled(&h, "--descriptor"),
         Some(true),
-        "virgin export-wallet must render --descriptor Disabled (template materialized)"
+        "a chosen scheme holds --descriptor Disabled"
     );
 
     select_template(&mut h, "(none)");
@@ -214,11 +212,10 @@ fn none_selection_never_leaks_empty_string_into_argv_or_copy_command() {
 fn has_value_tracks_none_transitions_both_ways() {
     let sub = sub_of(CliTab::Mnemonic, "export-wallet");
     let mut h = settled_virgin_form();
-    // Virgin: materialized opts[0] (= bip44) IS a present value.
-    assert!(
-        h.state().has_value("--scheme"),
-        "virgin materialization must yield a present --scheme value"
-    );
+    // Virgin: no scheme.
+    assert!(!h.state().has_value("--scheme"));
+    select_template(&mut h, "bip44");
+    assert!(h.state().has_value("--scheme"));
     assert_eq!(
         effect_of(sub, h.state(), "--descriptor"),
         Visibility::Disabled,
@@ -264,11 +261,8 @@ fn none_sentinel_displays_in_open_popup_and_closed_combo() {
     h.run();
     h.run();
 
-    // Virgin closed combo: selected-text is bip44 — no "(none)" node exists.
-    assert!(
-        h.query_by_label("(none)").is_none(),
-        "virgin closed combo must not display (none) — the default is bip44"
-    );
+    // The closed combo's text is painted, not a node.
+    assert!(h.query_by_label("(none)").is_none());
 
     // Open the popup: the sentinel renders as a selectable "(none)" row
     // (the `display_or` mapping — never a bare "" sliver), alongside all 10
@@ -334,13 +328,8 @@ fn none_sentinel_displays_in_open_popup_and_closed_combo() {
 
 #[test]
 fn virgin_default_stability_append_pin() {
-    // Placement pin: the sentinel is APPENDED — opts[0] stays bip44 (the
-    // virgin materialization seed), opts[last] is "". A future refactor
-    // silently PREPENDING the sentinel would flip the virgin default to
-    // unset, enable --descriptor + the multisig-only flags on load, move the
-    // 61-form gallery PNG, and desync the taught "clear Template to unlock
-    // Descriptor" flow — this cell is the tripwire (gui_render_emit.rs's
-    // exact-ASCII pin is the redundant structural guard).
+    // Placement pin: the ten schemes in order, then "". The form starts at ""
+    // whatever its place (`schema::starts_unchosen`).
     let sub = sub_of(CliTab::Mnemonic, "export-wallet");
     let flag = flag_of(sub, "--scheme");
     let FlagKind::Dropdown(opts) = &flag.kind else {
@@ -350,7 +339,7 @@ fn virgin_default_stability_append_pin() {
     assert_eq!(
         opts.first().copied(),
         Some("bip44"),
-        "APPEND pin: opts[0] must stay bip44 (virgin materialization seed)"
+        "APPEND pin: opts[0] stays bip44"
     );
     assert_eq!(
         opts.last().copied(),
@@ -376,23 +365,17 @@ fn virgin_default_stability_append_pin() {
         "export-wallet's real values must mirror the shared TEMPLATES in order"
     );
 
-    // Virgin settled form: --scheme materializes bip44 (NOT ""), presence
-    // holds, and --descriptor is Disabled on load — byte-identical to the
-    // pre-F1 steady state (the gallery PNG census cell).
+    // Virgin settled form: no scheme, and --descriptor is open.
     let h = settled_virgin_form();
     assert_eq!(
         template_value(&h),
-        Some(FlagValue::Dropdown("bip44".into())),
-        "virgin settled state must materialize --scheme == \"bip44\""
+        Some(FlagValue::Dropdown(String::new())),
+        "virgin settled state must hold no --scheme"
     );
-    assert!(h.state().has_value("--scheme"));
-    assert_eq!(
-        label_disabled(&h, "--descriptor"),
-        Some(true),
-        "--descriptor must render Disabled on load (virgin steady state unchanged)"
-    );
+    assert!(!h.state().has_value("--scheme"));
+    assert_eq!(label_disabled(&h, "--descriptor"), Some(false));
     assert_eq!(
         effect_of(sub, h.state(), "--descriptor"),
-        Visibility::Disabled
+        Visibility::Required
     );
 }
