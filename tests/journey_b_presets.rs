@@ -947,12 +947,24 @@ fn a10_row3_a_single_key_scheme_a_descriptor_and_an_envelope_ask_neither() {
         quiet(&h, sub);
         let mut h = open(tab, sub, None);
         choose(&mut h, "--network", "testnet");
-        set(&mut h, tab, sub, "--descriptor", FlagValue::Text("wpkh(@0)".into()));
+        set(
+            &mut h,
+            tab,
+            sub,
+            "--descriptor",
+            FlagValue::Text("wpkh(@0)".into()),
+        );
         quiet(&h, sub);
         let mut h = open_multisig(sub);
         choose(&mut h, FAMILY, "bip48");
         assert!(preview(&h).contains("--multisig-path-family bip48"));
-        set(&mut h, tab, sub, "--descriptor", FlagValue::Text("wpkh(@0)".into()));
+        set(
+            &mut h,
+            tab,
+            sub,
+            "--descriptor",
+            FlagValue::Text("wpkh(@0)".into()),
+        );
         quiet(&h, sub);
     }
     let mut h = open_multisig("bundle");
@@ -1104,10 +1116,22 @@ fn threshold_warning_counts_slot_indices_not_rows() {
     let tab = CliTab::Mnemonic;
     let mut rows = Vec::new();
     for (index, xpub) in KEYS.iter().take(2).enumerate() {
-        rows.push(SlotRow { index: index as u8, subkey: SlotSubkey::Xpub, value: xpub.to_string() });
-        rows.push(SlotRow { index: index as u8, subkey: SlotSubkey::Fingerprint, value: "73c5da0a".into() });
+        rows.push(SlotRow {
+            index: index as u8,
+            subkey: SlotSubkey::Xpub,
+            value: xpub.to_string(),
+        });
+        rows.push(SlotRow {
+            index: index as u8,
+            subkey: SlotSubkey::Fingerprint,
+            value: "73c5da0a".into(),
+        });
     }
-    h.state_mut().form_state.get_mut(&key(tab, sub)).unwrap().slots = SlotState { rows };
+    h.state_mut()
+        .form_state
+        .get_mut(&key(tab, sub))
+        .unwrap()
+        .slots = SlotState { rows };
     set(&mut h, tab, sub, "--threshold", FlagValue::Number(3));
     assert!(says(&h, "More signatures than keys"));
     assert!(preview(&h).contains("--threshold 3"));
@@ -1120,6 +1144,12 @@ fn window_wait_note_tracks_the_offline_switch() {
     use mnemonic_gui::run_note::WAIT_NOTE;
     let mut h = open(CliTab::Mt, "decode", None);
     assert!(says(&h, WAIT_NOTE));
-    set(&mut h, CliTab::Mt, "decode", "--offline", FlagValue::Boolean(true));
+    set(
+        &mut h,
+        CliTab::Mt,
+        "decode",
+        "--offline",
+        FlagValue::Boolean(true),
+    );
     assert!(!says(&h, WAIT_NOTE));
 }

@@ -905,9 +905,13 @@ fn render_row(
                 // rows, so keys are counted by slot index. A greyed number is
                 // not sent, and verify-bundle only checks a made wallet.
                 let keys = match max {
-                    NumberMax::FromSlotCount => {
-                        state.slots.rows.iter().map(|r| r.index).collect::<BTreeSet<_>>().len() as i64
-                    }
+                    NumberMax::FromSlotCount => state
+                        .slots
+                        .rows
+                        .iter()
+                        .map(|r| r.index)
+                        .collect::<BTreeSet<_>>()
+                        .len() as i64,
                     _ => resolved_max,
                 };
                 if by_keys && *n > keys {
