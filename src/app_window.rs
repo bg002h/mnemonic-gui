@@ -510,7 +510,7 @@ fn without_final_break(s: &str) -> &str {
 }
 
 /// The first words of the window (Brian 2026-12-23).
-const EXPERTS_NOTICE: &str = "For experts. This program is a form for every command of the mnemonic tools. To make, use or restore a wallet, use Refugium Wallet instead.";
+const EXPERTS_NOTICE: &str = "For experts. This program is a set of forms for the mnemonic command-line tools. To make, use or restore a wallet, use Refugium Wallet instead.";
 
 /// Closes the notice about what loading the settings file did.
 const CLOSE_NOTICE: &str = "Close this message";

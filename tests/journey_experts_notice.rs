@@ -10,7 +10,7 @@ use mnemonic_gui::app::{AppState, CliTab};
 use mnemonic_gui::app_window::MnemonicGuiApp;
 use mnemonic_gui::path_detect::Detected;
 
-const NOTICE: &str = "For experts. This program is a form for every command of the mnemonic tools. To make, use or restore a wallet, use Refugium Wallet instead.";
+const NOTICE: &str = "For experts. This program is a set of forms for the mnemonic command-line tools. To make, use or restore a wallet, use Refugium Wallet instead.";
 
 /// The window sizes of `journey_i1_run_bar`, with its two ways to a small
 /// window: a zoom of 150 % and letters half as large again.
