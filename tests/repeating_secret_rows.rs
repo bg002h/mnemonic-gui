@@ -210,20 +210,22 @@ fn cell_added_blank_secret_rows_emit_nothing() {
 
     let mut state = FormState::default();
     state.secret_widgets.insert(
-        "--ms1".into(),
+        "--share".into(),
         vec![
-            SecretLineEdit::from_text("ms1-filled"),
+            SecretLineEdit::from_text("share-filled"),
             SecretLineEdit::new(),
         ],
     );
+    // Not `--ms1` of import-wallet: there an empty row marks a watch-only key
+    // (`hunt_f4_an_empty_ms1_row_keeps_its_place`).
     let argv = assemble_argv(
         &schema::mnemonic::SCHEMA,
-        subcommand("import-wallet"),
+        subcommand("slip39-combine"),
         &state,
     );
     assert_eq!(
-        occurrences(&argv, "--ms1"),
-        ["ms1-filled"],
+        occurrences(&argv, "--share"),
+        ["share-filled"],
         "only the filled row emits; the blank row is inert: {argv:?}"
     );
 

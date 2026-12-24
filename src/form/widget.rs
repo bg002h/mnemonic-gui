@@ -173,6 +173,14 @@ pub fn render_with_dispatch(
         if flag.required && rows.is_empty() {
             rows.push(crate::form::secret_widget::SecretLineEdit::new());
         }
+        let by_place = crate::form::invocation::empty_row_is_a_value(
+            tab.bin_name(),
+            subcommand,
+            flag.name,
+        );
+        if by_place && !rows.is_empty() {
+            ui.weak(EMPTY_CARD_IS_WATCH_ONLY);
+        }
         let mut remove_at: Option<usize> = None;
         let mut pasted = None;
         let paste = card_paste::card_rows(&paste_form(tab.bin_name(), subcommand), flag.name)
@@ -191,6 +199,9 @@ pub fn render_with_dispatch(
                 // The header row owns the label/help chrome (the
                 // render_repeating convention); rows render the masked
                 // TextEdit only.
+                if by_place {
+                    ui.label(format!("card of @{row_idx}"));
+                }
                 w.show_with_id(
                     ui,
                     "",
@@ -782,6 +793,10 @@ pub const ONE_KEY_SPENDS: &str = "Any one of these keys alone can spend.";
 /// The same beside `--recovery-threshold`.
 pub const ONE_RECOVERY_KEY_SPENDS: &str =
     "After the delay, any one of these keys alone can spend.";
+
+/// Above the `--ms1` rows of a tool that counts them by their place.
+pub const EMPTY_CARD_IS_WATCH_ONLY: &str =
+    "One row for each key, in order. Leave the row of a watch-only key empty.";
 
 /// What stands at every md `--key` field.
 pub const KEY_EXAMPLE: &str = "@0=xpub... : the number is the key's place in the template";

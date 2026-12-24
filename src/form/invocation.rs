@@ -95,6 +95,13 @@ pub fn is_gui_managed_flag(name: &str) -> bool {
     name == ALLOW_ARGV_SECRET || name == ACCEPT_COIN_TYPE_MISMATCH
 }
 
+/// Does an empty row of this repeating flag say something? `--ms1 ""` marks the
+/// key at that place as watch-only (`mnemonic verify-bundle` and
+/// `import-wallet`, `--help`).
+pub fn empty_row_is_a_value(cli: &str, sub: &str, flag: &str) -> bool {
+    cli == "mnemonic" && matches!(sub, "verify-bundle" | "import-wallet") && flag == "--ms1"
+}
+
 /// v0.10.0 B.3 (D33) — compare the user-typed `value` against the flag's
 /// schema-declared `default_value` per the D33 per-FlagKind compare-predicate
 /// table. Returns `true` iff the value equals the schema default; in that
@@ -415,11 +422,21 @@ pub fn assemble_argv_with_sources(
         if crate::secrets::flag_is_secret(flag) {
             if matches!(flag.kind, FlagKind::Text) {
                 if let Some(rows) = state.secret_widgets.get(flag.name) {
+                    // Promise hunt 2026-12-24 F4: the tool counts these cards
+                    // by their place, and an empty one marks a watch-only key.
+                    let by_place = empty_row_is_a_value(schema.cli_name, subcommand.name, flag.name)
+                        && rows.iter().any(|w| !w.is_empty());
                     for w in rows {
                         // scalar = 1-element vec; row order = vec order =
                         // visual order (argv order preserved). Empty rows
-                        // (added-but-blank) emit nothing.
-                        if !w.is_empty() {
+                        // (added-but-blank) emit nothing; Run names them
+                        // (`conditional::empty_row_blocker`).
+                        if w.is_empty() && by_place {
+                            argv.push(flag.name.to_string());
+                            mask.push(false);
+                            argv.push(String::new());
+                            mask.push(false);
+                        } else if !w.is_empty() {
                             // B.1 R1 I-2 fold: as_string() returns
                             // Zeroizing<String> directly; the wrap is
                             // type-level rather than caller-applied.
