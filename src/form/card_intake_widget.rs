@@ -4,7 +4,7 @@
 //!
 //! Every row is a masked [`SecretLineEdit`] regardless of prefix (fail-closed:
 //! a half-typed `ms1…` is masked before its prefix is complete), rendered with
-//! an explicit per-(form, row) Id so that on Sort and on ✕ this module can drop
+//! an explicit per-(form, row) Id so that on Sort and on ✖ this module can drop
 //! egui's `TextEditState` for those Ids. That state's undo ring holds `String`
 //! snapshots of what was typed; dropping it stops a later row at the same
 //! index from Ctrl+Z-ing old text back. The freed snapshots are not scrubbed
@@ -13,6 +13,7 @@
 use eframe::egui;
 
 use crate::form::card_intake::{self, INTAKE_KEY};
+use crate::form::card_paste;
 use crate::form::secret_file::{self, LoadKey};
 use crate::form::secret_widget::{clear_revealed_field, SecretLineEdit};
 use crate::schema::{FormState, SubcommandSchema};
@@ -60,6 +61,7 @@ fn forget_rows(ctx: &egui::Context, cli: &str, sub: &str, from: usize, to: usize
         }
     });
     for i in from..to {
+        card_paste::forget(ctx, row_id(cli, sub, i));
         secret_file::forget(ctx, &load_key(cli, sub, i));
     }
 }
@@ -72,7 +74,7 @@ pub fn render(ui: &mut egui::Ui, cli: &str, sub: &SubcommandSchema, state: &mut 
     let ctx = ui.ctx().clone();
     let sub_name = sub.name;
     // SPEC_gui_secret_from_file §3.2: while a load is pending on the form,
-    // "+ add", ✕ and Sort are disabled.
+    // "+ add", ✖ and Sort are disabled.
     let load_busy = secret_file::pending_on_form(&ctx, cli, sub_name);
     ui.separator();
     let mut add = false;
@@ -100,6 +102,7 @@ pub fn render(ui: &mut egui::Ui, cli: &str, sub: &SubcommandSchema, state: &mut 
     let mut remove: Option<usize> = None;
     let mut edited = false;
     let mut loaded = false;
+    let mut pasted = None;
     for (i, row) in rows.iter_mut().enumerate() {
         let lk = load_key(cli, sub_name, i);
         if secret_file::poll_into_line(ui, &lk, row) {
@@ -112,16 +115,32 @@ pub fn render(ui: &mut egui::Ui, cli: &str, sub: &SubcommandSchema, state: &mut 
             }
             loaded = true;
         }
+        let id = row_id(cli, sub_name, i);
+        if !load_busy {
+            let more = card_paste::take(ui, id, row.is_empty(), card_paste::INTAKE);
+            if !more.is_empty() {
+                pasted = Some((i, more));
+            }
+        }
         ui.horizontal(|ui| {
             edited |= row.show_with_id(ui, ROW_LABEL, HELP, row_id(cli, sub_name, i), false);
             secret_file::button(ui, &lk, ROW_LABEL, "", row.bytes());
-            if n > 1 && ui.add_enabled(!load_busy, egui::Button::new("✕")).clicked() {
+            if n > 1 && ui.add_enabled(!load_busy, egui::Button::new("✖")).clicked() {
                 remove = Some(i);
             }
         });
         secret_file::note(ui, &lk, "", row.bytes());
+        card_paste::note(ui, id);
     }
-    if let Some(i) = remove {
+    if let Some((i, more)) = pasted {
+        for (k, v) in more.iter().enumerate() {
+            rows.insert(i + 1 + k, SecretLineEdit::from_text(v));
+        }
+        forget_rows(&ctx, cli, sub_name, i + 1, rows.len());
+        card_paste::raise_paste_notice(&ctx, &more);
+        edited = true;
+        ctx.request_repaint();
+    } else if let Some(i) = remove {
         let mut gone = rows.remove(i);
         gone.zeroize();
         // Every row from `i` on now sits at a new Id: drop their edit state,

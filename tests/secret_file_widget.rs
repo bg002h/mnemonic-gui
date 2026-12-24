@@ -566,7 +566,7 @@ fn stale_answer_is_dropped_when_disabled() {
     assert_eq!(shown_note(&h.ctx, &key).as_deref(), Some(STALE_NOTE));
 }
 
-/// 12c: a slot ✕ on an earlier row, with the lock bypassed (the row is removed
+/// 12c: a slot ✖ on an earlier row, with the lock bypassed (the row is removed
 /// straight from the state): the fingerprint still catches it.
 #[test]
 fn stale_answer_is_dropped_after_an_earlier_slot_is_removed() {
@@ -750,7 +750,7 @@ fn assert_enabled<S>(h: &Harness<'_, S>, label: &str, what: &str) {
 
 #[test]
 fn locks_while_pending() {
-    // Secret repeating rows: + add and ✕.
+    // Secret repeating rows: + add and ✖.
     let mut st = FormState::default();
     st.secret_widgets.insert(
         "--share".into(),
@@ -763,12 +763,12 @@ fn locks_while_pending() {
     h.get_all_by_label(LOAD_LABEL).nth(1).unwrap().click();
     h.run();
     assert_disabled(&h, "+ add", "repeating");
-    assert_disabled(&h, "✕", "repeating");
+    assert_disabled(&h, "✖", "repeating");
     gate.send(()).unwrap();
     let key = LoadKey::new("mnemonic", "slip39-combine", "--share", 1);
     settle(&mut h, "14 repeating", |h| !is_pending(&h.ctx, &key));
     assert_enabled(&h, "+ add", "repeating after");
-    assert_enabled(&h, "✕", "repeating after");
+    assert_enabled(&h, "✖", "repeating after");
 
     // A NON-secret repeating flag on the same form is locked too.
     struct Two {
@@ -808,7 +808,7 @@ fn locks_while_pending() {
     settle(&mut h, "14 public", |h| !is_pending(&h.ctx, &key));
     assert_enabled(&h, "+ add", "public repeating after");
 
-    // Slot editor: ✕, + Add slot and @N.
+    // Slot editor: ✖, + Add slot and @N.
     let mut h = slot_harness(
         "bundle",
         slots(&[(0, SlotSubkey::Phrase, ""), (1, SlotSubkey::Xpub, "")]),
@@ -816,7 +816,7 @@ fn locks_while_pending() {
     let (fake, gate) = Fake::blocking(PHRASE.as_bytes());
     install(&h, Stub::answering(), fake);
     click_load(&mut h);
-    assert_disabled(&h, "✕", "slot");
+    assert_disabled(&h, "✖", "slot");
     assert_disabled(&h, "+ Add slot", "slot");
     for n in h.query_all_by_role(Role::SpinButton) {
         assert!(
@@ -829,7 +829,7 @@ fn locks_while_pending() {
     settle(&mut h, "14 slot", |h| !is_pending(&h.ctx, &key));
     assert_enabled(&h, "+ Add slot", "slot after");
 
-    // Intake: + add, ✕ and Sort.
+    // Intake: + add, ✖ and Sort.
     let mut st = FormState::default();
     st.secret_widgets.insert(
         INTAKE_KEY.into(),
@@ -841,14 +841,14 @@ fn locks_while_pending() {
     h.get_all_by_label(LOAD_LABEL).next().unwrap().click();
     h.run();
     assert_disabled(&h, "+ add", "intake");
-    assert_disabled(&h, "✕", "intake");
+    assert_disabled(&h, "✖", "intake");
     assert_disabled(&h, card_intake_widget::SORT_LABEL, "intake");
     gate.send(()).unwrap();
     let key = card_intake_widget::load_key("mnemonic", "inspect", 0);
     settle(&mut h, "14 intake", |h| !is_pending(&h.ctx, &key));
     assert_enabled(&h, card_intake_widget::SORT_LABEL, "intake after");
 
-    // Positional rows (app window): ✕ and "+ add shares".
+    // Positional rows (app window): ✖ and "+ add shares".
     let mut st = FormState::default();
     st.secret_widgets.insert(
         "positional:shares".into(),
@@ -859,7 +859,7 @@ fn locks_while_pending() {
     install(&h, Stub::answering(), fake);
     h.get_all_by_label(LOAD_LABEL).next().unwrap().click();
     h.run();
-    assert_disabled(&h, "✕", "positional");
+    assert_disabled(&h, "✖", "positional");
     assert_disabled(&h, "+ add shares", "positional");
     gate.send(()).unwrap();
     let key = LoadKey::new("ms", "combine", "positional:shares", 0);
@@ -974,7 +974,7 @@ fn a_blocked_read_leaves_the_ui_live() {
     );
     assert_eq!(before(&h), baseline, "parked: Run/Copy still blocked");
     assert_enabled(&h, "+ add shares", "parked");
-    assert_enabled(&h, "✕", "parked");
+    assert_enabled(&h, "✖", "parked");
     assert!(!texts(&h).contains(PENDING_BLOCK));
     // The reader returns late: its answer is dropped and Load comes back.
     gate.send(()).unwrap();
@@ -1543,7 +1543,7 @@ fn removing_a_parked_row_frees_its_index() {
     };
     assert_eq!(loads(&h), [true, false], "row 0 is not parked");
     // Remove row 0: row 1 moves up into index 0.
-    h.get_all_by_label("✕").next().unwrap().click();
+    h.get_all_by_label("✖").next().unwrap().click();
     h.run();
     assert_eq!(
         loads(&h),
@@ -1655,7 +1655,7 @@ fn codex_gui_child_argv_env_off_linux_every_secret_field_is_disabled_with_its_lo
     }
 }
 
-/// Whole-diff review round 2, R2-m2: load, Cancel, ✕ on a stalled mount
+/// Whole-diff review round 2, R2-m2: load, Cancel, ✖ on a stalled mount
 /// leaves parked readers behind; past `PARKED_CAP` per form every Load waits
 /// until they return.
 #[test]
@@ -1689,7 +1689,7 @@ fn parked_readers_are_capped_per_form() {
         h.get_by_label(CANCEL_LABEL).click();
         h.run();
         // Remove the row and add a fresh one: the parked reader outlives it.
-        h.get_all_by_label("✕").next().unwrap().click();
+        h.get_all_by_label("✖").next().unwrap().click();
         h.run();
         h.get_by_label("+ add shares").click();
         h.run();

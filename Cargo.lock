@@ -2408,6 +2408,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "unicode-normalization",
+ "wc-codec",
  "windows",
  "zeroize",
 ]

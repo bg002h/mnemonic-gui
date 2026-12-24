@@ -31,7 +31,7 @@ pub fn render(ui: &mut egui::Ui, state: &mut SlotState, path_hint: Option<&str>)
 
 /// [`render`] on form `bin sub`, with a "Load from file…" control on every
 /// secret-bearing row (`SPEC_gui_secret_from_file` §3.2). While a load is
-/// pending on the form, ✕, "+ Add slot" and the `@N` value are disabled.
+/// pending on the form, ✖, "+ Add slot" and the `@N` value are disabled.
 pub fn render_keyed(
     ui: &mut egui::Ui,
     state: &mut SlotState,
@@ -173,7 +173,7 @@ fn render_inner(
                             }
                         }
                     }
-                    if ui.add_enabled(!load_busy, egui::Button::new("✕")).clicked() {
+                    if ui.add_enabled(!load_busy, egui::Button::new("✖")).clicked() {
                         remove_idx = Some(i);
                     }
                 });

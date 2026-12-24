@@ -57,6 +57,13 @@ pub struct PersistedState {
     pub show_stderr: bool,
     /// Key form: `"<cli>:<subcommand>"`, e.g. `"mnemonic:bundle"`.
     pub form_state_per_subcommand: BTreeMap<String, FormState>,
+    /// The network the holder chose for the mr tab, for all its forms; empty
+    /// until there is a choice (journey 2026-12-23 i11).
+    #[serde(default)]
+    pub mr_network: String,
+    /// What [`load`] did that the holder must read; never written.
+    #[serde(skip)]
+    pub load_notice: Option<String>,
 }
 
 fn default_show_true() -> bool {
@@ -77,76 +84,93 @@ pub fn redact_for_persistence(state: &FormState) -> FormState {
     redact_form("", state)
 }
 
-// Only mt encode uses --from as a free-form wallet label. Unknown form
-// keys and callers without a key retain the stricter public-node check.
-fn invalid_draft_text(key: &str, flag: &str, value: &str) -> bool {
-    let wallet_label = key == "mt:encode" && flag == "--from"
-        && !value.contains(char::is_whitespace)
-        && !crate::secrets::text_holds_private_key(value);
-    crate::secrets::invalid_public_text(!wallet_label, flag, value)
+/// May the draft of form `key` never hold `v`, the value of flag `k`? The one
+/// test for saving ([`redact_form`]) and for cleaning a file on load.
+fn draft_value_is_secret(key: &str, k: &str, v: &FlagValue) -> bool {
+    // Drop secret-class flags.
+    if SECRET_FLAG_NAMES.contains(&k) {
+        return true;
+    }
+    // v0.31.1 (SPEC §3): drop any entry whose flag name is
+    // schema-secret anywhere. Closes the FUTURE-drift class (any
+    // later code path writing a secret-NAMED value is redacted at
+    // persist) and incidentally closes two live plaintext leaks
+    // via cross-CLI name collisions (`--phrase` on xpub-search,
+    // `--ms1` on `ms repair` — see schema_secret_flag_names docs).
+    if crate::secrets::schema_secret_flag_names().contains(k) {
+        return true;
+    }
+    // Everything else is the one judge's answer (journey 2026-12-23 c1): kept
+    // only when proven public for this field.
+    if !crate::secrets::judge_flag(&key.replacen(':', " ", 1), k, v).is_public() {
+        return true;
+    }
+    // DESIGN §B2–B4: a private key (xprv or WIF) pasted into a public key /
+    // descriptor field never persists, wherever a field of that NAME occurs —
+    // fail-closed.
+    matches!(v, FlagValue::Text(s)
+        if crate::secrets::PRIVATE_KEY_CONTENT_FIELDS.iter().any(|(_, f)| *f == k)
+            && crate::secrets::text_holds_private_key(s))
+}
+
+/// Do the rows of flag `k` hold a secret together (one word a row)?
+fn draft_rows_are_secret(key: &str, k: &str, values: &[(String, FlagValue)]) -> bool {
+    crate::secrets::flag_rows_refusal(&key.replacen(':', " ", 1), k, values).is_some()
+}
+
+/// Did the holder see a SEED (or a key) in this dropped value? A public value
+/// that merely does not parse (a mistyped fingerprint or descriptor) is
+/// dropped too, but saying "a seed was saved" about it would be false.
+fn dropped_value_may_be_a_seed(key: &str, k: &str, v: &FlagValue) -> bool {
+    use crate::secrets::{PublicTextRefusal as R, Standing};
+    let (text, held) = match v {
+        FlagValue::NodeValueComposite { node, value } => (format!("{node} {value}"), !value.is_empty()),
+        FlagValue::Text(s) | FlagValue::Path(s) => (s.clone(), !s.is_empty()),
+        _ => return false,
+    };
+    let text = zeroize::Zeroizing::new(text);
+    if !held {
+        return false;
+    }
+    if crate::secrets::proven_public(&text) {
+        return false;
+    }
+    match crate::secrets::judge_flag(&key.replacen(':', " ", 1), k, v) {
+        // One unbroken transaction can move coins, but it holds no seed.
+        Standing::Refused(R::Transaction) => {
+            text.split_whitespace().count() > 1 || crate::secrets::text_holds_private_key(&text)
+        }
+        Standing::Refused(R::InvalidNode | R::NotItsForm) => text_may_be_a_seed(&text),
+        // A public kind this field does not take (`fingerprint=5436d724`).
+        Standing::Refused(R::Unnamed(_)) => {
+            !crate::secrets::names_public_node(&text) || text_may_be_a_seed(&text)
+        }
+        // Dropped for the flag's name alone, or a secret by kind or shape.
+        _ => true,
+    }
+}
+
+/// Several words, or the shape of a private key.
+fn text_may_be_a_seed(s: &str) -> bool {
+    crate::secrets::text_holds_private_key(s)
+        || crate::secrets::text_has_secret_shape(s)
+        || s.split_whitespace().count() >= 4
+}
+
+/// The `--network` of an mr form.
+fn is_mr_network(key: &str, flag: &str) -> bool {
+    key.starts_with("mr:") && flag == "--network"
 }
 
 pub(crate) fn redact_form(key: &str, state: &FormState) -> FormState {
-    let schema_secret_names = crate::secrets::schema_secret_flag_names();
     let values: Vec<(String, FlagValue)> = state
         .values
         .iter()
-        .filter(|(k, v)| {
-            // Brian 2026-11-30: a confirm-gated override is never saved.
-            if crate::form::invocation::is_confirm_gated_flag(k) {
-                return false;
-            }
-            // Drop secret-class flags.
-            if SECRET_FLAG_NAMES.contains(&k.as_str()) {
-                return false;
-            }
-            // v0.31.1 (SPEC §3): drop any entry whose flag name is
-            // schema-secret anywhere. Closes the FUTURE-drift class (any
-            // later code path writing a secret-NAMED value is redacted at
-            // persist) and incidentally closes two live plaintext leaks
-            // via cross-CLI name collisions (`--phrase` on xpub-search,
-            // `--ms1` on `ms repair` — see schema_secret_flag_names docs).
-            if schema_secret_names.contains(&k.as_str()) {
-                return false;
-            }
-            // Drop secret-class NodeValueComposite entries. cycle-3 H3: the WIDE
-            // argv/redaction set (`SECRET_NODE_TYPES_ARGV` = narrow + minikey) —
-            // `minikey` is a Casascius mini PRIVATE KEY and must not persist
-            // plaintext to state.json. The delta over the narrow set is exactly
-            // {minikey}; nothing argv-secret-but-persist-safe exists.
-            // codex-gui-conv-persist: keep a node value only when it parses as
-            // the PUBLIC node type its label names (an argv-secret node never
-            // does), so a phrase left under a public label is not saved.
-            if let FlagValue::NodeValueComposite { node, value } = v {
-                if !crate::secrets::public_composite_value(node, value) {
-                    return false;
-                }
-            }
-            // A plain Text value of shape `<secret-node>=<value>`
-            // (`restore --from ms1=<card>`; FOLLOWUP
-            // `restore-from-secret-node-unmasked-and-persisted`).
-            if let FlagValue::Text(s) = v {
-                if crate::secrets::text_value_is_secret_source(s) {
-                    return false;
-                }
-                if invalid_draft_text(key, k, s) {
-                    return false;
-                }
-                // DESIGN §B2–B4: a private key (xprv or WIF) pasted into a
-                // public key / descriptor field never persists. This layer
-                // has no subcommand context, so it keys on the fields' NAMES
-                // (`--descriptor`, `--key`, `--cosigner`, `--xpub`,
-                // `--target-xpub`, `--target-address`, `--add-path`,
-                // `--descriptor-from`) wherever they occur — fail-closed.
-                let named = crate::secrets::PRIVATE_KEY_CONTENT_FIELDS
-                    .iter()
-                    .any(|(_, f)| *f == k.as_str());
-                if named && crate::secrets::text_holds_private_key(s) {
-                    return false;
-                }
-            }
-            true
-        })
+        // Brian 2026-11-30: a confirm-gated override is never saved.
+        .filter(|(k, _)| !crate::form::invocation::is_confirm_gated_flag(k))
+        .filter(|(k, v)| !draft_value_is_secret(key, k, v) && !draft_rows_are_secret(key, k, &state.values))
+        // One choice for the whole tab: saved as `mr_network`.
+        .filter(|(k, _)| !is_mr_network(key, k))
         .cloned()
         .collect();
 
@@ -160,7 +184,7 @@ pub(crate) fn redact_form(key: &str, state: &FormState) -> FormState {
             subkey: r.subkey,
             // A public slot value that does not parse as its declared type may
             // be a private phrase typed under a public label: never saved.
-            value: if r.valid_public_value() { r.value.clone() } else { String::new() },
+            value: if crate::secrets::judge_slot(r).is_public() { r.value.clone() } else { String::new() },
         })
         .collect();
 
@@ -216,6 +240,8 @@ pub fn redact_persisted_state(state: &PersistedState) -> PersistedState {
         show_stdout: state.show_stdout,
         show_stderr: state.show_stderr,
         form_state_per_subcommand,
+        mr_network: state.mr_network.clone(),
+        load_notice: None,
     }
 }
 
@@ -381,6 +407,22 @@ pub fn save(state: &PersistedState, path: &Path) -> std::io::Result<()> {
     write_atomic(path, &body)
 }
 
+/// Shown at the top of the window, until closed, after [`load`] took a seed
+/// out of a file an earlier version wrote.
+pub const SAVED_SEED_REMOVED: &str = "An earlier version had saved a seed in this program's \
+settings file. It has been removed from the file. Old copies may still be on the disk or in \
+backups.";
+
+/// [`SAVED_SEED_REMOVED`] when the file could not be rewritten.
+fn saved_seed_not_removed(path: &Path, e: &std::io::Error) -> String {
+    format!(
+        "An earlier version had saved a seed in this program's settings file, {}. It could NOT \
+         be removed from the file ({e}). Delete that file yourself. Old copies may still be on \
+         the disk or in backups.",
+        path.display()
+    )
+}
+
 /// Preserve an unreadable or incompatible draft in place. Renaming an
 /// unparsed draft would keep possible secrets in an unmanaged backup and
 /// could replace a previous backup. The GUI also pauses saving in this case.
@@ -394,31 +436,52 @@ pub fn load(path: &Path) -> Option<PersistedState> {
     // codex-gui-slot-persist: a draft written before the save-side check can
     // hold a private phrase under a public slot label. Blank it in memory and
     // rewrite the file now, so it does not wait for the next autosave.
+    // Journey 2026-12-23 c1: the same for every value the save side drops now
+    // (a bare seed in `restore --from`, which v0.72.0 still saved).
     let mut scrubbed = false;
+    let mut seed = false;
     for (key, form) in &mut parsed.form_state_per_subcommand {
+        let together: std::collections::BTreeSet<String> = form
+            .values
+            .iter()
+            .filter(|(k, _)| draft_rows_are_secret(key, k, &form.values))
+            .map(|(k, _)| k.clone())
+            .collect();
         form.values.retain_mut(|(k, v)| {
-            if let FlagValue::NodeValueComposite { node, value } = v {
-                if !crate::secrets::public_composite_value(node, value) {
-                    zeroize::Zeroize::zeroize(value);
-                    scrubbed = true;
-                    return false;
-                }
+            let in_rows = together.contains(k);
+            if !in_rows && !draft_value_is_secret(key, k, v) {
+                return true;
             }
-            if let FlagValue::Text(s) = v {
-                if invalid_draft_text(key, k, s) {
-                    zeroize::Zeroize::zeroize(s);
-                    scrubbed = true;
-                    return false;
-                }
+            seed |= in_rows || dropped_value_may_be_a_seed(key, k, v);
+            // An old draft's unticked `--passphrase-stdin` holds no text.
+            scrubbed |= !matches!(v, FlagValue::Boolean(_));
+            match v {
+                FlagValue::Text(s) | FlagValue::Path(s) => zeroize::Zeroize::zeroize(s),
+                FlagValue::NodeValueComposite { value, .. } => zeroize::Zeroize::zeroize(value),
+                _ => {}
             }
-            true
+            false
         });
         form.slots.rows.retain_mut(|row| {
-            if !row.valid_public_value() {
+            let secret = row.subkey.is_secret_bearing();
+            if !crate::secrets::judge_slot(row).is_public() {
+                seed |= !row.value.is_empty() && (secret || text_may_be_a_seed(&row.value));
                 scrubbed = true;
                 zeroize::Zeroize::zeroize(&mut row.value);
             }
-            !row.subkey.is_secret_bearing()
+            !secret
+        });
+        // Positionals are never saved; a file that holds one is from an old
+        // version or edited by hand.
+        let form_name = key.replacen(':', " ", 1);
+        form.positionals.retain_mut(|p| {
+            let keep = crate::secrets::judge_positional(&form_name, "", p).is_public();
+            if !keep {
+                seed = true;
+                scrubbed = true;
+                zeroize::Zeroize::zeroize(p);
+            }
+            keep
         });
     }
     // Brian 2026-11-30: a confirm-gated override in a hand-edited file never
@@ -427,9 +490,15 @@ pub fn load(path: &Path) -> Option<PersistedState> {
         st.values
             .retain(|(k, _)| !crate::form::invocation::is_confirm_gated_flag(k));
     }
+    if seed {
+        parsed.load_notice = Some(SAVED_SEED_REMOVED.to_string());
+    }
     if scrubbed {
         if let Err(e) = save(&parsed, path) {
             tracing::warn!("could not remove unsafe values from saved GUI state: {e}");
+            if seed {
+                parsed.load_notice = Some(saved_seed_not_removed(path, &e));
+            }
         }
     }
     Some(parsed)
@@ -477,6 +546,14 @@ pub fn load(path: &Path) -> Option<PersistedState> {
 /// `""` ≠ `"p2pkh"`/`"mainnet"`).
 fn normalize_loaded_form_values(state: &mut PersistedState) {
     rename_legacy_flag_keys(state);
+    // Earlier versions saved the preset `main` with every mr form the holder
+    // opened: that was no choice (journey 2026-12-23 i11).
+    if !["main", "signet", "testnet", "regtest"].contains(&state.mr_network.as_str()) {
+        state.mr_network.clear();
+    }
+    for (key, form) in state.form_state_per_subcommand.iter_mut() {
+        form.values.retain(|(k, _)| !is_mr_network(key, k));
+    }
     for (key, form) in state.form_state_per_subcommand.iter_mut() {
         let Some((tab_name, sub_name)) = key.split_once(':') else {
             continue; // (b) malformed key → fail-open

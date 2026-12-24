@@ -88,7 +88,9 @@ fn g1_public_run_is_never_probed() {
         FlagValue::Text("xpub=xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8".into()),
     )]);
     let none = |_: &str| None;
-    let p = channels::plan(&schema::mnemonic::SCHEMA, restore(), &st, &none, "linux").unwrap();
+    // `addresses` takes xpub=; `restore` does not (journey 2026-12-23 c1).
+    let addresses = schema::mnemonic::SCHEMA.subcommands.iter().find(|s| s.name == "addresses").unwrap();
+    let p = channels::plan(&schema::mnemonic::SCHEMA, addresses, &st, &none, "linux").unwrap();
     assert!(!p.has_secrets());
     assert_eq!(gate_secret_run(&p, |_| panic!("must not probe")), Ok(()));
 }

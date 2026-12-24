@@ -232,7 +232,16 @@ pub const PRIVATE_KEY_CONTENT_FIELDS: &[(&str, &str)] = &[
 /// does) or by its schema name (`mnemonic xpub-search-address-of-seed`, as
 /// the widgets do).
 pub fn field_masks_private_key_content(base: &str, field: &str) -> bool {
-    let canonical = match base.split_once(' ') {
+    let canonical = canonical_form(base);
+    PRIVATE_KEY_CONTENT_FIELDS
+        .iter()
+        .any(|(b, f)| *b == canonical && *f == field)
+}
+
+/// `"<cli> <subcommand>"` with the subcommand as its argv tokens, whichever
+/// spelling `base` uses (see [`field_masks_private_key_content`]).
+fn canonical_form(base: &str) -> String {
+    match base.split_once(' ') {
         Some((cli, sub)) => {
             let mut s = cli.to_string();
             for t in crate::form::invocation::subcommand_tokens(sub) {
@@ -242,10 +251,925 @@ pub fn field_masks_private_key_content(base: &str, field: &str) -> bool {
             s
         }
         None => base.to_string(),
-    };
-    PRIVATE_KEY_CONTENT_FIELDS
+    }
+}
+
+/// A Text field whose value is `<kind>=<value>` (journey 2026-12-23 c1). The
+/// GUI cannot know what a value without a kind is, so it is a secret: see
+/// [`public_text_refusal`].
+pub struct KindValueField {
+    /// `"<cli> <subcommand argv tokens>"`.
+    pub form: &'static str,
+    pub flag: &'static str,
+    /// The PUBLIC kinds the tool takes here (measured on the pinned toolkit).
+    pub public: &'static [&'static str],
+    /// The sentence that asks for the kind; it names only kinds the field takes.
+    pub ask: &'static str,
+}
+
+const ASK_SEED: &str =
+    "Write what this is in front of the value: phrase= for seed words, ms1= for a seed card.";
+
+/// Every `<kind>=<value>` Text field. `word-card --from` (a bare mk1/md1 card)
+/// and `mt encode --from` (a wallet label) take no kind.
+pub const KIND_VALUE_FIELDS: &[KindValueField] = &[
+    KindValueField { form: "mnemonic restore", flag: "--from", public: &[], ask: ASK_SEED },
+    KindValueField { form: "mnemonic verify-bundle", flag: "--from", public: &[], ask: ASK_SEED },
+    KindValueField { form: "mnemonic verify-nonce", flag: "--from", public: &[], ask: ASK_SEED },
+    KindValueField {
+        form: "mnemonic addresses",
+        flag: "--from",
+        public: &["xpub"],
+        ask: "Write what this is in front of the value: phrase= for seed words, xpub= for an \
+              account key.",
+    },
+    KindValueField {
+        form: "mnemonic xpub-search account-of-descriptor",
+        flag: "--descriptor-from",
+        public: &["md1", "literal", "bip388"],
+        ask: "Write what this is in front of the value: md1= for a descriptor card, literal= for \
+              a descriptor.",
+    },
+    KindValueField {
+        form: "mnemonic xpub-search address-of-seed",
+        flag: "--descriptor-from",
+        public: &["md1"],
+        ask: "Write what this is in front of the value: md1= for a descriptor card.",
+    },
+];
+
+impl KindValueField {
+    /// Does `value` name a public kind this field takes (spaces around the
+    /// kind and letter case ignored)?
+    fn names_public_kind(&self, value: &str) -> bool {
+        value.split_once('=').is_some_and(|(label, _)| {
+            self.public.iter().any(|k| label.trim().eq_ignore_ascii_case(k))
+        })
+    }
+
+    /// Neither a secret kind (its private route) nor a public one.
+    fn is_unnamed(&self, value: &str) -> bool {
+        !value.is_empty() && !text_value_is_secret_source(value) && !self.names_public_kind(value)
+    }
+}
+
+/// Why a value typed into a PUBLIC field is treated as a secret. Such a value
+/// is masked in every command display, refuses Run and both Copy buttons, and
+/// is never saved.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PublicTextRefusal {
+    /// A `<kind>=<value>` field without a kind it takes; the sentence asks for it.
+    Unnamed(&'static str),
+    /// A public node label over a value that is not that node.
+    InvalidNode,
+    /// Seed words.
+    SeedWords,
+    /// 11 to 20 seed words in the rows of a word card: a phrase, or a card
+    /// that is not all in yet.
+    ShortOfACard,
+    /// An xprv, a WIF, a BIP-38 string, an nsec or an ms1 card.
+    PrivateKey,
+    /// A long hex number: entropy or a raw private key.
+    RawHex,
+    /// A transaction (hex, a PSBT or an mt1 string): the mt and me tabs take
+    /// one as a secret, for whoever has it can send it.
+    Transaction,
+    /// Not the form of this field's public values (`value_forms`).
+    NotItsForm,
+}
+
+/// The answer to "is this value proven public for this field?".
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Standing {
+    Public,
+    /// `phrase=…` and the like: a secret that names itself. Run sends it over
+    /// a private route or refuses it.
+    NamedSecret,
+    /// Not proven public: no Run, no Copy.
+    Refused(PublicTextRefusal),
+}
+
+impl Standing {
+    pub fn is_public(self) -> bool {
+        self == Standing::Public
+    }
+
+    pub fn refusal(self) -> Option<PublicTextRefusal> {
+        match self {
+            Standing::Refused(r) => Some(r),
+            _ => None,
+        }
+    }
+
+    fn of(r: Option<PublicTextRefusal>) -> Self {
+        r.map_or(Standing::Public, Standing::Refused)
+    }
+}
+
+/// THE judge of a flag value outside the secret fields (journey 2026-12-23
+/// c1). Run, the preview, the argv echo, both Copy buttons, the draft that is
+/// saved and the draft that is loaded all ask here, so they cannot differ; a
+/// slot row and a positional have [`judge_slot`] and [`judge_positional`].
+///
+/// `form` is `"<cli> <subcommand>"`, either spelling, or empty when the caller
+/// has no form (a kind-value flag then stays public only where at least one
+/// field of that name takes the value).
+pub fn judge_flag(form: &str, flag: &str, value: &crate::schema::FlagValue) -> Standing {
+    use crate::schema::{FlagValue, TaggedOrIndexedValue};
+    match value {
+        FlagValue::Text(s) => judge_text(form, flag, s),
+        FlagValue::Path(s) => Standing::of(path_refusal(s)),
+        // Lists offer no such value; a hand-edited draft could hold one.
+        FlagValue::Dropdown(s) | FlagValue::TaggedOrIndexed(TaggedOrIndexedValue::Tag(s)) => {
+            Standing::of(labelled_secret(s).or_else(|| secret_shape(s, Shape::ANY)))
+        }
+        FlagValue::NodeValueComposite { node, value } => {
+            if node_type_is_argv_secret(node) {
+                Standing::NamedSecret
+            } else if public_composite_value(node, value) {
+                Standing::Public
+            } else if is_seat_number(node) {
+                Standing::Refused(path_refusal(value).unwrap_or(PublicTextRefusal::InvalidNode))
+            } else {
+                Standing::Refused(PublicTextRefusal::InvalidNode)
+            }
+        }
+        _ => Standing::Public,
+    }
+}
+
+/// [`judge_flag`] for the public positional `name` of `form`.
+pub fn judge_positional(form: &str, name: &str, value: &str) -> Standing {
+    let refusal = labelled_secret(value)
+        .or_else(|| {
+            use crate::value_forms::{value_form, ValueForm};
+            let hex_from = match value_form(&canonical_form(form), &format!("<{name}>")) {
+                Some(ValueForm::Descriptor | ValueForm::Expression) => usize::MAX,
+                _ => Shape::ANY.hex_from,
+            };
+            secret_shape(value, Shape { hex_from, ..Shape::ANY })
+        })
+        .or_else(|| {
+            (field_masks_private_key_content(form, &format!("positional:{name}"))
+                && text_holds_private_key(value))
+            .then_some(PublicTextRefusal::PrivateKey)
+        })
+        .or_else(|| form_refusal(&canonical_form(form), &format!("<{name}>"), value));
+    Standing::of(refusal)
+}
+
+/// [`judge_flag`] for a slot row.
+pub fn judge_slot(row: &crate::form::slot_model::SlotRow) -> Standing {
+    if row.subkey.is_secret_bearing() {
+        Standing::NamedSecret
+    } else if row.valid_public_value() {
+        Standing::Public
+    } else {
+        Standing::Refused(PublicTextRefusal::InvalidNode)
+    }
+}
+
+/// The rows of the repeating public `field` (a flag, or `<name>`), judged
+/// TOGETHER: a seed typed or pasted one word a row, or a key in pieces, is no
+/// secret in any single row. A refusal is about every row of the field.
+pub fn rows_refusal<'a>(
+    form: &str,
+    field: &str,
+    rows: impl IntoIterator<Item = &'a str>,
+) -> Option<PublicTextRefusal> {
+    use crate::value_forms::{value_form, ValueForm};
+    use PublicTextRefusal as R;
+    let rows: Vec<&str> = rows.into_iter().map(str::trim).filter(|r| !r.is_empty()).collect();
+    if rows.len() < 2 {
+        return None;
+    }
+    let canonical = canonical_form(form);
+    let kind = value_form(&canonical, field);
+    let joined = zeroize::Zeroizing::new(rows.join(" "));
+    // The rows of a public word card are seed words: only a whole phrase counts.
+    // No word card is shorter than 21 words, so 11 to 20 of them are a phrase,
+    // whole or nearly so, whatever the checksum says.
+    if matches!(kind, Some(ValueForm::Word | ValueForm::PlateWords)) {
+        let lower = zeroize::Zeroizing::new(joined.to_lowercase());
+        let words: Vec<&str> = lower.split_whitespace().collect();
+        // Words the tool reads as a card (its integrity tag checks) are a card,
+        // also when the same words pass a BIP-39 checksum.
+        if wc_codec::decode(&words).is_ok() {
+            return None;
+        }
+        if lower.parse::<bip39::Mnemonic>().is_ok() {
+            return Some(R::SeedWords);
+        }
+        return ((11..=20).contains(&words.len()) && all_seed_words(&words))
+            .then_some(R::ShortOfACard);
+    }
+    let digests = DIGEST_FIELDS
         .iter()
-        .any(|(b, f)| *b == canonical && *f == field)
+        .find(|(f, n, _)| *f == canonical && *n == field)
+        .map_or(&[][..], |(_, _, d)| *d);
+    if let Some(r) = secret_shape(&joined, Shape { hex_from: usize::MAX, digests, ..Shape::ANY }) {
+        return Some(r);
+    }
+    if pieces_hold_private_key(&rows) {
+        return Some(R::PrivateKey);
+    }
+    if holds_seedqr_rows(&rows) {
+        return Some(R::SeedWords);
+    }
+    if HEX_VALUE_FIELDS.contains(&(canonical.as_str(), field)) {
+        return None;
+    }
+    // Entropy cut in pieces. Four bytes are an id where the field takes hex;
+    // no id or digest is shorter than eight digits.
+    let least = if matches!(kind, Some(ValueForm::Hex)) { 9 } else { 8 };
+    let entropy = |lengths: std::ops::Range<usize>| {
+        let hex: Vec<&str> = rows
+            .iter()
+            .copied()
+            .filter(|r| lengths.contains(&r.len()) && r.bytes().all(|b| b.is_ascii_hexdigit()))
+            .collect();
+        hex.iter().any(|r| r.bytes().any(|b| b.is_ascii_alphabetic()))
+            && hex.iter().map(|r| r.len()).sum::<usize>() >= Shape::ANY.hex_from
+    };
+    (entropy(least..usize::MAX) || entropy(2..8)).then_some(R::RawHex)
+}
+
+/// A key cut in pieces: the pieces that are not public values themselves, put
+/// together from each long one on. Another row before or between them that is
+/// no piece, and a short end, do not hide them.
+fn pieces_hold_private_key(rows: &[&str]) -> bool {
+    let pieces: Vec<&str> = rows
+        .iter()
+        .copied()
+        .filter(|p| p.bytes().all(|b| b.is_ascii_alphanumeric()) && !proven_public(p))
+        .collect();
+    // And the long pieces alone: a word such as "wallet" between two pieces
+    // is no part of the key.
+    let long: Vec<&str> = pieces.iter().copied().filter(|p| p.len() >= 11).collect();
+    [pieces, long].iter().any(|list| {
+        (0..list.len()).filter(|&i| list[i].len() >= 11).any(|i| {
+            let mut whole =
+                zeroize::Zeroizing::new(String::with_capacity(list.iter().map(|p| p.len()).sum()));
+            list[i..].iter().any(|p| {
+                whole.push_str(p);
+                text_holds_private_key(&whole)
+            })
+        })
+    })
+}
+
+/// A seed as SeedQR writes it, four digits a word, in rows of whole words: any
+/// run of the digit rows that makes a phrase. Asked for a leading zero, which
+/// most word numbers have and no amount has, and for a right checksum.
+fn holds_seedqr_rows(rows: &[&str]) -> bool {
+    let groups: Vec<&str> = rows
+        .iter()
+        .copied()
+        .filter(|r| r.len() >= 4 && r.len() % 4 == 0 && r.bytes().all(|b| b.is_ascii_digit()))
+        .collect();
+    (0..groups.len()).any(|i| {
+        let mut digits = zeroize::Zeroizing::new(String::with_capacity(groups.iter().map(|g| g.len()).sum()));
+        let mut zero = false;
+        groups[i..].iter().any(|g| {
+            digits.push_str(g);
+            zero |= g.starts_with('0');
+            zero && matches!(digits.len(), 48 | 60 | 72 | 84 | 96) && is_seedqr(&digits)
+        })
+    })
+}
+
+/// Are these digits, four a word, a phrase with a right checksum?
+fn is_seedqr(digits: &str) -> bool {
+    let list = bip39::Language::English.word_list();
+    let mut phrase = zeroize::Zeroizing::new(String::with_capacity(24 * 9));
+    for i in (0..digits.len()).step_by(4) {
+        let Some(word) = digits[i..i + 4].parse::<usize>().ok().and_then(|n| list.get(n)) else {
+            return false;
+        };
+        phrase.push_str(word);
+        phrase.push(' ');
+    }
+    phrase.parse::<bip39::Mnemonic>().is_ok()
+}
+
+/// [`rows_refusal`] of flag `flag` in `values`, a form's stored flag values.
+pub fn flag_rows_refusal(
+    form: &str,
+    flag: &str,
+    values: &[(String, crate::schema::FlagValue)],
+) -> Option<PublicTextRefusal> {
+    rows_refusal(form, flag, values.iter().filter(|(k, _)| k == flag).filter_map(|(_, v)| match v {
+        crate::schema::FlagValue::Text(s) => Some(s.as_str()),
+        _ => None,
+    }))
+}
+
+/// The Text fields whose own values are long hex, by the tools' own help: a
+/// digest, an x-only key, a wallet id. Only the bare-hex check is off there.
+const HEX_VALUE_FIELDS: &[(&str, &str)] = &[
+    ("mnemonic build-descriptor", "--hash"),
+    ("mnemonic nostr", "--pubkey"),
+    ("mnemonic restore", "--expect-wallet-id"),
+    ("mnemonic verify-bundle", "--expect-wallet-id"),
+    ("md compile", "--unspendable-key"),
+    ("md encode", "--unspendable-key"),
+    ("mt encode", "--from"),
+    ("mt encode", "--to"),
+];
+
+fn judge_text(form: &str, flag: &str, value: &str) -> Standing {
+    use crate::value_forms::ValueForm;
+    use PublicTextRefusal as R;
+    if value.is_empty() {
+        return Standing::Public;
+    }
+    if text_value_is_secret_source(value) {
+        return Standing::NamedSecret;
+    }
+    let canonical = canonical_form(form);
+    let takes_no_kind = matches!(canonical.as_str(), "mt encode" | "mnemonic word-card");
+    // A wallet id for `mt encode` has no spaces; anything else there is judged as a node.
+    let judged_as_node = if canonical == "mt encode" {
+        value.contains(char::is_whitespace)
+    } else {
+        canonical.starts_with("mnemonic ")
+    };
+    if flag == "--from" && judged_as_node && text_public_node_value_invalid(value) {
+        return Standing::Refused(R::InvalidNode);
+    }
+    if let Some(f) = KIND_VALUE_FIELDS.iter().find(|f| f.form == canonical && f.flag == flag) {
+        if f.is_unnamed(value) {
+            return Standing::Refused(R::Unnamed(f.ask));
+        }
+        let (kind, rest) = value.split_once('=').unwrap_or(("", value));
+        if let Some(r) = public_kind_refusal(kind, rest) {
+            return Standing::Refused(r);
+        }
+    } else if !takes_no_kind && !canonical.contains(' ') {
+        // No form known: public if some field of this name takes it.
+        let mut same_flag = KIND_VALUE_FIELDS.iter().filter(|f| f.flag == flag).peekable();
+        if same_flag.peek().is_some() {
+            let first = same_flag.clone().next().map(|f| judge_text(f.form, flag, value));
+            return if same_flag.any(|f| judge_text(f.form, flag, value).is_public()) {
+                Standing::Public
+            } else {
+                first.unwrap_or(Standing::Public)
+            };
+        }
+    }
+    let shape = Shape {
+        // Base64 text can hold a run that looks like base58.
+        base58: !matches!(flag, "--ciphertext" | "--signature"),
+        hex_from: match crate::value_forms::value_form(&canonical, flag) {
+            Some(ValueForm::Descriptor | ValueForm::Expression) => usize::MAX,
+            _ if HEX_VALUE_FIELDS.contains(&(canonical.as_str(), flag)) => Shape::TX_HEX,
+            _ => Shape::ANY.hex_from,
+        },
+        word_runs: flag != "--decode-plate",
+        digests: DIGEST_FIELDS
+            .iter()
+            .find(|(f, n, _)| *f == canonical && *n == flag)
+            .map_or(&[], |(_, _, d)| *d),
+    };
+    if let Some(r) = secret_shape(value, shape) {
+        return Standing::Refused(r);
+    }
+    if field_masks_private_key_content(&canonical, flag) && text_holds_private_key(value) {
+        return Standing::Refused(R::PrivateKey);
+    }
+    Standing::of(form_refusal(&canonical, flag, value))
+}
+
+/// The first line of the judge: a field whose public values have a form takes
+/// that form only (`value_forms`). The shapes above come first only because
+/// their sentences say more.
+fn form_refusal(canonical: &str, field: &str, value: &str) -> Option<PublicTextRefusal> {
+    crate::value_forms::value_form(canonical, field)
+        .is_some_and(|f| !f.holds(value))
+        .then_some(PublicTextRefusal::NotItsForm)
+}
+
+/// A public kind proves nothing by its name (`md1=<seed words>`): `rest` must
+/// be what the kind says. `-` and `@env:NAME` point at a value and hold none.
+fn public_kind_refusal(kind: &str, rest: &str) -> Option<PublicTextRefusal> {
+    if rest == "-" || is_env_reference(rest) {
+        return None;
+    }
+    if holds_seed_word_run(rest) {
+        return Some(PublicTextRefusal::SeedWords);
+    }
+    if text_holds_private_key(rest) {
+        return Some(PublicTextRefusal::PrivateKey);
+    }
+    // A descriptor's hex is judged by its place in the structure.
+    let structured = ["literal", "bip388"].iter().any(|k| kind.trim().eq_ignore_ascii_case(k));
+    let hex_from = if structured { usize::MAX } else { Shape::ANY.hex_from };
+    if let Some(r) = secret_shape(rest, Shape { hex_from, ..Shape::ANY }) {
+        return Some(r);
+    }
+    let holds = match kind.trim().to_ascii_lowercase().as_str() {
+        "md1" => is_md1_cards(rest),
+        "literal" => is_public_descriptor(rest, true, false),
+        "bip388" => is_public_policy(rest),
+        node => public_composite_value(node, rest),
+    };
+    (!holds).then_some(PublicTextRefusal::InvalidNode)
+}
+
+/// One or more md1 strings by shape (a mistyped card stays a card, and the
+/// tool names the fault), grouped or not.
+fn is_md1_cards(s: &str) -> bool {
+    let mut cards = 0;
+    let shaped = s.split_whitespace().all(|w| {
+        let w = zeroize::Zeroizing::new(w.replace(['-', ','], "").to_ascii_lowercase());
+        let data = match w.strip_prefix("md1") {
+            Some(d) => {
+                cards += 1;
+                d
+            }
+            // A group of a card, not a word (`legal` is all card letters too).
+            None if all_seed_words(&[w.as_str()]) => return false,
+            None => w.as_str(),
+        };
+        cards > 0 && data.chars().all(|c| BECH32_CHARSET.contains(c))
+    });
+    shaped && cards > 0
+}
+
+/// Script and miniscript names, as a descriptor spells them.
+const DESCRIPTOR_NAMES: &[&str] = &[
+    "pkh", "wpkh", "sh", "wsh", "tr", "rawtr", "combo", "multi", "sortedmulti", "multi_a",
+    "sortedmulti_a", "pk", "pk_k", "pk_h", "older", "after", "sha256", "hash256", "ripemd160",
+    "hash160", "andor", "and_v", "and_b", "and_n", "or_b", "or_c", "or_d", "or_i", "thresh",
+    "musig", "addr",
+];
+
+/// The structure of a descriptor with public keys only: known names, balanced
+/// brackets, and every argument a number, a digest where one belongs, an
+/// address in `addr()`, or a public key. `checked`: see [`KeyRule`]. `labels`
+/// is for a policy or a bare miniscript: short names for keys, the policy
+/// names, and `9@` weights.
+pub(crate) fn is_public_descriptor(s: &str, checked: bool, labels: bool) -> bool {
+    let s = s.trim();
+    let body = match s.rsplit_once('#') {
+        Some((b, sum)) if sum.len() == 8 && sum.chars().all(|c| c.is_ascii_alphanumeric()) => b,
+        Some(_) => return false,
+        None => s,
+    };
+    if !body.ends_with(')') {
+        return false;
+    }
+    let mut stack: Vec<&str> = Vec::new();
+    let mut from = 0;
+    for (i, c) in body.char_indices() {
+        if !matches!(c, '(' | ')' | '{' | '}' | ',') {
+            continue;
+        }
+        let word = body[from..i].trim();
+        from = i + 1;
+        if c == '(' {
+            let name = match word.split_once(':') {
+                Some((wrap, n)) if !wrap.is_empty() && wrap.chars().all(|c| "asctdvjnlu".contains(c)) => n,
+                Some(_) => return false,
+                None => word,
+            };
+            let name = match name.split_once('@') {
+                Some((n, rest)) if labels && n.len() <= 6 && n.bytes().all(|b| b.is_ascii_digit()) => rest,
+                _ => name,
+            };
+            if !DESCRIPTOR_NAMES.contains(&name) && !(labels && matches!(name, "and" | "or")) {
+                return false;
+            }
+            stack.push(name);
+            continue;
+        }
+        let Some(parent) = stack.last().copied() else {
+            return false;
+        };
+        // 64 hex digits are a key inside `tr()` and `rawtr()` only.
+        let any_hex = stack.iter().any(|n| matches!(*n, "tr" | "rawtr"));
+        let label = labels
+            && word.len() <= 20
+            && word.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+            && word.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+        if !word.is_empty() && !label && !is_descriptor_argument(parent, word, KeyRule { any_hex, checked }) {
+            return false;
+        }
+        match c {
+            '{' if word.is_empty() => stack.push("{"),
+            '{' => return false,
+            '}' if parent == "{" => {
+                stack.pop();
+            }
+            ')' if parent != "{" => {
+                stack.pop();
+            }
+            ',' => {}
+            _ => return false,
+        }
+    }
+    stack.is_empty() && body[from..].is_empty()
+}
+
+/// How [`is_public_key_text`] reads a key.
+#[derive(Clone, Copy)]
+pub(crate) struct KeyRule {
+    /// 64 hex digits count, when they are a point. Elsewhere they may be a
+    /// private key.
+    pub any_hex: bool,
+    /// An extended key must parse; else its prefix and alphabet are enough,
+    /// so that the tool can name a mistyped character.
+    pub checked: bool,
+}
+
+pub(crate) fn is_hex_of(s: &str, lens: &[usize]) -> bool {
+    lens.contains(&s.len()) && s.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+fn is_descriptor_argument(parent: &str, word: &str, keys: KeyRule) -> bool {
+    match parent {
+        "sha256" | "hash256" => is_hex_of(word, &[64]),
+        "ripemd160" | "hash160" => is_hex_of(word, &[40]),
+        "addr" => word
+            .parse::<bitcoin::Address<bitcoin::address::NetworkUnchecked>>()
+            .is_ok(),
+        _ => {
+            (word.len() <= 10 && word.bytes().all(|b| b.is_ascii_digit())) || is_public_key_text(word, keys)
+        }
+    }
+}
+
+/// `[fingerprint/path]` before a key (or after `@N`), then the rest.
+fn split_origin(s: &str) -> Option<&str> {
+    let Some(inner) = s.strip_prefix('[') else {
+        return Some(s);
+    };
+    let (origin, rest) = inner.split_once(']')?;
+    let (fp, path) = origin.split_once('/').unwrap_or((origin, ""));
+    (is_hex_of(fp, &[8]) && path.chars().all(|c| c.is_ascii_digit() || "/hH'".contains(c))).then_some(rest)
+}
+
+/// A key as a descriptor writes it: an optional origin, then an extended
+/// public key, `@N` or a hex public key, then an optional derivation.
+pub(crate) fn is_public_key_text(s: &str, rule: KeyRule) -> bool {
+    let Some(rest) = split_origin(s.trim()) else {
+        return false;
+    };
+    let placeholder = rest.strip_prefix('@').map(|r| {
+        let digits = r.bytes().take_while(u8::is_ascii_digit).count();
+        (digits, &r[digits..])
+    });
+    let (is_key, tail) = match placeholder {
+        Some((digits, after)) => match split_origin(after) {
+            Some(tail) => ((1..=3).contains(&digits), tail),
+            None => return false,
+        },
+        None => {
+            let at = rest.find('/').unwrap_or(rest.len());
+            let key = &rest[..at];
+            let hex = (is_hex_of(key, &[66, 130]) && key.parse::<bitcoin::PublicKey>().is_ok())
+                || (rule.any_hex
+                    && is_hex_of(key, &[64])
+                    && key.parse::<bitcoin::XOnlyPublicKey>().is_ok());
+            let written = !rule.checked
+                && key.len() <= 120
+                && key.get(1..4).is_some_and(|p| p == "pub")
+                && key.starts_with(['x', 't', 'y', 'z', 'u', 'v', 'Y', 'Z', 'U', 'V'])
+                && key.bytes().all(|b| b.is_ascii_alphanumeric());
+            (hex || written || parses_as_extended_public_key(key), &rest[at..])
+        }
+    };
+    is_key
+        && (tail.is_empty() || tail.starts_with('/'))
+        && tail.chars().all(|c| c.is_ascii_digit() || "/*<>;hH'".contains(c))
+}
+
+/// A BIP-388 policy JSON: a public template, public keys, and nothing beside
+/// them that has the shape of a secret.
+pub(crate) fn is_public_policy(s: &str) -> bool {
+    let Ok(serde_json::Value::Object(o)) = serde_json::from_str::<serde_json::Value>(s) else {
+        return false;
+    };
+    let template = o
+        .get("description_template")
+        .and_then(|v| v.as_str())
+        .is_some_and(|t| is_public_descriptor(t, true, false));
+    let keys = o.get("keys_info").and_then(|v| v.as_array()).is_some_and(|ks| {
+        let rule = KeyRule { any_hex: false, checked: true };
+        ks.iter().all(|k| k.as_str().is_some_and(|k| is_public_key_text(k, rule)))
+    });
+    template
+        && keys
+        && o.iter().all(|(k, v)| {
+            matches!(k.as_str(), "description_template" | "keys_info")
+                || (secret_shape(k, Shape::ANY).is_none()
+                    && match v {
+                        serde_json::Value::String(t) => {
+                            labelled_secret(t).or_else(|| secret_shape(t, Shape::ANY)).is_none()
+                        }
+                        serde_json::Value::Array(_) | serde_json::Value::Object(_) => false,
+                        _ => true,
+                    })
+        })
+}
+
+/// `phrase=…`, `ms1=…` in a field that takes no kind.
+fn labelled_secret(value: &str) -> Option<PublicTextRefusal> {
+    let (node, _) = crate::form::channels::text_value_names_secret_node(value)?;
+    Some(match node {
+        "phrase" | "electrum-phrase" | "seedqr" => PublicTextRefusal::SeedWords,
+        _ => PublicTextRefusal::PrivateKey,
+    })
+}
+
+/// Which shapes [`secret_shape`] looks for beside seed words and cards.
+#[derive(Clone, Copy)]
+struct Shape {
+    /// A WIF or a BIP-38 string anywhere in the value (else only as the whole value).
+    base58: bool,
+    /// How many hex digits that stand alone count: 32 (entropy, a raw key),
+    /// [`Shape::TX_HEX`] where a digest or a key id is a value, none where a
+    /// descriptor is (its structure is judged instead).
+    hex_from: usize,
+    /// A phrase anywhere in the value (else only as the whole value: the words
+    /// of a public word card come from the same lists).
+    word_runs: bool,
+    /// The labels that name a digest in this field's grammar.
+    digests: &'static [&'static str],
+}
+
+impl Shape {
+    const ANY: Shape = Shape { base58: true, hex_from: 32, word_runs: true, digests: &[] };
+    /// More digits than the longest public key.
+    const TX_HEX: usize = 131;
+}
+
+/// The fields whose grammar writes a digest after a label.
+const DIGEST_FIELDS: &[(&str, &str, &[&str])] = &[
+    ("md compose", "--spend-path", HASH_LABELS),
+    ("md compose", "--path", HASH_LABELS), // its old name, in older drafts
+    ("md compose", "--scheme", HASH_LABELS),
+    ("mr address", "--seat-check", &["sc:"]),
+    ("mr export", "--seat-check", &["sc:"]),
+    ("mr member", "--seat-check", &["sc:"]),
+    ("mr verify", "--seat-check", &["sc:"]),
+];
+const HASH_LABELS: &[&str] = &["sha256=", "hash256=", "hash160=", "ripemd160="];
+
+/// Does `value` hold the shape of a secret: as it is, after a label, in
+/// quotes, in groups, in capitals, or several at once?
+fn secret_shape(value: &str, shape: Shape) -> Option<PublicTextRefusal> {
+    let seed = if shape.word_runs { holds_phrase(value) } else { bare_seed_words(value) };
+    if seed || holds_slip39_share(value) {
+        return Some(PublicTextRefusal::SeedWords);
+    }
+    if holds_transaction(value) {
+        return Some(PublicTextRefusal::Transaction);
+    }
+    if holds_whole_private_key(value, shape.base58) || is_checked_private_key(value.trim()) {
+        return Some(PublicTextRefusal::PrivateKey);
+    }
+    let hex = longest_hex(value, shape.digests);
+    (hex >= shape.hex_from).then_some(if hex >= Shape::TX_HEX {
+        PublicTextRefusal::Transaction
+    } else {
+        PublicTextRefusal::RawHex
+    })
+}
+
+/// The words of a text: what stands between spaces, digits and punctuation.
+fn text_words(value: &str) -> impl Iterator<Item = &str> {
+    value
+        .split(|c: char| c.is_whitespace() || c.is_ascii_punctuation() || c.is_ascii_digit())
+        .filter(|w| !w.is_empty())
+}
+
+/// 11 seed words of one language in a row: all words of the shortest phrase
+/// but the last, as `mnemonic final-word` takes them.
+fn holds_phrase(value: &str) -> bool {
+    let mut runs = [0usize; bip39::Language::ALL.len()];
+    text_words(value).any(|w| {
+        let languages = seed_word_languages(w);
+        for (i, run) in runs.iter_mut().enumerate() {
+            *run = if languages & (1 << i) != 0 { *run + 1 } else { 0 };
+        }
+        runs.iter().any(|r| *r >= 11)
+    })
+}
+
+/// The BIP-39 lists that have `word` (any letter case), one bit each.
+fn seed_word_languages(word: &str) -> u16 {
+    use std::collections::HashMap;
+    use unicode_normalization::UnicodeNormalization;
+    static LISTS: std::sync::OnceLock<HashMap<&'static str, u16>> = std::sync::OnceLock::new();
+    let lists = LISTS.get_or_init(|| {
+        let mut m = HashMap::new();
+        for (i, lang) in bip39::Language::ALL.iter().enumerate() {
+            for w in lang.word_list() {
+                *m.entry(*w).or_insert(0) |= 1 << i;
+            }
+        }
+        m
+    });
+    let word = zeroize::Zeroizing::new(word.chars().flat_map(char::to_lowercase).nfkd().collect::<String>());
+    lists.get(word.as_str()).copied().unwrap_or(0)
+}
+
+/// [`secret_shape`] as a yes or no, for a value that was dropped from a draft.
+pub fn text_has_secret_shape(value: &str) -> bool {
+    secret_shape(value, Shape::ANY).is_some()
+}
+
+/// Is the whole of `value` one public key, address or public card, whatever
+/// field held it? Used for what the holder is told, never to let a value pass.
+pub fn proven_public(value: &str) -> bool {
+    let v = value.trim();
+    let v = v.strip_prefix('@').and_then(|r| r.split_once('=')).map_or(v, |(_, rest)| rest);
+    is_public_key_text(v, KeyRule { any_hex: false, checked: true })
+        || (!v.contains(char::is_whitespace) && crate::value_forms::is_cards(v, &["mk1", "md1", "mr1"]))
+        || v.parse::<bitcoin::Address<bitcoin::address::NetworkUnchecked>>().is_ok()
+}
+
+/// Does `value` begin with one of the five public node names and a `=`?
+pub fn names_public_node(value: &str) -> bool {
+    value.split_once('=').is_some_and(|(l, _)| {
+        ["xpub", "fingerprint", "path", "mk1", "address"].iter().any(|n| l.trim().eq_ignore_ascii_case(n))
+    })
+}
+
+/// The most hex digits in a row that stand as words of their own, in groups or
+/// not, with or without `0x`: entropy, a raw key, the digits of a SeedQR. The
+/// one word right after a label of `digests` does not count, when the label is
+/// a whole word itself.
+fn longest_hex(value: &str, digests: &[&str]) -> usize {
+    let mut run = 0;
+    let mut most = 0;
+    let mut at = 0;
+    for w in value.split(|c: char| c.is_whitespace() || "=:,;-\"'".contains(c)) {
+        let before = &value[..at];
+        at += w.len() + value[at + w.len()..].chars().next().map_or(0, char::len_utf8);
+        let digest = digests.iter().any(|d| {
+            before.strip_suffix(d).is_some_and(|b| !b.ends_with(|c: char| c.is_alphanumeric()))
+        });
+        let word = w.strip_prefix("0x").unwrap_or(w);
+        run = if !digest && word.bytes().all(|b| b.is_ascii_hexdigit()) { run + word.len() } else { 0 };
+        most = most.max(run);
+    }
+    most
+}
+
+/// A SLIP-39 share: 20 words of that list in a row (it shares most of its
+/// words with no BIP-39 list).
+fn holds_slip39_share(value: &str) -> bool {
+    let mut run = 0;
+    text_words(value).any(|w| {
+        let w = zeroize::Zeroizing::new(w.to_lowercase());
+        let known = mnemonic_toolkit::slip39::wordlist::word_to_index(&w).is_some();
+        run = if known { run + 1 } else { 0 };
+        run >= 20
+    })
+}
+
+/// An mt1 string, a base64 PSBT, or a word of more hex digits than a key has.
+fn holds_transaction(value: &str) -> bool {
+    let psbt = |s: &str| {
+        s.match_indices("cHNidP").any(|(i, _)| {
+            s[i..].bytes().take_while(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/')).count()
+                >= WHOLE_KEY_MIN
+        })
+    };
+    holds_card(value, "mt1")
+        || psbt(value)
+        || regrouped(value).iter().any(|g| psbt(g))
+        || value.split(|c: char| !c.is_ascii_hexdigit()).any(|w| w.len() >= Shape::TX_HEX)
+}
+
+/// A card with this prefix anywhere in the value, in groups or not: from each
+/// start of one, 20 characters or more of a card.
+fn holds_card(value: &str, prefix: &str) -> bool {
+    let text = zeroize::Zeroizing::new(
+        value
+            .chars()
+            .filter(|c| !c.is_whitespace() && !matches!(c, '-' | ',' | '"' | '\''))
+            .map(|c| c.to_ascii_lowercase())
+            .collect::<String>(),
+    );
+    text.match_indices(prefix).any(|(i, _)| {
+        let data = text[i + prefix.len()..].chars().take_while(|c| BECH32_CHARSET.contains(*c)).count();
+        prefix.len() + data >= WHOLE_KEY_MIN
+    })
+}
+
+/// A key or a PSBT typed in groups, put together again from EVERY group on
+/// (the one before may be a label): three or more groups of one length, of
+/// which the last may be shorter.
+fn regrouped(value: &str) -> Vec<zeroize::Zeroizing<String>> {
+    let words: Vec<&str> = value
+        .split(|c: char| c.is_whitespace() || "=:;-,\"'".contains(c))
+        .filter(|w| !w.is_empty())
+        .collect();
+    let mut out = Vec::new();
+    for i in 0..words.len() {
+        let n = words[i].len();
+        if !(2..=10).contains(&n) {
+            continue;
+        }
+        let full = words[i..].iter().take(64).take_while(|w| w.len() == n).count();
+        let last = words.get(i + full).filter(|w| full < 64 && w.len() < n);
+        if full + usize::from(last.is_some()) >= 3 {
+            let mut whole = zeroize::Zeroizing::new(words[i..i + full].concat());
+            whole.push_str(last.unwrap_or(&""));
+            out.push(whole);
+        }
+    }
+    out
+}
+
+/// The whole value is a WIF or a BIP-38 string, checksum and all.
+fn is_checked_private_key(s: &str) -> bool {
+    s.parse::<bitcoin::PrivateKey>().is_ok()
+        || (s.starts_with("6P")
+            && bitcoin::base58::decode_check(s)
+                .map(zeroize::Zeroizing::new)
+                .is_ok_and(|raw| raw.len() == 39))
+}
+
+/// [`secret_shape`] for a path. A name that only starts like a card
+/// (`cards/ms1-backup.txt`) is a name, and a file may be named by a digest; a
+/// folder or file named by a whole card, key or phrase is refused.
+fn path_refusal(value: &str) -> Option<PublicTextRefusal> {
+    let t = value.trim();
+    if let Some(r) = labelled_secret(t) {
+        return Some(r);
+    }
+    // The whole of it first: a PSBT has `/` of its own.
+    let in_a_name = Shape { hex_from: Shape::TX_HEX, ..Shape::ANY };
+    let whole = if t.contains(['/', '\\', '.']) { in_a_name } else { Shape::ANY };
+    secret_shape(t, whole)
+        .or_else(|| t.split(['/', '\\', '.']).find_map(|part| secret_shape(part, in_a_name)))
+}
+
+/// Shortest xprv or ms1 word that counts as one in a field no kind guards
+/// (`--wallet-name "ms1 backup"` is a label).
+const WHOLE_KEY_MIN: usize = 20;
+
+/// `prefix` and then only bech32 data characters (a mistyped card is a card).
+fn is_card_shaped(word: &str, prefix: &str) -> bool {
+    word.len() >= WHOLE_KEY_MIN
+        && word.get(..prefix.len()).is_some_and(|p| p.eq_ignore_ascii_case(prefix))
+        && word[prefix.len()..]
+            .chars()
+            .all(|c| BECH32_CHARSET.contains(c.to_ascii_lowercase()))
+}
+
+/// A word that is an xprv, an ms1 card, an nsec or (when `base58`) a WIF or a
+/// BIP-38 string, not just a start of one; or a minikey; in groups or not.
+fn holds_whole_private_key(value: &str, base58: bool) -> bool {
+    if holds_card(value, "ms1") || holds_card(value, "nsec1") {
+        return true;
+    }
+    let in_groups = base58
+        && regrouped(value).iter().any(|whole| {
+            (whole.len() >= WHOLE_KEY_MIN && crate::form::tree_model::is_xprv_like(whole))
+                // One letter case throughout is a card in groups, not base58.
+                || (word_holds_wif_shape(whole)
+                    && whole.bytes().any(|b| b.is_ascii_uppercase())
+                    && whole.bytes().any(|b| b.is_ascii_lowercase()))
+                || word_is_bip38_shaped(whole)
+                || [22, 26, 30].iter().any(|n| whole.get(..*n).is_some_and(word_is_minikey))
+        });
+    in_groups || value.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| {
+        (w.len() >= WHOLE_KEY_MIN
+            && (crate::form::tree_model::is_xprv_like(w)
+                || w.get(..3).is_some_and(|p| p.eq_ignore_ascii_case("ms1"))))
+            || is_card_shaped(w, "nsec1")
+            || word_is_minikey(w)
+            || (base58 && (word_holds_wif_shape(w) || word_is_bip38_shaped(w)))
+    })
+}
+
+/// A Casascius mini private key, by the toolkit's own rule: 22, 26 or 30
+/// base58 characters from an `S`, whose SHA-256 with a `?` appended begins
+/// with a zero byte.
+fn word_is_minikey(word: &str) -> bool {
+    use bitcoin::hashes::{sha256, Hash};
+    if !matches!(word.len(), 22 | 26 | 30) || !word.starts_with('S') || !word.chars().all(is_base58_char) {
+        return false;
+    }
+    let text = zeroize::Zeroizing::new(format!("{word}?"));
+    sha256::Hash::hash(text.as_bytes()).as_byte_array()[0] == 0
+}
+
+/// `6P…`: a BIP-38 string (58 characters), or most of one.
+fn word_is_bip38_shaped(word: &str) -> bool {
+    word.len() >= WIF_SHAPE_MIN && word.starts_with("6P") && word.chars().all(is_base58_char)
+}
+
+/// Three or more seed words in a row, in one language: no value of a public
+/// kind holds that, so it is a phrase, whole or in part.
+fn holds_seed_word_run(value: &str) -> bool {
+    let words: Vec<&str> = value.split_whitespace().collect();
+    words.windows(3).any(all_seed_words)
 }
 
 /// True iff `value` holds private-key or seed material by SHAPE (never by
@@ -256,12 +1180,16 @@ pub fn field_masks_private_key_content(base: &str, field: &str) -> bool {
 /// - xprv-like by the tree form's classifier (`tree_model::is_xprv_like`:
 ///   `?prv` at the word's start);
 /// - an `ms1` card (any case; the seed's entropy, final review I2);
-/// - a WIF by shape ([`word_holds_wif_shape`]).
+/// - a WIF by shape ([`word_holds_wif_shape`]);
+/// - a BIP-38 string, an nsec or a minikey (the last by its own check).
 pub fn text_holds_private_key(value: &str) -> bool {
     value.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| {
         crate::form::tree_model::is_xprv_like(w)
             || w.get(..3).is_some_and(|p| p.eq_ignore_ascii_case("ms1"))
             || word_holds_wif_shape(w)
+            || word_is_bip38_shaped(w)
+            || is_card_shaped(w, "nsec1")
+            || word_is_minikey(w)
     })
 }
 
@@ -296,10 +1224,11 @@ fn is_base58_char(c: char) -> bool {
     c.is_ascii_alphanumeric() && !matches!(c, '0' | 'O' | 'I' | 'l')
 }
 
+const BECH32_CHARSET: &str = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+
 /// BIP-173 shape only (no checksum): one case throughout, a non-empty HRP
 /// before the last `1`, and a data part in the bech32 charset.
 fn is_bech32_shaped(word: &str) -> bool {
-    const CHARSET: &str = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
     let lower = word.bytes().all(|b| !b.is_ascii_uppercase());
     let upper = word.bytes().all(|b| !b.is_ascii_lowercase());
     if !(lower || upper) {
@@ -308,7 +1237,7 @@ fn is_bech32_shaped(word: &str) -> bool {
     match word.rfind('1') {
         Some(i) if i > 0 => word[i + 1..]
             .chars()
-            .all(|c| CHARSET.contains(c.to_ascii_lowercase())),
+            .all(|c| BECH32_CHARSET.contains(c.to_ascii_lowercase())),
         _ => false,
     }
 }
@@ -355,13 +1284,20 @@ pub fn public_composite_value(node: &str, value: &str) -> bool {
     if SECRET_NODE_TYPES_ARGV.contains(&node) {
         return false;
     }
+    // The mr/mt/me tabs' seat rows use the seat number as the "node" and hold
+    // a path, a language or nothing, never a node-labelled secret.
+    // `public_node_vocabulary_covers_every_schema_node` pins that every named
+    // node in a schema is a secret node or one of the five below.
+    if is_seat_number(node) {
+        return path_refusal(value).is_none();
+    }
     if value.is_empty() {
-        return true;
+        return ["xpub", "fingerprint", "path", "address", "mk1"].contains(&node);
     }
     match node {
         "xpub" => parses_as_extended_public_key(value),
         "fingerprint" => value.parse::<bitcoin::bip32::Fingerprint>().is_ok(),
-        "path" => value.parse::<bitcoin::bip32::DerivationPath>().is_ok(),
+        "path" => is_derivation_path(value),
         "address" => value
             .parse::<bitcoin::Address<bitcoin::address::NetworkUnchecked>>()
             .is_ok(),
@@ -371,13 +1307,22 @@ pub fn public_composite_value(node: &str, value: &str) -> bool {
             let cleaned = zeroize::Zeroizing::new(value.replace(['-', ','], ""));
             mk_codec::decode(&cleaned.split_whitespace().collect::<Vec<_>>()).is_ok()
         }
-        // Not a conversion node type at all: the mr/mt/me tabs' seat rows use the
-        // seat number as the "node" and hold a path or a public value, never
-        // a node-labelled secret. `public_node_vocabulary_covers_every_schema_node`
-        // pins that every named node in a schema is a secret node or one of the
-        // five above.
-        _ => true,
+        // Neither a node nor a seat number: nothing says the value is public.
+        _ => false,
     }
+}
+
+/// A BIP-32 path whose steps are no longer than a step can be: `00…01` (seed
+/// entropy in hex) would otherwise parse as the one step 1.
+pub(crate) fn is_derivation_path(value: &str) -> bool {
+    value.parse::<bitcoin::bip32::DerivationPath>().is_ok()
+        && value.split('/').all(|step| step.len() <= "2147483647'".len())
+}
+
+/// The position of a seat row, as typed (empty while it is not filled in).
+fn is_seat_number(node: &str) -> bool {
+    let n = node.trim();
+    n.len() <= 3 && n.bytes().all(|b| b.is_ascii_digit())
 }
 
 /// A plain-Text `<node>=<value>` (`restore --from xpub=...`) whose node is one of
@@ -399,88 +1344,49 @@ pub fn text_public_node_value_invalid(s: &str) -> bool {
     })
 }
 
-/// A rejected public value is excluded from Run, Copy, previews and drafts.
-pub(crate) fn invalid_public_text(mnemonic: bool, flag: &str, value: &str) -> bool {
-    (mnemonic && flag == "--from" && text_public_node_value_invalid(value))
-        || bare_seed_words(value)
-}
-
 /// Guard a bare paste into a public Text field, including a phrase with a
 /// mistaken checksum. Never derive, validate or log a seed. This does not
 /// attempt to recognize prose containing a phrase or an incomplete entry.
 pub(crate) fn bare_seed_words(value: &str) -> bool {
-    use unicode_normalization::UnicodeNormalization;
-    if !(12..=24).contains(&value.split_whitespace().take(25).count()) {
-        return false;
-    }
-    bip39::Language::ALL.iter().any(|lang| {
-        value.split_whitespace().all(|word| {
-            let normalized = zeroize::Zeroizing::new(
-                word.chars().flat_map(char::to_lowercase).nfkd().collect::<String>(),
-            );
-            lang.find_word(&normalized).is_some()
-        })
-    })
+    // 11: all words but the last, as `mnemonic final-word` takes them.
+    let words: Vec<&str> = value.split_whitespace().take(25).collect();
+    (11..=24).contains(&words.len()) && all_seed_words(&words)
 }
 
-/// `@env:NAME` with a plain variable name (`[A-Za-z_][A-Za-z0-9_]*`): a pointer,
-/// never the value, so it carries no secret text.
-fn is_env_reference(v: &str) -> bool {
-    v.strip_prefix("@env:").is_some_and(|name| {
-        let mut c = name.chars();
-        c.next().is_some_and(|f| f.is_ascii_alphabetic() || f == '_')
-            && c.all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
-    })
+/// Every word is in one BIP-39 word list (any language, any letter case).
+pub(crate) fn all_seed_words(words: &[&str]) -> bool {
+    words.iter().fold(u16::MAX, |all, w| all & seed_word_languages(w)) != 0
 }
 
-/// The shared tail of both paste-warn texts.
-macro_rules! paste_warn_tail {
-    () => {
-        "\
-macOS and Windows now suppress OS screenshot APIs (App Switcher / Task View) for
-this window. Linux remains unmitigated; see FOLLOWUPS
-`gui-os-snapshot-secret-occlusion`.
-
-The GUI holds the primary secret buffer in `Zeroizing<Vec<u8>>`, zeroed on drop.
-Transient `String` copies used for argv assembly are also wrapped in `Zeroizing`
-per call. egui's undo ring is cleared every frame for secret fields; the cleared
-`String` snapshots are dropped, not zeroed, a second-tier allocator residue
-documented in FOLLOWUPS `gui-secret-buffer-allocator-residue`."
-    };
+/// `@env:NAME`: a pointer, never the value, so it carries no secret text.
+pub(crate) fn is_env_reference(v: &str) -> bool {
+    v.strip_prefix("@env:").is_some_and(is_env_name)
 }
 
-/// Paste-warn modal copy text (SPEC §9 — one-shot per session, per
-/// secret-class flag) for an OS outside the channel policy's
+/// The name of an environment variable by the channel policy's own rule
+/// (`[A-Z_][A-Z0-9_]*`), and not a secret typed where the name belongs.
+pub(crate) fn is_env_name(name: &str) -> bool {
+    let mut c = name.chars();
+    c.next().is_some_and(|f| f.is_ascii_uppercase() || f == '_')
+        && c.all(|ch| ch.is_ascii_uppercase() || ch.is_ascii_digit() || ch == '_')
+        && secret_shape(name, Shape::ANY).is_none()
+        && secret_shape(&zeroize::Zeroizing::new(name.replace('_', " ")), Shape::ANY).is_none()
+}
+
+/// The notice after a pasted secret on an OS outside the channel policy's
 /// `private_channels_on` (macOS, Windows): Run does not send a secret there
-/// (codex-gui-child-argv-env, policy P1/P3; DESIGN §A6), so the text says the
-/// value is not sent anywhere and names B1's remedy. Pick the text with
+/// (codex-gui-child-argv-env, policy P1/P3; DESIGN §A6). Pick the text with
 /// [`paste_warn_modal_text`].
-pub const PASTE_WARN_MODAL_TEXT: &str = concat!(
-    "\
-You are pasting potentially secret material (BIP-39 phrase, entropy hex, WIF, xprv,
-ms1 share, BIP-38 ciphertext, or Electrum native seed).
+pub const PASTE_WARN_MODAL_TEXT: &str = "You pasted a secret. On this system the program does not \
+pass secrets to the tools, so it does not run a command with it. The program does not save it and \
+keeps it out of the command. It is still on the clipboard: copy something else when you are done.";
 
-On this system Run does not send this value to the binary: secret input over a
-private channel is Linux-only in this release. Use a file flag such as --in, or
-the CLI directly. ",
-    paste_warn_tail!()
-);
-
-/// G4 (bug hunt 2026-11-25): the paste-warn text on the PRIVATE-channel path
-/// (an OS in `private_channels_on`, e.g. Linux), where Run sends a secret
-/// over stdin, a pipe or (as a fallback) the child's own environment and never
-/// on argv (a plan that cannot is refused, DESIGN §A8). Same tail as
-/// [`PASTE_WARN_MODAL_TEXT`].
-pub const PASTE_WARN_MODAL_TEXT_PRIVATE: &str = concat!(
-    "\
-You are pasting potentially secret material (BIP-39 phrase, entropy hex, WIF, xprv,
-ms1 share, BIP-38 ciphertext, or Electrum native seed).
-
-On this OS the GUI sends the value you pasted to the binary over a private
-channel (stdin, a pipe or, as a fallback, an environment variable of the child
-only), not as a command-line argument, so it is not shown in process tables. ",
-    paste_warn_tail!()
-);
+/// The same notice where Run sends a secret over a private channel and never
+/// on the command line (Linux; a plan that cannot is refused, DESIGN §A8).
+/// Wording ruled 2026-12-23 (journey i5).
+pub const PASTE_WARN_MODAL_TEXT_PRIVATE: &str = "You pasted a secret. The program passes it to the \
+tool privately, does not save it and keeps it out of the command. It is still on the clipboard: \
+copy something else when you are done.";
 
 
 /// The paste-warn text for `os` (`channels::current_os()`): the private-path
@@ -656,27 +1562,6 @@ pub fn zeroize_form_state(state: &mut crate::schema::FormState) {
     if let Some(tree) = state.tree.as_mut() {
         tree.root.zeroize_keys();
     }
-}
-
-/// cycle-15 Lane G (slugs `gui-last-run-result-argv-stdout-not-zeroized` +
-/// `gui-pending-confirm-argv-not-zeroized`): scrub the app-level run holders.
-///
-/// `last_run` (`RunResult`) and `pending_confirm_argv` (`PendingConfirm`) sit
-/// OUTSIDE `FormState`, so the `zeroize_form_state` exit sweep — which iterates
-/// only `form_state.values_mut()` — never reaches them. `on_exit` calls this
-/// in the SAME post-save block (D3) for early RAM overwrite at shutdown. Both
-/// holders impl `Zeroize + Drop`, so `.take()`ing each `Option` drops the taken
-/// value → its `Drop` scrubs the secret bytes; we `drop()` the taken value
-/// explicitly (the drop IS the scrub). Neither holder is serialized (no
-/// `Serialize` on `RunResult`/`PendingConfirm`) so order vs the state.json save
-/// is moot.
-pub fn scrub_app_run_holders(
-    last_run: &mut Option<crate::runner::RunResult>,
-    pending: &mut Option<crate::runner::PendingConfirm>,
-) {
-    // `.take()` → the taken value drops here → its `Drop` impl zeroizes.
-    drop(last_run.take());
-    drop(pending.take());
 }
 
 /// v0.31.1 (SPEC §3): the union of every flag NAME declared `secret: true`

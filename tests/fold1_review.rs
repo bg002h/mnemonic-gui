@@ -3,9 +3,8 @@
 //!
 //! - M1: `ms hashlock` Copy is gated exactly as Run is while `--kind` is
 //!   "(choose)" — pure and through the window.
-//! - M2: a private key pasted into a public md field (DESIGN §B2–B4) rides
-//!   argv, so the Copy buttons say "— reveals secret" and Run opens the
-//!   confirm dialog, which does not claim the run is private.
+//! - M2: a private key pasted into a public md field (DESIGN §B2–B4) would ride
+//!   argv, so Copy and Run are both off.
 //! - N1: binding labels drop a nested subcommand's child word.
 
 use std::path::PathBuf;
@@ -14,7 +13,7 @@ use egui_kittest::kittest::Queryable;
 use egui_kittest::Harness;
 use mnemonic_gui::app::{AppState, CliTab};
 use mnemonic_gui::app_window::MnemonicGuiApp;
-use mnemonic_gui::form::channels::copy::{copy_commands, copy_reveals_secret, CopyState};
+use mnemonic_gui::form::channels::copy::{copy_commands, CopyState};
 use mnemonic_gui::form::channels::{self};
 use mnemonic_gui::form::secret_widget::SecretLineEdit;
 use mnemonic_gui::path_detect::Detected;
@@ -121,45 +120,34 @@ fn m1_window_copy_buttons_are_disabled_at_choose() {
 // ── M2 ────────────────────────────────────────────────────────────────────
 
 #[test]
-fn m2_copy_reveals_a_pasted_private_key_and_says_so() {
+fn m2_copy_refuses_a_pasted_private_key() {
+    // Since journey 2026-12-23 c1 a secret never goes into a copied command,
+    // so Copy is off (it used to carry the key under a "reveals secret" label).
     let md = &schema::md::SCHEMA;
     let s = sub(md, "shape-key");
-    let priv_ = shape_key(&format!("wpkh({XPRV}/0/*)"));
-    assert!(copy_reveals_secret(md, s, &priv_, &none));
-    let (posix, _) = copy_commands(md, s, &priv_, &none);
-    assert!(
-        posix.text().is_some_and(|t| t.contains(XPRV)),
-        "Copy carries it: {posix:?}"
-    );
-    let publ = shape_key(&format!("wpkh({XPUB}/0/*)"));
-    assert!(!copy_reveals_secret(md, s, &publ, &none));
-    // planner sources never make Copy reveal
-    let ms = &schema::ms::SCHEMA;
-    assert!(!copy_reveals_secret(
-        ms,
-        sub(ms, "hashlock"),
-        &hashlock("sha256"),
-        &none
-    ));
+    let (posix, windows) = copy_commands(md, s, &shape_key(&format!("wpkh({XPRV}/0/*)")), &none);
+    for c in [posix, windows] {
+        match c {
+            CopyState::Disabled(t) => {
+                assert!(t.contains("private-key-in-public-field") && !t.contains(XPRV), "{t}")
+            }
+            other => panic!("Copy must be off: {other:?}"),
+        }
+    }
+    let (posix, _) = copy_commands(md, s, &shape_key(&format!("wpkh({XPUB}/0/*)")), &none);
+    assert!(posix.text().is_some_and(|t| t.contains(XPUB)), "{posix:?}");
 }
 
 #[test]
-fn m2_window_labels_copy_and_confirms_run_without_claiming_privacy() {
+fn m2_window_turns_copy_and_run_off_for_a_pasted_private_key() {
     let mut h = app(
         CliTab::Md,
         "shape-key",
         shape_key(&format!("wpkh({XPRV}/0/*)")),
     );
     h.run();
-    assert!(
-        h.query_by_label("Copy command (POSIX) — reveals secret")
-            .is_some(),
-        "{}",
-        texts(&h)
-    );
-    assert!(h
-        .query_by_label("Copy command (Windows) — reveals secret")
-        .is_some());
+    assert!(h.get_by_label("Copy command (POSIX)").is_disabled(), "{}", texts(&h));
+    assert!(h.get_by_label("Copy command (Windows)").is_disabled());
     h.get_by_label("Run").click();
     h.run();
     assert!(
@@ -176,17 +164,14 @@ fn m2_window_labels_copy_and_confirms_run_without_claiming_privacy() {
     );
     assert!(all.contains("private-key-in-public-field"), "{all}");
     assert!(all.contains(XPRV), "the pasted key is shown as typed (FIX seed-visible)");
-    // a public descriptor: no reveal label, no dialog
+    // a public descriptor: Copy is on
     let mut h = app(
         CliTab::Md,
         "shape-key",
         shape_key(&format!("wpkh({XPUB}/0/*)")),
     );
     h.run();
-    assert!(h.query_by_label("Copy command (POSIX)").is_some());
-    assert!(h
-        .query_by_label("Copy command (POSIX) — reveals secret")
-        .is_none());
+    assert!(!h.get_by_label("Copy command (POSIX)").is_disabled());
 }
 
 // ── N1 ────────────────────────────────────────────────────────────────────

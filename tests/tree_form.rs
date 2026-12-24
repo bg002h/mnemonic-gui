@@ -581,10 +581,10 @@ fn cell_validate_flow_diagnose_edit_clears_fix_green() {
         );
     }
 
-    // EDIT via a real widget (the per-child ✕ on the first branch): the
+    // EDIT via a real widget (the per-child ✖ on the first branch): the
     // structural change routes through mark_dirty and clears the stale
     // tint (sibling removal shifts [i] indices — the funds-safety rule).
-    let removes: Vec<_> = harness.get_all_by_label("✕").collect();
+    let removes: Vec<_> = harness.get_all_by_label("✖").collect();
     assert!(!removes.is_empty(), "per-child remove buttons render");
     removes[0].click();
     drop(removes);
@@ -595,7 +595,7 @@ fn cell_validate_flow_diagnose_edit_clears_fix_green() {
             tree.diagnostics.is_empty() && tree.strip.is_empty(),
             "a widget edit must clear diagnostics via the chokepoint"
         );
-        assert_eq!(tree.root.children.len(), 1, "the ✕ removed one branch");
+        assert_eq!(tree.root.children.len(), 1, "the ✖ removed one branch");
     }
 
     // FIX: replace with a gate-valid tree (wsh(pk(X)) — probed exit 0),
@@ -620,7 +620,7 @@ fn cell_validate_flow_diagnose_edit_clears_fix_green() {
         assert!(tree.diagnostics.is_empty());
     }
     assert!(
-        harness.query_by_label("✓ gate passed").is_some(),
+        harness.query_by_label("✔ gate passed").is_some(),
         "the green Validate summary renders"
     );
 }

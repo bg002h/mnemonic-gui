@@ -35,11 +35,19 @@ pub struct Schema {
 /// the unset state is not a usable default (DESIGN §B5: `ms hashlock --kind`,
 /// where Run stays disabled until a kind is chosen), else `(none)`.
 pub fn dropdown_unset_label(opts: &[&str]) -> &'static str {
-    if opts.contains(&crate::schema::ms::HASHLOCK_KIND_ALL) {
+    if opts.contains(&crate::schema::ms::HASHLOCK_KIND_ALL) || is_mr_network_list(opts) {
         "(choose)"
     } else {
         "(none)"
     }
+}
+
+/// `mr --network`: the one list that calls the main network `main`. mr takes
+/// `main` when the flag is missing, so a signet card reads as another wallet
+/// with exit 0. The GUI therefore starts with no choice, and always sends the
+/// one the holder made (journey 2026-12-23 i11).
+pub fn is_mr_network_list(opts: &[&str]) -> bool {
+    opts.first() == Some(&"main")
 }
 
 /// GUI-only Dropdown values that deliberately OMIT the flag (never emitted):

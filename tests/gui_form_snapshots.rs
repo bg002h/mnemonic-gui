@@ -86,6 +86,7 @@ fn snapshot_harness(tab: CliTab, sub: &'static SubcommandSchema) -> Harness<'sta
             },
             base,
         );
+    mnemonic_gui::app_window::install_signs(&harness.ctx);
     harness.fit_contents();
     harness
 }

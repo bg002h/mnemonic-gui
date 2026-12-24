@@ -276,7 +276,7 @@ fn incompatible_draft_disables_session_writes_and_warns_without_echo() {
         .build_state(|ctx, app: &mut MnemonicGuiApp| app.ui(ctx), app);
     h.run();
     let want = format!(
-        "Draft saving is off: this version of mnemonic-gui cannot read {}, and it never overwrites that file. Versions before 0.68.0 saved some secret values in drafts, so keep the file private. To save drafts again, delete it or move it out of that folder, then restart mnemonic-gui.",
+        "Draft saving is off: this version of mnemonic-gui cannot read {}, and it never overwrites that file. Earlier versions saved some secret values in drafts, so it may hold a seed: keep the file private. To save drafts again, delete it or move it out of that folder, then restart mnemonic-gui.",
         path.display()
     );
     assert!(h.query_by_label(&want).is_some());
@@ -299,7 +299,7 @@ fn existing_backup_warns_but_does_not_block_a_fresh_draft() {
         .build_state(|ctx, app: &mut MnemonicGuiApp| app.ui(ctx), app);
     h.run();
     let want = format!(
-        "{} was left by an earlier version of mnemonic-gui. Versions before 0.68.0 saved some secret values in drafts, so keep it private, and delete it once you no longer need it. This line goes away when the file is gone.",
+        "{} was left by an earlier version of mnemonic-gui. Earlier versions saved some secret values in drafts, so it may hold a seed: keep it private, and delete it once you no longer need it. This line goes away when the file is gone.",
         bak.display()
     );
     assert!(h.query_by_label(&want).is_some());

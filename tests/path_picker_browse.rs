@@ -382,7 +382,7 @@ fn browse_on_a_repeating_row_fills_only_that_row() {
     }
 }
 
-/// I2: while a row's dialog is open the flag's ✕ and "+ add" are disabled, so
+/// I2: while a row's dialog is open the flag's ✖ and "+ add" are disabled, so
 /// no row can move under the pending answer; the answer lands in the row that
 /// asked and no other row changes.
 #[test]
@@ -395,11 +395,11 @@ fn rows_cannot_move_while_a_dialog_is_open() {
         buttons[1].click();
         h.run();
         // Try to remove row 0 and add a row while row 1's dialog is open.
-        let removes: Vec<_> = h.query_all_by_label("✕").collect();
+        let removes: Vec<_> = h.query_all_by_label("✖").collect();
         assert_eq!(removes.len(), 3);
         assert!(
             removes.iter().all(|b| b.is_disabled()),
-            "{flag}: ✕ disabled"
+            "{flag}: ✖ disabled"
         );
         removes[0].click();
         assert!(
@@ -416,7 +416,7 @@ fn rows_cannot_move_while_a_dialog_is_open() {
             vec!["/r/a", "/picked/b", "/r/c"],
             "{flag}: the answer lands in the row that asked"
         );
-        assert!(h.query_all_by_label("✕").all(|b| !b.is_disabled()));
+        assert!(h.query_all_by_label("✖").all(|b| !b.is_disabled()));
     }
 }
 
@@ -444,7 +444,7 @@ fn removing_a_row_forgets_the_moved_rows_browse_state() {
     // Remove row 0: row 1 (with the note) slides to position 0. The note was
     // against row 1's text, which row 0 also holds, so without the forget it
     // would reappear on the surviving row.
-    let removes: Vec<_> = h.query_all_by_label("✕").collect();
+    let removes: Vec<_> = h.query_all_by_label("✖").collect();
     removes[0].click();
     h.run();
     assert_eq!(path_value(h.state(), flag), vec!["/r/same"]);

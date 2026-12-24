@@ -83,6 +83,10 @@ pub fn default_flag_value_for_flag(flag: &FlagSchema) -> FlagValue {
         return default_flag_value_for(&flag.kind);
     };
     match flag.kind {
+        // No preset: the holder chooses the network of the mr tab.
+        FlagKind::Dropdown(opts) if crate::schema::is_mr_network_list(opts) => {
+            FlagValue::Dropdown(String::new())
+        }
         FlagKind::Dropdown(_) => FlagValue::Dropdown(default_str.to_string()),
         // Text / Path: empty seed — the schema default is a hint_text ghost,
         // never buffer content (see fn doc).

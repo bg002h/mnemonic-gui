@@ -491,7 +491,7 @@ pub fn render_whole_form_harness(
 // Behavior-identical move: bodies unchanged, byte-for-byte.
 
 /// Render ONE positional through the production widget path — a byte-mirror of
-/// `src/main.rs:832`'s positional loop body (minus the multi-row +/✕ chrome,
+/// `src/main.rs:832`'s positional loop body (minus the multi-row +/✖ chrome,
 /// which is not part of the presence/masking projection). Non-secret → a plain
 /// `text_edit_singleline` (`Role::TextInput`); secret → a shown
 /// `SecretLineEdit` (`Role::TextInput`, FIX seed-visible R1).

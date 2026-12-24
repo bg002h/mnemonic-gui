@@ -15,6 +15,7 @@
 use eframe::egui;
 
 use crate::app::CliTab;
+use crate::form::card_paste;
 use crate::form::secret_file::{self, LoadKey};
 use crate::help::url;
 use crate::schema::{
@@ -101,7 +102,7 @@ pub fn render_with_dispatch(
         // `flag.repeating`. Scalar secrets keep byte-identical behavior
         // (one widget = the 1-element vec); repeating secrets mirror the
         // v0.30.0 non-secret repeating UX (header + per-row SecretLineEdit
-        // + per-row ✕ + "+ add"), with the rows living in `secret_widgets`
+        // + per-row ✖ + "+ add"), with the rows living in `secret_widgets`
         // — NEVER `state.values` — so the never-persist invariant stays
         // TYPE-level (#[serde(skip)]).
         if !flag.repeating {
@@ -148,10 +149,10 @@ pub fn render_with_dispatch(
         //     seeds ONE empty widget (--share sites are required); optional
         //     (--ms1) seeds none. Removing the last required row respawns
         //     it next frame — intended.
-        //   - One masked TextEdit per row + per-row ✕ (collect-then-apply;
+        //   - One masked TextEdit per row + per-row ✖ (collect-then-apply;
         //     egui's positional auto-IDs keep the rows distinct — no salt
         //     work needed). Empty rows emit nothing (assembler-side guard).
-        // While a load is pending on this form, "+ add" and ✕ are disabled
+        // While a load is pending on this form, "+ add" and ✖ are disabled
         // so no row moves under it (SPEC_gui_secret_from_file §3.2).
         let load_busy = secret_file::pending_on_form(ui.ctx(), tab.bin_name(), subcommand);
         let rows = state.secret_widgets.entry(flag.name.to_string()).or_default();
@@ -171,10 +172,19 @@ pub fn render_with_dispatch(
             rows.push(crate::form::secret_widget::SecretLineEdit::new());
         }
         let mut remove_at: Option<usize> = None;
+        let mut pasted = None;
+        let paste = card_paste::card_rows(&paste_form(tab.bin_name(), subcommand), flag.name)
+            .filter(|_| !load_busy);
         let n = rows.len();
         for (row_idx, w) in rows.iter_mut().enumerate() {
             let key = LoadKey::new(tab.bin_name(), subcommand, flag.name, row_idx);
             secret_file::poll_into_line(ui, &key, w);
+            if let Some(rule) = paste {
+                let more = card_paste::take(ui, key.field_id(), w.is_empty(), rule);
+                if !more.is_empty() {
+                    pasted = Some((row_idx, more));
+                }
+            }
             ui.horizontal(|ui| {
                 // The header row owns the label/help chrome (the
                 // render_repeating convention); rows render the masked
@@ -188,7 +198,7 @@ pub fn render_with_dispatch(
                 );
                 secret_file::button(ui, &key, flag.name, "", w.bytes());
                 if ui
-                    .add_enabled(!load_busy, egui::Button::new("✕").small())
+                    .add_enabled(!load_busy, egui::Button::new("✖").small())
                     .on_hover_text("remove row")
                     .clicked()
                 {
@@ -196,16 +206,18 @@ pub fn render_with_dispatch(
                 }
             });
             secret_file::note(ui, &key, "", w.bytes());
+            card_paste::note(ui, key.field_id());
         }
-        if let Some(i) = remove_at {
+        let key = |r| LoadKey::new(tab.bin_name(), subcommand, flag.name, r);
+        if let Some((i, more)) = pasted {
+            insert_secret_rows(ui.ctx(), rows, i, &more, &key);
+        } else if let Some(i) = remove_at {
             let mut gone = rows.remove(i);
             gone.zeroize();
             // Every row from `i` on moved up one position.
             for r in i..n {
-                secret_file::forget(
-                    ui.ctx(),
-                    &LoadKey::new(tab.bin_name(), subcommand, flag.name, r),
-                );
+                secret_file::forget(ui.ctx(), &key(r));
+                card_paste::forget(ui.ctx(), key(r).field_id());
             }
         }
         return;
@@ -307,11 +319,103 @@ pub fn zeroize_flag_value(v: &mut FlagValue) {
     }
 }
 
+/// `"<cli> <subcommand argv tokens>"`, as the field tables name a form.
+fn paste_form(bin: &str, sub: &str) -> String {
+    format!("{bin} {}", crate::form::invocation::subcommand_tokens(sub).join(" "))
+}
+
+/// Put pasted secret values into new rows after row `i`. The rows after them
+/// move down: their editor state and any load belong to other places now.
+fn insert_secret_rows(
+    ctx: &egui::Context,
+    rows: &mut Vec<crate::form::secret_widget::SecretLineEdit>,
+    i: usize,
+    more: &[zeroize::Zeroizing<String>],
+    key: &dyn Fn(usize) -> LoadKey,
+) {
+    for (n, v) in more.iter().enumerate() {
+        rows.insert(i + 1 + n, crate::form::secret_widget::SecretLineEdit::from_text(v));
+    }
+    for r in i + 1..rows.len() {
+        secret_file::forget(ctx, &key(r));
+        crate::form::secret_widget::discard_editor_state(ctx, key(r).field_id());
+        card_paste::forget(ctx, key(r).field_id());
+    }
+    card_paste::raise_paste_notice(ctx, more);
+    ctx.request_repaint();
+}
+
+/// Render a PUBLIC positional: one box, or for a repeating one a box for each
+/// value, with ✖ beside each of several and "+ add" once the first holds a
+/// value. A private key pasted here is shown as typed (FIX seed-visible R1),
+/// never saved, and Run refuses it.
+pub fn render_public_positional(
+    ui: &mut egui::Ui,
+    bin: &str,
+    sub: &str,
+    pos: &crate::schema::PositionalArgSchema,
+    label: &str,
+    values: &mut Vec<String>,
+) {
+    if values.is_empty() {
+        values.push(String::new());
+    }
+    let id = |r: usize| text_box_id(bin, sub, pos.name, Some(r));
+    let rule = card_paste::card_rows(&paste_form(bin, sub), &format!("<{}>", pos.name))
+        .filter(|_| pos.repeating);
+    let shown = if pos.repeating { values.len() } else { 1 };
+    let mut pasted = None;
+    let mut remove = None;
+    for (r, value) in values.iter_mut().enumerate().take(shown) {
+        if let Some(rule) = rule {
+            let more = card_paste::take(ui, id(r), value.is_empty(), rule);
+            if !more.is_empty() {
+                pasted = Some((r, more));
+            }
+        }
+        ui.horizontal(|ui| {
+            ui.label(label);
+            let mut edit = egui::TextEdit::singleline(value).id(id(r));
+            if (bin, pos.name) == ("md", "template") {
+                edit = template_example(ui, edit);
+            }
+            if ui.add(edit).changed()
+                && !crate::secrets::judge_positional(&paste_form(bin, sub), pos.name, value).is_public()
+            {
+                crate::form::secret_widget::clear_private_undo(ui.ctx(), id(r));
+            }
+            if shown > 1 && ui.button("✖").clicked() {
+                remove = Some(r);
+            }
+        });
+        card_paste::note(ui, id(r));
+    }
+    let from = if let Some((r, more)) = pasted {
+        for (n, v) in more.iter().enumerate() {
+            values.insert(r + 1 + n, v.to_string());
+        }
+        r + 1
+    } else if let Some(r) = remove {
+        zeroize::Zeroize::zeroize(&mut values.remove(r));
+        r
+    } else {
+        if pos.repeating && !values[0].is_empty() && ui.button(format!("+ add {}", pos.name)).clicked() {
+            values.push(String::new());
+        }
+        return;
+    };
+    for r in from..=values.len() {
+        crate::form::secret_widget::discard_editor_state(ui.ctx(), id(r));
+        card_paste::forget(ui.ctx(), id(r));
+    }
+    ui.ctx().request_repaint();
+}
+
 /// Render a SECRET positional's rows (v0.34.0 audit I5): per-row
 /// `SecretLineEdit`s stored under the `"positional:<name>"` key (type-level
 /// never-persist; the assembler reads the same key), each with its
 /// "Load from file…" control (`SPEC_gui_secret_from_file` §3.2). A repeating
-/// positional gets a ✕ per row (while it has more than one) and
+/// positional gets a ✖ per row (while it has more than one) and
 /// "+ add <name>"; both are disabled while a load is pending on the form.
 /// The app window and the faithfulness harness both call this.
 pub fn render_secret_positional(
@@ -329,28 +433,42 @@ pub fn render_secret_positional(
         .entry(field.clone())
         .or_insert_with(|| vec![crate::form::secret_widget::SecretLineEdit::new()]);
     let mut remove: Option<usize> = None;
+    let mut pasted = None;
+    let paste = card_paste::card_rows(&paste_form(bin, sub), &format!("<{}>", pos.name))
+        .filter(|_| !load_busy);
     let n = rows.len();
     for (ri, row) in rows.iter_mut().enumerate() {
         let lk = LoadKey::new(bin, sub, &field, ri);
         secret_file::poll_into_line(ui, &lk, row);
+        if let Some(rule) = paste {
+            let more = card_paste::take(ui, lk.field_id(), row.is_empty(), rule);
+            if !more.is_empty() {
+                pasted = Some((ri, more));
+            }
+        }
         ui.horizontal(|ui| {
             row.show_with_id(ui, label, pos.help, lk.field_id(), false);
             secret_file::button(ui, &lk, pos.name, "", row.bytes());
             if pos.repeating
                 && n > 1
-                && ui.add_enabled(!load_busy, egui::Button::new("✕")).clicked()
+                && ui.add_enabled(!load_busy, egui::Button::new("✖")).clicked()
             {
                 remove = Some(ri);
             }
         });
         secret_file::note(ui, &lk, "", row.bytes());
+        card_paste::note(ui, lk.field_id());
     }
-    if let Some(ri) = remove {
+    let key = |r| LoadKey::new(bin, sub, &field, r);
+    if let Some((i, more)) = pasted {
+        insert_secret_rows(ui.ctx(), rows, i, &more, &key);
+    } else if let Some(ri) = remove {
         let mut removed = rows.remove(ri);
         removed.zeroize();
         // Every row from `ri` on moved up one position.
         for r in ri..n {
-            secret_file::forget(ui.ctx(), &LoadKey::new(bin, sub, &field, r));
+            secret_file::forget(ui.ctx(), &key(r));
+            card_paste::forget(ui.ctx(), key(r).field_id());
         }
     }
     if pos.repeating
@@ -422,7 +540,7 @@ pub(crate) fn render_repeating(
     annotation: Option<RepeatAnnotation>,
 ) {
     // A Path flag's rows carry Browse… buttons keyed by row POSITION. While
-    // any row's dialog is open, "+ add" and ✕ are disabled, so no row moves
+    // any row's dialog is open, "+ add" and ✖ are disabled, so no row moves
     // under a pending answer (an answer for row 1 must never land in the row
     // that slid into position 1). Removal/addition also forgets the moved
     // positions' Browse state, so nothing stale is inherited.
@@ -473,6 +591,10 @@ pub(crate) fn render_repeating(
         }
     });
 
+    if (tab, flag.name) == (CliTab::Md, "--key") {
+        ui.weak(KEY_EXAMPLE);
+    }
+
     // Per-frame required-row seed (see fn doc).
     let has_rows = state.values.iter().any(|(k, _)| k == flag.name);
     if flag.required && !has_rows {
@@ -494,8 +616,18 @@ pub(crate) fn render_repeating(
         .map(|(i, _)| i)
         .collect();
     let mut remove_at: Option<(usize, usize)> = None;
+    let mut pasted = None;
+    let id = |r: usize| text_box_id(tab.bin_name(), subcommand, flag.name, Some(r));
+    let paste = card_paste::card_rows(&paste_form(tab.bin_name(), subcommand), flag.name)
+        .filter(|_| matches!(flag.kind, FlagKind::Text) && !browse_busy);
     for (row_idx, &i) in indices.iter().enumerate() {
         let mut value = state.values[i].1.clone();
+        if let (Some(rule), FlagValue::Text(s)) = (paste, &value) {
+            let more = card_paste::take(ui, id(row_idx), s.is_empty(), rule);
+            if !more.is_empty() {
+                pasted = Some((i, row_idx, more));
+            }
+        }
         ui.horizontal(|ui| {
             render_row(
                 ui,
@@ -508,7 +640,7 @@ pub(crate) fn render_repeating(
                 Some(row_idx),
             );
             if ui
-                .add_enabled(!browse_busy, egui::Button::new("✕").small())
+                .add_enabled(!browse_busy, egui::Button::new("✖").small())
                 .on_hover_text("remove row")
                 .clicked()
             {
@@ -516,10 +648,27 @@ pub(crate) fn render_repeating(
             }
         });
         write_back(&mut state.values[i].1, value);
+        card_paste::note(ui, id(row_idx));
     }
-    if let Some((i, row_idx)) = remove_at {
+    if let Some((i, row_idx, more)) = pasted {
+        for (n, v) in more.iter().enumerate() {
+            let row = (flag.name.to_string(), FlagValue::Text(v.to_string()));
+            state.values.insert(i + 1 + n, row);
+        }
+        for r in row_idx + 1..indices.len() + more.len() {
+            crate::form::secret_widget::discard_editor_state(ui.ctx(), id(r));
+            card_paste::forget(ui.ctx(), id(r));
+        }
+        ui.ctx().request_repaint();
+    } else if let Some((i, row_idx)) = remove_at {
         let (_, mut gone) = state.values.remove(i);
         zeroize_flag_value(&mut gone);
+        // The rows after it move up one place: no row takes over the cursor or
+        // the undo history of another.
+        for r in row_idx..indices.len() {
+            crate::form::secret_widget::discard_editor_state(ui.ctx(), id(r));
+            card_paste::forget(ui.ctx(), id(r));
+        }
         if is_path {
             // Every row from `row_idx` on moved up one position.
             for r in row_idx..indices.len() {
@@ -611,6 +760,24 @@ pub fn render(
     render_row(ui, tab, subcommand, flag, value, state, disabled_options, None);
 }
 
+/// The Id of a text box, from the field it belongs to and never from its place
+/// on the screen: a box whose first character shows or hides other fields
+/// keeps the keyboard (journey 2026-12-23 i8).
+pub fn text_box_id(bin: &str, subcommand: &str, field: &str, row: Option<usize>) -> egui::Id {
+    egui::Id::new(("gui_text_box", bin, subcommand, field, row.unwrap_or(0)))
+}
+
+/// What an empty md template box shows (journey 2026-12-23 i9).
+pub const TEMPLATE_EXAMPLE: &str = "wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*))";
+
+/// What stands at every md `--key` field.
+pub const KEY_EXAMPLE: &str = "@0=xpub... : the number is the key's place in the template";
+
+/// An md template box: the example in it, and room to read it.
+pub fn template_example<'t>(ui: &egui::Ui, edit: egui::TextEdit<'t>) -> egui::TextEdit<'t> {
+    edit.hint_text(TEMPLATE_EXAMPLE).desired_width(ui.available_width().min(480.0))
+}
+
 /// Per-row renderer behind [`render`] (v0.30.0 SPEC §3).
 ///
 /// `row` semantics:
@@ -661,23 +828,26 @@ fn render_row(
                 // seed-visible R1: no mask, no eye); the explicit id keeps the
                 // undo scrub keyed to this field. Only the undo history is
                 // scrubbed for such a value.
-                let invalid = |v: &str| crate::secrets::invalid_public_text(
-                    tab.bin_name() == "mnemonic", flag.name, v,
-                );
-                let is_secret_value = invalid(s) || crate::secrets::text_value_is_secret_source(s)
-                    || (crate::secrets::field_masks_private_key_content(
-                        &format!("{} {}", tab.bin_name(), subcommand),
-                        flag.name,
-                    ) && crate::secrets::text_holds_private_key(s));
+                let form = format!("{} {}", tab.bin_name(), subcommand);
+                let not_public = |v: &str| {
+                    let v = FlagValue::Text(v.to_string());
+                    let public = crate::secrets::judge_flag(&form, flag.name, &v).is_public();
+                    if let FlagValue::Text(mut t) = v {
+                        zeroize::Zeroize::zeroize(&mut t);
+                    }
+                    !public
+                };
+                let is_secret_value = not_public(s);
                 let ctx = ui.ctx().clone();
-                let field_id = ui.unique_id().with("text_secret_node_reveal");
+                let field_id = text_box_id(tab.bin_name(), subcommand, flag.name, row);
                 let mut edit = egui::TextEdit::singleline(s).id(field_id);
                 if let Some(d) = flag.default_value {
                     edit = edit.hint_text(d);
+                } else if (tab, flag.name) == (CliTab::Md, "--template") {
+                    edit = template_example(ui, edit);
                 }
                 ui.add(edit);
-                if is_secret_value || invalid(s) || crate::secrets::text_value_is_secret_source(s)
-                    || crate::secrets::text_holds_private_key(s) {
+                if is_secret_value || not_public(s) || crate::secrets::text_holds_private_key(s) {
                     crate::form::secret_widget::clear_private_undo(&ctx, field_id);
                 }
             }
@@ -718,7 +888,7 @@ fn render_row(
                         "Choose 2–24 words or clear to use 12.",
                     );
                 }
-                if ui.small_button("✕").on_hover_text("clear (Unset)").clicked() {
+                if ui.small_button("✖").on_hover_text("clear (Unset)").clicked() {
                     transition = Some(FlagValue::Unset);
                 }
             }
@@ -777,7 +947,7 @@ fn render_row(
                 ui.add(egui::DragValue::new(a));
                 ui.label(",");
                 ui.add(egui::DragValue::new(b));
-                if ui.small_button("✕").on_hover_text("clear (Unset)").clicked() {
+                if ui.small_button("✖").on_hover_text("clear (Unset)").clicked() {
                     transition = Some(FlagValue::Unset);
                 }
             }
@@ -794,7 +964,7 @@ fn render_row(
                     ui.add(egui::DragValue::new(&mut n));
                     *t = TimestampValue::Unix(n);
                 }
-                if ui.small_button("✕").on_hover_text("clear (Unset)").clicked() {
+                if ui.small_button("✖").on_hover_text("clear (Unset)").clicked() {
                     transition = Some(FlagValue::Unset);
                 }
             }
@@ -920,7 +1090,7 @@ fn render_row(
                     ui.add(egui::DragValue::new(&mut n));
                     *tv = TaggedOrIndexedValue::Indexed(n);
                 }
-                if ui.small_button("✕").on_hover_text("clear (Unset)").clicked() {
+                if ui.small_button("✖").on_hover_text("clear (Unset)").clicked() {
                     transition = Some(FlagValue::Unset);
                 }
             }
@@ -929,14 +1099,12 @@ fn render_row(
                 // (e.g. `--output`'s `-` stdout sentinel). The `stdio` button
                 // still writes a literal `-` — visible as real text,
                 // suppressed from argv by `is_at_default` (same net argv).
-                match flag.default_value {
-                    Some(d) => {
-                        ui.add(egui::TextEdit::singleline(p).hint_text(d));
-                    }
-                    None => {
-                        ui.text_edit_singleline(p);
-                    }
-                }
+                let id = text_box_id(tab.bin_name(), subcommand, flag.name, row);
+                let edit = egui::TextEdit::singleline(p).id(id);
+                ui.add(match flag.default_value {
+                    Some(d) => edit.hint_text(d),
+                    None => edit,
+                });
                 // FOLLOWUP `gui-path-flag-no-file-picker`: the "Browse…"
                 // button opens the flag's declared dialog (open / save /
                 // folder) and writes the chosen path into this same field.
@@ -958,8 +1126,10 @@ fn render_row(
             // a path with Browse…, a word-list dropdown, or nothing.
             (FlagKind::SeatRow(kind), FlagValue::NodeValueComposite { node, value }) => {
                 ui.label("seed #");
+                let id = text_box_id(tab.bin_name(), subcommand, flag.name, row);
                 ui.add(
                     egui::TextEdit::singleline(node)
+                        .id(id.with("seat"))
                         .desired_width(36.0)
                         .hint_text("N"),
                 );
@@ -967,7 +1137,7 @@ fn render_row(
                     crate::schema::SeatValue::None => {}
                     crate::schema::SeatValue::Path => {
                         ui.label("=");
-                        ui.add(egui::TextEdit::singleline(value).hint_text("path"));
+                        ui.add(egui::TextEdit::singleline(value).id(id).hint_text("path"));
                         crate::form::path_picker::browse_button(
                             ui,
                             crate::form::path_picker::field_id(

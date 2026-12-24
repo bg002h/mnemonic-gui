@@ -58,8 +58,8 @@ impl std::fmt::Debug for RunResult {
 // non-secret and untouched. `Vec<String>: Zeroize` scrubs each `String`'s
 // bytes then clears the outer Vec; `Vec<u8>: Zeroize` clears the bytes.
 //
-// E0509-clean: `last_run` is read by-ref only (`main.rs:470`) and every
-// replace/clear (`:1206/:1222/:1226`) is a plain assignment whose old value
+// E0509-clean: `last_run` is read by-ref only and its one clear
+// (`MnemonicGuiApp::clear_result`) is a plain assignment whose old value
 // drops IN PLACE — nothing moves a field out of `last_run`, so `impl Drop`
 // compiles. DO NOT delete this `Drop` to silence a borrow error — that defeats
 // the scrub (guarded by `tests/run_holder_zeroize.rs` + a compile-green build).
@@ -83,8 +83,7 @@ impl Drop for RunResult {
 /// provenance the dialog shows.
 ///
 /// cycle-15 Lane G (slug `gui-pending-confirm-argv-not-zeroized`): a struct
-/// with `Zeroize + Drop` so the app-level holder scrubs whole on drop, and so
-/// the `secrets::scrub_app_run_holders` exit-sweep seam can name its type.
+/// with `Zeroize + Drop` so the app-level holder scrubs whole on drop.
 /// The consumer MUST bind the WHOLE struct (single-name bind is legal for a
 /// `Drop` type) — a field-destructure of a `Drop` type is E0509.
 ///

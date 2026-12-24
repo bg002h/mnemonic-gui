@@ -380,10 +380,10 @@ fn b2_b4_a_pasted_xprv_is_masked_and_never_persisted() {
     let st = FormState::default().with_positionals([format!("wsh(multi(2,{X},{XPRV}))")]);
     let (argv, mask) = assemble_argv_with_secret_mask(md, dc, &st);
     assert!(mask[argv.iter().position(|t| t.contains(XPRV)).unwrap()]);
-    // the same text in a field NOT listed is not masked by this rule
+    // a field NOT listed masks a whole key too (journey 2026-12-23 c1)
     let st = FormState::default().with_positionals([format!("wpkh({XPRV}/<0;1>/*)")]);
-    let (_, mask) = assemble_argv_with_secret_mask(md, sub(md, "shape-key"), &st);
-    assert!(!mask.iter().any(|&m| m));
+    let (argv, mask) = assemble_argv_with_secret_mask(md, sub(md, "shape-key"), &st);
+    assert!(mask[argv.iter().position(|t| t.contains(XPRV)).unwrap()]);
 }
 
 // ── real binaries ─────────────────────────────────────────────────────────

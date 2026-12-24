@@ -54,28 +54,13 @@ fn paste_warn_silent_on_non_secret_flag_at_any_length() {
 
 #[test]
 fn paste_warn_modal_text_byte_exact_to_spec_9() {
-    // Spot-check the load-bearing substrings — full text is in
-    // src/secrets.rs and pinned by inspection.
-    assert!(PASTE_WARN_MODAL_TEXT.contains("BIP-39 phrase"));
-    assert!(PASTE_WARN_MODAL_TEXT.contains("BIP-38 ciphertext"));
-    assert!(PASTE_WARN_MODAL_TEXT.contains("ms1 share"));
-    assert!(PASTE_WARN_MODAL_TEXT.contains("gui-os-snapshot-secret-occlusion"));
-    assert!(PASTE_WARN_MODAL_TEXT.contains("gui-secret-buffer-allocator-residue"));
-    // v0.2 Phase B.1: allocator-residue paragraph rewritten to describe
-    // the Zeroizing<Vec<u8>> primary buffer + undo-ring residue gap.
-    assert!(PASTE_WARN_MODAL_TEXT.contains("Zeroizing<Vec<u8>>"));
-    assert!(PASTE_WARN_MODAL_TEXT.contains("zeroed on drop"));
-    assert!(PASTE_WARN_MODAL_TEXT.contains("undo ring"));
-    // v0.2 Phase B.2: OS-snapshot paragraph rewritten to confirm
-    // macOS/Windows suppression is active; Linux remains unmitigated.
-    // Match the wrapped form (source wraps at ~76 chars).
-    assert!(PASTE_WARN_MODAL_TEXT.contains("now suppress OS screenshot APIs"));
-    assert!(PASTE_WARN_MODAL_TEXT.contains("Linux remains unmitigated"));
-    // The "v0.2 deferred per FOLLOWUPS" wording was dropped by B.2
-    // (only the FOLLOWUPS slug remains for traceability).
-    assert!(
-        !PASTE_WARN_MODAL_TEXT.contains("v0.2 deferred per FOLLOWUPS"),
-        "v0.2 B.2 must remove the 'v0.2 deferred' OS-snapshot language"
+    // Journey 2026-12-23 i5: written for the holder; the Linux text is pinned
+    // in tests/journey_i3_i5_notices.rs.
+    assert_eq!(
+        PASTE_WARN_MODAL_TEXT,
+        "You pasted a secret. On this system the program does not pass secrets to the tools, so \
+         it does not run a command with it. The program does not save it and keeps it out of the \
+         command. It is still on the clipboard: copy something else when you are done."
     );
 }
 
@@ -470,12 +455,8 @@ fn g4_paste_warning_matches_the_os_channel_path() {
         let t = paste_warn_modal_text(os);
         let private = on.iter().any(|o| o == os);
         assert!(!t.contains("as a command-line argument."), "{os}: {t}");
-        assert_eq!(t.contains("Linux-only in this release"), !private, "{os}: {t}");
-        assert_eq!(t.contains("not as a command-line argument"), private, "{os}: {t}");
-        // the shared tail survives on both paths
-        for s in ["BIP-39 phrase", "gui-os-snapshot-secret-occlusion", "undo ring"] {
-            assert!(t.contains(s), "{os} lacks {s:?}");
-        }
+        assert_eq!(t.contains("does not pass secrets to the tools"), !private, "{os}: {t}");
+        assert_eq!(t.contains("passes it to the tool privately"), private, "{os}: {t}");
     }
     assert!(!PASTE_WARN_MODAL_TEXT_PRIVATE.contains("runs the binary with the value you pasted"));
     // the app shows the OS-picked text, not the fixed interim constant

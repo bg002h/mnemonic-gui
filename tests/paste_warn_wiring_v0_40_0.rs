@@ -83,7 +83,7 @@ fn t_b3_read_once_reads_then_clears_the_flag() {
     assert!(!second, "read-once must CLEAR the flag (no leak into the next frame)");
     // The modal renders the documented constant.
     assert!(
-        secrets::PASTE_WARN_MODAL_TEXT.contains("pasting potentially secret material"),
+        secrets::PASTE_WARN_MODAL_TEXT.starts_with("You pasted a secret."),
         "the modal text constant must be the paste-warning copy"
     );
 }

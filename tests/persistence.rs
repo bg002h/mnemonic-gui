@@ -108,6 +108,7 @@ fn populated_persisted_state(form: FormState) -> PersistedState {
         show_stdout: true,
         show_stderr: false,
         form_state_per_subcommand: map,
+        ..Default::default()
     }
 }
 
@@ -464,6 +465,7 @@ fn persisted_with(key: &str, form: FormState) -> PersistedState {
         show_stdout: true,
         show_stderr: true,
         form_state_per_subcommand: map,
+        ..Default::default()
     }
 }
 
@@ -486,7 +488,7 @@ fn f6_migration_drops_stale_p2pkh_and_mainnet_under_exact_key() {
         ("--address-type", FlagValue::Dropdown("p2pkh".into())),
         ("--network", FlagValue::Dropdown("mainnet".into())),
         // an unrelated non-secret context value must be untouched
-        ("--xpub", FlagValue::Text("xpub6C...".into())),
+        ("--xpub", FlagValue::Text("xpub6CatWdiZiodmUeTDp8LT5or8nmbKNcuyvz7WyksVFkKB4RHwCD3XyuvPEbvqAQY3rAPshWcMLoP2fMFMKHPJ4ZeZXYVUhLv1VMrjPC7PW6V".into())),
     ]);
     save(&persisted_with(ADDR_KEY, form), &path).unwrap();
 
@@ -835,7 +837,7 @@ fn codex_gui_conv_persist_text_from_public_values_and_env_references_still_run()
     // wallet id and is not judged at plan.
     let schema = &mnemonic_gui::schema::mnemonic::SCHEMA;
     let sub = schema.subcommands.iter().find(|s| s.name == "addresses").unwrap();
-    for ok in [format!("xpub={FROM_XPUB}"), "xpub=@env:MY_XPUB_1".to_string(), "fingerprint=@env:_FP".to_string()] {
+    for ok in [format!("xpub={FROM_XPUB}"), "xpub=@env:MY_XPUB_1".to_string(), "xpub=@env:_FP".to_string()] {
         let form = FormState::from_pairs(vec![("--from", FlagValue::Text(ok.clone()))]);
         assert_eq!(redact_for_persistence(&form).values.len(), 1, "{ok} was dropped from the draft");
         let r = mnemonic_gui::form::channels::plan(schema, sub, &form, &|_| None, "linux");
@@ -926,8 +928,13 @@ fn bare_seed_words_in_public_text_are_refused_and_excluded_from_drafts() {
         assert!(redact_for_persistence(&form).values.is_empty());
         for os in ["linux", "macos", "windows"] {
             let r = plan(schema, sub, &form, &|_| None, os).unwrap_err();
-            assert_eq!(r.code, "invalid-public-input");
             assert!(!r.to_string().contains("abandon"));
+            if verb == "addresses" {
+                // A kind=value field asks for the kind (journey 2026-12-23 c1).
+                assert_eq!(r.code, "name-the-kind");
+                continue;
+            }
+            assert_eq!(r.code, "invalid-public-input");
             assert_eq!(
                 r.why,
                 "this looks like seed words; a public field never takes a seed, and this value is not run, copied or saved: clear the field"
@@ -948,10 +955,14 @@ fn bare_seed_words_in_public_text_are_refused_and_excluded_from_drafts() {
     fs::write(&path, serde_json::to_vec(&draft).unwrap()).unwrap();
     assert!(load(&path).unwrap().form_state_per_subcommand["md:shape-key"].values.is_empty());
     assert!(!fs::read_to_string(&path).unwrap().contains("abandon"));
-    let ordinary = FormState::from_pairs(vec![("--from", FlagValue::Text(
-        "A public wallet label with more than twelve words for an example test".into(),
-    ))]);
-    assert_eq!(redact_for_persistence(&ordinary).values.len(), 1);
+    // Prose in a field that takes no kind is kept (`--from` does take one in
+    // the toolkit's forms, so there the same text is not saved).
+    for (flag, kept) in [("--to-label", 1), ("--from", 0)] {
+        let ordinary = FormState::from_pairs(vec![(flag, FlagValue::Text(
+            "A public wallet label with more than twelve words for an example test".into(),
+        ))]);
+        assert_eq!(redact_for_persistence(&ordinary).values.len(), kept, "{flag}");
+    }
 }
 
 #[test]
@@ -970,9 +981,11 @@ fn invalid_public_node_keeps_its_own_refusal_text() {
 fn seed_word_counts_and_composed_forms() {
     use mnemonic_gui::form::channels::plan;
     use unicode_normalization::UnicodeNormalization;
-    let sub = mnemonic_gui::schema::mnemonic::SCHEMA.subcommands.iter().find(|s| s.name == "addresses").unwrap();
-    for (n, refused) in [(11, false), (12, true), (15, true), (18, true), (21, true), (24, true), (25, false)] {
-        let form = FormState::from_pairs(vec![("--from", FlagValue::Text(["abandon"; 30][..n].join(" ")))]);
+    // A free text field: there a phrase is recognized wherever it stands.
+    let sub = mnemonic_gui::schema::mnemonic::SCHEMA.subcommands.iter().find(|s| s.name == "export-wallet").unwrap();
+    // 11 is what `mnemonic final-word` takes: all words but the last.
+    for (n, refused) in [(10, false), (11, true), (12, true), (15, true), (18, true), (21, true), (24, true), (25, true)] {
+        let form = FormState::from_pairs(vec![("--wallet-name", FlagValue::Text(["abandon"; 30][..n].join(" ")))]);
         let r = plan(&mnemonic_gui::schema::mnemonic::SCHEMA, sub, &form, &|_| None, "linux");
         assert_eq!(r.is_err(), refused, "{n} words");
         assert_eq!(redact_for_persistence(&form).values.is_empty(), refused, "{n} words saved");

@@ -190,6 +190,7 @@ fn t5_end_to_end_round_trip_all_six_groups_land_secrets_do_not() {
         show_stdout: false,
         show_stderr: false,
         form_state_per_subcommand: forms,
+        ..Default::default()
     };
 
     save(&state, &path).unwrap();

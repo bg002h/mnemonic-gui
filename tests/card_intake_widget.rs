@@ -177,9 +177,9 @@ fn removing_a_row_drops_the_moved_rows_undo_state() {
     h.run();
     h.input_mut().events.push(egui::Event::Paste(MS_A.into()));
     h.run();
-    // ✕ on row 0: the card's row slides to index 0, with its text, but the
+    // ✖ on row 0: the card's row slides to index 0, with its text, but the
     // undo history recorded under the old Ids is gone.
-    h.query_all_by_label("✕").next().unwrap().click();
+    h.query_all_by_label("✖").next().unwrap().click();
     h.run();
     assert_eq!(rows_of(h.state(), INTAKE_KEY), [MS_A]);
     let gone = h.ctx.data_mut(|d| {
@@ -219,8 +219,10 @@ fn preview_and_copy_never_read_the_intake() {
 }
 
 /// SPEC §6 test 16 through the real widget: a public-first multi-card block
-/// pasted (`Event::Paste`) into a singleline intake row, then Sort. Nothing
-/// moves, the refusal shows, and the persisted state holds no ms1 content.
+/// pasted (`Event::Paste`) into a singleline intake row, then Sort. Each line
+/// is a row of its own (journey 2026-12-23 m9), so the seed card goes to its
+/// secret field; a block held in ONE row is still refused and nothing moves.
+/// Either way the persisted state holds no ms1 content.
 #[test]
 fn pasted_public_first_block_never_reaches_a_public_field() {
     for name in ["inspect", "repair", "verify-bundle"] {
@@ -235,10 +237,21 @@ fn pasted_public_first_block_never_reaches_a_public_field() {
             .events
             .push(egui::Event::Paste(format!("{MK_B}\n{MS_A}\n")));
         h.run();
+        assert_eq!(rows_of(h.state(), INTAKE_KEY), [MK_B, MS_A], "{name}");
+        click_sort(&mut h);
+        assert_eq!(rows_of(h.state(), "--ms1"), [MS_A], "{name}");
+        let persisted = serde_json::to_string(&redact_for_persistence(h.state()))
+            .unwrap()
+            .to_ascii_lowercase();
         assert!(
-            !rows_of(h.state(), INTAKE_KEY)[0].is_empty(),
-            "{name}: the paste reached the row"
+            !persisted.contains("ms1") && !persisted.contains(&MS_A[4..]),
+            "{name}: persisted state holds ms1 content"
         );
+    }
+    for name in ["inspect", "repair", "verify-bundle"] {
+        let block = format!("{MK_B}\n{MS_A}\n");
+        let mut h = harness(name, with_intake(FormState::default(), &[&block]));
+        h.run();
         click_sort(&mut h);
         let persisted = serde_json::to_string(&redact_for_persistence(h.state()))
             .unwrap()
@@ -255,7 +268,7 @@ fn pasted_public_first_block_never_reaches_a_public_field() {
 }
 
 /// Review M3: a refusal names a row number, so it goes once the rows change
-/// (an edit, ✕ or "+ add").
+/// (an edit, ✖ or "+ add").
 #[test]
 fn a_stale_refusal_clears_when_the_rows_change() {
     let refused = |h: &mut Harness<'static, FormState>| {
@@ -266,15 +279,15 @@ fn a_stale_refusal_clears_when_the_rows_change() {
         );
     };
     let bad = "xq1zebrafishdistinctive";
-    // ✕
+    // ✖
     let mut h = harness("inspect", with_intake(FormState::default(), &[MK_B, bad]));
     h.run();
     refused(&mut h);
-    h.query_all_by_label("✕").nth(1).unwrap().click();
+    h.query_all_by_label("✖").nth(1).unwrap().click();
     h.run();
     assert!(
         shown_refusal(&h.ctx, "mnemonic", "inspect").is_none(),
-        "cleared on ✕"
+        "cleared on ✖"
     );
     // "+ add"
     let mut h = harness("inspect", with_intake(FormState::default(), &[bad]));

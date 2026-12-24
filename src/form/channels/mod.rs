@@ -165,6 +165,22 @@ impl fmt::Display for Refusal {
     }
 }
 
+/// The code of a `kind=value` field that lacks its kind (journey c1). Its
+/// `why` is a whole sentence for the holder.
+pub const NAME_THE_KIND: &str = "name-the-kind";
+
+impl Refusal {
+    /// The line the window shows: `<verb> refused — …`, or the refusal's own
+    /// sentence alone when it is written for the holder.
+    pub fn line(&self, verb: &str) -> String {
+        if self.code == NAME_THE_KIND {
+            self.why.clone()
+        } else {
+            format!("{verb} refused — {self}")
+        }
+    }
+}
+
 /// The design's name for a refusal (§A4.2 signature).
 pub type ChannelRefusal = Refusal;
 
@@ -331,11 +347,12 @@ pub fn resolve(
                         format!("{prefix}* names are the GUI's own"),
                     ));
                 }
-                if !name_rule.is_match(name) {
+                if !name_rule.is_match(name) || !crate::secrets::is_env_name(name) {
                     return Err(Refusal::new(
                         "C1-bad-name",
                         &s.key,
-                        format!("{name:?} is not a valid name ([A-Z_][A-Z0-9_]*)"),
+                        // Never the text itself: it may be the secret.
+                        "what follows @env: is not a valid name ([A-Z_][A-Z0-9_]*)",
                     ));
                 }
                 let Some(raw) = user_env(name).map(Zeroizing::new) else {
@@ -1117,114 +1134,109 @@ pub fn plan(
     user_env: &dyn Fn(&str) -> Option<String>,
     os: &str,
 ) -> Result<RunPlan, ChannelRefusal> {
-    refuse_private_key_in_public_field(schema, sub, state)?;
     plan_with(schema, sub, state, user_env, os, channel_table(), policy())
 }
+
+/// The refusal for a public field that holds what the GUI treats as a secret.
+/// It names the field, never its text.
+fn public_refusal(field: &str, r: crate::secrets::PublicTextRefusal) -> Refusal {
+    use crate::secrets::PublicTextRefusal as P;
+    match r {
+        P::Unnamed(ask) => Refusal::new(NAME_THE_KIND, field, ask),
+        // Seed words get their own text (Daybreak R4a); an invalid
+        // public node keeps the original one.
+        P::SeedWords => Refusal::new(
+            "invalid-public-input",
+            field,
+            "this looks like seed words; a public field never takes a seed, and this value is not run, copied or saved: clear the field",
+        ),
+        P::ShortOfACard => Refusal::new(
+            "invalid-public-input",
+            field,
+            "these are seed words so far. A word card has 21 words or more: go on until the whole card is in. If these are a seed, clear the field: a public field never takes one, and this value is not run, copied or saved",
+        ),
+        P::InvalidNode => Refusal::new(
+            "invalid-public-input",
+            field,
+            "the input does not parse as the selected public node type",
+        ),
+        P::PrivateKey => Refusal::new("private-key-in-public-field", field, PRIVATE_KEY_WHY),
+        P::RawHex => Refusal::new("private-key-in-public-field", field, RAW_HEX_WHY),
+        P::Transaction => Refusal::new("transaction-in-public-field", field, TRANSACTION_WHY),
+        P::NotItsForm => Refusal::new("invalid-public-input", field, NOT_ITS_FORM_WHY),
+    }
+}
+
+const NOT_ITS_FORM_WHY: &str = "this is not the kind of value this field takes, so it is treated \
+as a secret: it is not run, copied or saved. Correct it or clear the field";
+
+const TRANSACTION_WHY: &str = "this looks like a transaction, which whoever has it can send; \
+this field does not take one, and this value is not run, copied or saved: clear the field";
+
+const RAW_HEX_WHY: &str = "this looks like a seed or a key written as a long hex number; a \
+public field never takes one, and this value is not run, copied or saved: clear the field";
+
+const PRIVATE_KEY_WHY: &str = "this field takes public values only; it holds a private key \
+or an ms1 card, which would go to the CLI on its command \
+line (and the CLI refuses it). Remove it";
 
 /// codex-gui-conv-persist: a public node field or public slot row whose text
 /// does not parse as its declared type refuses Run and Copy (`invalid-public-input`).
 /// The text of a public field goes on argv, so a private phrase left under a
 /// public label must never reach it. The refusal names the field, never its text.
+///
+/// The answer comes from the one judge in `secrets` (journey 2026-12-23 c1),
+/// as the preview's mask and the draft's do. It covers policy P1 too: a private
+/// key never rides a child's argv, and Copy (which plans with [`plan_with`])
+/// refuses it as Run does.
 fn validate_public_inputs(
     schema: &Schema,
     sub: &SubcommandSchema,
     state: &FormState,
 ) -> Result<(), ChannelRefusal> {
+    let base = key_base(schema, sub);
+    let secret_flag = |name: &str| {
+        sub.flags
+            .iter()
+            .any(|flag| flag.name == name && crate::secrets::flag_is_secret(flag))
+    };
     for (name, field) in &state.values {
-        if let crate::schema::FlagValue::Text(s) = field {
-            if crate::secrets::invalid_public_text(schema.cli_name == "mnemonic", name, s)
-                && !sub.flags.iter().any(|flag| flag.name == name && crate::secrets::flag_is_secret(flag))
-            {
-                // Seed words get their own text (Daybreak R4a); an invalid
-                // public node keeps the original one.
-                let why = if crate::secrets::bare_seed_words(s) {
-                    "this looks like seed words; a public field never takes a seed, and this value is not run, copied or saved: clear the field"
-                } else {
-                    "the input does not parse as the selected public node type"
-                };
-                return Err(Refusal::new("invalid-public-input", name, why));
-            }
+        // A secret Text flag's value lives in its own widget; a secret
+        // composite's public node is still judged (seed-xor `--share`).
+        if secret_flag(name) && !matches!(field, crate::schema::FlagValue::NodeValueComposite { .. }) {
+            continue;
         }
-        if let crate::schema::FlagValue::NodeValueComposite { node, value } = field {
-            if !crate::secrets::node_type_is_argv_secret(node)
-                && !crate::secrets::public_composite_value(node, value)
-            {
-                return Err(Refusal::new(
-                    "invalid-public-input",
-                    name,
-                    "the input does not parse as the selected public node type",
-                ));
-            }
+        if let Some(r) = crate::secrets::judge_flag(&base, name, field).refusal() {
+            return Err(public_refusal(name, r));
+        }
+        if let Some(r) = crate::secrets::flag_rows_refusal(&base, name, &state.values) {
+            return Err(public_refusal(name, r));
         }
     }
-    if state.positionals.iter().any(|v| crate::secrets::bare_seed_words(v)) {
-        return Err(Refusal::new(
-            "invalid-public-input",
-            "positional",
-            "this looks like seed words; a public field never takes a seed, and this value is not run, copied or saved: clear the field",
-        ));
+    let positional = sub.positional_args.first().map_or("", |p| p.name);
+    if let Some(r) = state
+        .positionals
+        .iter()
+        .find_map(|v| crate::secrets::judge_positional(&base, positional, v).refusal())
+        .or_else(|| {
+            let rows = state.positionals.iter().map(String::as_str);
+            crate::secrets::rows_refusal(&base, &format!("<{positional}>"), rows)
+        })
+    {
+        return Err(public_refusal("positional", r));
     }
     if sub.allows_slots
         && state
             .slots
             .rows
             .iter()
-            .any(|row| !row.subkey.is_secret_bearing() && !row.valid_public_value())
+            .any(|row| crate::secrets::judge_slot(row).refusal().is_some())
     {
         return Err(Refusal::new(
             "invalid-public-input",
             "slot",
             "the input does not parse as the selected public slot type",
         ));
-    }
-    Ok(())
-}
-
-/// Final review M1 (address-of-seed): a toolkit field listed in
-/// `secrets::PRIVATE_KEY_CONTENT_FIELDS` that holds private-key content
-/// (shown as typed on screen, never saved) refuses the RUN plan, fail-closed: the
-/// value is not a planner source, so it would reach the child on argv, and
-/// the toolkit refuses it at intake anyway. Copy keeps its "reveals secret"
-/// label (it plans with [`plan_with`]). The rule covers md's listed fields
-/// too (codex-gui-child-argv-env, policy P1: a private key never rides a
-/// child's argv; it replaces DESIGN §B2–B4's confirm-then-run).
-fn refuse_private_key_in_public_field(
-    schema: &Schema,
-    sub: &SubcommandSchema,
-    state: &FormState,
-) -> Result<(), ChannelRefusal> {
-    let base = key_base(schema, sub);
-    for (name, v) in &state.values {
-        let crate::schema::FlagValue::Text(s) = v else {
-            continue;
-        };
-        if sub.flags.iter().any(|f| f.name == name.as_str())
-            && crate::secrets::field_masks_private_key_content(&base, name)
-            && crate::secrets::text_holds_private_key(s)
-        {
-            return Err(Refusal::new(
-                "private-key-in-public-field",
-                format!("{base} {name}"),
-                "this field takes public values only; it holds a private key \
-                 or an ms1 card, which would go to the CLI on its command \
-                 line (and the CLI refuses it). Remove it",
-            ));
-        }
-    }
-    // The listed positional (`md decompose <descriptors>`), as the assembler masks it.
-    if let Some(p) = sub.positional_args.first() {
-        let field = format!("positional:{}", p.name);
-        if crate::secrets::field_masks_private_key_content(&base, &field)
-            && state.positionals.iter().any(|v| crate::secrets::text_holds_private_key(v))
-        {
-            return Err(Refusal::new(
-                "private-key-in-public-field",
-                format!("{base} {field}"),
-                "this field takes public values only; it holds a private key \
-                 or an ms1 card, which would go to the CLI on its command \
-                 line (and the CLI refuses it). Remove it",
-            ));
-        }
     }
     Ok(())
 }

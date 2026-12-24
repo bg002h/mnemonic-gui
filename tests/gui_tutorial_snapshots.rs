@@ -21,6 +21,10 @@
 //!      pane shots, and byte-persists the transcripts. The `build.yml`
 //!      `tutorial-snapshots` job (P1.6) is the enforcing consumer.
 //!
+//! After a regeneration (`UPDATE_SNAPSHOTS=1`), re-pack the pictures without
+//! loss, or they exceed the corpus ceiling:
+//! `python3 scripts/repack-tutorial-pictures.py`.
+//!
 //! P1.5 grows the corpus to the FULL journey set (J1–J5) by EXTENDING both the
 //! manifest AND this harness: additive `Drive` interpreter arms (dropdown /
 //! text / path / composite / number / `+ Add slot` / `--md1` rows), the
@@ -1198,11 +1202,13 @@ fn fixed_appstate_all_found() -> AppState {
 /// animation (ruling 2); `run()` still settles deterministically.
 fn app_harness() -> Harness<'static, MnemonicGuiApp> {
     let app = MnemonicGuiApp::new_headless(fixed_appstate_all_found(), None, None);
-    Harness::builder()
+    let h = Harness::builder()
         .with_size(egui::Vec2::new(WINDOW_SIZE[0], WINDOW_SIZE[1]))
         .with_pixels_per_point(PPP)
         .with_max_steps(64)
-        .build_state(|ctx, app: &mut MnemonicGuiApp| app.ui(ctx), app)
+        .build_state(|ctx, app: &mut MnemonicGuiApp| app.ui(ctx), app);
+    mnemonic_gui::app_window::install_signs(&h.ctx);
+    h
 }
 
 fn rect_of(n: &Node<'_>) -> (f64, f64, f64, f64) {

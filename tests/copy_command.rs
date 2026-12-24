@@ -346,22 +346,24 @@ fn g2_every_admitted_token_is_inert_to_cmd_and_round_trips() {
 
 #[test]
 fn g2_windows_copy_button_disabled_for_a_cmd_unsafe_field_posix_unaffected() {
-    let restore = gui_schema::mnemonic::SCHEMA
+    // A free text field: the others take the form of their own values only.
+    let export = gui_schema::mnemonic::SCHEMA
         .subcommands
         .iter()
-        .find(|s| s.name == "restore")
+        .find(|s| s.name == "export-wallet")
         .unwrap();
     let none = |_: &str| None;
     let st = FormState::from_pairs(vec![(
-        "--expect-wallet-id",
+        "--wallet-name",
         FlagValue::Text(r#"x" & calc.exe & rem ""#.into()),
     )]);
-    let (posix, windows) = copy_commands(&gui_schema::mnemonic::SCHEMA, restore, &st, &none);
+    let (posix, windows) = copy_commands(&gui_schema::mnemonic::SCHEMA, export, &st, &none);
     assert!(matches!(posix, CopyState::Ready(_)), "{posix:?}");
     assert_eq!(windows, CopyState::Disabled(WINDOWS_CMD_UNSAFE_TOOLTIP.into()));
     // control: an ordinary value still copies on Windows
     let st = FormState::from_pairs(vec![("--from", FlagValue::Text("xpub=xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8".into()))]);
-    let (_, windows) = copy_commands(&gui_schema::mnemonic::SCHEMA, restore, &st, &none);
+    let addresses = gui_schema::mnemonic::SCHEMA.subcommands.iter().find(|s| s.name == "addresses").unwrap();
+    let (_, windows) = copy_commands(&gui_schema::mnemonic::SCHEMA, addresses, &st, &none);
     assert!(matches!(windows, CopyState::Ready(_)), "{windows:?}");
 }
 
@@ -437,6 +439,7 @@ fn fm1_secret_copy_starts_with_the_version_warning() {
     }
     let none = |_: &str| None;
     let st = FormState::from_pairs(vec![("--from", FlagValue::Text("xpub=xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8".into()))]);
-    let (posix, _) = copy_commands(&gui_schema::mnemonic::SCHEMA, restore, &st, &none);
+    let addresses = gui_schema::mnemonic::SCHEMA.subcommands.iter().find(|s| s.name == "addresses").unwrap();
+    let (posix, _) = copy_commands(&gui_schema::mnemonic::SCHEMA, addresses, &st, &none);
     assert!(!posix.text().unwrap().contains("Needs "), "{posix:?}");
 }
