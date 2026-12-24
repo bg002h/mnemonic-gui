@@ -5,12 +5,13 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 
 ## Unreleased
 
-- `mk encode` marks the three policy-binding fields and says that one of them
-  must be filled before Run.
+- `mk encode` says that one of the three policy-binding fields is needed and
+  says that one of them must be filled before Run.
 - A `--xpub` field takes the `account_xpub:` line as `ms derive` prints it.
 
 - A revealed secret result can no longer be selected with the mouse. Ctrl+C
-  on it asks the question the Copy button asks.
+  on it asks the question the Copy button asks. The public mk1 and md1 lines of
+  such a result can still be selected.
 - "Edit as tree" and Validate in the descriptor builder pass the form's
   network to the toolkit, so they work on the test networks.
 

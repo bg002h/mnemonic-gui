@@ -496,11 +496,22 @@ fn without_final_break(s: &str) -> &str {
     s.strip_suffix("\r\n").or_else(|| s.strip_suffix('\n')).unwrap_or(s)
 }
 
-/// One captured stream. A secret one cannot be selected: a selection would
-/// copy it with no question.
+/// One captured stream. A secret one cannot be selected (a selection would
+/// copy it with no question), but for its public card lines (mk1, md1): the
+/// holder must be able to take those without the seed beside them.
 fn output_text(ui: &mut egui::Ui, text: &str, secret: bool) {
-    let label = egui::Label::new(egui::RichText::new(text).monospace());
-    ui.add(if secret { label.selectable(false) } else { label });
+    let label = |t: &str| egui::Label::new(egui::RichText::new(t).monospace());
+    if !secret {
+        ui.add(label(text));
+        return;
+    }
+    ui.vertical(|ui| {
+        ui.spacing_mut().item_spacing.y = 0.0;
+        for line in without_final_break(text).split('\n') {
+            let public = line.starts_with("mk1") || line.starts_with("md1");
+            ui.add(label(line).selectable(public));
+        }
+    });
 }
 
 /// The first words of the window (Brian 2026-12-23).

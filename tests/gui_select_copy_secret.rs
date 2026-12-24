@@ -75,6 +75,10 @@ fn drag_across(h: &mut Window, label: &str) {
     let y = ((r.y0 + r.y1) / 2.0) as f32;
     let from = egui::pos2(r.x0 as f32 + 0.5, y);
     let to = egui::pos2(r.x1 as f32 - 0.5, y);
+    drag(h, from, to);
+}
+
+fn drag(h: &mut Window, from: egui::Pos2, to: egui::Pos2) {
     let button = |pos, pressed| egui::Event::PointerButton {
         pos,
         button: egui::PointerButton::Primary,
@@ -106,6 +110,29 @@ fn select_and_copy_of_a_revealed_secret_asks_first() {
     h.get_by_label("Copy anyway").click();
     h.step();
     assert_eq!(copied(&h).as_deref(), Some(SEED));
+}
+
+#[test]
+fn cut_of_a_revealed_secret_asks_first() {
+    let mut h = revealed_secret();
+    h.input_mut().events.push(egui::Event::Cut);
+    h.step();
+    assert_eq!(copied(&h), None, "the secret went out unasked");
+    assert!(h.state().copy_warn_pending(), "no question");
+}
+
+/// A focused text field keeps the copy key.
+#[test]
+fn copy_key_in_a_focused_field_beside_a_revealed_secret_asks_nothing() {
+    let mut h = revealed_secret();
+    h.query_all_by_role(egui::accesskit::Role::TextInput)
+        .next()
+        .expect("the form has a text field")
+        .focus();
+    h.run();
+    assert!(h.ctx.wants_keyboard_input(), "the start");
+    assert_eq!(ctrl_c(&mut h), None);
+    assert!(!h.state().copy_warn_pending());
 }
 
 #[test]
@@ -147,4 +174,42 @@ fn public_output_is_still_selected_and_copied() {
     let got = ctrl_c(&mut h).expect("public text is copied");
     assert!(PUBLIC.contains(got.trim()) && got.len() > PUBLIC.len() / 2, "{got:?}");
     assert!(!h.state().copy_warn_pending());
+}
+
+const BUNDLE: &str = "# ms1 (entropy, BCH-checksummed)\nms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f\n\n# mk1 (xpub + origin)\nmk1qpg397pqqsq5gjlze9eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpms6mzamgctgratycf\nmk1qpg397pp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3l6fyxg6m66tmvhzh70a\n\n# md1 (wallet policy)\nmd1pnskwssqyq802guyqqcqz6qu79mg9p2sg8jxzqdlwfstzrksdxjvhzd7z83kctgr\nmd1pnskwssydk5gkxuy6vgks62pcmhndssvu28mrq8rzqwugura78upr7pulemgszad\nmd1pnskwsstyvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysks4h7g7galq5gfh\n";
+
+/// (left end, right end) of the middle of line `n` of the bundle on the screen,
+/// whether the bundle is drawn as one text or line by line.
+fn line(h: &Window, n: usize) -> (egui::Pos2, egui::Pos2) {
+    let text = BUNDLE.lines().nth(n).unwrap();
+    let node = h.query_all_by_label_contains(text).next().expect("the line is shown");
+    let r = node.raw_bounds().expect("the text has a place");
+    let whole = h.query_by_label(text).is_none();
+    let rows = if whole { BUNDLE.lines().count() as f64 } else { 1.0 };
+    let row = if whole { n as f64 } else { 0.0 };
+    let y = (r.y0 + (r.y1 - r.y0) * (row + 0.5) / rows) as f32;
+    (egui::pos2(r.x0 as f32 + 0.5, y), egui::pos2(r.x1 as f32 - 0.5, y))
+}
+
+/// Drag from the start of line `from` of a revealed bundle to the end of line
+/// `to`, then Ctrl+C: what was copied, and whether the question stands.
+fn drag_copy(from: usize, to: usize) -> (Option<String>, bool) {
+    let mut h = window(&["mnemonic", "bundle"], BUNDLE);
+    h.get_by_label("reveal").click();
+    h.run();
+    let (start, end) = (line(&h, from).0, line(&h, to).1);
+    drag(&mut h, start, end);
+    let got = ctrl_c(&mut h);
+    (got, h.state().copy_warn_pending())
+}
+
+/// The public cards of a bundle can be taken without the seed card.
+#[test]
+fn public_cards_of_a_bundle_are_copied_alone() {
+    let (got, warn) = drag_copy(8, 10);
+    let got = got.expect("the public cards are copied");
+    assert_eq!(got.matches("md1").count(), 3, "{got}");
+    assert!(!got.contains("ms1") && !warn);
+    let (all, _) = drag_copy(0, 10);
+    assert!(!all.unwrap_or_default().contains("ms10"), "the seed card went out unasked");
 }
