@@ -137,6 +137,7 @@ pub fn render(ui: &mut egui::Ui, cli: &str, sub: &SubcommandSchema, state: &mut 
             rows.insert(i + 1 + k, SecretLineEdit::from_text(v));
         }
         forget_rows(&ctx, cli, sub_name, i + 1, rows.len());
+        card_paste::raise_paste_notice(&ctx, &more);
         edited = true;
         ctx.request_repaint();
     } else if let Some(i) = remove {

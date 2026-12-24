@@ -426,6 +426,63 @@ pub fn judge_slot(row: &crate::form::slot_model::SlotRow) -> Standing {
     }
 }
 
+/// The rows of the repeating public `field` (a flag, or `<name>`), judged
+/// TOGETHER: a seed typed or pasted one word a row, or a key in pieces, is no
+/// secret in any single row. A refusal is about every row of the field.
+pub fn rows_refusal<'a>(
+    form: &str,
+    field: &str,
+    rows: impl IntoIterator<Item = &'a str>,
+) -> Option<PublicTextRefusal> {
+    use crate::value_forms::{value_form, ValueForm};
+    use PublicTextRefusal as R;
+    let rows: Vec<&str> = rows.into_iter().map(str::trim).filter(|r| !r.is_empty()).collect();
+    if rows.len() < 2 {
+        return None;
+    }
+    let canonical = canonical_form(form);
+    let kind = value_form(&canonical, field);
+    let joined = zeroize::Zeroizing::new(rows.join(" "));
+    // The rows of a public word card are seed words: only a whole phrase counts.
+    if matches!(kind, Some(ValueForm::Word | ValueForm::PlateWords)) {
+        return joined.parse::<bip39::Mnemonic>().is_ok().then_some(R::SeedWords);
+    }
+    let digests = DIGEST_FIELDS
+        .iter()
+        .find(|(f, n, _)| *f == canonical && *n == field)
+        .map_or(&[][..], |(_, _, d)| *d);
+    if let Some(r) = secret_shape(&joined, Shape { hex_from: usize::MAX, digests, ..Shape::ANY }) {
+        return Some(r);
+    }
+    // A key cut in long pieces.
+    if rows.iter().all(|r| r.len() >= 11 && r.bytes().all(|b| b.is_ascii_alphanumeric())) {
+        let whole = zeroize::Zeroizing::new(rows.concat());
+        if text_holds_private_key(&whole) {
+            return Some(R::PrivateKey);
+        }
+    }
+    // Entropy cut in pieces. Four bytes are an id where the field takes hex.
+    let least = if matches!(kind, Some(ValueForm::Hex)) { 9 } else { 8 };
+    let digits = |r: &str| r.len() >= least && r.bytes().all(|b| b.is_ascii_hexdigit());
+    let hex: Vec<&str> = rows.iter().copied().filter(|r| digits(r)).collect();
+    (!HEX_VALUE_FIELDS.contains(&(canonical.as_str(), field))
+        && hex.iter().any(|r| r.bytes().any(|b| b.is_ascii_alphabetic()))
+        && hex.iter().map(|r| r.len()).sum::<usize>() >= Shape::ANY.hex_from)
+        .then_some(R::RawHex)
+}
+
+/// [`rows_refusal`] of flag `flag` in `values`, a form's stored flag values.
+pub fn flag_rows_refusal(
+    form: &str,
+    flag: &str,
+    values: &[(String, crate::schema::FlagValue)],
+) -> Option<PublicTextRefusal> {
+    rows_refusal(form, flag, values.iter().filter(|(k, _)| k == flag).filter_map(|(_, v)| match v {
+        crate::schema::FlagValue::Text(s) => Some(s.as_str()),
+        _ => None,
+    }))
+}
+
 /// The Text fields whose own values are long hex, by the tools' own help: a
 /// digest, an x-only key, a wallet id. Only the bare-hex check is off there.
 const HEX_VALUE_FIELDS: &[(&str, &str)] = &[
@@ -840,6 +897,16 @@ fn seed_word_languages(word: &str) -> u16 {
 /// [`secret_shape`] as a yes or no, for a value that was dropped from a draft.
 pub fn text_has_secret_shape(value: &str) -> bool {
     secret_shape(value, Shape::ANY).is_some()
+}
+
+/// Is the whole of `value` one public key, address or public card, whatever
+/// field held it? Used for what the holder is told, never to let a value pass.
+pub fn proven_public(value: &str) -> bool {
+    let v = value.trim();
+    let v = v.strip_prefix('@').and_then(|r| r.split_once('=')).map_or(v, |(_, rest)| rest);
+    is_public_key_text(v, KeyRule { any_hex: false, checked: true })
+        || (!v.contains(char::is_whitespace) && crate::value_forms::is_cards(v, &["mk1", "md1", "mr1"]))
+        || v.parse::<bitcoin::Address<bitcoin::address::NetworkUnchecked>>().is_ok()
 }
 
 /// Does `value` begin with one of the five public node names and a `=`?

@@ -113,6 +113,11 @@ fn draft_value_is_secret(key: &str, k: &str, v: &FlagValue) -> bool {
             && crate::secrets::text_holds_private_key(s))
 }
 
+/// Do the rows of flag `k` hold a secret together (one word a row)?
+fn draft_rows_are_secret(key: &str, k: &str, values: &[(String, FlagValue)]) -> bool {
+    crate::secrets::flag_rows_refusal(&key.replacen(':', " ", 1), k, values).is_some()
+}
+
 /// Did the holder see a SEED (or a key) in this dropped value? A public value
 /// that merely does not parse (a mistyped fingerprint or descriptor) is
 /// dropped too, but saying "a seed was saved" about it would be false.
@@ -127,7 +132,14 @@ fn dropped_value_may_be_a_seed(key: &str, k: &str, v: &FlagValue) -> bool {
     if !held {
         return false;
     }
+    if crate::secrets::proven_public(&text) {
+        return false;
+    }
     match crate::secrets::judge_flag(&key.replacen(':', " ", 1), k, v) {
+        // One unbroken transaction can move coins, but it holds no seed.
+        Standing::Refused(R::Transaction) => {
+            text.split_whitespace().count() > 1 || crate::secrets::text_holds_private_key(&text)
+        }
         Standing::Refused(R::InvalidNode | R::NotItsForm) => text_may_be_a_seed(&text),
         // A public kind this field does not take (`fingerprint=5436d724`).
         Standing::Refused(R::Unnamed(_)) => {
@@ -156,7 +168,7 @@ pub(crate) fn redact_form(key: &str, state: &FormState) -> FormState {
         .iter()
         // Brian 2026-11-30: a confirm-gated override is never saved.
         .filter(|(k, _)| !crate::form::invocation::is_confirm_gated_flag(k))
-        .filter(|(k, v)| !draft_value_is_secret(key, k, v))
+        .filter(|(k, v)| !draft_value_is_secret(key, k, v) && !draft_rows_are_secret(key, k, &state.values))
         // One choice for the whole tab: saved as `mr_network`.
         .filter(|(k, _)| !is_mr_network(key, k))
         .cloned()
@@ -429,11 +441,18 @@ pub fn load(path: &Path) -> Option<PersistedState> {
     let mut scrubbed = false;
     let mut seed = false;
     for (key, form) in &mut parsed.form_state_per_subcommand {
+        let together: std::collections::BTreeSet<String> = form
+            .values
+            .iter()
+            .filter(|(k, _)| draft_rows_are_secret(key, k, &form.values))
+            .map(|(k, _)| k.clone())
+            .collect();
         form.values.retain_mut(|(k, v)| {
-            if !draft_value_is_secret(key, k, v) {
+            let in_rows = together.contains(k);
+            if !in_rows && !draft_value_is_secret(key, k, v) {
                 return true;
             }
-            seed |= dropped_value_may_be_a_seed(key, k, v);
+            seed |= in_rows || dropped_value_may_be_a_seed(key, k, v);
             // An old draft's unticked `--passphrase-stdin` holds no text.
             scrubbed |= !matches!(v, FlagValue::Boolean(_));
             match v {

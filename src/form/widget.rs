@@ -341,6 +341,7 @@ fn insert_secret_rows(
         crate::form::secret_widget::discard_editor_state(ctx, key(r).field_id());
         card_paste::forget(ctx, key(r).field_id());
     }
+    card_paste::raise_paste_notice(ctx, more);
     ctx.request_repaint();
 }
 

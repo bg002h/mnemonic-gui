@@ -21,20 +21,26 @@ pub struct CardRows {
     pub split: bool,
     /// Comment and label lines are dropped.
     pub cards_only: bool,
+    /// The field takes secret cards. A public one does not take a secret apart.
+    pub secret: bool,
 }
 
 /// The "Cards (any kind)" box.
-pub const INTAKE: CardRows = CardRows { split: true, cards_only: true };
+pub const INTAKE: CardRows = CardRows { split: true, cards_only: true, secret: true };
 
 /// How the repeating `field` (a flag, or `<name>`) of `"<cli> <sub>"` takes
 /// pasted lines; `None` for a field that takes no cards.
 pub fn card_rows(form: &str, field: &str) -> Option<CardRows> {
-    let rows = |cards_only| Some(CardRows { split: true, cards_only });
+    let rows = |cards_only| Some(CardRows { split: true, cards_only, secret: false });
     match (form, field) {
         // One card, whatever the number of its lines.
-        (_, "--card" | "--sibling" | "<ms1>") => Some(CardRows { split: false, cards_only: true }),
+        (_, "--card" | "--sibling" | "<ms1>") => {
+            Some(CardRows { split: false, cards_only: true, secret: field == "<ms1>" })
+        }
         // Secret cards: an ms1 seed card or a codex32 share of one.
-        (_, "--ms1" | "<shares>") | ("mnemonic ms-shares-combine", "--share") => rows(true),
+        (_, "--ms1" | "<shares>") | ("mnemonic ms-shares-combine", "--share") => {
+            Some(CardRows { split: true, cards_only: true, secret: true })
+        }
         // Cards, or keys and items in words.
         (_, "--keys" | "--cosigner" | "<mr1 strings and ITEMs>" | "<template|mr1>") => rows(false),
         _ => match value_form(form, field)? {
@@ -97,6 +103,13 @@ pub fn take(ui: &egui::Ui, id: egui::Id, empty: bool, rule: CardRows) -> Vec<Zer
             .events
             .iter()
             .position(|e| matches!(e, egui::Event::Paste(t) if t.contains(['\n', '\r'])))?;
+        // A secret pasted into a public field stays whole: taken apart, no row
+        // would show what it is.
+        if !rule.secret
+            && matches!(&i.events[at], egui::Event::Paste(t) if crate::secrets::text_has_secret_shape(t))
+        {
+            return None;
+        }
         let egui::Event::Paste(text) = i.events.remove(at) else {
             return None;
         };
@@ -115,6 +128,14 @@ pub fn take(ui: &egui::Ui, id: egui::Id, empty: bool, rule: CardRows) -> Vec<Zer
     rest
 }
 
+/// Raise the notice after a pasted secret for rows that [`take`] returned: they
+/// never pass through a text box, which raises it for its own text.
+pub fn raise_paste_notice(ctx: &egui::Context, rows: &[Zeroizing<String>]) {
+    if rows.iter().map(|r| r.chars().count()).sum::<usize>() >= crate::secrets::PASTE_WARN_THRESHOLD {
+        ctx.data_mut(|d| d.insert_temp(crate::form::secret_widget::paste_warn_id(), true));
+    }
+}
+
 fn note_id(id: egui::Id) -> egui::Id {
     id.with("card_paste_note")
 }
@@ -127,7 +148,10 @@ fn note_text(kept: usize, dropped: &[Zeroizing<String>]) -> String {
         1 => "Pasted 1 row.".to_string(),
         n => format!("Pasted {n} rows, one for each line."),
     };
-    if !dropped.is_empty() {
+    let together = Zeroizing::new(dropped.iter().map(|l| l.as_str()).collect::<Vec<_>>().join(" "));
+    if crate::secrets::text_has_secret_shape(&together) {
+        s.push_str(" Left out: lines that may hold a secret.");
+    } else if !dropped.is_empty() {
         let names: Vec<String> = dropped
             .iter()
             .map(|l| {

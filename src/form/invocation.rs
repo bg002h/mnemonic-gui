@@ -455,8 +455,14 @@ pub fn assemble_argv_with_sources(
             }
         }
         if flag.repeating {
+            let from = argv.len();
             for (_, value) in state.values.iter().filter(|(k, _)| k == flag.name) {
                 emit_one(flag, value, &mut argv, &mut mask, &base, &mut sites);
+            }
+            if crate::secrets::flag_rows_refusal(&base, flag.name, &state.values).is_some() {
+                for (t, m) in argv[from..].iter().zip(&mut mask[from..]) {
+                    *m |= t != flag.name;
+                }
             }
         } else if let Some((_, value)) = state.values.iter().find(|(k, _)| k == flag.name) {
             emit_one(flag, value, &mut argv, &mut mask, &base, &mut sites);
@@ -494,11 +500,13 @@ pub fn assemble_argv_with_sources(
         }
     } else {
         let name = subcommand.positional_args.first().map_or("", |p| p.name);
+        let rows = state.positionals.iter().map(String::as_str);
+        let together = crate::secrets::rows_refusal(&base, &format!("<{name}>"), rows).is_some();
         for pos in &state.positionals {
             if !pos.is_empty() {
                 positionals.push((
                     pos.clone(),
-                    !crate::secrets::judge_positional(&base, name, pos).is_public(),
+                    together || !crate::secrets::judge_positional(&base, name, pos).is_public(),
                 ));
             }
         }

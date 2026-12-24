@@ -1204,12 +1204,19 @@ fn validate_public_inputs(
         if let Some(r) = crate::secrets::judge_flag(&base, name, field).refusal() {
             return Err(public_refusal(name, r));
         }
+        if let Some(r) = crate::secrets::flag_rows_refusal(&base, name, &state.values) {
+            return Err(public_refusal(name, r));
+        }
     }
     let positional = sub.positional_args.first().map_or("", |p| p.name);
     if let Some(r) = state
         .positionals
         .iter()
         .find_map(|v| crate::secrets::judge_positional(&base, positional, v).refusal())
+        .or_else(|| {
+            let rows = state.positionals.iter().map(String::as_str);
+            crate::secrets::rows_refusal(&base, &format!("<{positional}>"), rows)
+        })
     {
         return Err(public_refusal("positional", r));
     }
