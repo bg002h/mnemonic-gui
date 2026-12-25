@@ -1,7 +1,7 @@
 //! P3 — the egui_kittest FAITHFULNESS gate (SPEC §3 anchor; plan Leg-1/P3).
 //!
 //! The anti-tautology proof that `gui-render`'s emit DEPICTS what the GUI
-//! actually renders. For **all 61 forms**, over the SAME canonical state
+//! actually renders. For **all forms**, over the SAME canonical state
 //! `render_fixture(tab, sub)`, it compares two INDEPENDENT projections on the
 //! tree-observable axes (per flag: presence / disabled / control-class +
 //! secret-masking; per positional: presence + secret-masking; the action bar):
@@ -161,13 +161,13 @@ fn observe_reveal_eye(h: &Harness<'static, FormState>) -> bool {
 // ─── the faithfulness gate ───────────────────────────────────────────────────
 
 #[test]
-fn gui_render_emit_is_faithful_to_real_form_for_all_61_forms() {
-    // Census (mirror `sweep_census`): the gate must cover exactly 61 forms.
+fn gui_render_emit_is_faithful_to_real_form_for_all_forms() {
+    // Census (mirror `sweep_census`): the gate must cover all forms.
     let all = render_emit::all_forms();
     assert_eq!(
         all.len(),
         86,
-        "expected exactly 86 GUI subcommand forms (mnemonic 34 + md 12 + ms 11 + mk 8 + mr 10 + mt 4 + me 6)"
+        "expected exactly 86 GUI subcommand forms (mnemonic 34 + md 13 + ms 11 + mk 8 + mr 10 + mt 4 + me 6)"
     );
 
     // Coordinate-only divergence accumulator (NEVER the tree / form state).

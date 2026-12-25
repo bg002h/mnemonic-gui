@@ -23,6 +23,9 @@ def run(argv, stdin=None, env_val=None):
     p=subprocess.run(argv,input=(stdin if stdin is not None else ""),capture_output=True,text=True,env=env,timeout=120)
     return p.returncode,p.stdout,p.stderr
 def first_err(e):
+    for line in e.splitlines():
+        if "unexpected argument" in line:
+            return line.strip()[:150]
     for l in e.splitlines():
         l=l.strip()
         if l and not l.startswith("warning:") and not l.startswith("note:"): return l[:150]
@@ -68,7 +71,17 @@ def measure(case):
         if not case.get("multi"): a=[x for x in a if x!="--allow-argv-secret"]
         crc,cso,cse=run(a, stdin=(S+NL) if stdin else None, env_val=S if env else None)
         cso=chk(cso) if cso.strip() else cso
-        if crc==rc and cso==so: v="OK"
+        if crc==rc and cso==so:
+            v="OK"
+            # Probe the exact working private route, including failure paths.
+            # Never include the input or the child's stderr in the diagnostic.
+            if (stdin or env) and os.path.basename(a[0]) in ("mnemonic", "ms"):
+                marker = "GuiPrivateSampleNotASeed"
+                invalid = S + marker
+                _, _, err = run(a, stdin=invalid+NL if stdin else None,
+                                env_val=invalid if env else None)
+                if marker.casefold() in err.casefold():
+                    raise AssertionError("private input echoed on stderr: " + case["label"])
         elif cso.strip(): v=f"exit {crc} but DIFFERENT output"
         else: v=f"no (exit {crc}: {first_err(cse)})"
         r["channels"][name]=v

@@ -1,8 +1,8 @@
 //! Choices the generated mr, mt and me schemas make (their file headers point
 //! here): seat-row emission, `sysw` un-flattening, and the version gate on the
-//! new CLIs' secret runs.
+//! new CLIs' runs.
 
-use mnemonic_gui::cli_version::{check_reported, gate_secret_run, pinned_version_for};
+use mnemonic_gui::cli_version::{check_reported, gate_run, pinned_version_for};
 use mnemonic_gui::form::channels::plan;
 use mnemonic_gui::form::conditional::STDIN_FIELD_KEY;
 use mnemonic_gui::form::invocation::{assemble_argv, subcommand_tokens};
@@ -97,13 +97,13 @@ fn version_gate_on_the_new_clis_with_and_without_a_commit_suffix_and_on_a_mismat
     let p = mt_secret_plan();
     assert!(p.has_secrets());
     // the pinned version, bare and with a commit suffix, passes
-    assert_eq!(gate_secret_run(&p, |_| Ok("mt 0.5.0\n".into())), Ok(()));
-    assert_eq!(gate_secret_run(&p, |_| Ok("mt 0.5.0 (abc1234 2026-11-30)\n".into())), Ok(()));
-    // older, or another program: a secret run is refused
-    assert!(gate_secret_run(&p, |_| Ok("mt 0.4.0\n".into())).is_err());
-    assert!(gate_secret_run(&p, |_| Ok("mt-st 1.7\n".into())).is_err());
-    assert!(gate_secret_run(&p, |_| Err("exit 2".into())).is_err());
-    // a non-secret run proceeds without a probe
+    assert_eq!(gate_run(&p, |_| Ok("mt 0.6.0\n".into())), Ok(()));
+    assert_eq!(gate_run(&p, |_| Ok("mt 0.6.0 (abc1234 2026-11-30)\n".into())), Ok(()));
+    // older, or another program: a run is refused
+    assert!(gate_run(&p, |_| Ok("mt 0.4.0\n".into())).is_err());
+    assert!(gate_run(&p, |_| Ok("mt-st 1.7\n".into())).is_err());
+    assert!(gate_run(&p, |_| Err("exit 2".into())).is_err());
+    // a non-secret run is judged the same way
     let plain = plan(
         &schema::mt::SCHEMA,
         sub(&schema::mt::SCHEMA, "decode"),
@@ -113,9 +113,17 @@ fn version_gate_on_the_new_clis_with_and_without_a_commit_suffix_and_on_a_mismat
     )
     .expect("planned");
     assert!(!plain.has_secrets());
-    assert_eq!(gate_secret_run(&plain, |_| panic!("no probe for a non-secret run")), Ok(()));
+    assert!(gate_run(&plain, |_| Ok("mt 0.4.0\n".into())).is_err());
+    assert_eq!(gate_run(&plain, |_| Ok("mt 0.6.0\n".into())), Ok(()));
     // A candidate for the same release is still below the stable floor.
-    assert!(gate_secret_run(&p, |_| Ok("mt 0.5.0-rc.1".into())).is_err());
+    assert!(gate_run(&p, |_| Ok("mt 0.6.0-rc.1".into())).is_err());
     assert!(check_reported("mr 0.1.0-alpha.3", "mr 0.1.0-alpha.1").is_err());
     assert!(check_reported("mr 0.1.0-alpha.3", "mr 0.1.0-alpha.3").is_ok());
+}
+
+#[test]
+fn wipe_fill_choices_match_the_me_contract() {
+    let flag = sub(&schema::me::SCHEMA, "sysw-wipe").flags.iter().find(|f| f.name == "--fill").unwrap();
+    let schema::FlagKind::Dropdown(options) = flag.kind else { panic!("expected fill choices") };
+    assert_eq!(options, ["random", "zeros", "ones"]);
 }

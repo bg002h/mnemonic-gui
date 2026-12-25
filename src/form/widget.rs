@@ -111,6 +111,7 @@ pub fn render_with_dispatch(
             // Scalar (non-repeating) secret: one widget = vec[0], with its
             // "Load from file…" control (SPEC_gui_secret_from_file §3.2).
             let key = LoadKey::new(tab.bin_name(), subcommand, flag.name, 0);
+            let restored = state.restored;
             let rows = state
                 .secret_widgets
                 .entry(flag.name.to_string())
@@ -137,6 +138,10 @@ pub fn render_with_dispatch(
                 }
             });
             secret_file::note(ui, &key, "", w.bytes());
+            // An empty passphrase is a valid one, of another wallet.
+            if restored && w.is_empty() && crate::secrets::flag_is_passphrase(flag) {
+                ui.colored_label(ui.visuals().warn_fg_color, NOT_SAVED);
+            }
             return;
         }
 
@@ -151,12 +156,13 @@ pub fn render_with_dispatch(
         //     seeds ONE empty widget (--share sites are required); optional
         //     (--ms1) seeds none. Removing the last required row respawns
         //     it next frame — intended.
-        //   - One masked TextEdit per row + per-row ✖ (collect-then-apply;
+        //   - One secret TextEdit per row + per-row ✖ (collect-then-apply;
         //     egui's positional auto-IDs keep the rows distinct — no salt
         //     work needed). Empty rows emit nothing (assembler-side guard).
         // While a load is pending on this form, "+ add" and ✖ are disabled
         // so no row moves under it (SPEC_gui_secret_from_file §3.2).
         let load_busy = secret_file::pending_on_form(ui.ctx(), tab.bin_name(), subcommand);
+        let restored = state.restored;
         let rows = state.secret_widgets.entry(flag.name.to_string()).or_default();
         ui.horizontal(|ui| {
             ui.label(flag.name).on_hover_text(flag.help);
@@ -172,6 +178,17 @@ pub fn render_with_dispatch(
         });
         if flag.required && rows.is_empty() {
             rows.push(crate::form::secret_widget::SecretLineEdit::new());
+        }
+        if restored && rows.iter().all(|w| w.is_empty()) {
+            ui.colored_label(ui.visuals().warn_fg_color, NOT_SAVED);
+        }
+        let by_place = crate::form::invocation::empty_row_is_a_value(
+            tab.bin_name(),
+            subcommand,
+            flag.name,
+        );
+        if by_place && !rows.is_empty() {
+            ui.weak(EMPTY_CARD_IS_WATCH_ONLY);
         }
         let mut remove_at: Option<usize> = None;
         let mut pasted = None;
@@ -189,8 +206,11 @@ pub fn render_with_dispatch(
             }
             ui.horizontal(|ui| {
                 // The header row owns the label/help chrome (the
-                // render_repeating convention); rows render the masked
+                // render_repeating convention); rows render the secret
                 // TextEdit only.
+                if by_place {
+                    ui.label(format!("card of @{row_idx}"));
+                }
                 w.show_with_id(
                     ui,
                     "",
@@ -783,6 +803,14 @@ pub const ONE_KEY_SPENDS: &str = "Any one of these keys alone can spend.";
 pub const ONE_RECOVERY_KEY_SPENDS: &str =
     "After the delay, any one of these keys alone can spend.";
 
+/// At an empty passphrase, card or share field of a form that came back from
+/// the draft (promise hunt 2026-12-24 F2).
+pub const NOT_SAVED: &str = "Not saved over a restart: enter it again if you need it.";
+
+/// Above the `--ms1` rows of a tool that counts them by their place.
+pub const EMPTY_CARD_IS_WATCH_ONLY: &str =
+    "One row for each key, in order. Leave the row of a watch-only key empty.";
+
 /// What stands at every md `--key` field.
 pub const KEY_EXAMPLE: &str = "@0=xpub... : the number is the key's place in the template";
 
@@ -850,7 +878,9 @@ fn render_row(
                     }
                     !public
                 };
-                let is_secret_value = not_public(s);
+                // Check both sides of the edit. Deleting an invalid value also
+                // puts its previous contents in the undo ring.
+                let was_private = not_public(s);
                 let ctx = ui.ctx().clone();
                 let field_id = text_box_id(tab.bin_name(), subcommand, flag.name, row);
                 let mut edit = egui::TextEdit::singleline(s).id(field_id);
@@ -860,7 +890,7 @@ fn render_row(
                     edit = template_example(ui, edit);
                 }
                 ui.add(edit);
-                if is_secret_value || not_public(s) || crate::secrets::text_holds_private_key(s) {
+                if was_private || not_public(s) || crate::secrets::text_holds_private_key(s) {
                     crate::form::secret_widget::clear_private_undo(&ctx, field_id);
                 }
             }
@@ -901,18 +931,22 @@ fn render_row(
                         .range(*min..=top)
                         .clamp_existing_to_range(!words && !by_keys),
                 );
-                if by_keys && *n > resolved_max {
-                    ui.colored_label(ui.visuals().warn_fg_color, THRESHOLD_ABOVE_KEYS);
-                }
                 // "Set" puts 1 there and turns Run on. A slot may hold several
                 // rows, so keys are counted by slot index. A greyed number is
                 // not sent, and verify-bundle only checks a made wallet.
                 let keys = match max {
-                    NumberMax::FromSlotCount => {
-                        state.slots.rows.iter().map(|r| r.index).collect::<BTreeSet<_>>().len() as i64
-                    }
+                    NumberMax::FromSlotCount => state
+                        .slots
+                        .rows
+                        .iter()
+                        .map(|r| r.index)
+                        .collect::<BTreeSet<_>>()
+                        .len() as i64,
                     _ => resolved_max,
                 };
+                if by_keys && *n > keys {
+                    ui.colored_label(ui.visuals().warn_fg_color, THRESHOLD_ABOVE_KEYS);
+                }
                 if by_keys && *n == 1 && keys > 1 && ui.is_enabled() && subcommand != "verify-bundle"
                 {
                     // The recovery keys wait for a timelock.

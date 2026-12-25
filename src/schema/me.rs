@@ -1,4 +1,4 @@
-//! Pinned schema for the `me` CLI (v0.16.0).
+//! Pinned schema for the `me` CLI (v0.17.0).
 //!
 //! First written from the pinned binary's `gui-schema` JSON and `--help` text; hand edits
 //! are fine. `tests/schema_mirror.rs` is the drift gate (flag names), and
@@ -103,7 +103,8 @@ const BUNDLE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Read newline-separated public strings from this file instead \
-               of stdin",
+               of stdin. One wallet at a time: two or more different md1 \
+               cards are refused (exit 8)",
         secret: false,
         default_value: None,
         global: false,
@@ -150,6 +151,7 @@ const BUNDLE_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    crate::schema::ACCEPT_COIN_TYPE_MISMATCH_FLAG,
 ];
 
 const BUNDLE_POSITIONALS: &[PositionalArgSchema] = &[
@@ -414,6 +416,16 @@ const SYSW_PACK_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
+        name: "--passphrase-exact",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Take the passphrase of a `pass:` record exactly as given, also when it begins or ends with a space. Without this such a record is refused (exit 8). It says nothing about the passphrase that seals this payload.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
         name: "--phrase-looks-like-digest-ok",
         kind: FlagKind::Boolean,
         required: false,
@@ -435,6 +447,7 @@ const SYSW_PACK_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    crate::schema::ACCEPT_COIN_TYPE_MISMATCH_FLAG,
 ];
 
 // `me sysw-show`
@@ -547,7 +560,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
     },
     SubcommandSchema {
         name: "sysw-wipe",
-        human_name: "Sysw wipe (overwrite a blob file)",
+        human_name: "Sysw wipe (create a region-overwrite image to flash)",
         flags: SYSW_WIPE_FLAGS,
         positional_args: SYSW_WIPE_POSITIONALS,
         allows_slots: false,
@@ -559,6 +572,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 
 pub const SCHEMA: Schema = Schema {
     cli_name: "me",
-    pinned_version: "me 0.16.0",
+    pinned_version: "me 0.17.0",
     subcommands: SUBCOMMANDS,
 };

@@ -101,16 +101,8 @@
      "'\\r\\n'": []
     },
     "naive_no_terminator": [
-     "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
     ]
    },
    {
@@ -118,40 +110,16 @@
     "terminator": null,
     "mismatches": {
      "''": [
-      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n'):argv-fails/channel-ok",
+      "('suffix', '\\r\\n'):argv-fails/channel-ok"
      ],
      "'\\n'": [
-      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n'):argv-fails/channel-ok",
+      "('suffix', '\\r\\n'):argv-fails/channel-ok"
      ],
      "'\\r\\n'": [
-      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n'):argv-fails/channel-ok",
+      "('suffix', '\\r\\n'):argv-fails/channel-ok"
      ]
     },
     "naive_no_terminator": null
@@ -164,41 +132,33 @@
      "'\\r\\n'": []
     },
     "naive_no_terminator": [
-     "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
     ]
    }
   ],
   "base_exits": {
    "('suffix', '')": 0,
-   "('suffix', '\\n')": 0,
-   "('suffix', '\\r\\n')": 0,
-   "('suffix', '\\r')": 0,
-   "('suffix', '\\n\\n')": 0,
-   "('suffix', '\\r\\n\\r\\n')": 0,
-   "('suffix', '\\n\\r\\n')": 0,
-   "('suffix', '\\r\\r\\n')": 0,
-   "('suffix', '\\n\\r')": 0,
-   "('suffix', '\\r\\r')": 0,
-   "('suffix', '\\n\\n\\n')": 0,
-   "('suffix', '  ')": 0,
-   "('suffix', ' \\n')": 0,
-   "('suffix', '  \\r\\n')": 0,
-   "('suffix', '\\t\\n')": 0,
-   "('suffix', '\\t')": 0,
-   "('suffix', '\\nX')": 0,
-   "('prefix', '\\n')": 0,
-   "('prefix', '\\r\\n')": 0,
-   "('prefix', ' ')": 0,
-   "('prefix', '\\t')": 0
+   "('suffix', '\\n')": 8,
+   "('suffix', '\\r\\n')": 8,
+   "('suffix', '\\r')": 8,
+   "('suffix', '\\n\\n')": 8,
+   "('suffix', '\\r\\n\\r\\n')": 8,
+   "('suffix', '\\n\\r\\n')": 8,
+   "('suffix', '\\r\\r\\n')": 8,
+   "('suffix', '\\n\\r')": 8,
+   "('suffix', '\\r\\r')": 8,
+   "('suffix', '\\n\\n\\n')": 8,
+   "('suffix', '  ')": 8,
+   "('suffix', ' \\n')": 8,
+   "('suffix', '  \\r\\n')": 8,
+   "('suffix', '\\t\\n')": 8,
+   "('suffix', '\\t')": 8,
+   "('suffix', '\\nX')": 8,
+   "('prefix', '\\n')": 8,
+   "('prefix', '\\r\\n')": 8,
+   "('prefix', ' ')": 8,
+   "('prefix', '\\t')": 8
   },
   "argv_eq_exact": true,
   "cli_env_rule": "strip-one-trailing-newline"
@@ -354,16 +314,8 @@
      "'\\r\\n'": []
     },
     "naive_no_terminator": [
-     "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
     ]
    },
    {
@@ -371,40 +323,16 @@
     "terminator": null,
     "mismatches": {
      "''": [
-      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n'):argv-fails/channel-ok",
+      "('suffix', '\\r\\n'):argv-fails/channel-ok"
      ],
      "'\\n'": [
-      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n'):argv-fails/channel-ok",
+      "('suffix', '\\r\\n'):argv-fails/channel-ok"
      ],
      "'\\r\\n'": [
-      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n'):argv-fails/channel-ok",
+      "('suffix', '\\r\\n'):argv-fails/channel-ok"
      ]
     },
     "naive_no_terminator": null
@@ -417,41 +345,33 @@
      "'\\r\\n'": []
     },
     "naive_no_terminator": [
-     "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
     ]
    }
   ],
   "base_exits": {
    "('suffix', '')": 0,
-   "('suffix', '\\n')": 0,
-   "('suffix', '\\r\\n')": 0,
-   "('suffix', '\\r')": 0,
-   "('suffix', '\\n\\n')": 0,
-   "('suffix', '\\r\\n\\r\\n')": 0,
-   "('suffix', '\\n\\r\\n')": 0,
-   "('suffix', '\\r\\r\\n')": 0,
-   "('suffix', '\\n\\r')": 0,
-   "('suffix', '\\r\\r')": 0,
-   "('suffix', '\\n\\n\\n')": 0,
-   "('suffix', '  ')": 0,
-   "('suffix', ' \\n')": 0,
-   "('suffix', '  \\r\\n')": 0,
-   "('suffix', '\\t\\n')": 0,
-   "('suffix', '\\t')": 0,
-   "('suffix', '\\nX')": 0,
-   "('prefix', '\\n')": 0,
-   "('prefix', '\\r\\n')": 0,
-   "('prefix', ' ')": 0,
-   "('prefix', '\\t')": 0
+   "('suffix', '\\n')": 8,
+   "('suffix', '\\r\\n')": 8,
+   "('suffix', '\\r')": 8,
+   "('suffix', '\\n\\n')": 8,
+   "('suffix', '\\r\\n\\r\\n')": 8,
+   "('suffix', '\\n\\r\\n')": 8,
+   "('suffix', '\\r\\r\\n')": 8,
+   "('suffix', '\\n\\r')": 8,
+   "('suffix', '\\r\\r')": 8,
+   "('suffix', '\\n\\n\\n')": 8,
+   "('suffix', '  ')": 8,
+   "('suffix', ' \\n')": 8,
+   "('suffix', '  \\r\\n')": 8,
+   "('suffix', '\\t\\n')": 8,
+   "('suffix', '\\t')": 8,
+   "('suffix', '\\nX')": 8,
+   "('prefix', '\\n')": 8,
+   "('prefix', '\\r\\n')": 8,
+   "('prefix', ' ')": 8,
+   "('prefix', '\\t')": 8
   },
   "argv_eq_exact": true,
   "cli_env_rule": "strip-one-trailing-newline"
@@ -1034,16 +954,8 @@
      "'\\r\\n'": []
     },
     "naive_no_terminator": [
-     "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
     ]
    },
    {
@@ -1051,40 +963,16 @@
     "terminator": null,
     "mismatches": {
      "''": [
-      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n'):argv-fails/channel-ok",
+      "('suffix', '\\r\\n'):argv-fails/channel-ok"
      ],
      "'\\n'": [
-      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n'):argv-fails/channel-ok",
+      "('suffix', '\\r\\n'):argv-fails/channel-ok"
      ],
      "'\\r\\n'": [
-      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n'):argv-fails/channel-ok",
+      "('suffix', '\\r\\n'):argv-fails/channel-ok"
      ]
     },
     "naive_no_terminator": null
@@ -1097,41 +985,33 @@
      "'\\r\\n'": []
     },
     "naive_no_terminator": [
-     "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
     ]
    }
   ],
   "base_exits": {
    "('suffix', '')": 0,
-   "('suffix', '\\n')": 0,
-   "('suffix', '\\r\\n')": 0,
-   "('suffix', '\\r')": 0,
-   "('suffix', '\\n\\n')": 0,
-   "('suffix', '\\r\\n\\r\\n')": 0,
-   "('suffix', '\\n\\r\\n')": 0,
-   "('suffix', '\\r\\r\\n')": 0,
-   "('suffix', '\\n\\r')": 0,
-   "('suffix', '\\r\\r')": 0,
-   "('suffix', '\\n\\n\\n')": 0,
-   "('suffix', '  ')": 0,
-   "('suffix', ' \\n')": 0,
-   "('suffix', '  \\r\\n')": 0,
-   "('suffix', '\\t\\n')": 0,
-   "('suffix', '\\t')": 0,
-   "('suffix', '\\nX')": 0,
-   "('prefix', '\\n')": 0,
-   "('prefix', '\\r\\n')": 0,
-   "('prefix', ' ')": 0,
-   "('prefix', '\\t')": 0
+   "('suffix', '\\n')": 8,
+   "('suffix', '\\r\\n')": 8,
+   "('suffix', '\\r')": 8,
+   "('suffix', '\\n\\n')": 8,
+   "('suffix', '\\r\\n\\r\\n')": 8,
+   "('suffix', '\\n\\r\\n')": 8,
+   "('suffix', '\\r\\r\\n')": 8,
+   "('suffix', '\\n\\r')": 8,
+   "('suffix', '\\r\\r')": 8,
+   "('suffix', '\\n\\n\\n')": 8,
+   "('suffix', '  ')": 8,
+   "('suffix', ' \\n')": 8,
+   "('suffix', '  \\r\\n')": 8,
+   "('suffix', '\\t\\n')": 8,
+   "('suffix', '\\t')": 8,
+   "('suffix', '\\nX')": 8,
+   "('prefix', '\\n')": 8,
+   "('prefix', '\\r\\n')": 8,
+   "('prefix', ' ')": 8,
+   "('prefix', '\\t')": 8
   },
   "argv_eq_exact": true,
   "cli_env_rule": "strip-one-trailing-newline"
@@ -1896,16 +1776,8 @@
      "'\\r\\n'": []
     },
     "naive_no_terminator": [
-     "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
     ]
    },
    {
@@ -1913,40 +1785,16 @@
     "terminator": null,
     "mismatches": {
      "''": [
-      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n'):argv-fails/channel-ok",
+      "('suffix', '\\r\\n'):argv-fails/channel-ok"
      ],
      "'\\n'": [
-      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n'):argv-fails/channel-ok",
+      "('suffix', '\\r\\n'):argv-fails/channel-ok"
      ],
      "'\\r\\n'": [
-      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n'):argv-fails/channel-ok",
+      "('suffix', '\\r\\n'):argv-fails/channel-ok"
      ]
     },
     "naive_no_terminator": null
@@ -1959,41 +1807,33 @@
      "'\\r\\n'": []
     },
     "naive_no_terminator": [
-     "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
     ]
    }
   ],
   "base_exits": {
    "('suffix', '')": 0,
-   "('suffix', '\\n')": 0,
-   "('suffix', '\\r\\n')": 0,
-   "('suffix', '\\r')": 0,
-   "('suffix', '\\n\\n')": 0,
-   "('suffix', '\\r\\n\\r\\n')": 0,
-   "('suffix', '\\n\\r\\n')": 0,
-   "('suffix', '\\r\\r\\n')": 0,
-   "('suffix', '\\n\\r')": 0,
-   "('suffix', '\\r\\r')": 0,
-   "('suffix', '\\n\\n\\n')": 0,
-   "('suffix', '  ')": 0,
-   "('suffix', ' \\n')": 0,
-   "('suffix', '  \\r\\n')": 0,
-   "('suffix', '\\t\\n')": 0,
-   "('suffix', '\\t')": 0,
-   "('suffix', '\\nX')": 0,
-   "('prefix', '\\n')": 0,
-   "('prefix', '\\r\\n')": 0,
-   "('prefix', ' ')": 0,
-   "('prefix', '\\t')": 0
+   "('suffix', '\\n')": 8,
+   "('suffix', '\\r\\n')": 8,
+   "('suffix', '\\r')": 8,
+   "('suffix', '\\n\\n')": 8,
+   "('suffix', '\\r\\n\\r\\n')": 8,
+   "('suffix', '\\n\\r\\n')": 8,
+   "('suffix', '\\r\\r\\n')": 8,
+   "('suffix', '\\n\\r')": 8,
+   "('suffix', '\\r\\r')": 8,
+   "('suffix', '\\n\\n\\n')": 8,
+   "('suffix', '  ')": 8,
+   "('suffix', ' \\n')": 8,
+   "('suffix', '  \\r\\n')": 8,
+   "('suffix', '\\t\\n')": 8,
+   "('suffix', '\\t')": 8,
+   "('suffix', '\\nX')": 8,
+   "('prefix', '\\n')": 8,
+   "('prefix', '\\r\\n')": 8,
+   "('prefix', ' ')": 8,
+   "('prefix', '\\t')": 8
   },
   "argv_eq_exact": true,
   "cli_env_rule": "strip-one-trailing-newline"
@@ -2104,16 +1944,8 @@
      "'\\r\\n'": []
     },
     "naive_no_terminator": [
-     "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
     ]
    },
    {
@@ -2121,40 +1953,16 @@
     "terminator": null,
     "mismatches": {
      "''": [
-      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n'):argv-fails/channel-ok",
+      "('suffix', '\\r\\n'):argv-fails/channel-ok"
      ],
      "'\\n'": [
-      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n'):argv-fails/channel-ok",
+      "('suffix', '\\r\\n'):argv-fails/channel-ok"
      ],
      "'\\r\\n'": [
-      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n'):argv-fails/channel-ok",
+      "('suffix', '\\r\\n'):argv-fails/channel-ok"
      ]
     },
     "naive_no_terminator": null
@@ -2167,41 +1975,33 @@
      "'\\r\\n'": []
     },
     "naive_no_terminator": [
-     "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
     ]
    }
   ],
   "base_exits": {
    "('suffix', '')": 0,
-   "('suffix', '\\n')": 0,
-   "('suffix', '\\r\\n')": 0,
-   "('suffix', '\\r')": 0,
-   "('suffix', '\\n\\n')": 0,
-   "('suffix', '\\r\\n\\r\\n')": 0,
-   "('suffix', '\\n\\r\\n')": 0,
-   "('suffix', '\\r\\r\\n')": 0,
-   "('suffix', '\\n\\r')": 0,
-   "('suffix', '\\r\\r')": 0,
-   "('suffix', '\\n\\n\\n')": 0,
-   "('suffix', '  ')": 0,
-   "('suffix', ' \\n')": 0,
-   "('suffix', '  \\r\\n')": 0,
-   "('suffix', '\\t\\n')": 0,
-   "('suffix', '\\t')": 0,
-   "('suffix', '\\nX')": 0,
-   "('prefix', '\\n')": 0,
-   "('prefix', '\\r\\n')": 0,
-   "('prefix', ' ')": 0,
-   "('prefix', '\\t')": 0
+   "('suffix', '\\n')": 8,
+   "('suffix', '\\r\\n')": 8,
+   "('suffix', '\\r')": 8,
+   "('suffix', '\\n\\n')": 8,
+   "('suffix', '\\r\\n\\r\\n')": 8,
+   "('suffix', '\\n\\r\\n')": 8,
+   "('suffix', '\\r\\r\\n')": 8,
+   "('suffix', '\\n\\r')": 8,
+   "('suffix', '\\r\\r')": 8,
+   "('suffix', '\\n\\n\\n')": 8,
+   "('suffix', '  ')": 8,
+   "('suffix', ' \\n')": 8,
+   "('suffix', '  \\r\\n')": 8,
+   "('suffix', '\\t\\n')": 8,
+   "('suffix', '\\t')": 8,
+   "('suffix', '\\nX')": 8,
+   "('prefix', '\\n')": 8,
+   "('prefix', '\\r\\n')": 8,
+   "('prefix', ' ')": 8,
+   "('prefix', '\\t')": 8
   },
   "argv_eq_exact": true,
   "cli_env_rule": "strip-one-trailing-newline"
@@ -2455,89 +2255,28 @@
   "channels": [
    {
     "kind": "DashValue",
-    "terminator": null,
+    "terminator": "\r\n",
     "mismatches": {
-     "'\\r\\n'": [
-      "('prefix', '\\n'):argv-fails/channel-ok",
-      "('prefix', '\\r\\n'):argv-fails/channel-ok",
-      "('prefix', ' '):argv-fails/channel-ok",
-      "('prefix', '\\t'):argv-fails/channel-ok"
-     ],
-     "'\\n'": [
-      "('prefix', '\\n'):argv-fails/channel-ok",
-      "('prefix', '\\r\\n'):argv-fails/channel-ok",
-      "('prefix', ' '):argv-fails/channel-ok",
-      "('prefix', '\\t'):argv-fails/channel-ok"
-     ],
-     "''": [
-      "('prefix', '\\n'):argv-fails/channel-ok",
-      "('prefix', '\\r\\n'):argv-fails/channel-ok",
-      "('prefix', ' '):argv-fails/channel-ok",
-      "('prefix', '\\t'):argv-fails/channel-ok"
-     ]
+     "'\\r\\n'": []
     },
-    "naive_no_terminator": [
-     "('prefix', '\\n'):argv-fails/channel-ok",
-     "('prefix', '\\r\\n'):argv-fails/channel-ok",
-     "('prefix', ' '):argv-fails/channel-ok",
-     "('prefix', '\\t'):argv-fails/channel-ok"
-    ]
+    "naive_no_terminator": []
    },
    {
     "kind": "EnvRef",
-    "terminator": null,
+    "terminator": "",
     "mismatches": {
-     "''": [
-      "('prefix', '\\n'):argv-fails/channel-ok",
-      "('prefix', '\\r\\n'):argv-fails/channel-ok",
-      "('prefix', ' '):argv-fails/channel-ok",
-      "('prefix', '\\t'):argv-fails/channel-ok"
-     ],
-     "'\\n'": [
-      "('prefix', '\\n'):argv-fails/channel-ok",
-      "('prefix', '\\r\\n'):argv-fails/channel-ok",
-      "('prefix', ' '):argv-fails/channel-ok",
-      "('prefix', '\\t'):argv-fails/channel-ok"
-     ],
-     "'\\r\\n'": [
-      "('prefix', '\\n'):argv-fails/channel-ok",
-      "('prefix', '\\r\\n'):argv-fails/channel-ok",
-      "('prefix', ' '):argv-fails/channel-ok",
-      "('prefix', '\\t'):argv-fails/channel-ok"
-     ]
+     "''": []
     },
     "naive_no_terminator": null
    },
    {
     "kind": "InFile",
     "flag": "--in",
-    "terminator": null,
+    "terminator": "\r\n",
     "mismatches": {
-     "'\\r\\n'": [
-      "('prefix', '\\n'):argv-fails/channel-ok",
-      "('prefix', '\\r\\n'):argv-fails/channel-ok",
-      "('prefix', ' '):argv-fails/channel-ok",
-      "('prefix', '\\t'):argv-fails/channel-ok"
-     ],
-     "'\\n'": [
-      "('prefix', '\\n'):argv-fails/channel-ok",
-      "('prefix', '\\r\\n'):argv-fails/channel-ok",
-      "('prefix', ' '):argv-fails/channel-ok",
-      "('prefix', '\\t'):argv-fails/channel-ok"
-     ],
-     "''": [
-      "('prefix', '\\n'):argv-fails/channel-ok",
-      "('prefix', '\\r\\n'):argv-fails/channel-ok",
-      "('prefix', ' '):argv-fails/channel-ok",
-      "('prefix', '\\t'):argv-fails/channel-ok"
-     ]
+     "'\\r\\n'": []
     },
-    "naive_no_terminator": [
-     "('prefix', '\\n'):argv-fails/channel-ok",
-     "('prefix', '\\r\\n'):argv-fails/channel-ok",
-     "('prefix', ' '):argv-fails/channel-ok",
-     "('prefix', '\\t'):argv-fails/channel-ok"
-    ]
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -2558,10 +2297,10 @@
    "('suffix', '\\t\\n')": 0,
    "('suffix', '\\t')": 0,
    "('suffix', '\\nX')": 2,
-   "('prefix', '\\n')": 2,
-   "('prefix', '\\r\\n')": 2,
-   "('prefix', ' ')": 2,
-   "('prefix', '\\t')": 2
+   "('prefix', '\\n')": 0,
+   "('prefix', '\\r\\n')": 0,
+   "('prefix', ' ')": 0,
+   "('prefix', '\\t')": 0
   },
   "argv_eq_exact": true,
   "cli_env_rule": "verbatim"
@@ -3058,10 +2797,7 @@
      "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
      "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
      "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+     "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT"
     ]
    },
    {
@@ -3075,10 +2811,7 @@
       "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
       "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
       "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT"
      ],
      "'\\n'": [
       "('suffix', '\\n'):BOTH-OK-DIFFERENT",
@@ -3087,10 +2820,7 @@
       "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
       "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
       "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT"
      ],
      "'\\r\\n'": [
       "('suffix', '\\n'):BOTH-OK-DIFFERENT",
@@ -3099,10 +2829,7 @@
       "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
       "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
       "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT"
      ]
     },
     "naive_no_terminator": null
@@ -3121,10 +2848,7 @@
      "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
      "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
      "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+     "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT"
     ]
    }
   ],
@@ -3140,16 +2864,16 @@
    "('suffix', '\\n\\r')": 0,
    "('suffix', '\\r\\r')": 0,
    "('suffix', '\\n\\n\\n')": 0,
-   "('suffix', '  ')": 0,
-   "('suffix', ' \\n')": 0,
-   "('suffix', '  \\r\\n')": 0,
-   "('suffix', '\\t\\n')": 0,
-   "('suffix', '\\t')": 0,
+   "('suffix', '  ')": 8,
+   "('suffix', ' \\n')": 8,
+   "('suffix', '  \\r\\n')": 8,
+   "('suffix', '\\t\\n')": 8,
+   "('suffix', '\\t')": 8,
    "('suffix', '\\nX')": 0,
    "('prefix', '\\n')": 0,
    "('prefix', '\\r\\n')": 0,
-   "('prefix', ' ')": 0,
-   "('prefix', '\\t')": 0
+   "('prefix', ' ')": 8,
+   "('prefix', '\\t')": 8
   },
   "argv_eq_exact": true,
   "cli_env_rule": "strip-one-trailing-newline"
@@ -4678,16 +4402,8 @@
      "'\\r\\n'": []
     },
     "naive_no_terminator": [
-     "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
     ]
    },
    {
@@ -4695,40 +4411,16 @@
     "terminator": null,
     "mismatches": {
      "''": [
-      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n'):argv-fails/channel-ok",
+      "('suffix', '\\r\\n'):argv-fails/channel-ok"
      ],
      "'\\n'": [
-      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n'):argv-fails/channel-ok",
+      "('suffix', '\\r\\n'):argv-fails/channel-ok"
      ],
      "'\\r\\n'": [
-      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\n'):argv-fails/channel-ok",
+      "('suffix', '\\r\\n'):argv-fails/channel-ok"
      ]
     },
     "naive_no_terminator": null
@@ -4741,41 +4433,33 @@
      "'\\r\\n'": []
     },
     "naive_no_terminator": [
-     "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
     ]
    }
   ],
   "base_exits": {
    "('suffix', '')": 0,
-   "('suffix', '\\n')": 0,
-   "('suffix', '\\r\\n')": 0,
-   "('suffix', '\\r')": 0,
-   "('suffix', '\\n\\n')": 0,
-   "('suffix', '\\r\\n\\r\\n')": 0,
-   "('suffix', '\\n\\r\\n')": 0,
-   "('suffix', '\\r\\r\\n')": 0,
-   "('suffix', '\\n\\r')": 0,
-   "('suffix', '\\r\\r')": 0,
-   "('suffix', '\\n\\n\\n')": 0,
-   "('suffix', '  ')": 0,
-   "('suffix', ' \\n')": 0,
-   "('suffix', '  \\r\\n')": 0,
-   "('suffix', '\\t\\n')": 0,
-   "('suffix', '\\t')": 0,
-   "('suffix', '\\nX')": 0,
-   "('prefix', '\\n')": 0,
-   "('prefix', '\\r\\n')": 0,
-   "('prefix', ' ')": 0,
-   "('prefix', '\\t')": 0
+   "('suffix', '\\n')": 8,
+   "('suffix', '\\r\\n')": 8,
+   "('suffix', '\\r')": 8,
+   "('suffix', '\\n\\n')": 8,
+   "('suffix', '\\r\\n\\r\\n')": 8,
+   "('suffix', '\\n\\r\\n')": 8,
+   "('suffix', '\\r\\r\\n')": 8,
+   "('suffix', '\\n\\r')": 8,
+   "('suffix', '\\r\\r')": 8,
+   "('suffix', '\\n\\n\\n')": 8,
+   "('suffix', '  ')": 8,
+   "('suffix', ' \\n')": 8,
+   "('suffix', '  \\r\\n')": 8,
+   "('suffix', '\\t\\n')": 8,
+   "('suffix', '\\t')": 8,
+   "('suffix', '\\nX')": 8,
+   "('prefix', '\\n')": 8,
+   "('prefix', '\\r\\n')": 8,
+   "('prefix', ' ')": 8,
+   "('prefix', '\\t')": 8
   },
   "argv_eq_exact": true,
   "cli_env_rule": "strip-one-trailing-newline"

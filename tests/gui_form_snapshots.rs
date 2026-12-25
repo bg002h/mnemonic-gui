@@ -1,8 +1,8 @@
-//! P1 — the PERMANENT 61-form snapshot suite (visual-screenshot track; plan
+//! P1 — the PERMANENT full-form snapshot suite (visual-screenshot track; plan
 //! `IMPLEMENTATION_PLAN_gui_visual_screenshot_track.md` P1, spec §4/§5;
 //! ratifications in `agent-reports/visual-track-p0-r0-review.md`).
 //!
-//! Renders every GUI subcommand form (mnemonic 34 + md 12 + ms 11 + mk 8 +
+//! Renders every GUI subcommand form (mnemonic 34 + md 13 + ms 11 + mk 8 +
 //! mr 10 + mt 4 + me 6 = 86) over the canonical blank fixture `render_fixture(tab, sub)` through
 //! the SHARED extended render path (`ui_harness::render_whole_form` +
 //! `render_positionals` + `render_action_bar` — the same composition the
@@ -107,7 +107,7 @@ fn expected_backend(env: &str) -> Option<eframe::wgpu::Backend> {
 }
 
 #[test]
-fn gui_form_snapshots_all_61() {
+fn gui_form_snapshots_all_forms() {
     if std::env::var("GUI_SNAPSHOTS").as_deref() != Ok("1") {
         eprintln!(
             "SNAPSHOTS-SKIP: GUI_SNAPSHOTS != 1 — gui_form_snapshots skipped \
@@ -146,12 +146,12 @@ fn gui_form_snapshots_all_61() {
         }
     }
 
-    // ── census: the enumeration must cover exactly the 61 forms ──
+    // ── census: the enumeration must cover all forms ──
     let all = render_emit::all_forms();
     assert_eq!(
         all.len(),
         86,
-        "expected exactly 86 GUI subcommand forms (mnemonic 34 + md 12 + ms 11 + mk 8 + mr 10 + mt 4 + me 6)"
+        "expected exactly 86 GUI subcommand forms (mnemonic 34 + md 13 + ms 11 + mk 8 + mr 10 + mt 4 + me 6)"
     );
 
     // Default threshold 0.6 (kittest's dify default — the fleet-proven gate).

@@ -56,6 +56,9 @@ pub fn question(path: &str) -> String {
 
 /// The text for a path that the form's program never replaces.
 pub fn never_replaces(path: &str) -> String {
+    if std::path::Path::new(path).is_symlink() {
+        return format!("{path} is a symbolic link. Choose a regular file or a new file name.");
+    }
     format!("A file already exists at {path}. This command never replaces a file. Choose another file name.")
 }
 
@@ -75,10 +78,13 @@ pub fn before_run(cli: &str, sub: &str, flags: &[FlagSchema], argv: &[String]) -
     let mut paths = Vec::new();
     let mut pass_replace = false;
     for (flag, path) in existing_save_rows(flags, argv) {
+        if std::path::Path::new(&path).is_symlink() {
+            return BeforeRun::Stop(path);
+        }
         match on_existing(cli, sub, flag) {
             Some(OnExisting::Never) => return BeforeRun::Stop(path),
             Some(OnExisting::ReplaceFlag { never_with }) => {
-                if never_with.is_some_and(has) {
+                if never_with.iter().any(|token| has(token)) {
                     return BeforeRun::Stop(path);
                 }
                 if !has(REPLACE_FLAG) {

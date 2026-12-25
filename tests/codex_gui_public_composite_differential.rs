@@ -87,6 +87,8 @@ fn compare_with_toolkit(bin: Option<&str>) -> Result<(), &'static str> {
     let mut accepted_by_toolkit = 0;
     for (node, value) in &cases {
         let from = format!("{node}={value}");
+        // A key below the master has no master fingerprint to give (0.115.0).
+        let to = if *node == "mk1" { "fingerprint" } else { "xpub" };
         let ok = match *node {
             "path" | "fingerprint" => toolkit_accepts(
                 bin,
@@ -97,10 +99,10 @@ fn compare_with_toolkit(bin: Option<&str>) -> Result<(), &'static str> {
                     "--from",
                     &from,
                     "--to",
-                    "fingerprint",
+                    to,
                 ],
             ),
-            _ => toolkit_accepts(bin, &["convert", "--from", &from, "--to", "fingerprint"]),
+            _ => toolkit_accepts(bin, &["convert", "--from", &from, "--to", to]),
         };
         if ok {
             accepted_by_toolkit += 1;

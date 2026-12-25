@@ -43,8 +43,7 @@ pub fn render(ui: &mut egui::Ui, bin: &str, sub: &SubcommandSchema, state: &mut 
     if !sub.stdin_secret {
         return;
     }
-    let os = crate::form::channels::current_os();
-    let on = enabled_on(os);
+    let on = crate::form::secret_file::secrets_enabled(ui.ctx());
     let id = egui::Id::new(("stdin_secret_field", bin, sub.name));
     let rows = state
         .secret_widgets

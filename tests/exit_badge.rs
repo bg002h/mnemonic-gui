@@ -289,3 +289,12 @@ fn an_unknown_scheme_is_not_decoded() {
     }
     assert_eq!(classify(&any(), Some(0), None, &why).text, "exit: 0");
 }
+
+#[test]
+fn b16_legacy_search_does_not_promise_a_match() {
+    let args = argv(&["mnemonic", "xpub-search", "address-of-seed"]);
+    let result = classify(&args, Some(4), None, &LEGACY);
+    assert_eq!(result.kind, BadgeKind::VerifyMe);
+    assert!(result.text.contains("no match"));
+    assert_eq!(classify(&args, Some(4), None, &BITS).text, bits(4).text);
+}

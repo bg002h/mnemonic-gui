@@ -14,17 +14,24 @@ beyond display. The CLI remains the byte-exact source of truth.
 
 ## Status
 
-Latest release: `mnemonic-gui-v0.73.1` (2026-12-24), tracking
-`mnemonic-toolkit-v0.113.0`. The GUI is a mature cross-platform overlay for
+Latest release: `mnemonic-gui-v0.74.0` (2026-12-25), tracking
+`mnemonic-toolkit-v0.115.0`. The GUI is a mature cross-platform overlay for
 all seven constellation CLIs (`mnemonic` / `md` / `ms` / `mk` / `mr` / `mt` / `me`): every
 subcommand is form-driven from a hand-maintained `gui-schema` mirror, guarded
 by a schema flag-name/defaults/choices drift gate plus `egui_kittest`
 render-snapshot tests across the form surface. CI runs on every push to
-`master` and on release tags; on pull requests only the `schema-mirror`
+`master`, on release tags, daily at 08:30 UTC and by manual dispatch.
+On pull requests only the `schema-mirror`
 workflow runs, so the other gates run after a merge.
 
 Recent releases:
 
+- **v0.74.0** — pins 2026-12-25's releases of all seven tools. **Earlier
+  versions could send account 0 for the account you entered, and could drop a
+  multisig key after a restart: compare the first address of a bundle made with
+  another account, and the number of keys of a multisig, with your wallet. The
+  `tiered-recovery` scheme now makes other addresses from the same keys.** See
+  CHANGELOG.
 - **v0.73.1** — no form chooses a part of your wallet any more: the network,
   the scheme, the address type, the path family and the number of signatures
   wait for you. **A number of signatures entered before the keys was lowered
@@ -64,7 +71,7 @@ Recent releases:
   on every tab is disabled, so a run that needs a secret cannot be done there;
   public forms still run, and a field that has a sibling file flag points to
   it. A phrase typed under a public label is no longer saved or sent. Private
-  output of the `ms` verbs and of the mnemonic verbs the toolkit calls private
+  output of the `ms` verbs that print secrets and of the mnemonic verbs the toolkit calls private
   is masked until "reveal", and a "Clear result" button drops it at once.
 - **v0.67.0** — three new tabs, `mr` (step 1 only), `mt` and `me`, so seven CLIs
   in all; a masked stdin field for the `mt` and `me` verbs that read a secret
@@ -83,6 +90,8 @@ Recent releases:
   `--force-chunked` / `--force-long-code`, `md encode --force-long-code` and
   `mnemonic export-wallet --language` flags are gone because the CLIs hide
   them, so 66 forms in all; `md compose --path` is now `--spend-path`.
+  The `mnemonic repair` form gained mt1 support and file input and output
+  with toolkit 0.109.0.
 - **v0.64.0** — re-pinned to toolkit `v0.108.0`, md `v0.22.1`, ms `v0.22.0`,
   mk `v0.18.0`; each md1, ms1 and mk1 string printed once; `mk inspect --in`
   surfaced; `mk encode --separator` is `space` only; two new forms
@@ -162,7 +171,7 @@ rather than failing the whole install.
 To install just the GUI from source at the latest release:
 
 ```sh
-cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.73.1 mnemonic-gui
+cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.74.0 mnemonic-gui
 ```
 
 The GUI subprocess-runs the seven CLIs (`mnemonic`, `md`, `ms`, `mk`, `mr`, `mt`, `me`). If you skip the
@@ -170,23 +179,23 @@ constellation installer, install each one separately, at the tags that
 release pins (its `pinned-upstream.toml`):
 
 ```sh
-cargo install --locked --git https://github.com/bg002h/mnemonic-toolkit     --tag mnemonic-toolkit-v0.113.0           mnemonic-toolkit
-cargo install --locked --git https://github.com/bg002h/descriptor-mnemonic  --tag descriptor-mnemonic-md-cli-v0.25.0  md-cli
-cargo install --locked --git https://github.com/bg002h/mnemonic-secret      --tag ms-cli-v0.26.0                      ms-cli
-cargo install --locked --git https://github.com/bg002h/mnemonic-key         --tag mk-cli-v0.21.0                      mk-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-toolkit     --tag mnemonic-toolkit-v0.115.0           mnemonic-toolkit
+cargo install --locked --git https://github.com/bg002h/descriptor-mnemonic  --tag descriptor-mnemonic-md-cli-v0.27.0  --features cli-compiler md-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-secret      --tag ms-cli-v0.28.0                      ms-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-key         --tag mk-cli-v0.23.0                      mk-cli
 # mr: no release archive; cargo builds it from the source
-cargo install --locked --git https://github.com/bg002h/mnemonic-refugium    --tag mr-cli-v0.1.0-alpha.4               mr-cli
-cargo install --locked --git https://github.com/bg002h/mnemonic-transaction --tag mt-cli-v0.5.0                       mt-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-refugium    --tag mr-cli-v0.1.0-alpha.7               mr-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-transaction --tag mt-cli-v0.6.0                       mt-cli
 # me: prefer the release archive (it carries the me-preview sidecar that `me bundle --preview` needs)
-cargo install --locked --git https://github.com/bg002h/mnemonic-engrave     --tag v0.16.0                             mnemonic-engrave
+cargo install --locked --git https://github.com/bg002h/mnemonic-engrave     --tag v0.17.0                             mnemonic-engrave
 ```
 
-**Upgrading the GUI alone is not enough for secret-bearing runs.** Before any
-Run that carries a secret (a passphrase, phrase, ms1 card…), the GUI asks the
+**Upgrading the GUI alone is not enough.** Before every Run, the GUI asks the
 CLI for `--version` and refuses the run unless it is the pinned version above
-or newer: an older CLI can read the GUI's `@env:`/stdin reference as the
-secret itself and derive the wrong wallet. The copied command has the same
-requirement. Runs without a secret are not checked.
+or newer: an older CLI can make cards that the current releases do not read,
+and can read the GUI's `@env:`/stdin reference as the secret itself and derive
+the wrong wallet. The copied command has the same requirement. Validate and
+Edit as tree in the descriptor builder do not check the version.
 
 **Exit codes.** The output panel decodes each CLI's exit status by the
 constellation's exit codes: 0 done, 64 bad command line, 101 internal error,
@@ -239,9 +248,11 @@ The GUI persists window geometry, the selected CLI tab + per-tab subcommand,
 the output-pane toggles, and **non-secret** form values to
 `<config_dir>/mnemonic-gui/state.json` (e.g. `~/.config/mnemonic-gui/state.json`
 on Linux), written on exit and autosaved every ~30 s (atomic per-process
-temp + rename — a crash loses at most the last interval). Secret material NEVER persists — secrets live in
-never-serialized widgets and the on-disk state passes a 4-class redaction
+temp + rename — a crash loses at most the last interval). The GUI keeps secret inputs out of state.json by using
+never-serialized widgets and four classes of redaction
 (plus the positional drop-all belt and the tree extended-public allowlist).
+This does not erase all copies from RAM. Displayed text, including a visible
+seed, can remain in egui’s layout cache even after the field is cleared.
 
 - **Reset:** delete `state.json`. A `state.json` this version cannot read (corrupt, or from an incompatible version) is left where it is, and draft saving stays off, with a line at the top of the window, until you delete or move it. Earlier versions renamed such a file `state.json.bak`; the window names that file until you delete it.
 - **Override the path:** set `MNEMONIC_GUI_STATE_PATH=/path/to/state.json`.

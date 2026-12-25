@@ -26,8 +26,8 @@ fn state_with_descriptor(desc: &str) -> FormState {
 #[test]
 fn canonical_descriptor_pins_account_to_zero() {
     // Canonical descriptor (md-codec's canonical_origin table supplies the
-    // per-shape default origin path). User-typed `--account 5` is silently
-    // coerced to 0 by the pin per SPEC §6.10.4 emission table.
+    // per-shape default origin path). The entry says what the tool takes; the
+    // account the form shows is sent all the same (promise hunt F1).
     let state = state_with_descriptor("pkh(@0)");
     let vis = bundle(&state);
     let pinned = vis.iter().any(|(k, v)| {

@@ -26,7 +26,7 @@ pub use crate::form::slot_model::{
 /// from `descriptor_non_canonical_default_path_notice`'s underlying
 /// machinery and threads it through here.
 pub fn render(ui: &mut egui::Ui, state: &mut SlotState, path_hint: Option<&str>) {
-    render_inner(ui, state, path_hint, None);
+    render_inner(ui, state, path_hint, None, false);
 }
 
 /// [`render`] on form `bin sub`, with a "Load from file…" control on every
@@ -39,7 +39,29 @@ pub fn render_keyed(
     bin: &str,
     sub: &str,
 ) {
-    render_inner(ui, state, path_hint, Some((bin, sub)));
+    render_inner(ui, state, path_hint, Some((bin, sub)), false);
+}
+
+/// [`render_keyed`] on a form that came back from the draft
+/// (`FormState::restored`): an empty seed or key row is marked.
+pub fn render_restored(
+    ui: &mut egui::Ui,
+    state: &mut SlotState,
+    path_hint: Option<&str>,
+    bin: &str,
+    sub: &str,
+) {
+    render_inner(ui, state, path_hint, Some((bin, sub)), true);
+}
+
+/// Beside an empty seed or key row after a restart.
+pub const ENTER_AGAIN: &str = "enter again: seeds and private keys are not saved";
+
+/// The number of keys the form holds, and their places.
+fn keys_line(state: &SlotState) -> String {
+    let places = state.key_places();
+    let named: Vec<String> = places.iter().map(|i| format!("@{i}")).collect();
+    format!("Keys: {} ({})", places.len(), named.join(", "))
 }
 
 /// The fingerprint extra of a slot row: its `@N` and subkey (§3.7).
@@ -52,7 +74,13 @@ fn render_inner(
     state: &mut SlotState,
     path_hint: Option<&str>,
     form: Option<(&str, &str)>,
+    restored: bool,
 ) {
+    // One empty row is what a fresh form starts with: no key yet.
+    let untouched = !restored && state.rows.len() == 1 && state.rows[0].value.trim().is_empty();
+    if !state.rows.is_empty() && !untouched {
+        ui.label(keys_line(state));
+    }
     let load_busy = form.is_some_and(|(bin, sub)| {
         crate::form::secret_file::pending_on_form(ui.ctx(), bin, sub)
     });
@@ -160,6 +188,9 @@ fn render_inner(
                                 &extra,
                                 row.value.as_bytes(),
                             );
+                        }
+                        if restored && row.value.is_empty() {
+                            ui.colored_label(ui.visuals().warn_fg_color, ENTER_AGAIN);
                         }
                     } else {
                         match (row.subkey, path_hint) {

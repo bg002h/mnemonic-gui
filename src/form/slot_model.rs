@@ -193,9 +193,15 @@ impl SlotState {
         self.rows.iter().filter(|r| !r.subkey.is_secret_bearing())
     }
 
+    /// The keys of the form: each `@N` once, however many rows it has.
+    pub fn key_places(&self) -> std::collections::BTreeSet<u8> {
+        self.rows.iter().map(|r| r.index).collect()
+    }
+
     /// Emit `--slot @N.subkey=value` argv pairs. Rows with empty `value`
     /// are skipped (matches the SPEC §6.7 empty-value omission rule for
-    /// other FlagKind variants).
+    /// other FlagKind variants); Run is off while there is one
+    /// (`conditional::run_block_text`).
     pub fn to_slot_argv(&self) -> Vec<String> {
         self.to_slot_argv_masked()
             .into_iter()

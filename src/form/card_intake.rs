@@ -449,6 +449,11 @@ pub fn sort_into_fields(
             }
         }
     }
+    // An empty row beside a filled one is a place the holder chose.
+    let ms1_placed = state.secret_widgets.get(t.ms1).is_some_and(|rows| {
+        rows.iter().any(|w| w.is_empty()) && rows.iter().any(|w| !w.is_empty())
+    });
+    let ms1_sorted = plan.moves.iter().any(|m| m.kind == CardKind::Ms1);
     let rows = state.secret_widgets.remove(INTAKE_KEY).unwrap_or_default();
     let mut moves = plan.moves.into_iter().peekable();
     let mut moved = 0;
@@ -484,7 +489,39 @@ pub fn sort_into_fields(
             }
         }
     }
+    if ms1_sorted
+        && !ms1_placed
+        && crate::form::invocation::empty_row_is_a_value(cli, sub.name, t.ms1)
+    {
+        put_ms1_at_their_keys(state, t.ms1);
+    }
     Ok(moved)
+}
+
+/// Review of #111: the tool counts these cards by their place, so the one seed
+/// card of a wallet whose first key is watch-only belongs in the second row.
+/// With one card for each seed slot of the form, in the order of the keys,
+/// the rows of the other keys stay empty. Otherwise nothing moves. The cards
+/// may come in several sorts, so rows that are still empty do not count.
+fn put_ms1_at_their_keys(state: &mut FormState, ms1: &str) {
+    let seeds: std::collections::BTreeSet<u8> = state
+        .slots
+        .rows
+        .iter()
+        .filter(|r| r.subkey.is_secret_bearing())
+        .map(|r| r.index)
+        .collect();
+    let Some(cards) = state.secret_widgets.get_mut(ms1) else {
+        return;
+    };
+    if cards.iter().filter(|w| !w.is_empty()).count() != seeds.len() {
+        return;
+    }
+    let mut left = std::mem::take(cards).into_iter().filter(|w| !w.is_empty());
+    for at in 0..=seeds.last().copied().unwrap_or(0) {
+        let card = if seeds.contains(&at) { left.next() } else { None };
+        cards.push(card.unwrap_or_default());
+    }
 }
 
 impl SecretLineEdit {

@@ -129,6 +129,9 @@ def effect(stdout):
     keys = ('"descriptor":', "result:", "match:", "master fingerprint", "master_fingerprint:", "fingerprint", "wif:", "bip38:", "xpub:", "sp1", "bc1", "hash:",
             "entropy:", "phrase:", "descriptor", "OK:", "mk1q")
     lines = [l.strip() for l in stdout.splitlines() if l.strip()]
+    for line in lines:
+        if line.startswith("summary: ") and " from this seed" in line:
+            return line[:90]
     for k in keys:
         for l in lines:
             if k in l:

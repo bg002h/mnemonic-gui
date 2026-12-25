@@ -26,7 +26,7 @@ fn schema_flag_names(sub: &schema::SubcommandSchema) -> BTreeSet<String> {
     sub.flags.iter().map(|f| f.name.to_string()).collect()
 }
 
-fn assert_schema_matches_help(schema: &schema::Schema) {
+fn assert_schema_matches_gui_schema(schema: &schema::Schema) {
     let bin = resolve_bin(schema.cli_name);
     for sub in schema.subcommands {
         let from_schema = schema_flag_names(sub);
@@ -54,44 +54,44 @@ fn assert_schema_matches_help(schema: &schema::Schema) {
 }
 
 #[test]
-fn mnemonic_schema_flag_names_match_help_text() {
-    assert_schema_matches_help(&schema::mnemonic::SCHEMA);
+fn mnemonic_schema_flag_names_match_gui_schema() {
+    assert_schema_matches_gui_schema(&schema::mnemonic::SCHEMA);
 }
 
 #[test]
-fn md_schema_flag_names_match_help_text() {
-    assert_schema_matches_help(&schema::md::SCHEMA);
+fn md_schema_flag_names_match_gui_schema() {
+    assert_schema_matches_gui_schema(&schema::md::SCHEMA);
 }
 
 #[test]
-fn ms_schema_flag_names_match_help_text() {
-    assert_schema_matches_help(&schema::ms::SCHEMA);
+fn ms_schema_flag_names_match_gui_schema() {
+    assert_schema_matches_gui_schema(&schema::ms::SCHEMA);
 }
 
 #[test]
-fn mk_schema_flag_names_match_help_text() {
-    assert_schema_matches_help(&schema::mk::SCHEMA);
+fn mk_schema_flag_names_match_gui_schema() {
+    assert_schema_matches_gui_schema(&schema::mk::SCHEMA);
 }
 
 // gui#90 review fold (s2 I5, s1 I2): the mr flag-name mirror. Skips visibly
 // when MR_BIN is unset (CI does not install mr); runs under the
 // local gate, which sets MR_BIN.
 #[test]
-fn mr_schema_flag_names_match_help_text() {
+fn mr_schema_flag_names_match_gui_schema() {
     if skip_mr_without_mr_bin("mr") {
         return;
     }
-    assert_schema_matches_help(&schema::mr::SCHEMA);
+    assert_schema_matches_gui_schema(&schema::mr::SCHEMA);
 }
 
 #[test]
-fn mt_schema_flag_names_match_help_text() {
-    assert_schema_matches_help(&schema::mt::SCHEMA);
+fn mt_schema_flag_names_match_gui_schema() {
+    assert_schema_matches_gui_schema(&schema::mt::SCHEMA);
 }
 
 #[test]
-fn me_schema_flag_names_match_help_text() {
-    assert_schema_matches_help(&schema::me::SCHEMA);
+fn me_schema_flag_names_match_gui_schema() {
+    assert_schema_matches_gui_schema(&schema::me::SCHEMA);
 }
 
 // ── gui#90 review fold (s1 I2, s2 I4): defaults / choices / `global` ─────────
@@ -111,7 +111,6 @@ const DEFAULT_EXCEPTIONS: &[(&str, &str, &str)] = &[
     // pinned separately by tests/tabs_bitcoin_cli.rs.
     ("mt", "encode", "--bitcoin-cli"),
     ("mt", "decode", "--bitcoin-cli"),
-    ("mt", "verify", "--bitcoin-cli"),
     ("mt", "inspect", "--bitcoin-cli"),
 ];
 
@@ -234,7 +233,7 @@ fn schema_mirror_fails_when_gui_schema_fails() {
     .unwrap();
     std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o755)).unwrap();
     let out = Command::new(std::env::current_exe().unwrap())
-        .args(["md_schema_flag_names_match_help_text", "--exact"])
+        .args(["md_schema_flag_names_match_gui_schema", "--exact"])
         .env("MD_BIN", &stub)
         .output()
         .unwrap();

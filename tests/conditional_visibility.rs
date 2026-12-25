@@ -299,10 +299,12 @@ fn convert_phrase_out_dir_needs_to_phrase_and_flag_needs_dir() {
         Visibility::Disabled
     );
 
-    let with_dir = FormState::from_pairs(vec![
+    let mut with_dir = FormState::from_pairs(vec![
         ("--to", FlagValue::Dropdown("phrase".into())),
         ("--phrase-out-dir", FlagValue::Path("/home/u/seeds".into())),
     ]);
+    assert_eq!(vis_of(&run_conditional("convert", &with_dir), "--name-with-passphrase-fp"), Visibility::Disabled);
+    with_dir.secret_widgets.insert("--passphrase".into(), vec![mnemonic_gui::form::secret_model::SecretLineEdit::from_text("sample")]);
     let v = run_conditional("convert", &with_dir);
     assert_eq!(vis_of(&v, "--phrase-out-dir"), Visibility::Visible);
     assert_eq!(vis_of(&v, "--name-with-passphrase-fp"), Visibility::Visible);
@@ -1383,7 +1385,8 @@ fn cell_v0_10_convert_path_required_when_to_bip38() {
 
 #[test]
 fn cell_v0_10_convert_path_disabled_when_to_unrelated() {
-    let state = convert_state(Some("phrase"), &["entropy", "xpub"]);
+    // Promise hunt 2026-12-24 M1: xpub takes a path, entropy does not.
+    let state = convert_state(Some("phrase"), &["entropy"]);
     let vis = run_conditional("convert", &state);
     assert_eq!(vis_of(&vis, "--path"), Visibility::Disabled);
 }
@@ -1577,4 +1580,36 @@ fn cell_fold1_md_address_mk1_only_marks_phrases_required() {
     let st = st.with_positionals(["md1x"]);
     let vis = run_conditional_for_cli("address", &st, "md");
     assert_eq!(vis_of(&vis, "positional:phrases"), Visibility::Visible);
+}
+
+#[test]
+fn ms_split_hides_language_only_for_hex() {
+    for (source, value) in [("--hex", "0123"), ("--phrase", "words"), ("--in", "file")] {
+        let state = FormState::from_pairs(vec![(
+            source,
+            if source == "--in" {
+                FlagValue::Path(value.into())
+            } else {
+                FlagValue::Text(value.into())
+            },
+        )]);
+        let vis = run_conditional_for_cli("split", &state, "ms");
+        assert_eq!(
+            vis_of(&vis, "--language") == Visibility::Hidden,
+            source == "--hex"
+        );
+        for other in ["--phrase", "--hex", "--in"] {
+            if source != other {
+                assert_eq!(vis_of(&vis, other), Visibility::Disabled);
+            }
+        }
+    }
+}
+
+#[test]
+fn extended_key_path_is_optional() {
+    for targets in [&["xpub"][..], &["xprv"], &["entropy", "xpub"]] {
+        let state = convert_state(Some("phrase"), targets);
+        assert_eq!(vis_of(&run_conditional("convert", &state), "--path"), Visibility::Visible);
+    }
 }

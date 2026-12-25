@@ -88,7 +88,8 @@ const INSPECT_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Read the ms1 string from FILE instead of argv (a private channel: \
-               the secret never reaches the command line).",
+               the secret never reaches the command line). \
+               Choose a file here. In the CLI, `-` reads stdin; a file named `-` is `./-`.",
         secret: false,
         default_value: None,
         global: false,
@@ -198,7 +199,8 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Read the BIP-39 PHRASE from FILE (never hex). A private channel: \
-               the phrase never reaches the command line.",
+               the phrase never reaches the command line. \
+               Choose a file here. In the CLI, `-` reads stdin; a file named `-` is `./-`.",
         secret: false,
         default_value: None,
         global: false,
@@ -257,7 +259,8 @@ const DECODE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Read the ms1 string from FILE instead of argv (a private channel: \
-               the secret never reaches the command line).",
+               the secret never reaches the command line). \
+               Choose a file here. In the CLI, `-` reads stdin; a file named `-` is `./-`.",
         secret: false,
         default_value: None,
         global: false,
@@ -335,7 +338,8 @@ const VERIFY_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Read the ms1 string from FILE instead of argv (a private channel: \
-               the secret never reaches the command line).",
+               the secret never reaches the command line). \
+               Choose a file here. In the CLI, `-` reads stdin; a file named `-` is `./-`.",
         secret: false,
         default_value: None,
         global: false,
@@ -469,6 +473,16 @@ const DERIVE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
+        name: "--passphrase-exact",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Use the BIP-39 passphrase exactly as given, also when it begins or ends with a space, a tab or a byte-order mark. Without this such a passphrase is refused (exit 8).",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
         name: "--language",
         kind: FlagKind::Dropdown(LANG_MS),
         required: false,
@@ -497,7 +511,8 @@ const DERIVE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Read the ms1 string from FILE instead of argv (a private channel: \
-               the secret never reaches the command line).",
+               the secret never reaches the command line). \
+               Choose a file here. In the CLI, `-` reads stdin; a file named `-` is `./-`.",
         secret: false,
         default_value: None,
         global: false,
@@ -552,7 +567,8 @@ const REPAIR_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Read the ms1 string from FILE instead of argv (a private channel: \
-               the secret never reaches the command line).",
+               the secret never reaches the command line). \
+               Choose a file here. In the CLI, `-` reads stdin; a file named `-` is `./-`.",
         secret: false,
         default_value: None,
         global: false,
@@ -657,7 +673,7 @@ const SPLIT_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(LANG_MS),
         required: false,
         repeating: false,
-        help: "BIP-39 wordlist for the input phrase; ignored under --hex. \
+        help: "BIP-39 wordlist for the input phrase; no language applies to --hex. \
                A non-English wordlist produces a `mnem` share-set (default english).",
         secret: false,
         default_value: Some("english"),
@@ -682,7 +698,8 @@ const SPLIT_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Read the BIP-39 PHRASE from FILE (never hex). A private channel: \
-               the phrase never reaches the command line.",
+               the phrase never reaches the command line. \
+               Choose a file here. In the CLI, `-` reads stdin; a file named `-` is `./-`.",
         secret: false,
         default_value: None,
         global: false,
@@ -742,7 +759,8 @@ const COMBINE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Read the shares from FILE, one per line, instead of argv. A \
-               private channel: the shares never reach the command line.",
+               private channel: the shares never reach the command line. \
+               Choose a file here. In the CLI, `-` reads stdin; a file named `-` is `./-`.",
         secret: false,
         default_value: None,
         global: false,
@@ -881,7 +899,8 @@ const HASHLOCK_FLAGS: &[FlagSchema] = &[
         },
         required: false,
         repeating: false,
-        help: "Read the ms1 (preimage plate) string from FILE. One source only.",
+        help: "Read the ms1 (preimage plate) string from FILE. One source only. \
+               Choose a file here. In the CLI, `-` reads stdin; a file named `-` is `./-`.",
         secret: false,
         default_value: None,
         global: false,
@@ -892,6 +911,16 @@ const HASHLOCK_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "32 bytes from the OS random source. Requires --out FILE. One source only.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--random-phrase",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Make a new phrase: 11 BIP-39 English words (121 bits) from the OS random source, shown once, on the card in stderr. Requires --out FILE: FILE holds the preimage and must not exist. One source only.",
         secret: false,
         default_value: None,
         global: false,
@@ -916,7 +945,7 @@ const HASHLOCK_FLAGS: &[FlagSchema] = &[
         repeating: false,
         help: "Write the preimage ms1 string to a new owner-only FILE. An existing \
                FILE is refused (exit 8) unless --replace is ticked or you answer \
-               Replace at Run (with --random always). The public digest stays on \
+               Replace at Run (with --random or --random-phrase always). The public digest stays on \
                stdout.",
         secret: false,
         default_value: None,
@@ -928,7 +957,7 @@ const HASHLOCK_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Replace an existing --out file; its old contents are gone. Needs \
-               --out. Not with --random.",
+               --out. Not with --random or --random-phrase.",
         secret: false,
         default_value: None,
         global: false,
@@ -1094,7 +1123,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         allows_slots: false,
         stdin_secret: false,
         secret_output: crate::schema::SecretOutput::Stdout,
-        conditional: None,
+        conditional: Some(crate::form::conditional::ms_encode),
     },
     SubcommandSchema {
         name: "combine",
@@ -1114,7 +1143,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         positional_args: HASHLOCK_POSITIONALS,
         allows_slots: false,
         stdin_secret: false,
-        secret_output: crate::schema::SecretOutput::StdoutAndStderr,
+        secret_output: crate::schema::SecretOutput::StdoutAndStderrOnce("--random-phrase"),
         conditional: Some(crate::form::conditional::ms_hashlock),
     },
     SubcommandSchema {
@@ -1131,6 +1160,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 
 pub const SCHEMA: Schema = Schema {
     cli_name: "ms",
-    pinned_version: "ms 0.26.0",
+    pinned_version: "ms 0.28.0",
     subcommands: SUBCOMMANDS,
 };

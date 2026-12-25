@@ -26,7 +26,7 @@
 //!
 //! The install lines use column-alignment padding (runs of spaces), so the
 //! parser tokenizes on whitespace (`split_whitespace`), not single spaces.
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::path::Path;
 
@@ -148,14 +148,46 @@ fn readme_install_tags_match_pins() {
     }
 }
 
-/// Review F-M4 / r2-n2: README "Install" and the CHANGELOG G1 entry tell a
-/// GUI-only upgrader that secret-bearing Runs need the pinned CLI versions.
+/// The tip of a greyed tab and the README give the same command. The README's
+/// `md` had no compiler, and the form "md compile" needs one.
 #[test]
-fn readme_and_changelog_say_secret_runs_need_the_pinned_cli_versions() {
+fn readme_and_the_tab_tip_give_the_same_install_command() {
+    use mnemonic_gui::app::{missing_binary_tooltip, CliTab};
+    let words = |s: &str| {
+        s.split_whitespace()
+            .map(String::from)
+            .collect::<BTreeSet<_>>()
+    };
+    let readme: Vec<_> = read("README.md").lines().map(words).collect();
+    for tab in [
+        CliTab::Mnemonic,
+        CliTab::Md,
+        CliTab::Ms,
+        CliTab::Mk,
+        CliTab::Mr,
+        CliTab::Mt,
+    ] {
+        let tip = missing_binary_tooltip(tab);
+        let command = tip
+            .lines()
+            .find(|l| l.starts_with("cargo install"))
+            .unwrap();
+        assert!(
+            readme.contains(&words(command)),
+            "not in the README: {command}"
+        );
+    }
+}
+
+/// Review F-M4 / r2-n2: README "Install" and the CHANGELOG G1 entry tell a
+/// GUI-only upgrader that Runs need the pinned CLI versions.
+#[test]
+fn readme_and_changelog_say_runs_need_the_pinned_cli_versions() {
     let readme = read("README.md");
     let install =
         &readme[readme.find("## Install").unwrap()..readme.find("## Screenshots").unwrap()];
-    assert!(install.contains("Upgrading the GUI alone is not enough for secret-bearing runs"));
+    assert!(install.contains("Upgrading the GUI alone is not enough."));
+    assert!(install.contains("Before every Run"));
     assert!(install.contains("pinned version above\nor newer"));
     let changelog = read("CHANGELOG.md");
     // The unreleased prose sits between the top and the first release heading.

@@ -142,7 +142,8 @@ fn i6_a_run_that_cannot_start_drops_the_old_result() {
 
 #[test]
 fn i6_a_new_run_drops_the_old_result() {
-    let _d = only_program(Some("#!/bin/sh\necho new\n"));
+    // Every Run asks for the version first.
+    let _d = only_program(Some("#!/bin/sh\necho ms 99.0.0\n"));
     let mut h = staged("encode");
     press_run(&mut h);
     assert!(h.state().last_run.is_some(), "{:?}", error(&h));

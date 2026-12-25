@@ -79,5 +79,5 @@ fn the_live_gui_schema_default_is_still_the_named_exception_value() {
             }
         }
     }
-    assert_eq!(seen, 4, "encode, decode, verify, inspect");
+    assert_eq!(seen, 3, "encode, decode, inspect");
 }

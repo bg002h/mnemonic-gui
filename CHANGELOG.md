@@ -3,6 +3,47 @@
 All notable changes to `mnemonic-gui` are recorded here. Follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## mnemonic-gui [0.74.0] — 2026-12-25
+
+What a form shows is now what its command says, and the program is made for the newest releases of the seven tools.
+
+### Money: check these first
+
+- Bundle with a plain descriptor sends the account the form shows. It used to send `--account 0` under any number, so the cards were those of account 0. Beside a descriptor with places for its keys (`@0`) `mnemonic` refuses another account and says why: write the account into the key's path. Beside a descriptor that holds its keys, or an import envelope, the form stops Run and says that the account, or a slot, is not used; with `--descriptor-file` the form cannot see this, so leave the account at 0. If you made a bundle that way with an account other than 0, compare its first address with your wallet.
+- The slot editor and the archetype forms state the number of keys. Run stops if the command leaves one out. If you made a multisig with an earlier version, compare its number of keys with what you meant.
+- A slot whose seed is not saved stays in the form after a restart, empty and marked `enter again`; it used to disappear, and the same form then made a wallet with one key fewer. A public repeating field comes back with as many rows as it had. The rows of a secret field, such as `--share` or `--ms1`, do not come back: the form says that they were not saved, so enter every one of them again. The same line stands at an empty passphrase. A draft of an earlier version has already lost its seed slots; the program says so when it reads one.
+- An empty row no longer drops out of a command without a word: a slot, or a row of any repeating field, stops Run and Copy and is named, `Slot @2.phrase is empty: fill it in or remove it.` A 2-of-3 form with an empty third slot used to make a 2-of-2. The same holds for a `mr` seat row without its file or language, and for a file field that holds `-` where the tool takes no `-`.
+- **Changed addresses: the `tiered-recovery` scheme of Build descriptor makes another wallet from the same keys.** `mnemonic` 0.115.0 keeps the primary keys in the order you enter them (`multi`); the earlier releases sorted them (`sortedmulti`). For a wallet made with an earlier release, keep its descriptor, its cards and every seed; do not make it again from its keys.
+
+### New refusals, and what to type instead
+
+Upgrading the GUI alone is not enough: before every Run the GUI refuses a `mnemonic` older than 0.115.0, an `md` older than 0.27.0, an `ms` older than 0.28.0, an `mk` older than 0.23.0, an `mr` older than 0.1.0-alpha.7, an `mt` older than 0.6.0 or an `me` older than 0.17.0 (all seven floors move). Install all seven pinned CLI versions: they are listed in the README's "Install" section. `mr` has no release archive, so the constellation installer does not install it: use the `cargo install` line in that section.
+
+- The version check now runs before every Run, not only before one that carries a secret: an old `md`, `mk`, `mr` or `mnemonic` is refused on public runs too. Install the pinned releases.
+- `mnemonic` refuses a passphrase with a space at either end, and a path in which a hardening mark looks forgotten. When you mean it, tick `--passphrase-exact` or `--path-exact`. The boxes are not saved: tick them again for the next session. A tab or a letter outside ASCII in a passphrase is refused by every command that makes something; restore and verify bundle still take it. So: type the passphrase without the space, and write a path with `h` as the hardening mark (`m/84h/1h/0h`), or tick the box. For a tab or a letter outside ASCII there is no box: a new wallet takes a passphrase of printable ASCII characters.
+- A path of the other network's coin type is refused by `mnemonic`, `md`, `mk` and `me`. The GUI has no control for the override. Type the coin type of the chosen network (`0h` on mainnet, `1h` on a test network), or choose the network the path belongs to.
+- `mk encode` stops Run until one of its three policy-binding fields is filled: fill in `--policy-id-stub`, `--from-md1` or `--from-md1-set`.
+
+### Changed
+
+- The tip of a greyed tab gives the whole install command, with the release this version is made for. For `me` it names the release archive.
+- Convert offers the script type `p2pkh`.
+- `ms hashlock` can make a new phrase with `--random-phrase`. It is shown once, masked until you press reveal, also with "show stderr" off. Neither it nor `--random` ever replaces a file.
+- `mr member` takes `--next`, and Import wallet names the accounts of a Coldcard file (`bip44`, `bip49`, `bip84`, `bip86`) for `--select-descriptor`.
+- The `mt` forms no longer hold fields that their command only refused.
+- A revealed secret result can no longer be selected with the mouse. Ctrl+C on it asks the question the Copy button asks. The public mk1 and md1 lines of such a result can still be selected.
+- A result goes away once the form changes or the next run is cancelled, and a line says so. The addresses of one passphrase used to stay on the screen after another was typed, with nothing to tell them apart. Write down what a result shows before you change the form.
+
+### Fixed
+
+- Verify bundle and Import wallet send an empty `--ms1` row that stands beside a filled one: it marks the key at that place as watch-only. It used to be left out, so Verify bundle called a correct multisig backup a mismatch when the first key had no seed card. The rows now name their key. In Verify bundle, seed cards sorted from "Cards (any kind)" go to the rows of the keys whose seed the form holds.
+- Convert takes a `--path` for the targets `xpub` and `xprv`. It was greyed out, and a path that was already typed was left out of the command.
+- The window that asks before a run with a secret scrolls its command, so Run and Cancel are always in reach. With the cards of a multisig they lay below the screen.
+- "More signatures than keys" counts the keys, not the rows of the slots.
+- The message of a stopped run goes away when you change the tab or the form.
+- A `--xpub` field takes the `account_xpub:` line as `ms derive` prints it.
+- "Edit as tree" and Validate in the descriptor builder pass the form's network to the toolkit, so they work on the test networks.
+
 ## mnemonic-gui [0.73.1] — 2026-12-24
 
 Fixes from a second walk through the program as a new holder.
@@ -114,7 +155,6 @@ Upgrading the GUI alone is not enough: before a secret-bearing Run the GUI refus
 Pin move to ms-cli v0.24.0, and a dependency security bump. Only the `ms` pin changes; every other pin in `pinned-upstream.toml` is as in 0.68.0.
 
 - **Dependency advisory fix.** `serde_json` is now 1.0.157 (RUSTSEC-2026-0649 and RUSTSEC-2026-0650). Nothing else in the dependency lock moved.
-
 - **Pin ms-cli v0.24.0 (was v0.23.0).** mnemonic-toolkit v0.110.0, md-cli v0.23.0 and mk-cli v0.19.0 stay. `ms gui-schema` is byte-identical to 0.23.0, so no form, flag or default changes. The schema's `pinned_version` floor moves with the tag: a secret-bearing Run now refuses an `ms` older than 0.24.0. The README install line and the secret-channel identity files (`measured_with.json` with the new sha256, `reinterpret.json`) move too. The one output change the GUI shows is the `ms hashlock` card, which now names ms-cli 0.24.0.
 - **Secret channels re-measured** against ms 0.24.0 on the installer's binaries: no row, plan or Copy recipe changed, only the version strings and the identity file.
 - **CI.** `schema-mirror.yml` INSTALLER_SHA is now da9863a5, the toolkit merge commit (tk#297) whose installer ships ms 0.24.0; every other installer pin is unchanged.
@@ -157,6 +197,8 @@ Upgrading the GUI alone is not enough: before a secret-bearing Run the GUI refus
 - **`gui-render`** depicts the button as ` [browse:open]`, ` [browse:save]` or ` [browse:dir]` on each scalar path row, and the faithfulness gate checks it against the real render (the button is there, and a click asks for exactly that dialog). The manual's `.gui` form renders change on every form with a path field.
 
 ## mnemonic-gui [0.65.0] — 2026-12-01
+
+Internal cleanup removed unused code (#75) and revised documentation (#78).
 
 Upgrading the GUI alone is not enough: before a secret-bearing Run the GUI refuses a `mnemonic` older than 0.110.0, an `md` older than 0.23.0 or an `mk` older than 0.19.0 (`ms` stays at 0.22.0). Install the pinned CLI versions listed in the README's "Install" section.
 
@@ -203,7 +245,7 @@ Bug hunt 2026-11-25 fixes (G1–G5).
 - **G4 — paste warning matches the OS's channel path.** On an OS in `private_channels_on` (Linux) the warning no longer says the pasted value goes on the command line.
 - **G5 — pin comments.** `pinned-upstream.toml`'s header no longer describes a runtime soft-check or banner that did not exist; the `[md]`/`[mk]` comments describe the current pins. No pin moved (md-cli v0.21.1 waits for the toolkit installer; mk has no newer tag).
 
-Flag renames (2026-11-26, `--scheme` / `--origin-path`). The GUI invokes and mirrors the new spellings of the sibling CLIs (toolkit, `md` and `ms` branches `claude/project-thread-0jg5n7`). Toolkit 0.108.0, `md` 0.22.1 and `ms` 0.22.0 are the first releases that carry the rename; the re-pin below moves the pins to them (FOLLOWUPS `scheme-origin-path-rename-pin-bump`).
+Flag renames (2026-11-26, `--scheme` / `--origin-path`). The GUI invokes and mirrors the new spellings of the sibling CLIs (toolkit, `md` and `ms` branches `claude/project-thread-0jg5n7`). Toolkit 0.108.0, `md` 0.22.1 and `ms` 0.22.0 are the first releases that carry the rename; the re-pin below moves the pins to them.
 
 - **`mnemonic`:** `bundle`, `verify-bundle`, `convert`, `export-wallet` and `restore` emit `--scheme` (was `--template`); `build-descriptor` emits `--scheme` (was `--archetype`), including the tree-mode "load from scheme" run (`--scheme … --emit-spec`). Same values; help says "named wallet scheme". The build-descriptor mode selector reads "Scheme" (was "Archetype").
 - **`md compose`:** `--scheme` (was `--preset`). `md`'s other `--template` flags are BIP 388 template text and are unchanged.
@@ -213,8 +255,12 @@ Flag renames (2026-11-26, `--scheme` / `--origin-path`). The GUI invokes and mir
 - **Tests:** flag strings follow the rename; `design/measurements/secret-channels/shapes.py` (live input to the T1/T3'/T6–T8 tests) types `--scheme`. The older measurement scripts (`cases*.py`, `*.sh`) are left as recorded; they run through the hidden aliases.
 - **`convert` gains `--phrase-out-dir DIR` (a directory picker) and `--name-with-passphrase-fp`** (toolkit PR 232, `SPEC_convert_phrase_out_dir`). The phrase is saved to a new owner-only file instead of printed. `--phrase-out-dir` is greyed out unless `--to` includes `phrase`; `--name-with-passphrase-fp` is greyed out until `--phrase-out-dir` is set. Toolkit 0.108.0 ships the flags.
 
+### Linux packaging and startup
+
 - **No more musl GUI archives.** The `*-linux-musl.tar.gz` assets shipped since 0.51.0 built and packaged, but could not open a window: a static-pie musl binary cannot `dlopen`, and winit loads Xlib, xkbcommon and Wayland that way (measured on the 0.63.1 x86_64 asset under Xvfb: `XNotSupported(LibraryOpenError(... "Dynamic loading not supported"))`). The two musl rows are dropped from `build.yml`, and the 0.51.0 entry's "fully-static, dependency-free Linux GUI" claim no longer holds. On a musl system (Alpine, Void musl), build the GUI from source; the toolkit installer already does this. The gnu archives are unchanged.
 - **Start-up smoke test in CI.** `scripts/gui-start-smoke.sh` runs the x86_64 gnu release build under Xvfb and fails unless a window opens within 30 s, so an archive that cannot start fails the build instead of shipping. It passes on the 0.63.1 gnu asset and fails on the 0.63.1 musl asset.
+
+### Tree fields and schema checks
 
 - **Tree key fields: the persist allowlist and the xprv mask see past `]` (#47).** A tree `key`/`keys[i]` value is judged as a whole, not only after its last `]`: a private key anywhere in it (`tprv…]tpub…`, `tpub… tprv…`, `[origin]tprv…]tpub…`) is masked on screen, gets the amber hint and is no longer written to `state.json`. A key being typed (any prefix of an honest key, a half-typed origin) still persists.
 - **Tree key fields: a persisted key must have the shape of a public key (#54).** Before it is saved, a `key`/`keys[i]` value must be one base58 run of at most 111 characters plus path characters (`0-9 / h H ' < > ; *`, digit runs of at most 10), and must hold no WIF and no 64-character hex run; otherwise the saved copy is blank. Leading and trailing whitespace is ignored for the judgement. The on-screen field is never changed. A line under each key field now says why: `⚠ not an extended public key: this value will not be saved`, `incomplete: …` (origin, fingerprint, `{n} of 111 key characters`) or `⚠ checksum fails: a character is wrong or swapped`.
@@ -230,7 +276,7 @@ Flag renames (2026-11-26, `--scheme` / `--origin-path`). The GUI invokes and mir
 - **`ms split --out` help** now says it refuses an existing file (`ms` 0.20.4; it used to overwrite).
 - **Secret channels re-measured** on the four new binaries (`measured_with.json` now names the new tags and sha256s). The channel table changes in one cell only: `ms hashlock --hashlock-phrase` given as `--flag=VALUE` is now byte-exact on ms 0.21.0 (`argv_eq_exact` true in `channel_table.json` and `bytes.json`); no source's channel changes. Differences: five argv-refusal rows now read "refused" (`verify-bundle --ms1`, `seed-xor combine --share phrase=`, `slip39 combine --share`, `ms-shares combine --share`, `import-wallet --ms1`), and one byte-fidelity cell (`mnemonic inspect --ms1`, suffix `\nX`) no longer differs between argv and channel. No secret reaches a channel it did not reach before.
 - **Tutorial:** all 50 shots re-rendered for the `Pinned: mnemonic 0.107.1` label. 47 differ only in that label. Three run shots (`tut-j3-09-build-descriptor-refusal-run`, `tut-j3-12-engrave-run`, `tut-j4-16-engrave-run`) also show the toolkit's own changed output text, and nine run transcripts under `tests/snapshots/tutorial` changed with it. The seven `mk` form snapshots grew by the new `--in` row.
-- **Docs:** README install tags, the DESIGN secret-channels generated blocks and the stale pin text follow the new pins.
+- **Docs:** Updated the DESIGN secret-channels generated blocks and stale pin text.
 
 ### Re-pin (prepared 2026-11-30)
 
@@ -239,7 +285,7 @@ Flag renames (2026-11-26, `--scheme` / `--origin-path`). The GUI invokes and mir
 - **Two new forms.** `mnemonic xpub-search address-of-seed` and `mnemonic verify-nonce` take the form count from 66 to 68 (`build.yml` step `census-68`; the unit-test census, the render-faithfulness check, the sweep and the secret-persistence counts follow). `verify-nonce --from` takes a test seed. It stays a secret source by content: a `phrase=`, `entropy=`, `seedqr=` or `ms1=` value is masked, never saved and sent over a private channel, like `--from` on `restore`.
 - **`export-wallet` and `restore` `--format` offer `coldcard-edge`.** `--accept-coin-type-mismatch` on the toolkit forms that take it is managed by the GUI: it is never shown and never put on the command line.
 - **`md address` and `md descriptor` gain `--allow-invalid-miniscript`** (`md` 0.22.1), a checkbox that renders a card whose policy is not valid miniscript (md refuses it otherwise; funds sent to such a wallet may be unspendable, or spendable without a signature). Ticking it opens a dialog, **Allow invalid miniscript?**, that says so; only its **Allow invalid miniscript** button ticks the box, and **Cancel**, Escape, Enter or a click outside leave it unticked (Cancel has focus). The tick is never saved or restored, clears when Run is clicked with it set, and a run that carries it shows md's stderr (its WARNING) even with **show stderr** off. Valid cards and `--template` are unaffected.
-- **Secret channels re-measured** on the four new binaries (`measured_with.json` names the new tags and sha256s). New rows: `verify-nonce --from` `phrase=`, `entropy=`, `seedqr=`, `ms1=` and `--passphrase`, each over `-` and `@env:` (`--passphrase` also `--passphrase-stdin`); `--from` `xprv=`, `wif=`, `bip38=`, `electrum-phrase=` and `minikey=` are refused by the CLI itself. Before this, `verify-nonce` with a secret `--from` had no table row, so the plan refused it ("input not measured") and the form could not run on Linux. `mnemonic convert --from minikey=` now also resolves `@env:` on the CLI side. The generated DESIGN blocks and the measurement fixtures (`fixtures/verify-nonce.psbt`, `verify-nonce-pw.psbt`) follow.
+- **Secret channels re-measured** on the four new binaries (`measured_with.json` names the new tags and sha256s). New rows: `verify-nonce --from` `phrase=`, `entropy=`, `seedqr=`, `ms1=` and `--passphrase`, each over `-` and `@env:` (`--passphrase` also `--passphrase-stdin`); `--from` `xprv=`, `wif=`, `bip38=`, `electrum-phrase=` and `minikey=` are not seed sources for verify-nonce and the GUI refuses them before Run. Before this, `verify-nonce` with a secret `--from` had no table row, so the plan refused it ("input not measured") and the form could not run on Linux. `mnemonic convert --from minikey=` now also resolves `@env:` on the CLI side. The generated DESIGN blocks and the measurement fixtures (`fixtures/verify-nonce.psbt`, `verify-nonce-pw.psbt`) follow.
 - **Snapshots:** two new form PNGs, and ten form PNGs re-rendered (the renames, `convert`'s new flags and the new `md` checkbox). All 50 tutorial shots are re-rendered for the `Pinned: mnemonic 0.108.0` label. Two run transcripts change with the toolkit's own text: `tut-j4-17-restore.stderr.txt` gains a note that cosigner @0 is the internal key and can spend alone by key path, and `tut-j4-19-bsms-unsupported.stderr.txt` now points to `--format descriptor` for a taproot watch-only setup.
 - **Tests:** `xpub_search_schema_mirror` fails if a subcommand was not checked, instead of passing with none checked.
 - **Docs:** README pins and the DESIGN secret-channels text follow the new pins.
@@ -397,6 +443,8 @@ This cycle is **pin-NEUTRAL for the three sibling CLIs** (`md-cli` / `ms-cli` / 
 - **Gates:** `schema_mirror` (mnemonic, against the v0.74.0 binary via `MNEMONIC_BIN`) GREEN incl. the new `word-card`; `schema_mirror_secret_drift`, `pin_coherence`, `readme_pin_coherence`, `gui_schema_conditional_drift`, `wire_shape_snapshot`, full `cargo test` GREEN; `cargo clippy --all-targets` clean. No `cargo fmt` (GUI has no fmt CI gate).
 
 ## mnemonic-gui [0.51.0] — 2026-06-23
+
+The fully static claim below was withdrawn. Version 0.64.0 discontinued the musl GUI archives.
 
 **SemVer-MINOR — fully-static musl GUI release binaries + a combined `SHA256SUMS` integrity asset.** The `build.yml` release matrix gains `x86_64-unknown-linux-musl` (native on `ubuntu-latest`) and `aarch64-unknown-linux-musl` (via `cross`) rows, so each `mnemonic-gui-v*` tag now also ships fully-static, dependency-free Linux GUI tarballs for air-gapped / Alpine / musl deployments alongside the existing gnu/darwin/windows assets. A new combined `SHA256SUMS` asset (emitted in the `release` job between artifact download and the GitHub-release publish) lets an air-gapped user verify any downloaded blob out-of-band. New user-visible release assets → MINOR.
 

@@ -143,7 +143,7 @@ jobs:
       # binary's sha256 against the cache.
       - name: install-pinned-release-binaries
         env:
-          INSTALLER_SHA: dd163975f4182bd2c1267ef287a38d2256b57b16
+          INSTALLER_SHA: e54af388ad35989137482d3207debcb2138f3aea
         run: |
           curl -fsSL --proto '=https' --tlsv1.2 \
             "https://raw.githubusercontent.com/bg002h/mnemonic-toolkit/$INSTALLER_SHA/scripts/install.sh" \
@@ -231,6 +231,14 @@ jobs:
           MT_BIN: mt
           ME_BIN: me
         run: cargo nextest run --workspace --no-fail-fast
+
+      # These rows are ignored in a plain run because they need the released
+      # tools; they fail here if a tool is missing.
+      - name: journey-real-tool-rows
+        env:
+          MNEMONIC_BIN: mnemonic
+          MK_BIN: mk
+        run: cargo nextest run --test journey_b_presets --run-ignored ignored-only --no-fail-fast
 
       # nextest does not run doc-tests; this step keeps them.
       - name: cargo-test-doc

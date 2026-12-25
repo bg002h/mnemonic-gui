@@ -231,7 +231,7 @@ pub const ARCHETYPE_SPECS: &[ArchetypeSpec] = &[
     },
     ArchetypeSpec {
         id: "tiered-recovery",
-        summary: "primary sorted multisig OR a timelocked recovery threshold \
+        summary: "primary multisig OR a timelocked recovery threshold \
                   of distinct keys",
         params: &[
             ArchetypeParamSpec {

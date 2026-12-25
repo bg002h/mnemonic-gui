@@ -108,6 +108,7 @@ fn b_all_five_forms_are_mirrored_with_the_design_tables_kinds() {
         ("--hex", true),
         ("--in", false),
         ("--random", false),
+        ("--random-phrase", false),
     ] {
         assert_eq!(
             h.flags.iter().find(|x| x.name == f).unwrap().secret,
@@ -269,7 +270,7 @@ fn b5_kind_choose_blocks_run_and_all_kinds_emits_nothing_with_a_banner() {
 fn b5_one_source_random_needs_out_and_phrase_only_flags() {
     let h = hashlock();
     let st = hl("sha256");
-    for f in ["--hex", "--in", "--random"] {
+    for f in ["--hex", "--in", "--random", "--random-phrase"] {
         assert_eq!(vis(h, &st, f), Visibility::Disabled, "phrase wins over {f}");
     }
     assert_eq!(vis(h, &st, "--method"), Visibility::Visible);
@@ -281,6 +282,16 @@ fn b5_one_source_random_needs_out_and_phrase_only_flags() {
     st.values
         .push(("--out".into(), FlagValue::Path("/tmp/x".into())));
     assert_eq!(vis(h, &st, "--out"), Visibility::Visible);
+    // a new phrase: like --random, but a phrase takes a method and a record
+    let st = FormState::from_pairs(vec![("--random-phrase", FlagValue::Boolean(true))]);
+    assert_eq!(vis(h, &st, "--out"), Visibility::Required);
+    assert_eq!(vis(h, &st, "--replace"), Visibility::Disabled);
+    assert_eq!(vis(h, &st, "--method"), Visibility::Visible);
+    assert_eq!(vis(h, &st, "--emit-record"), Visibility::Visible);
+    let both = ["--random", "--random-phrase"].map(|f| (f, FlagValue::Boolean(true)));
+    let st = FormState::from_pairs(both);
+    assert_eq!(vis(h, &st, "--random-phrase"), Visibility::Disabled, "one source");
+    assert_eq!(vis(h, &st, "--method"), Visibility::Disabled);
     // the plate positional wins over everything
     let mut st = hl("sha256");
     st.secret_widgets.insert(

@@ -10,7 +10,10 @@
 //! `tests/conditional_visibility.rs` enumerates EVERY active constraint
 //! as a discrete test cell — drift surfaces as a test failure.
 
-use crate::schema::{FlagValue, FlagVisibility, FormState, Visibility};
+use crate::form::invocation::{is_at_default, is_gui_managed_flag};
+use crate::schema::{
+    FlagSchema, FlagValue, FlagVisibility, FormState, SubcommandSchema, Visibility,
+};
 
 /// SPEC §6.10.7 single-sig template set, mirrored from
 /// `mnemonic-toolkit::CliTemplate::is_multisig()` source-of-truth at
@@ -225,10 +228,10 @@ pub fn bundle(state: &FormState) -> FlagVisibility {
         vis.push(("--threshold", Visibility::Disabled));
         vis.push(("--multisig-path-family", Visibility::Disabled));
         // v0.17.0 SPEC §6.10.7 row 12 (DESCRIPTOR_WITH_NONZERO_ACCOUNT):
-        // --account is pinned to 0 when --descriptor is present AND the
-        // descriptor is canonical. PinValue REPLACES user-typed value in
-        // argv per §6.10.4 emission table — distinct from Disabled which
-        // would suppress.
+        // the tool takes only --account 0 when --descriptor is present AND
+        // the descriptor is canonical. The entry mirrors the tool's rule for
+        // the drift gate; the value the form shows is sent all the same, and
+        // the tool refuses another one by name (promise hunt 2026-12-24 F1).
         //
         // v0.8.0 Phase 6 R4 C1 fold (SPEC §6.10.7 row 12 amendment) — the
         // pin is canonicity-gated. Non-canonical descriptors (per SPEC
@@ -368,10 +371,13 @@ pub fn template_slot_count_warning(template: Option<&str>, slot_count: usize) ->
     None
 }
 
-/// `verify-bundle` subcommand conditionals.
-///
+// These inputs let clap defer the scheme decision to the card verifier.
+fn verify_scheme_optional(state: &FormState) -> bool {
+    state.has_value("--md1") || state.has_value("--bundle-json") || state.has_positional(0)
+}
+
 /// Upstream (`crates/mnemonic-toolkit/src/cmd/verify_bundle.rs`):
-///   :28 `--scheme`     required_unless_present_any = ["descriptor", "descriptor_file"]
+///   :28 `--scheme`     required_unless_present_any = ["descriptor", "descriptor_file", "md1", "bundle_json", "extra_strings"]
 ///   :32 `--descriptor`   conflicts_with = "descriptor_file"
 ///   :51 (v0.13.0 drift fix) `--passphrase-stdin` conflicts_with = "passphrase"
 ///   :54 `--ms1`          conflicts_with = "bundle_json"
@@ -392,7 +398,7 @@ pub fn verify_bundle(state: &FormState) -> FlagVisibility {
     let template_is_single_sig = template_is_in(state, SINGLE_SIG_TEMPLATES);
 
     // Descriptor-side mutual-required-one-of + XOR.
-    if !has_descriptor && !has_descriptor_file {
+    if !has_descriptor && !has_descriptor_file && !verify_scheme_optional(state) {
         vis.push(("--scheme", Visibility::Required));
     }
     if has_descriptor_file {
@@ -554,12 +560,12 @@ pub fn convert(state: &FormState) -> FlagVisibility {
     //              xpub→address; toolkit refuses with refusal_address_no_path)
     // --path is mandatory for these edges regardless of --scheme
     // (template feeds script-type, NOT path inference — line 1465 only
-    // routes to script_type_from_template). Disable when --to has none
-    // of {wif, bip38, address}.
+    // routes to script_type_from_template). For xpub and xprv the path is
+    // taken beside or instead of --scheme (promise hunt 2026-12-24 M1), so it
+    // stays open. The tool refuses it for the other targets.
     if to_has_wif || to_has_bip38 || to_has_address {
         vis.push(("--path", Visibility::Required));
-    }
-    if !to_has_wif && !to_has_bip38 && !to_has_address {
+    } else if !to_has_xpub && !to_has_xprv {
         vis.push(("--path", Visibility::Disabled));
     }
 
@@ -578,7 +584,10 @@ pub fn convert(state: &FormState) -> FlagVisibility {
     if !to_contains(state, "phrase") {
         vis.push(("--phrase-out-dir", Visibility::Disabled));
     }
-    if !state.has_value("--phrase-out-dir") || !to_contains(state, "phrase") {
+    if !state.has_value("--phrase-out-dir")
+        || !to_contains(state, "phrase")
+        || !(has_passphrase || has_passphrase_stdin)
+    {
         vis.push(("--name-with-passphrase-fp", Visibility::Disabled));
     }
 
@@ -597,6 +606,13 @@ pub fn convert(state: &FormState) -> FlagVisibility {
 /// the pair "Mutually-required-one-of." (Same posture would apply to any
 /// similar runtime pre-check in a future subcommand.)
 pub fn export_wallet(state: &FormState) -> FlagVisibility {
+    if state.has_value("--from-import-json") {
+        return vec![
+            ("--scheme", Visibility::Disabled),
+            ("--descriptor", Visibility::Disabled),
+            ("--taproot-internal-key", Visibility::Disabled),
+        ];
+    }
     let mut vis = Vec::new();
     let has_descriptor = state.has_value("--descriptor");
     let has_template = state.has_value("--scheme");
@@ -733,10 +749,10 @@ pub fn derive_child(state: &FormState) -> FlagVisibility {
     vis
 }
 
-/// v0.2 D.2: `ms encode` conditionals.
+/// Phrase, file and entropy sources for `ms encode` and `ms split`.
 ///
 /// Upstream: `--phrase` XOR `--hex` (required_one_of with mutual
-/// exclusion); `--language` is ignored when `--hex` is supplied.
+/// exclusion); hide `--language` for raw entropy.
 pub fn ms_encode(state: &FormState) -> FlagVisibility {
     let mut vis = Vec::new();
     let has_phrase = state.has_value("--phrase");
@@ -751,7 +767,7 @@ pub fn ms_encode(state: &FormState) -> FlagVisibility {
     if has_hex {
         vis.push(("--phrase", Visibility::Disabled));
         vis.push(("--in", Visibility::Disabled));
-        // --language is ignored when --hex is supplied (upstream help).
+        // An entropy card carries no language. A non-English value is refused.
         vis.push(("--language", Visibility::Hidden));
     }
     if has_in {
@@ -803,8 +819,24 @@ pub fn mk_encode(state: &FormState) -> FlagVisibility {
     if SINGLE_CARD.iter().any(|f| state.has_value(f)) {
         vis.push(("--in", Visibility::Disabled));
     }
+    // gui-journey-no-guidance-order: mk refuses a card bound to no wallet
+    // policy (with `--in` too); any one of the three binds it.
+    if !has_policy_binding(state) {
+        for flag in POLICY_BINDING {
+            vis.push((flag, Visibility::Required));
+        }
+    }
     vis
 }
+
+const POLICY_BINDING: [&str; 3] = ["--policy-id-stub", "--from-md1", "--from-md1-set"];
+
+fn has_policy_binding(state: &FormState) -> bool {
+    POLICY_BINDING.iter().any(|f| state.has_value(f))
+}
+
+const FILL_ONE_POLICY_BINDING: &str =
+    "Fill one of --policy-id-stub, --from-md1 or --from-md1-set first.";
 
 /// v0.2 D.3: `md encode` conditionals.
 ///
@@ -1007,6 +1039,9 @@ fn three_way_card_at_least_one(state: &FormState) -> FlagVisibility {
 /// accepts any non-empty subset (1, 2, or 3 cards) in a single
 /// invocation and emits its own diagnostic if all three are empty.
 pub fn repair(state: &FormState) -> FlagVisibility {
+    if state.has_value("--in") {
+        return Vec::new();
+    }
     three_way_card_at_least_one(state)
 }
 
@@ -1244,11 +1279,11 @@ pub fn md_decompose(state: &FormState) -> FlagVisibility {
 }
 
 /// B5 `ms hashlock`: exactly ONE source — the `<ms1>` plate, the phrase,
-/// `--hex`, `--in` or `--random` — the first filled wins and the others grey
-/// out (R0 M6; otherwise phrase + hex would reach the planner's `two-stdin`
-/// refusal instead of "exactly one source"). `--random` requires `--out`
-/// ("--random needs --out FILE", exit 64). `--method` and `--emit-record` are
-/// phrase-source only ("--emit-record needs a phrase", exit 64).
+/// `--hex`, `--in`, `--random` or `--random-phrase` — the first filled wins and
+/// the others grey out (R0 M6; otherwise phrase + hex would reach the planner's
+/// `two-stdin` refusal instead of "exactly one source"). The two random ones
+/// require `--out` ("--random needs --out FILE", exit 64). `--method` and
+/// `--emit-record` are for a phrase only ("--emit-record needs a phrase", exit 64).
 pub fn ms_hashlock(state: &FormState) -> FlagVisibility {
     let mut vis = ms_one_input_source(
         state,
@@ -1258,31 +1293,66 @@ pub fn ms_hashlock(state: &FormState) -> FlagVisibility {
             "--hex",
             "--in",
             "--random",
+            "--random-phrase",
         ],
         true,
     );
-    // ms refuses `--replace` with `--random` (exit 64). A `--random` that
-    // another source greys out does not run, so it takes nothing away.
-    let random_runs = state.has_value("--random")
-        && !vis.contains(&("--random", Visibility::Disabled));
+    // ms refuses `--replace` with `--random` and `--random-phrase` (exit 64).
+    // One that another source greys out does not run, so it takes nothing away.
+    let runs = |name: &'static str| {
+        state.has_value(name) && !vis.contains(&(name, Visibility::Disabled))
+    };
+    let new_phrase = runs("--random-phrase");
+    let random_runs = runs("--random") || new_phrase;
     if random_runs {
         vis.push(("--replace", Visibility::Disabled));
     }
     let phrase_wins = !state.has_value("positional:ms1") && state.has_value("--hashlock-phrase");
-    if !phrase_wins {
+    if !phrase_wins && !new_phrase {
         vis.push(("--method", Visibility::Disabled));
         vis.push(("--emit-record", Visibility::Disabled));
     }
-    if state.has_value("--random") && !state.has_value("--out") {
+    if random_runs && !state.has_value("--out") {
         vis.push(("--out", Visibility::Required));
     }
     vis
+}
+
+/// The pinned toolkit checks account templates at both window endpoints
+/// (xpub_search/candidate_paths.rs::check_add_paths). Do not expand a scan
+/// here or print the user's input in a diagnostic.
+fn bad_search_path(state: &FormState) -> bool {
+    use bitcoin::bip32::DerivationPath;
+    let number = |key| state.number_value(key).and_then(|n| u32::try_from(n).ok());
+    let lo = number("--min-account").unwrap_or(0);
+    let mut hi = lo.saturating_add(number("--number-of-accounts").unwrap_or(20));
+    if let Some(max) = number("--max-account") {
+        hi = hi.max(max.saturating_add(1));
+    }
+    state.values.iter().any(|(name, row)| match row {
+        FlagValue::Text(path) if name == "--add-path" && !path.is_empty() => {
+            if path.contains("account") {
+                lo < hi && [lo, hi - 1].into_iter().any(|account| {
+                    path.replacen("account", &account.to_string(), 1)
+                        .parse::<DerivationPath>()
+                        .is_err()
+                })
+            } else {
+                path.trim().is_empty() || path.parse::<DerivationPath>().is_err()
+            }
+        }
+        _ => false,
+    })
 }
 
 /// DESIGN §B5: Run is disabled until a `--kind` is chosen. Omitting `--kind`
 /// puts a sha256 record on stdout (the F-553 pipe hazard), so the "(choose)"
 /// sentinel is not a default. `None` = Run may proceed.
 pub fn run_blocker(cli: &str, sub: &str, state: &FormState) -> Option<&'static str> {
+    choice_blocker(cli, sub, state).or_else(|| input_blocker(cli, sub, state))
+}
+
+fn choice_blocker(cli: &str, sub: &str, state: &FormState) -> Option<&'static str> {
     if cli == "ms" && sub == "hashlock" {
         let kind = state.dropdown_value("--kind").unwrap_or("");
         if kind.is_empty() {
@@ -1291,6 +1361,9 @@ pub fn run_blocker(cli: &str, sub: &str, state: &FormState) -> Option<&'static s
                  whatever your wallet's kind is",
             );
         }
+    }
+    if cli == "mk" && sub == "encode" && !has_policy_binding(state) {
+        return Some(FILL_ONE_POLICY_BINDING);
     }
     // Journey 2026-12-23 i11: without a network mr takes main, and a signet
     // card reads as another wallet with exit 0. Measured on the pinned mr:
@@ -1318,7 +1391,7 @@ pub fn run_blocker(cli: &str, sub: &str, state: &FormState) -> Option<&'static s
     {
         match sub {
             "bundle" => return Some(CHOOSE_BUNDLE_SCHEME),
-            "verify-bundle" => return Some(CHOOSE_VERIFY_SCHEME),
+            "verify-bundle" if !verify_scheme_optional(state) => return Some(CHOOSE_VERIFY_SCHEME),
             _ => {}
         }
     }
@@ -1368,17 +1441,254 @@ pub fn run_blocker(cli: &str, sub: &str, state: &FormState) -> Option<&'static s
     if crate::form::card_intake::unsorted_count(cli, sub, state) > 0 {
         return Some(crate::form::card_intake::UNSORTED_BLOCK);
     }
+    if cli == "mnemonic"
+        && sub == "export-wallet"
+        && state.has_value("--from-import-json")
+        && (state.has_value("--scheme") || state.has_value("--descriptor"))
+    {
+        return Some("Clear --from-import-json before changing the scheme or descriptor. Use only one source.");
+    }
+    // convert.rs::needs_env_sentinel_resolution only resolves secret nodes.
+    if cli == "mnemonic" && sub == "convert" && state.values.iter().any(|(name,row)| {
+        name == "--from" && matches!(row, FlagValue::NodeValueComposite { node, value }
+            if matches!(node.as_str(), "xpub" | "fingerprint") && value.starts_with("@env:"))
+    }) {
+        return Some("Convert needs the public xpub or fingerprint itself. It cannot read that node from an environment variable.");
+    }
     None
 }
 
-/// Does this form have a `--network` list that begins with `mainnet`?
-fn takes_mainnet_unasked(cli: &str, sub: &str) -> bool {
-    let schema = match cli {
+/// The stops for an input that is missing or malformed. They name no row.
+fn input_blocker(cli: &str, sub: &str, state: &FormState) -> Option<&'static str> {
+    if cli == "mr"
+        && state.values.iter().any(|(flag, row)| {
+            matches!(flag.as_str(), "--seed-language" | "--passphrase-file")
+                && matches!(row, FlagValue::NodeValueComposite { node, value }
+                if node.trim().is_empty() != value.is_empty())
+        })
+    {
+        return Some("Enter both a seed number and its language or file path, or clear the row.");
+    }
+    if cli == "mnemonic" && sub == "xpub-search-address-of-seed" && bad_search_path(state) {
+        return Some("Check --add-path. Use a path such as m/0h or m/84h/0h/account'.");
+    }
+    let has_source = state.has_value(STDIN_FIELD_KEY) || state.has_value("--in")
+        || (cli == "me" && sub == "seal" && state.has_value("--plaintext"));
+    if matches!(
+        (cli, sub),
+        ("me", "ndef" | "seal" | "sysw-pack") | ("mt", "encode" | "decode" | "verify" | "inspect")
+    ) && !has_source
+    {
+        return Some("Enter the input or choose a file with --in.");
+    }
+    None
+}
+
+/// Why Run and Copy are off, if they are: a choice to make, a field the
+/// program would not use, a field or row the command would leave out without a
+/// word (it is named, so it comes before the stops that name none), then
+/// `input_blocker`.
+pub fn run_block_text(cli: &str, sub: &str, state: &FormState) -> Option<String> {
+    choice_blocker(cli, sub, state)
+        .map(str::to_string)
+        .or_else(|| not_used_blocker(cli, sub, state))
+        .or_else(|| left_out_blocker(cli, sub, state))
+        .or_else(|| input_blocker(cli, sub, state).map(str::to_string))
+}
+
+/// Review of #111: beside a descriptor that holds its own keys, or an import
+/// envelope, `mnemonic` takes another account and any slot with exit 0 and
+/// does not use them, so the cards were not those the form showed. What a
+/// `--descriptor-file` holds the form cannot see.
+fn not_used_blocker(cli: &str, sub: &str, state: &FormState) -> Option<String> {
+    if cli != "mnemonic" || !matches!(sub, "bundle" | "verify-bundle" | "export-wallet") {
+        return None;
+    }
+    let descriptor = !state.has_value("--descriptor-file")
+        && state.text_value("--descriptor").is_some_and(descriptor_holds_its_keys);
+    let envelope = sub == "bundle" && state.has_value("--import-json");
+    if let Some(n) = state.number_value("--account").filter(|n| *n != 0) {
+        if descriptor || envelope {
+            let source = if descriptor { "descriptor" } else { "envelope" };
+            return Some(format!(
+                "--account {n} is not used: the {source} holds its own keys and paths. Set it to 0."
+            ));
+        }
+    }
+    // An empty slot too: "fill it in" would lead back here.
+    let source = if descriptor {
+        "descriptor"
+    } else if sub == "export-wallet" && state.has_value("--from-import-json") {
+        "envelope"
+    } else {
+        return None;
+    };
+    if only_the_forms_own_slot(sub, state) {
+        return None;
+    }
+    let row = state.slots.rows_sorted().into_iter().next()?;
+    Some(format!(
+        "Slot @{}.{} is not used: the {source} holds its own keys. Remove the slot.",
+        row.index,
+        row.subkey.as_str()
+    ))
+}
+
+/// A descriptor with keys in it, not places (`@0`) for them. A wallet policy
+/// (`{...}`) brings its keys beside its places.
+fn descriptor_holds_its_keys(d: &str) -> bool {
+    let d = d.trim();
+    let has_place = d.as_bytes().windows(2).any(|w| w[0] == b'@' && w[1].is_ascii_digit());
+    !d.is_empty() && (d.starts_with('{') || !has_place)
+}
+
+/// Promise hunt 2026-12-24 F2: a row that holds nothing is left out of the
+/// command, and a 2-of-3 form made a 2-of-2 with exit 0. The first such row of
+/// the form is named, and so is a file field whose `-` the tool does not take.
+///
+/// A row that the form puts there itself (the first of a required field, an
+/// archetype's single key, a positional) is an open question like any empty
+/// field: alone it stops nothing.
+fn left_out_blocker(cli: &str, sub: &str, state: &FormState) -> Option<String> {
+    use crate::schema::{FlagKind, SeatValue};
+    let sub = form_schema(cli)?.subcommands.iter().find(|s| s.name == sub)?;
+    if sub.allows_slots && !only_the_forms_own_slot(sub.name, state) {
+        if let Some(r) = state.slots.rows_sorted().into_iter().find(|r| r.value.trim().is_empty()) {
+            let slot = format!("@{}.{}", r.index, r.subkey.as_str());
+            return Some(format!("Slot {slot} is empty: fill it in or remove it."));
+        }
+    }
+    let vis = sub.conditional.map(|f| f(state)).unwrap_or_default();
+    let off = |name: &str| {
+        vis.iter()
+            .find(|(k, _)| *k == name)
+            .is_some_and(|(_, v)| matches!(v, Visibility::Hidden | Visibility::Disabled))
+    };
+    let single_key = |name: &str| {
+        crate::form::mode_predicates::active_archetype(state)
+            .filter(|_| sub.name == "build-descriptor")
+            .is_some_and(|a| a.params.iter().any(|p| p.flag == name && !p.repeatable))
+    };
+    for flag in sub.flags {
+        if (flag.name == "--slot" && sub.allows_slots)
+            || crate::form::invocation::is_gui_managed_flag(flag.name)
+            || off(flag.name)
+        {
+            continue;
+        }
+        let values = || state.values.iter().filter(|(k, _)| k == flag.name).map(|(_, v)| v);
+        if matches!(flag.kind, FlagKind::Path { stdio_sentinel: false, .. })
+            && values().any(|v| matches!(v, FlagValue::Path(p) if p == "-"))
+        {
+            return Some(format!("{} takes no \"-\": enter the name of a file.", flag.name));
+        }
+        if !flag.repeating
+            || crate::form::invocation::empty_row_is_a_value(cli, sub.name, flag.name)
+        {
+            continue;
+        }
+        let seat = |v: &FlagValue| match (&flag.kind, v) {
+            (FlagKind::SeatRow(k), FlagValue::NodeValueComposite { node, value }) => {
+                !node.trim().is_empty() && (matches!(k, SeatValue::None) || !value.is_empty())
+            }
+            _ => crate::schema::flag_value_is_present(v),
+        };
+        let filled: Vec<bool> =
+            if crate::secrets::flag_is_secret(flag) && matches!(flag.kind, FlagKind::Text) {
+                let rows = state.secret_widgets.get(flag.name);
+                rows.into_iter().flatten().map(|w| !w.is_empty()).collect()
+            } else {
+                values().map(seat).collect()
+            };
+        if filled.len() == 1 && (flag.required || single_key(flag.name)) {
+            continue;
+        }
+        if let Some(i) = filled.iter().position(|f| !f) {
+            let how = if matches!(flag.kind, FlagKind::SeatRow(_)) { "not complete" } else { "empty" };
+            return Some(format!(
+                "Row {} of {} is {how}: fill it in or remove it.",
+                i + 1,
+                flag.name
+            ));
+        }
+    }
+    for pos in sub.positional_args.iter().filter(|p| p.repeating) {
+        let filled: Vec<bool> = if pos.secret {
+            let rows = state.secret_widgets.get(&format!("positional:{}", pos.name));
+            rows.into_iter().flatten().map(|w| !w.is_empty()).collect()
+        } else {
+            state.positionals.iter().map(|p| !p.is_empty()).collect()
+        };
+        if let Some(i) = filled.iter().position(|f| !f).filter(|_| filled.len() > 1) {
+            return Some(format!(
+                "Row {} of {} is empty: fill it in or remove it.",
+                i + 1,
+                pos.name
+            ));
+        }
+    }
+    None
+}
+
+/// A fresh Bundle form has one empty `@0.xpub` row. Beside a descriptor or an
+/// import envelope the keys come from there, and a descriptor that needs a slot
+/// is refused by the tool ("no --slot inputs supplied"), so that row alone
+/// counts for nothing.
+fn only_the_forms_own_slot(sub: &str, state: &FormState) -> bool {
+    use crate::form::slot_model::SlotSubkey;
+    let keys_elsewhere = state.has_value("--descriptor")
+        || state.has_value("--descriptor-file")
+        || (sub == "bundle" && state.has_value("--import-json"));
+    keys_elsewhere
+        && matches!(&state.slots.rows[..],
+            [r] if r.index == 0 && r.subkey == SlotSubkey::Xpub && r.value.trim().is_empty())
+}
+
+/// The number of keys the form states against the keys the command names.
+/// `None` when they are the same; else what Run says instead of running.
+pub fn keys_not_sent(
+    sub: &crate::schema::SubcommandSchema,
+    state: &FormState,
+    argv: &[String],
+) -> Option<String> {
+    if !sub.allows_slots || only_the_forms_own_slot(sub.name, state) {
+        return None;
+    }
+    let shown = state.slots.key_places();
+    let missing: Vec<String> = shown
+        .iter()
+        .map(|i| format!("@{i}"))
+        .filter(|at| {
+            let named = format!("{at}.");
+            !argv.windows(2).any(|w| w[0] == "--slot" && w[1].starts_with(&named))
+        })
+        .collect();
+    (!missing.is_empty()).then(|| {
+        format!(
+            "The form has {} keys, but the command leaves out {}.",
+            shown.len(),
+            missing.join(", ")
+        )
+    })
+}
+
+fn form_schema(cli: &str) -> Option<&'static crate::schema::Schema> {
+    Some(match cli {
         "mnemonic" => &crate::schema::mnemonic::SCHEMA,
         "md" => &crate::schema::md::SCHEMA,
         "ms" => &crate::schema::ms::SCHEMA,
         "mk" => &crate::schema::mk::SCHEMA,
-        _ => return false,
+        "mr" => &crate::schema::mr::SCHEMA,
+        "mt" => &crate::schema::mt::SCHEMA,
+        "me" => &crate::schema::me::SCHEMA,
+        _ => return None,
+    })
+}
+
+/// Does this form have a `--network` list that begins with `mainnet`?
+fn takes_mainnet_unasked(cli: &str, sub: &str) -> bool {
+    let Some(schema) = form_schema(cli) else {
+        return false;
     };
     schema
         .subcommands
@@ -1401,7 +1711,7 @@ pub const CHOOSE_NETWORK_FIRST: &str = "Choose the network first.";
 pub const CHOOSE_BUNDLE_SCHEME: &str = "Choose the wallet's scheme first.";
 
 /// The same on `mnemonic verify-bundle`.
-pub const CHOOSE_VERIFY_SCHEME: &str = "Choose the scheme the bundle was made with first.";
+pub const CHOOSE_VERIFY_SCHEME: &str = "Choose the scheme the bundle was made with or supply its descriptor.";
 
 /// Why Run is off on a multisig `bundle` or `export-wallet` with no path family.
 pub const CHOOSE_PATH_FAMILY: &str = "Choose the multisig path family first.";
@@ -1432,6 +1742,42 @@ pub fn form_notices(cli: &str, sub: &str, state: &FormState) -> Vec<&'static str
         }
     }
     out
+}
+
+/// The fields that hold a value the command goes without, because another field
+/// greys them out or hides them. They keep the value, so the form names them.
+pub fn not_in_command(sub: &SubcommandSchema, state: &FormState) -> Option<String> {
+    let vis = sub.conditional.map(|f| f(state)).unwrap_or_default();
+    let off = |name: &str| {
+        vis.iter()
+            .find(|(k, _)| *k == name)
+            .is_some_and(|(_, v)| matches!(v, Visibility::Hidden | Visibility::Disabled))
+    };
+    let at_default = |flag: &FlagSchema| {
+        let mut rows = state.values.iter().filter(|(k, _)| k == flag.name).peekable();
+        rows.peek().is_some() && rows.all(|(_, v)| is_at_default(flag, v))
+    };
+    let flags = sub.flags.iter().filter(|f| {
+        !is_gui_managed_flag(f.name)
+            && (f.name != "--slot" || !sub.allows_slots)
+            && off(f.name)
+            && state.has_value(f.name)
+            && !at_default(f)
+    });
+    let mut names: Vec<&str> = flags.map(|f| f.name).collect();
+    for (i, p) in sub.positional_args.iter().enumerate() {
+        let key = format!("positional:{}", p.name);
+        if off(&key) && (state.has_value(&key) || (!p.secret && state.has_positional(i))) {
+            names.push(p.name);
+        }
+    }
+    let them = if names.len() == 1 { "it" } else { "them" };
+    (!names.is_empty()).then(|| {
+        format!(
+            "Filled in but not in the command: {}. Another field switches {them} off.",
+            names.join(", ")
+        )
+    })
 }
 
 // ─── mt / me tabs (SPEC_gui_mr_mt_me_tabs.md §3, §4.1) ──────────────────────
@@ -1479,13 +1825,9 @@ pub fn mt_encode(state: &FormState) -> FlagVisibility {
     vis
 }
 
-/// `mt decode` / `mt inspect`: ask a node by themselves; `--transaction` is
-/// `verify`'s (decode and inspect refuse it, 64), so the form hides it.
+/// `mt decode` / `mt inspect`: ask a node by themselves.
 pub fn mt_decode(state: &FormState) -> FlagVisibility {
-    let mut vis = vec![
-        (NEVER_OFFERED, Visibility::Hidden),
-        ("--transaction", Visibility::Hidden),
-    ];
+    let mut vis = vec![(NEVER_OFFERED, Visibility::Hidden)];
     stdin_vs_in(state, &mut vis);
     node_pair(state, &mut vis);
     vis
@@ -1496,13 +1838,9 @@ pub fn mt_inspect(state: &FormState) -> FlagVisibility {
     mt_decode(state)
 }
 
-/// `mt verify` never asks a node and refuses `--bitcoin-cli` and `--offline` (64).
+/// `mt verify` never asks a node.
 pub fn mt_verify(state: &FormState) -> FlagVisibility {
-    let mut vis = vec![
-        (NEVER_OFFERED, Visibility::Hidden),
-        ("--bitcoin-cli", Visibility::Hidden),
-        ("--offline", Visibility::Hidden),
-    ];
+    let mut vis = vec![(NEVER_OFFERED, Visibility::Hidden)];
     stdin_vs_in(state, &mut vis);
     vis
 }

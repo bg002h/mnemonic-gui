@@ -1,4 +1,4 @@
-//! Pinned schema for the `mr` CLI (mr-cli-v0.1.0-alpha.4).
+//! Pinned schema for the `mr` CLI (mr-cli-v0.1.0-alpha.7).
 //!
 //! First written from the pinned binary's `gui-schema` JSON and `--help` text; hand edits
 //! are fine. `tests/schema_mirror.rs` is the drift gate (flag names), and
@@ -28,7 +28,7 @@ const DECODE_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(&["main", "signet", "testnet", "regtest"]),
         required: false,
         repeating: false,
-        help: "Network: main (default; `mainnet` is accepted too), signet, \
+        help: "Network: main (no preset; `mainnet` is accepted too), signet, \
                testnet or regtest",
         secret: false,
         default_value: Some("main"),
@@ -78,7 +78,7 @@ const UNITS_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(&["main", "signet", "testnet", "regtest"]),
         required: false,
         repeating: false,
-        help: "Network: main (default; `mainnet` is accepted too), signet, \
+        help: "Network: main (no preset; `mainnet` is accepted too), signet, \
                testnet or regtest",
         secret: false,
         default_value: Some("main"),
@@ -215,7 +215,7 @@ const CURRENT_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(&["main", "signet", "testnet", "regtest"]),
         required: false,
         repeating: false,
-        help: "Network: main (default; `mainnet` is accepted too), signet, \
+        help: "Network: main (no preset; `mainnet` is accepted too), signet, \
                testnet or regtest",
         secret: false,
         default_value: Some("main"),
@@ -240,7 +240,7 @@ const PROCEDURE_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(&["main", "signet", "testnet", "regtest"]),
         required: false,
         repeating: false,
-        help: "Network: main (default; `mainnet` is accepted too), signet, \
+        help: "Network: main (no preset; `mainnet` is accepted too), signet, \
                testnet or regtest",
         secret: false,
         default_value: Some("main"),
@@ -413,7 +413,7 @@ const VERIFY_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(&["main", "signet", "testnet", "regtest"]),
         required: false,
         repeating: false,
-        help: "Network: main (default; `mainnet` is accepted too), signet, \
+        help: "Network: main (no preset; `mainnet` is accepted too), signet, \
                testnet or regtest",
         secret: false,
         default_value: Some("main"),
@@ -441,7 +441,7 @@ const MEMBER_FLAGS: &[FlagSchema] = &[
         },
         required: true,
         repeating: false,
-        help: "The epoch E",
+        help: "Epoch E from the wallet record. Use the same epoch and slot when reconstructing a member.",
         secret: false,
         default_value: None,
         global: false,
@@ -468,7 +468,7 @@ const MEMBER_FLAGS: &[FlagSchema] = &[
         },
         required: true,
         repeating: false,
-        help: "The slot S",
+        help: "Slot S from the wallet record, paired with the selected epoch.",
         secret: false,
         default_value: None,
         global: false,
@@ -701,6 +701,21 @@ const MEMBER_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
+        name: "--next",
+        kind: FlagKind::Number {
+            min: 0,
+            max: crate::schema::NumberMax::Static(2_147_482),
+        },
+        required: false,
+        repeating: false,
+        help: "With --for-spend, import the indexes up to the end of window k, \
+               as `mr export --next k` searched it: 0 to k*1000 + 999 (empty: 0 to \
+               999; one import takes 1,000,000 indexes, the last ones)",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
         name: "--accept-stub-mismatch",
         kind: FlagKind::Boolean,
         required: false,
@@ -789,7 +804,7 @@ const MEMBER_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(&["main", "signet", "testnet", "regtest"]),
         required: false,
         repeating: false,
-        help: "Network: main (default; `mainnet` is accepted too), signet, \
+        help: "Network: main (no preset; `mainnet` is accepted too), signet, \
                testnet or regtest",
         secret: false,
         default_value: Some("main"),
@@ -817,7 +832,7 @@ const ADDRESS_FLAGS: &[FlagSchema] = &[
         },
         required: true,
         repeating: false,
-        help: "The epoch E",
+        help: "Epoch E from the wallet record. Use the same epoch and slot when reconstructing a member.",
         secret: false,
         default_value: None,
         global: false,
@@ -830,7 +845,7 @@ const ADDRESS_FLAGS: &[FlagSchema] = &[
         },
         required: true,
         repeating: false,
-        help: "The slot S",
+        help: "Slot S from the wallet record, paired with the selected epoch.",
         secret: false,
         default_value: None,
         global: false,
@@ -1163,7 +1178,7 @@ const ADDRESS_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(&["main", "signet", "testnet", "regtest"]),
         required: false,
         repeating: false,
-        help: "Network: main (default; `mainnet` is accepted too), signet, \
+        help: "Network: main (no preset; `mainnet` is accepted too), signet, \
                testnet or regtest",
         secret: false,
         default_value: Some("main"),
@@ -1446,7 +1461,7 @@ const EXPORT_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(&["main", "signet", "testnet", "regtest"]),
         required: false,
         repeating: false,
-        help: "Network: main (default; `mainnet` is accepted too), signet, \
+        help: "Network: main (no preset; `mainnet` is accepted too), signet, \
                testnet or regtest",
         secret: false,
         default_value: Some("main"),
@@ -1575,7 +1590,7 @@ const LOST_OR_STOLEN_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(&["main", "signet", "testnet", "regtest"]),
         required: false,
         repeating: false,
-        help: "Network: main (default; `mainnet` is accepted too), signet, \
+        help: "Network: main (no preset; `mainnet` is accepted too), signet, \
                testnet or regtest",
         secret: false,
         default_value: Some("main"),
@@ -1601,7 +1616,7 @@ const REPAIR_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(&["main", "signet", "testnet", "regtest"]),
         required: false,
         repeating: false,
-        help: "Network: main (default; `mainnet` is accepted too), signet, \
+        help: "Network: main (no preset; `mainnet` is accepted too), signet, \
                testnet or regtest",
         secret: false,
         default_value: Some("main"),
@@ -1724,6 +1739,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 
 pub const SCHEMA: Schema = Schema {
     cli_name: "mr",
-    pinned_version: "mr 0.1.0-alpha.4",
+    pinned_version: "mr 0.1.0-alpha.7",
     subcommands: SUBCOMMANDS,
 };

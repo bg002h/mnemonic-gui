@@ -179,41 +179,34 @@ pub fn tab_unavailable_tooltip(detected: &Detected, tab: CliTab) -> String {
 /// match the actual unconditional-String contract).
 pub fn missing_binary_tooltip(tab: CliTab) -> String {
     let cli = tab.bin_name();
-    let how = match tab {
-        CliTab::Mnemonic => {
-            "cargo install --locked --git https://github.com/bg002h/mnemonic-toolkit \
-             --tag <pinned tag> mnemonic-toolkit"
-        }
-        CliTab::Md => {
-            "cargo install --locked --git https://github.com/bg002h/descriptor-mnemonic \
-             --tag <pinned tag> md-cli"
-        }
-        CliTab::Ms => {
-            "cargo install --locked --git https://github.com/bg002h/mnemonic-secret \
-             --tag <pinned tag> ms-cli"
-        }
-        CliTab::Mk => {
-            "cargo install --locked --git https://github.com/bg002h/mnemonic-key \
-             --tag <pinned tag> mk-cli"
-        }
-        CliTab::Mr => {
-            "cargo install --locked --git https://github.com/bg002h/mnemonic-refugium \
-             --tag <pinned tag> mr-cli\n\
-             (mr has no release archive yet.)"
-        }
-        CliTab::Mt => {
-            "install the release archive from https://github.com/bg002h/mnemonic-transaction \
-             (mnemonic-transaction, tag mt-cli-v<pinned>), or cargo install --locked --git \
-             that repository --tag <pinned tag> mt-cli"
-        }
-        CliTab::Me => {
-            "install the release archive from https://github.com/bg002h/mnemonic-engrave \
-             (it carries the me-preview sidecar that `me bundle --preview` needs); \
-             cargo install builds only `me`"
-        }
+    static PINS: std::sync::OnceLock<toml::Table> = std::sync::OnceLock::new();
+    let pins = PINS.get_or_init(|| {
+        include_str!("../pinned-upstream.toml")
+            .parse()
+            .expect("embedded CLI pins")
+    });
+    let pin = &pins[cli];
+    let url = pin["url"].as_str().expect("pinned repository");
+    let tag = pin["tag"].as_str().expect("pinned release");
+    let how = if tab == CliTab::Me {
+        format!(
+            "Install the release archive from {url}/releases/tag/{tag}\n(it holds `me` and me-preview, which `me bundle --preview` needs)."
+        )
+    } else {
+        let package = pin["workspace-member-path"]
+            .as_str()
+            .expect("workspace path")
+            .rsplit('/')
+            .next()
+            .expect("package name");
+        let options = match tab {
+            CliTab::Md => " --features cli-compiler",
+            CliTab::Mr => "\n(mr has no release archive yet.)",
+            _ => "",
+        };
+        format!(
+            "Install it with:\ncargo install --locked --git {url} --tag {tag} {package}{options}"
+        )
     };
-    format!(
-        "`{cli}` binary not found on $PATH.\nInstall via: {how}\n\
-         (pinned tags: pinned-upstream.toml)"
-    )
+    format!("`{cli}` binary not found on $PATH.\n{how}")
 }

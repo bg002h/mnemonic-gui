@@ -82,7 +82,9 @@ Two more things every new tab inherits and must not reuse blindly:
   whose help ends with the exact exit legend is decoded bit by bit (shared
   table, 16 alone = amber "Corrected"); one with no `Exit status:` paragraph
   gets the old toolkit meanings (4 amber, 5 green for `repair`). mt, me and mr
-  all print the legend.
+  all print the legend. A failed probe or an unrecognised `Exit status:`
+  paragraph selects `Undecoded`, which displays the exit code without
+  assigning it a meaning.
 - **Output pane** (`app_window.rs:430-478`): stdout and stderr as lossy
   UTF-8 text behind "show" checkboxes; no Copy, no Save. The run is
   synchronous on the UI thread, and its buffers are zeroized.
@@ -103,10 +105,16 @@ Two more things every new tab inherits and must not reuse blindly:
 
 ### 3.1 `mt` — `encode`, `decode`, `verify`, `inspect`
 
-- `repair` (mt #36) follows the repair-move ruling (thread "Add mt repair
-  verb"): if per-format repair becomes a hidden pointer to `mnemonic repair`,
-  the tab does not show it.
-- `--bitcoin-cli PATH` is a path widget on `encode`, `decode` and `inspect` (not `verify`): they ask a local node by themselves when `bitcoin-cli` answers, with no timeout, so the window freezes while they run, and a desktop-launched GUI's short PATH may not find `bitcoin-cli`, so a node-less run goes offline silently. Naming the flag makes the node required (a failure adds 32). `--offline` (in mt 0.3.0) is mirrored on `encode`, `decode` and `inspect`; it conflicts with `--bitcoin-cli`. `verify` never asks a node and refuses both (64), so its form omits them. `--transaction PATH` is mirrored on `verify` only (compare by full txid); `decode` and `inspect` refuse it (64). The form says all of this.
+- The tab omits `mt repair`, now a hidden pointer to `mnemonic repair`.
+- `--bitcoin-cli PATH` is a path widget on `encode`, `decode` and `inspect` (not
+  `verify`): they ask a local node by themselves when `bitcoin-cli` answers, with no
+  timeout, so the window freezes while they run, and a desktop-launched GUI's short
+  PATH may not find `bitcoin-cli`, so a node-less run goes offline silently. Naming
+  the flag makes the node required (a failure adds 32). `--offline` (in mt 0.3.0) is
+  mirrored on `encode`, `decode` and `inspect`; it conflicts with `--bitcoin-cli`.
+  `verify` never asks a node and refuses both (64), so its form omits them.
+  `--transaction PATH` is mirrored on `verify` only (compare by full txid); `decode`
+  and `inspect` refuse it (64). The form says all of this.
 
 ### 3.2 `me` — `ndef`, `bundle`, `seal`, `sysw-pack`, `sysw-show`, `sysw-wipe`
 
@@ -116,7 +124,7 @@ Two more things every new tab inherits and must not reuse blindly:
 - Nested verbs use the toolkit's hyphen flattening (`sysw-pack`), `"sysw"`
   joins `NESTED_PARENTS`, and `me gui-schema` recurses into `sysw`.
 - **`hash` is not shown in the first tab.** It takes records only on argv
-  and refuses `mt1` there with no `--in` or stdin, so a GUI form for it would
+  and refuses `mt1` altogether (use `sysw pack` for it). With no `--in` or stdin, a GUI form for it would
   either put records on argv or offer half the verb. It comes back when `me
   hash` gains `--in`/stdin.
 - `bundle --preview`: not gated by the GUI. `me` finds `me-preview` beside
@@ -145,21 +153,23 @@ planner work (§4.3), so it comes in steps.
   parentage form's `--hot-record`, `--hot-key`, `--hot-parent-fp` and
   `--hot-parent-passphrase` (the form needs seed L's seed, and
   `--hot-parent-passphrase yes` makes `mr` ask seed L's passphrase on stdin
-  when neither passphrase flag is given) are in `mr gui-schema`'s
-  `CLI_ONLY_FLAGS`: these forms take cards, ids, keys and records, which are
-  public, and a run that types a seed is a CLI task for now. Seeds and
+  when neither passphrase flag is given) are in `mr gui-schema`’s
+  `CLI_ONLY_FLAGS`. Forms accept public cards, ids, keys and records. Typed
+  seeds remain a CLI task. Seeds and
   passphrases from files the holder picks are in step 1: `--seeds-file` and
   `--passphrase-file N=PATH` (on `verify`, `member`, `address` and `export`)
-  are Browse… path rows: an Open dialog, and for `--passphrase-file` a
-  repeating row of seed position and path, sent as `N=PATH`. `--seed-language N=LANG` (a repeating row of seed position and a dropdown of `mr`'s ten list names, sent as
+  are repeating Open rows. Seeds are read in file order. For `--passphrase-file`, use a
+  row of seed position and path, sent as `N=PATH`. N counts seeds across all files. `--seed-language N=LANG` (a repeating row of seed position and a dropdown of `mr`'s ten list names, sent as
   `N=LANG`) and `--accept-seed-language N` (a repeating seed-position row) are ordinary rows on the same four verbs,
   not secret: a seed in a seeds file that is not English needs `--accept-seed-language N`, and a `0x00` ms1 plate of
   one also `--seed-language N=LANG`; without them `mr` refuses it (exit 8) naming the flag. The GUI passes
-  the path and never opens the file; `mr` reads and checks it (§4.3). The paths in these rows are remembered between runs like any other path row (the file contents never are) (Brian 2026-12-02). They
-  are `SECRET_FILE_FLAGS` in `mr gui-schema` (each `secret: false`), so there
+  the path and never opens the file; `mr` reads it and checks a seeds file’s permissions (§4.3). The paths in these rows are remembered between runs like any other path row (the file contents never are) (Brian 2026-12-02). They
+  are listed in mr’s internal `SECRET_FILE_FLAGS` table and emitted as ordinary `secret: false` flags, so there
   is no GUI-held secret, no channel row, no release archive and no planner
-  change, and the rows work on every OS. The parentage form stays CLI-only.
-  The build derives the `CLI_ONLY_FLAGS` list from the verbs' `--help`, and a
+  change, and the rows work on every OS. The parentage form stays CLI-only. See the mr specification §19,
+  item 4 for `--hot-record` and the eleven flags that require it.
+  The build derives and cross-checks the `CLI_ONLY_FLAGS` list against help.
+  `--hot-parent-passphrase` stays hand-listed because only the error mentions the prompt. A
   test fails if a flag that reads a seed or a passphrase (from stdin, a file
   or a prompt) is in neither `CLI_ONLY_FLAGS` nor `SECRET_FILE_FLAGS`.
 - **Step 2:** typed seeds and passphrases (Decision A1; B1 off Linux). Needs
@@ -283,8 +293,8 @@ the only guard, and the measured channel row must say so.
   is disabled, with its "Load from file…" (a loaded value would go on argv),
   with "secret input over a private channel is Linux-only in this release; on
   this system, give the file in <flag> instead", <flag> being `--in` (mt, me)
-  or `--seeds-file` / `--passphrase-file` (mr). Path rows the CLI reads itself
-  are not secret fields and stay enabled; their public forms (all of `mr` step 1, `me bundle`,
+  or, on mr, `--seeds-file` for `--seeds` and `--passphrase-file` for `--passphrase-stdin`. Path rows the CLI reads itself
+  are not secret fields and stay enabled; their public forms (`mr` step 1 including file paths, `me bundle`,
   `sysw-show`, `sysw-wipe`, and `ndef`/`mt` with `--in FILE`) work
   everywhere; `ndef`'s text field is secret class, so off Linux it takes a
   file only. Lifting it is the existing macOS/Windows channels FOLLOWUP.
@@ -329,8 +339,8 @@ it never exits for it (adapted from Astra's platform.rs).
 1. **Toolkit installer** learns `mt` and `me` (release archives exist), and
    `mr` once `w1-bi-13` ships one. The installer pins exact tags, and
    `INSTALLER_SHA` must agree with `pinned-upstream.toml`, so this is two
-   steps: the installer code (it can pin today's `mt-cli-v0.2.0` and
-   `v0.13.0`), then, after step 4's tags, a pin bump in the installer and a
+   steps: the installer code (the first musl archive tags were `mt-cli-v0.3.0` and
+   `v0.14.0`), then, after step 4's tags, a pin bump in the installer and a
    new `INSTALLER_SHA` in the same change as the GUI's `[mt] [me]` pins.
    Without it the secret-channel gate goes red the moment `[mt] [me]` are
    pinned (C1).
@@ -343,7 +353,7 @@ it never exits for it (adapted from Astra's platform.rs).
    `cargo install` build's sha256 moves with the floating CI toolchain.
 3. **CLI `gui-schema` verbs**, each through its repo's own gates (§6). `mr`'s verb
    emits the two file-input path flags (`--seeds-file`, `--passphrase-file`)
-   in `SECRET_FILE_FLAGS` with `secret: false` (§3.3).
+   with `secret: false`. The test pins the internal `SECRET_FILE_FLAGS` to exactly those two flags (§3.3).
 4. **Tags** of those three (Brian).
 4a. **GUI "Replace?" PR** (§4.2; Brian 2026-11-23 Q4): every tab's Save-dialog
    path rows; independent of items 1-4, so it is built in parallel, and the
@@ -444,8 +454,9 @@ Per repo, in its own process:
   legend, so `exit_badge` decodes them as Bits (me invalid input is 2; `mr
   repair` is 16, amber "Corrected", never green). The build adds tests that
   the three real binaries' root help is classified Bits.
-- `missing_binary_tooltip` names a real install line per CLI (today it
-  prints a literal `<repo-url>`); for `me`, the release archive (it carries
+- `missing_binary_tooltip` uses the URL and tag embedded from `pinned-upstream.toml`
+  for each CLI. Use `--features cli-compiler` for md and a complete cargo
+  command for mt; for `me`, the release archive (it carries
   the sidecar); for `mr`, that it has no archive yet.
 - Forms that wait on a node or on `me-preview` say "the window waits while
   this runs" (a worker thread for runs is a separate follow-up).
@@ -500,7 +511,7 @@ Per repo, in its own process:
 | --- | --- |
 | mnemonic-gui #64 (file picker, card intake, load-from-file), #58, #59 (exit codes), #61, #60, #65 | the tabs PR bases on master after #64 merges, or stacks on #64's branch. |
 | mt #33 (exit codes, `--offline`), #36 (`mt repair`), #35 (musl release) | mirror has `--offline`; `repair` per the repair-move ruling; the installer reads the release archives #35 changes. |
-| me #69 (exit codes), #71 (musl), #70, #72 | exit table from #69; CLI-10 passphrase renames if they land first. |
+| me #69 (exit codes), #71 (musl), #70, #72 | shared exit legend from #69; CLI-10 passphrase renames if they land first. |
 | mr #250 (`--template-preset` → `--scheme`), #249 (exit codes), #246 (passphrase on read verbs) | step 1 mirrors `--scheme` (it matters in step 3); #246's prompts are step 2's concern. |
 | toolkit repair move (`mnemonic repair`) | decides whether `mr repair` and `mt repair` appear. |
 
@@ -517,11 +528,11 @@ D amended by Brian 2026-12-02: file inputs move into step 1.
 | C1 installer / measurement gate | §5 items 1-2, §9 step 1 |
 | I1 no runtime version check | §1.3, §7 version gate |
 | I2 PATH name collisions | §2 row, §7 identity probe |
-| I3 planner group for a flag | §4.3, `mr` seeds moved to step 2 |
+| I3 planner group for a flag | §4.3, `mr` seed files in step 1, direct seed input in step 2 |
 | I4 parentage prompt; stdin order normative | §3.3 CLI-only, §4.3, Decision A rewritten |
 | I5 converter mt1; sysw classes; `hash` | §4.1 rows, §3.2 `hash` deferred |
 | I6 secret/bearer/binary output | §4.2, §3.2 `--out` required |
-| I7 exit badge | §1, §7 per-CLI badge |
+| I7 exit badge | §1, §7 shared legend and fallback schemes |
 | I8 `secret` on paths and positionals | §4.1, §6 shape, §7 gate |
 | I9 repo process gates | §6 per repo, Decision E |
 | I10 `me-preview` detection | §3.2 not gated |

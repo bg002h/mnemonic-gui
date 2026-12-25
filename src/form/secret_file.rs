@@ -680,6 +680,11 @@ fn note_os(_ctx: &egui::Context) -> &'static str {
 /// The §4.9 line for `key` on an OS without private channels: B1's text,
 /// naming its sibling file flag when it has one (policy P3).
 pub fn off_linux_line(key: &LoadKey) -> String {
+    if key.field == crate::form::card_intake::INTAKE_KEY
+        && crate::form::card_intake::targets_for(&key.bin, &key.sub).is_some()
+    {
+        return "Use --mk1 and --md1 for public cards. For secret cards on this system, use the CLI directly.".into();
+    }
     crate::form::stdin_field::off_linux_text(crate::form::secret_file_read::sibling_file_flag(
         &key.bin, &key.sub, &key.field,
     ))

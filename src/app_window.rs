@@ -56,6 +56,12 @@ pub struct MnemonicGuiApp {
     mr_network: String,
     pub last_run: Option<runner::RunResult>,
     pub last_run_error: Option<String>,
+    /// The form's plan when the shown result was made. It holds the form's
+    /// secrets, so that another passphrase is seen as a change, and goes with
+    /// the result (promise hunt 2026-12-24 F3).
+    result_of: Option<PendingConfirm>,
+    /// A result was removed because the form changed or a run was cancelled.
+    result_removed: bool,
     show_cmdline: bool,
     show_stdout: bool,
     show_stderr: bool,
@@ -104,6 +110,7 @@ pub struct MnemonicGuiApp {
     /// never save.
     state_path: Option<PathBuf>,
     draft_warning: Option<String>,
+    backup_warning: Option<(PathBuf, String, std::time::Instant)>,
     /// What loading state.json did that the holder must read (a saved seed was
     /// removed, journey c1); shown at the top until closed.
     load_notice: Option<String>,
@@ -253,6 +260,7 @@ impl MnemonicGuiApp {
     ) -> Self {
         // Only a confirmed missing file is safe to treat as a fresh draft.
         // Neither autosave nor on_exit may overwrite a failed load.
+        let mut backup_warning = None;
         let mut draft_warning: Option<String> = None;
         let state_path = state_path.filter(|path| {
             let missing = |p: &std::path::Path| {
@@ -269,10 +277,11 @@ impl MnemonicGuiApp {
             }
             let bak = path.with_extension("json.bak");
             if !missing(&bak) {
-                lines.push(format!(
+                let warning = format!(
                     "{} was left by an earlier version of mnemonic-gui. Earlier versions saved some secret values in drafts, so it may hold a seed: keep it private, and delete it once you no longer need it. This line goes away when the file is gone.",
                     bak.display()
-                ));
+                );
+                backup_warning = Some((bak, warning, std::time::Instant::now()));
             }
             if !lines.is_empty() {
                 draft_warning = Some(lines.join("\n"));
@@ -337,6 +346,8 @@ impl MnemonicGuiApp {
             mr_network: loaded.mr_network,
             last_run: None,
             last_run_error: None,
+            result_of: None,
+            result_removed: false,
             show_cmdline,
             show_stdout,
             show_stderr,
@@ -354,6 +365,7 @@ impl MnemonicGuiApp {
             pending_paste_warn: false,
             state_path,
             draft_warning,
+            backup_warning,
             load_notice: loaded.load_notice,
             last_autosave: std::time::Instant::now(),
             last_saved_snapshot: None,
@@ -416,6 +428,7 @@ impl MnemonicGuiApp {
                 .collect(),
             mr_network: self.mr_network.clone(),
             presets_are_choices: true,
+            slots_are_kept: true,
             load_notice: None,
         }
     }
@@ -496,8 +509,29 @@ fn without_final_break(s: &str) -> &str {
     s.strip_suffix("\r\n").or_else(|| s.strip_suffix('\n')).unwrap_or(s)
 }
 
+/// One captured stream. A secret one cannot be selected (a selection would
+/// copy it with no question), but for its public card lines (mk1, md1): the
+/// holder must be able to take those without the seed beside them.
+fn output_text(ui: &mut egui::Ui, text: &str, secret: bool) {
+    let label = |t: &str| egui::Label::new(egui::RichText::new(t).monospace());
+    if !secret {
+        ui.add(label(text));
+        return;
+    }
+    ui.vertical(|ui| {
+        ui.spacing_mut().item_spacing.y = 0.0;
+        for line in without_final_break(text).split('\n') {
+            let public = line.starts_with("mk1") || line.starts_with("md1");
+            ui.add(label(line).selectable(public));
+        }
+    });
+}
+
 /// The first words of the window (Brian 2026-12-23).
 const EXPERTS_NOTICE: &str = "For experts. This program is a set of forms for the mnemonic command-line tools. To make, use or restore a wallet, use Refugium Wallet instead.";
+
+/// In the place of a result that no longer belongs to the form.
+const RESULT_REMOVED: &str = "The last result was removed: it belonged to an earlier run. Press Run for a new one.";
 
 /// Closes the notice about what loading the settings file did.
 const CLOSE_NOTICE: &str = "Close this message";
@@ -515,6 +549,10 @@ impl MnemonicGuiApp {
     /// `Harness::builder().build_state(|ctx, app| app.ui(ctx), app)`.
     pub fn ui(&mut self, ctx: &egui::Context) {
         crate::form::secret_file::install_load_registry(ctx, self.load_registry.clone());
+        // The form's plan in this frame, kept only while a run can start; a
+        // run that ends in this frame was made from it.
+        let mut form_now: Option<PendingConfirm> = None;
+        let result_before = self.result_no;
         // ── Per-frame geometry snapshot (v0.35.0 Phase-8 wiring) ────────
         // on_exit has no egui::Context, so window geometry is snapshotted
         // here every frame (cheap). Some-GUARDED (SPEC R0-r1 I3): while
@@ -563,6 +601,17 @@ impl MnemonicGuiApp {
                     self.load_notice = None;
                 }
             }
+            if let Some((path, _, last)) = &mut self.backup_warning {
+                if last.elapsed() >= std::time::Duration::from_secs(1) {
+                    *last = std::time::Instant::now();
+                    if matches!(std::fs::symlink_metadata(path), Err(e) if e.kind() == std::io::ErrorKind::NotFound) {
+                        self.backup_warning = None;
+                    }
+                }
+            }
+            if let Some((_, warning, _)) = &self.backup_warning {
+                ui.colored_label(ui.visuals().warn_fg_color, warning.as_str());
+            }
             if let Some(warning) = &self.draft_warning {
                 ui.colored_label(ui.visuals().warn_fg_color, warning.as_str());
             }
@@ -607,7 +656,7 @@ impl MnemonicGuiApp {
         // ── Output panel (bottom) ────────────────────────────────────────
         let heights_before = self.heights;
         let room = ctx.available_rect().height();
-        let has_result = self.last_run.is_some();
+        let has_result = self.last_run.is_some() || self.last_run_error.is_some();
         let result_height = self.heights.result(room, has_result, self.result_height);
         egui::TopBottomPanel::bottom("output").exact_height(result_height).show(ctx, |ui| {
             // The divider: drag it, or double-click to give the height back
@@ -687,6 +736,19 @@ impl MnemonicGuiApp {
                 ui.colored_label(egui::Color32::from_rgb(220, 60, 60), format!("subprocess error: {}", err));
             }
             if let Some(ref result) = self.last_run {
+                // Keep the outcome above a possibly very long command preview.
+                render_exit_badge(ui, result);
+                let args = &result.argv;
+                let verb = |bin, sub| args.first().map(String::as_str) == Some(bin)
+                    && args.get(1).map(String::as_str) == Some(sub);
+                if result.exit_code == Some(0) {
+                    if args.windows(2).any(|w| w[0] == "--out" && w[1] != "-" && !w[1].is_empty()) {
+                        ui.label("Check the --out destination for the saved data. Verify the backup before relying on it.");
+                    }
+                    if verb("mnemonic", "restore") && args.iter().any(|a| a == "--md1" || a == "--md1-file") {
+                        ui.label("An md1 card omits the parent fingerprint. A restored xpub or tpub can have a zero parent fingerprint and look different. Compare the full policy, key origins and first receive address with your original wallet. Stop if they disagree.");
+                    }
+                }
                 if self.show_cmdline {
                     // v0.39.0 (Item 1, D3): the last-run command-line is masked
                     // too — `result.mask` is the assembly-time mask carried
@@ -700,14 +762,22 @@ impl MnemonicGuiApp {
                         )
                     ));
                 }
-                render_exit_badge(ui, result);
                 let secrecy = crate::output_secrecy::classify(&result.argv);
+                // The revealed secret text on the screen, if any.
+                let mut secret_shown = None;
                 if secrecy.mask_stdout || secrecy.mask_stderr {
                     ui.horizontal(|ui| {
                         ui.checkbox(&mut self.reveal_output, "reveal")
                             .on_hover_text("Show the masked output below. It is never saved.");
-                        ui.weak("secret output is masked");
+                        ui.weak(if self.reveal_output {
+                            "Secret output is visible"
+                        } else {
+                            "Secret output is masked"
+                        });
                     });
+                }
+                if secrecy.mask_stdout && !result.stdout.is_empty() {
+                    ui.label("Keep this result private. Verify your backup, then choose Clear result. If you need a file, use --out where offered and keep the file private.");
                 }
                 if self.show_stdout && !result.stdout.is_empty() {
                     let text = String::from_utf8_lossy(&result.stdout);
@@ -724,9 +794,35 @@ impl MnemonicGuiApp {
                         }
                     });
                     if masked {
+                        if verb("ms", "repair") {
+                            ui.label("Reveal privately to review any changed positions before replacing a backup.");
+                        }
                         ui.monospace(crate::output_secrecy::mask_text(&text));
                     } else {
-                        ui.monospace(&*text);
+                        // Keep the clipboard and raw streams unchanged. Only
+                        // pair labels when the CLI panel confirms every row.
+                        let count = text.lines().count();
+                        let label = |i| format!("share {i} of {count}:");
+                        let notes = String::from_utf8_lossy(&result.stderr);
+                        let mut labels = notes.lines().filter(|line| line.starts_with("share "));
+                        let labelled = verb("ms", "split")
+                            && result.exit_code == Some(0)
+                            && text.lines().all(|line| line.starts_with("ms1"))
+                            && (1..=count).all(|i| labels.next() == Some(label(i).as_str()))
+                            && labels.next().is_none();
+                        if labelled {
+                            for (i, line) in text.lines().enumerate() {
+                                ui.label(label(i + 1));
+                                output_text(ui, line, secrecy.mask_stdout);
+                            }
+                        } else {
+                            output_text(ui, &text, secrecy.mask_stdout);
+                        }
+                        if secrecy.mask_stdout {
+                            secret_shown = Some(zeroize::Zeroizing::new(
+                                without_final_break(&text).to_string(),
+                            ));
+                        }
                     }
                 }
                 // md's invalid-miniscript warning shows even with the toggle off;
@@ -748,7 +844,11 @@ impl MnemonicGuiApp {
                     if secrecy.force_stderr {
                         ui.colored_label(
                             egui::Color32::from_rgb(220, 165, 0),
-                            crate::output_secrecy::WRITE_IT_DOWN_NOTE,
+                            if verb("ms", "hashlock") {
+                                crate::output_secrecy::WRITE_PHRASE_DOWN_NOTE
+                            } else {
+                                crate::output_secrecy::WRITE_IT_DOWN_NOTE
+                            },
                         );
                     }
                     let text = String::from_utf8_lossy(&result.stderr);
@@ -764,9 +864,31 @@ impl MnemonicGuiApp {
                     if masked {
                         ui.monospace(crate::output_secrecy::mask_text(&text));
                     } else {
-                        ui.monospace(&*text);
+                        output_text(ui, &text, secrecy.mask_stderr);
+                        if secrecy.mask_stderr && secret_shown.is_none() {
+                            secret_shown = Some(zeroize::Zeroizing::new(
+                                without_final_break(&text).to_string(),
+                            ));
+                        }
                     }
                 }
+                // gui-select-copy-secret-no-warning: a revealed secret cannot
+                // be selected, so the copy key asks what the Copy button asks.
+                // A selection elsewhere, or a focused field, keeps the key.
+                if secret_shown.is_some()
+                    && ui.input(|i| {
+                        i.events
+                            .iter()
+                            .any(|e| matches!(e, egui::Event::Copy | egui::Event::Cut))
+                    })
+                    && !egui::text_selection::LabelSelectionState::load(ctx).has_selection()
+                    && !ctx.wants_keyboard_input()
+                {
+                    self.copy_warn = secret_shown.take();
+                    ctx.request_repaint();
+                }
+            } else if self.result_removed {
+                ui.colored_label(ui.visuals().warn_fg_color, RESULT_REMOVED);
             } else {
                 ui.label("(no run yet)");
             }
@@ -838,6 +960,9 @@ impl MnemonicGuiApp {
                 None => return,
             };
 
+            if !crate::form::secret_file::secrets_enabled(ctx) {
+                ui.label("Use public inputs only. Running with typed seeds or private keys requires Linux.");
+            }
             // Compute conditional visibility once per frame.
             let key = Self::form_key(active_tab, &active_sub_name);
             // v0.57.0 reveal auto-hide §4.5-4: a tab / subcommand switch abandons
@@ -1079,7 +1204,12 @@ impl MnemonicGuiApp {
                         _ => None,
                     };
                     let path_hint = path_hint_string.as_deref();
-                    crate::form::slot_editor::render_keyed(
+                    let render_slots = if state.restored {
+                        crate::form::slot_editor::render_restored
+                    } else {
+                        crate::form::slot_editor::render_keyed
+                    };
+                    render_slots(
                         ui,
                         &mut state.slots,
                         path_hint,
@@ -1288,7 +1418,7 @@ impl MnemonicGuiApp {
             // The tree-mode command copies are gated as Run is, like the others
             // (`copy_commands`). The spec JSON carries no network and stays.
             let tree_command_block = tree_mode
-                .then(|| crate::form::conditional::run_blocker(sch.cli_name, sub.name, state))
+                .then(|| crate::form::conditional::run_block_text(sch.cli_name, sub.name, state))
                 .flatten()
                 .map(|b| format!("Copy disabled — {b}"));
             let needs_confirm = secrets::should_confirm_run(sub, state)
@@ -1357,9 +1487,16 @@ impl MnemonicGuiApp {
             // both Copy buttons (the run would use the field's OLD value).
             let load_block =
                 crate::form::secret_file::pending_load_block(ctx, sch.cli_name, sub.name);
-            let run_block = load_block
-                .or_else(|| crate::form::conditional::run_blocker(sch.cli_name, sub.name, state));
+            // Promise hunt 2026-12-24 F2: the keys the form states are compared
+            // with the keys in the command.
+            let form_block = crate::form::conditional::run_block_text(sch.cli_name, sub.name, state)
+                .or_else(|| {
+                    let argv = &run_plan.as_ref().ok()?.argv;
+                    crate::form::conditional::keys_not_sent(sub, state, argv)
+                });
+            let run_block = load_block.map(str::to_string).or_else(|| form_block.clone());
             let notices = crate::form::conditional::form_notices(sch.cli_name, sub.name, state);
+            let left_out = crate::form::conditional::not_in_command(sub, state);
             let unsorted_cards =
                 crate::form::card_intake::unsorted_count(sch.cli_name, sub.name, state);
             let _ = state; // explicit end-of-life for clarity
@@ -1424,7 +1561,7 @@ impl MnemonicGuiApp {
                     && run_plan.is_ok()
                     && run_block.is_none();
                 let run = ui.add_enabled(run_enabled, egui::Button::new("Run"));
-                let run = match (&refusal, run_block) {
+                let run = match (&refusal, &run_block) {
                     (Some(r), _) => run.on_disabled_hover_text(r),
                     (None, Some(b)) => run.on_disabled_hover_text(b),
                     (None, None) => run,
@@ -1461,7 +1598,7 @@ impl MnemonicGuiApp {
             if let Some(r) = &refusal {
                 ui.colored_label(egui::Color32::from_rgb(200, 60, 60), r);
             }
-            if let Some(b) = run_block {
+            if let Some(b) = &run_block {
                 ui.horizontal(|ui| {
                     ui.colored_label(
                         egui::Color32::from_rgb(220, 165, 0),
@@ -1477,7 +1614,7 @@ impl MnemonicGuiApp {
                     }
                 });
             }
-            for n in &notices {
+            for n in notices.iter().copied().chain(left_out.as_deref()) {
                 ui.colored_label(egui::Color32::from_rgb(220, 165, 0), format!("Note: {n}"));
             }
                 });
@@ -1554,9 +1691,9 @@ impl MnemonicGuiApp {
             }
             // The same for a stopped run's message.
             if self.stopped_run.as_ref().is_some_and(|s| {
-                s.bin == sch.cli_name
-                    && s.sub == sub.name
-                    && !matches!(&run_plan, Ok(now) if command_line(now) == s.form_line)
+                s.bin != sch.cli_name
+                    || s.sub != sub.name
+                    || !matches!(&run_plan, Ok(now) if command_line(now) == s.form_line)
             }) {
                 self.stopped_run = None;
             }
@@ -1565,6 +1702,19 @@ impl MnemonicGuiApp {
             let needed = details.content_size.y;
             let missing = needed.min(details_most) - needed.min(details.inner_rect.height());
             self.heights.bar = ui.cursor().top() - bar_top + missing;
+            // Promise hunt 2026-12-24 F3: a result stays only under the form
+            // that made it. The plan holds the secrets, so another passphrase
+            // counts; an empty key row changes no plan, but Run names it.
+            if self.result_of.as_ref().is_some_and(|of| {
+                form_block.is_some()
+                    || !matches!(&run_plan, Ok(now) if same_command(&of.plan, now))
+            }) {
+                self.remove_result();
+                ctx.request_repaint();
+            }
+            if run_clicked || self.pending_confirm_argv.is_some() || self.pending_replace.is_some() {
+                form_now = run_plan.as_ref().ok().map(|p| PendingConfirm { plan: p.clone() });
+            }
             if run_clicked {
                 // v0.57.0 reveal auto-hide §4.5-1: a secret is about to be passed
                 // to the child (the confirm modal opens masked) — force-mask any
@@ -1682,6 +1832,7 @@ impl MnemonicGuiApp {
                 });
             if go_back {
                 self.pending_replace = None;
+                self.remove_result();
             } else if replace {
                 let done = self
                     .pending_replace
@@ -1742,7 +1893,14 @@ impl MnemonicGuiApp {
                 .resizable(false)
                 .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
                 .show(ctx, |ui| {
+                    // Promise hunt 2026-12-24 F5: the command scrolls in what
+                    // the window leaves, and the buttons stay below it.
+                    let screen = ctx.screen_rect();
+                    ui.set_max_width((screen.width() - 48.0).max(0.0));
+                    let line = ui.text_style_height(&egui::TextStyle::Body);
+                    let command_most = (screen.height() - 7.0 * line - 60.0).max(line);
                     let plan = &pending.plan;
+                    egui::ScrollArea::vertical().max_height(command_most).show(ui, |ui| {
                     // DESIGN §A7 (Q1): the dialog stays; when the plan sends a
                     // secret over a private channel its first sentence says
                     // so. No plan carries a secret on argv (policy P1: the
@@ -1778,6 +1936,7 @@ impl MnemonicGuiApp {
                             ui.monospace(format!("  {}", b.line()));
                         }
                     }
+                    });
                     ui.separator();
                     // Whole-diff review I1: a load pending on the confirm's
                     // form would change the value after this plan was taken.
@@ -1803,6 +1962,7 @@ impl MnemonicGuiApp {
                         if ui.button("Cancel").clicked() {
                             self.pending_confirm_argv = None; // old struct drops → scrub
                             self.pending_confirm_origin = None;
+                            self.remove_result();
                         }
                         if let Some(o) = origin.as_ref().filter(|_| loading) {
                             if ui.button(crate::form::secret_file::CANCEL_ALL_LABEL).clicked() {
@@ -1813,6 +1973,9 @@ impl MnemonicGuiApp {
                 });
             // `pending` (a full PendingConfirm) drops here on every path → its
             // Drop scrubs the per-frame transient clone.
+        }
+        if self.result_no != result_before {
+            self.result_of = form_now;
         }
 
         // ── v0.40.0 (Item 3): paste-warn modal ───────────────────────────
@@ -1898,8 +2061,18 @@ impl MnemonicGuiApp {
     pub fn clear_result(&mut self) {
         self.last_run = None;
         self.last_run_error = None;
+        self.result_of = None; // drops → scrub
+        self.result_removed = false;
         self.reveal_output = false;
         self.copy_warn = None;
+    }
+
+    /// Take away a result that no longer belongs to the form, and say so.
+    fn remove_result(&mut self) {
+        if self.last_run.is_some() {
+            self.clear_result();
+            self.result_removed = true;
+        }
     }
 
     /// Show `tab`; a result belongs to the form that made it.
@@ -2006,6 +2179,16 @@ fn command_line(p: &crate::form::channels::RunPlan) -> String {
     render_copy_command_masked(&p.argv, &p.mask, ShellFlavor::Posix)
 }
 
+/// Do two plans run the same command with the same secrets? A Run clears a
+/// confirm-gated flag, so that one does not count.
+fn same_command(a: &crate::form::channels::RunPlan, b: &crate::form::channels::RunPlan) -> bool {
+    let gated = |t: &&String| !crate::form::invocation::is_confirm_gated_flag(t);
+    a.argv.iter().filter(gated).eq(b.argv.iter().filter(gated))
+        && a.stdin == b.stdin
+        && a.env == b.env
+        && a.fds == b.fds
+}
+
 /// Where a pending Run confirm was taken (whole-diff review I1).
 #[derive(Clone, Debug)]
 struct ConfirmOrigin {
@@ -2053,12 +2236,12 @@ fn spawn_and_capture(app: &mut MnemonicGuiApp, plan: crate::form::channels::RunP
         }
     };
     let program_str = program.to_string_lossy().into_owned();
-    // G1 (bug hunt 2026-11-25): a run that carries a secret goes only to a
-    // binary that reports the pinned version or newer — an older CLI can take
-    // `@env:MNEMONIC_GUI_S<i>` (or `-`) literally as the secret itself. The
-    // gate never alters the plan; a refusal spawns nothing.
-    if let Err(why) =
-        crate::cli_version::gate_secret_run(&plan, |_| crate::cli_version::probe(&program_str))
+    // G1 (bug hunt 2026-11-25): a run goes only to a binary that reports the
+    // pinned version or newer — an older CLI can take
+    // `@env:MNEMONIC_GUI_S<i>` (or `-`) literally as the secret itself, and
+    // makes cards the current releases do not read. The gate never alters the
+    // plan; a refusal spawns nothing.
+    if let Err(why) = crate::cli_version::gate_run(&plan, |_| crate::cli_version::probe(&program_str))
     {
         app.last_run_error = Some(format!("Run refused — {why}"));
         return;

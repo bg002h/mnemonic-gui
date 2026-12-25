@@ -7,15 +7,15 @@
 | `mnemonic addresses --from minikey=` | exit 64: error: --from MiniKey is not supported by `addresses` (use xpub/phrase/entropy/seedqr/electrum-phrase) | CLI rejects this input itself |
 | `mnemonic bundle --slot @N.xprv=` | exit 2: error: --slot @0.xprv not supported in v0.4.2; deferred to v0.5+ pending ms-codec XPRV-tag extension. See FOLLOWUP `unified-slot-xprv-resolution-needs | CLI rejects this input itself |
 | `mnemonic bundle --slot @N.wif=` | exit 2: error: --slot @0.wif is refused: a WIF is a single private key with no chain code, but every --scheme derives ranged child addresses (/<0;1>/*), so th | **unmeasured** |
-| `mnemonic verify-bundle --from phrase=` | exit 2: error: slot count 0 out of range 1..=16 | **unmeasured** |
-| `mnemonic verify-bundle --from entropy=` | exit 2: error: slot count 0 out of range 1..=16 | **unmeasured** |
-| `mnemonic verify-bundle --from xprv=` | exit 2: error: slot count 0 out of range 1..=16 | **unmeasured** |
-| `mnemonic verify-bundle --from wif=` | exit 2: error: slot count 0 out of range 1..=16 | **unmeasured** |
-| `mnemonic verify-bundle --from ms1=` | exit 2: error: slot count 0 out of range 1..=16 | **unmeasured** |
-| `mnemonic verify-bundle --from bip38=` | exit 2: error: slot count 0 out of range 1..=16 | **unmeasured** |
-| `mnemonic verify-bundle --from electrum-phrase=` | exit 2: error: slot count 0 out of range 1..=16 | **unmeasured** |
-| `mnemonic verify-bundle --from seedqr=` | exit 2: error: slot count 0 out of range 1..=16 | **unmeasured** |
-| `mnemonic verify-bundle --from minikey=` | exit 2: error: slot count 0 out of range 1..=16 | **unmeasured** |
+| `mnemonic verify-bundle --from phrase=` | exit 2: error: --from completes a template card, one without keys; nothing here is one, so --from would not be checked. Remove --from. To check a seed: with - | **unmeasured** |
+| `mnemonic verify-bundle --from entropy=` | exit 2: error: --from completes a template card, one without keys; nothing here is one, so --from would not be checked. Remove --from. To check a seed: with - | **unmeasured** |
+| `mnemonic verify-bundle --from xprv=` | exit 2: error: --from completes a template card, one without keys; nothing here is one, so --from would not be checked. Remove --from. To check a seed: with - | **unmeasured** |
+| `mnemonic verify-bundle --from wif=` | exit 2: error: --from completes a template card, one without keys; nothing here is one, so --from would not be checked. Remove --from. To check a seed: with - | **unmeasured** |
+| `mnemonic verify-bundle --from ms1=` | exit 2: error: --from completes a template card, one without keys; nothing here is one, so --from would not be checked. Remove --from. To check a seed: with - | **unmeasured** |
+| `mnemonic verify-bundle --from bip38=` | exit 2: error: --from completes a template card, one without keys; nothing here is one, so --from would not be checked. Remove --from. To check a seed: with - | **unmeasured** |
+| `mnemonic verify-bundle --from electrum-phrase=` | exit 2: error: --from completes a template card, one without keys; nothing here is one, so --from would not be checked. Remove --from. To check a seed: with - | **unmeasured** |
+| `mnemonic verify-bundle --from seedqr=` | exit 2: error: --from completes a template card, one without keys; nothing here is one, so --from would not be checked. Remove --from. To check a seed: with - | **unmeasured** |
+| `mnemonic verify-bundle --from minikey=` | exit 2: error: --from completes a template card, one without keys; nothing here is one, so --from would not be checked. Remove --from. To check a seed: with - | **unmeasured** |
 | `mnemonic verify-bundle --slot @N.xprv=` | exit 2: error: --slot @0.xprv not supported in v0.4.2; deferred to v0.5+ pending ms-codec XPRV-tag extension. See FOLLOWUP `unified-slot-xprv-resolution-needs | CLI rejects this input itself |
 | `mnemonic verify-bundle --slot @N.wif=` | exit 2: error: the key in slot @0 needs an explicit origin path | **unmeasured** |
 | `mnemonic verify-nonce --from xprv=` | exit 2: error: --from xprv is not a seed source for verify-nonce (use phrase/entropy/ms1/seedqr) | CLI rejects this input itself |

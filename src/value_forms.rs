@@ -98,7 +98,7 @@ pub fn value_form(form: &str, field: &str) -> Option<ValueForm> {
 
         (
             _,
-            "--accept-search-time" | "--account" | "--address-type" | "--child" | "--count" | "--destroyed"
+            "--allow-search-time" | "--account" | "--address-type" | "--child" | "--count" | "--destroyed"
             | "--digest" | "--electrum-language" | "--epochs" | "--expect" | "--feerate" | "--group"
             | "--grown" | "--held" | "--import" | "--index" | "--input-value" | "--kits-updated" | "--lead"
             | "--min-lead" | "--next" | "--range" | "--root-letters" | "--scheme" | "--script-type" | "--seat"
@@ -222,6 +222,10 @@ fn is_terms(v: &str) -> bool {
         seed_words < 4
             && (short
                 || (long_hex && is_hex_of(part, &[32, 40, 64]))
+                // `mr` prints a seat check in groups of four.
+                || (v.contains("sc:")
+                    && part.split('-').all(|g| g.len() == 4)
+                    && is_hex_of(&part.replace('-', ""), &[32]))
                 || is_cards(part, &["mr1", "mk1", "md1"]))
     })
 }

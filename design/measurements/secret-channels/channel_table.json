@@ -581,16 +581,16 @@
   "channels": [
    {
     "kind": "DashValue",
-    "terminator": null
+    "terminator": "\r\n"
    },
    {
     "kind": "EnvRef",
-    "terminator": null
+    "terminator": ""
    },
    {
     "kind": "InFile",
     "flag": "--in",
-    "terminator": null
+    "terminator": "\r\n"
    }
   ],
   "measured_in": "single-input harness",

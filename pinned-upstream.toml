@@ -5,9 +5,9 @@
 #      these tags and runs the schema-mirror tests against them.
 #   2. tests/pin_coherence.rs and tests/readme_pin_coherence.rs.
 #
-# The running app does NOT read this file (schema_check.rs reads it only
-# from the build tree, for the tests). Its runtime check is
-# src/cli_version.rs: before a run that carries a secret it asks the binary
+# The app takes the install command of a greyed tab from this file, as it was
+# at the build (src/app.rs). It does not compare versions with it: its runtime
+# check is src/cli_version.rs, which before every run asks the binary
 # for `--version` and refuses one older than the schema's `pinned_version`
 # (src/schema/<cli>.rs), which moves in lockstep with the tag here. There is
 # no banner (bug hunt 2026-11-25 G1/G5).
@@ -27,14 +27,18 @@
 url = "https://github.com/bg002h/mnemonic-toolkit"
 # Cross-cite with Cargo.toml's [dependencies] mnemonic-toolkit tag.
 # Both should bump in lockstep when the toolkit is upgraded.
-tag = "mnemonic-toolkit-v0.113.0"
+# 2026-12-25: v0.113.0 -> v0.115.0. `--accept-coin-type-mismatch` and
+# `--accept-search-time` are spelled `--allow-`, `--passphrase-exact` and
+# `--path-exact` are new, `--select-descriptor` also takes `bip44` to `bip86`,
+# and verify-bundle needs no scheme beside its cards.
+tag = "mnemonic-toolkit-v0.115.0"
 bin = "mnemonic"
 workspace-member-path = "crates/mnemonic-toolkit"
 
 [md]
 # v0.64.0: v0.20.3 -> v0.21.0 (each md1 string printed once; --group-size
 # defaults to 0). md-cli v0.21.1 exists (four md-codec fixes, no flag
-# change); the toolkit installer still ships v0.21.0, so the pin moves with
+# change); the toolkit installer then shipped v0.21.0, so the pin moved with
 # it (bug hunt 2026-11-25 G5 follow-up).
 # F-679 (2026-09-24): v0.11.0 -> v0.20.3, the released md the toolkit
 # installer ships. Mirror updated in lockstep (src/schema/md.rs); new
@@ -50,7 +54,9 @@ url = "https://github.com/bg002h/descriptor-mnemonic"
 # byte-identical to 0.23.0 (6739 bytes); only --help text changed. Only the tag moves.
 # 2026-12-23: v0.24.0 -> v0.25.0 (md-codec 0.51.0, a new md1 card version:
 # older md1 cards are not read). gui-schema output is unchanged; only the tag moves.
-tag = "descriptor-mnemonic-md-cli-v0.25.0"
+# 2026-12-25: v0.25.0 -> v0.27.0. A path of the other network's coin type is
+# refused (exit 8); its override is GUI-managed (never a field, never sent).
+tag = "descriptor-mnemonic-md-cli-v0.27.0"
 bin = "md"
 workspace-member-path = "crates/md-cli"
 
@@ -73,42 +79,47 @@ url = "https://github.com/bg002h/mnemonic-secret"
 # 2026-12-23: v0.24.0 -> v0.26.0. `--out` on `encode`, `repair` and
 # `hashlock` now refuses an existing file unless `--replace` is given; `decode`
 # and `combine` gain `--out` (src/schema/ms.rs).
-tag = "ms-cli-v0.26.0"
+# 2026-12-25: v0.26.0 -> v0.28.0. `derive --passphrase-exact` and
+# `hashlock --random-phrase` are new (src/schema/ms.rs).
+tag = "ms-cli-v0.28.0"
 bin = "ms"
 workspace-member-path = "crates/ms-cli"
 
 [mk]
-# v0.64.0: v0.13.0 -> v0.17.0. v0.17.0 is the newest mk-cli tag; the
-# bh-mk-C1 fix (`mk address`/`mk derive` on a toolkit WIF card) is not yet
-# released, so there is nothing newer to pin (bug hunt 2026-11-25 G5).
+# v0.64.0: v0.13.0 -> v0.17.0. v0.17.0 was then the newest mk-cli tag; the
+# bh-mk-C1 fix (`mk address`/`mk derive` on a toolkit WIF card) was not yet
+# released, so there was nothing newer to pin (bug hunt 2026-11-25 G5).
 url = "https://github.com/bg002h/mnemonic-key"
 # 2026-12-14: v0.19.0 -> v0.20.0 (mk-codec 0.7.0). gui-schema output is
 # byte-identical to 0.19.0 (3357 bytes); only --help text changed. Only the tag moves.
 # 2026-12-23: v0.20.0 -> v0.21.0. gui-schema output is unchanged; only the tag moves.
-tag = "mk-cli-v0.21.0"
+# 2026-12-25: v0.21.0 -> v0.23.0. `encode --path-exact` is new; the coin-type
+# override of `encode` and `address` is GUI-managed.
+tag = "mk-cli-v0.23.0"
 bin = "mk"
 workspace-member-path = "crates/mk-cli"
 
 [mr]
-# mr-cli v0.1.0-alpha.4 (mr 0.1.0-alpha.4). Step 1 of the mr tab: public verbs
+# mr-cli v0.1.0-alpha.7 (mr 0.1.0-alpha.7). Step 1 of the mr tab: public verbs
 # only. There is no mr release archive yet, so mr is in
 # channel_policy.json `unmeasured_clis` and has no secret channel.
 url = "https://github.com/bg002h/mnemonic-refugium"
-tag = "mr-cli-v0.1.0-alpha.4"
+tag = "mr-cli-v0.1.0-alpha.7"
 bin = "mr"
 workspace-member-path = "crates/mr-cli"
 
 [mt]
-# mt-cli v0.5.0 (mt 0.5.0).
+# mt-cli v0.6.0 (mt 0.6.0). Flags that a verb only refused are gone from
+# gui-schema and from src/schema/mt.rs.
 url = "https://github.com/bg002h/mnemonic-transaction"
-tag = "mt-cli-v0.5.0"
+tag = "mt-cli-v0.6.0"
 bin = "mt"
 workspace-member-path = "crates/mt-cli"
 
 [me]
-# mnemonic-engrave v0.16.0 (me 0.16.0; the release archive also carries the
+# mnemonic-engrave v0.17.0 (me 0.17.0; the release archive also carries the
 # me-preview sidecar). The tag has no `-v`: a bare `v<x.y.z>`.
 url = "https://github.com/bg002h/mnemonic-engrave"
-tag = "v0.16.0"
+tag = "v0.17.0"
 bin = "me"
 workspace-member-path = "crates/me-cli"

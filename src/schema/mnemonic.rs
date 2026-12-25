@@ -314,7 +314,7 @@ const BIP85_APPLICATIONS: &[&str] = &[
 
 // `""` first: with `--scheme` the tool infers the type from it, and a preset
 // would override the scheme.
-const SCRIPT_TYPES: &[&str] = &["", "p2wpkh", "p2sh-p2wpkh", "p2tr"];
+const SCRIPT_TYPES: &[&str] = &["", "p2pkh", "p2wpkh", "p2sh-p2wpkh", "p2tr"];
 
 // R1 C-1 fold: upstream `parse_electrum_version_arg` (convert.rs:272-286)
 // accepts ONLY "standard" and "segwit". "standard-2fa" / "segwit-2fa" /
@@ -371,14 +371,14 @@ pub(crate) const ALLOW_ARGV_SECRET_FLAG: FlagSchema = FlagSchema {
     global: true,
 };
 
-// Network rule (toolkit Spec B unit 8a): `--accept-coin-type-mismatch` takes
+// Network rule (toolkit Spec B unit 8a): `--allow-coin-type-mismatch` takes
 // the SOFT coin-type refusal (TX-S) and runs with its warning instead. It is
 // mirrored here for schema parity on the eight verbs that carry it, but is
 // GUI-MANAGED like `--allow-argv-secret`: never rendered as a widget and never
 // emitted from form state, until the GUI grows its own override control
 // (toolkit FOLLOWUPS `netrule-tk-gui-mirror-pair`).
-pub(crate) const ACCEPT_COIN_TYPE_MISMATCH_FLAG: FlagSchema = FlagSchema {
-    name: "--accept-coin-type-mismatch",
+pub(crate) const ALLOW_COIN_TYPE_MISMATCH_FLAG: FlagSchema = FlagSchema {
+    name: "--allow-coin-type-mismatch",
     kind: FlagKind::Boolean,
     required: false,
     repeating: false,
@@ -524,6 +524,16 @@ const BUNDLE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
+        name: "--passphrase-exact",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Use the passphrase exactly as given, also when it begins or ends with a space. Without this such a passphrase is refused (exit 8). `restore` then needs the same characters. A passphrase outside 1 to 100 printable ASCII characters is refused with or without it.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
         name: "--account",
         kind: FlagKind::Number {
             min: 0,
@@ -627,8 +637,18 @@ const BUNDLE_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    FlagSchema {
+        name: "--path-exact",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Take a key path as it stands, also when it begins with 44, 45, 48, 49, 84, 86 or 87 and the purpose, coin type, account or (for 48) script type has no hardening mark (`h` or `'`); under 45 only the purpose counts. Without this such a path is refused (exit 2). Such a wallet is one that no other wallet program shows by itself.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
     NO_AUTO_REPAIR_FLAG,
-    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
+    ALLOW_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -748,12 +768,12 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
     // <keyless-template>). `--origin` supplies the derivation path the
     // template elided; `--expect-wallet-id` recomputes the WalletPolicyId
     // from the completed fully-keyed explicit-origin descriptor and refuses
-    // on mismatch (only checked when no --origin override is supplied).
+    // on mismatch, including under --origin.
     FlagSchema {
         name: "--origin",
         kind: FlagKind::Text,
         required: false,
-        repeating: false,
+        repeating: true,
         help: "Explicit origin derivation path of the account key: \
                single-sig restore derives one wallet at it (its purpose \
                names the type when no template is chosen); a keyless \
@@ -768,8 +788,8 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Assert the restored wallet's WalletPolicyId starts with this \
-               prefix (refuse on mismatch; skipped when --origin overrides \
-               the canonical account path).",
+               prefix. Checked against the origin used, including --origin. \
+               A single-sig wallet needs at least 8 hex characters.",
         secret: false,
         default_value: None,
         global: false,
@@ -791,7 +811,8 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Assert the restored wallet's account xpub matches this \
-               value (refuse on mismatch unless --allow-mismatch).",
+               value (refuse on mismatch unless --allow-mismatch). Needs one \
+               type from --scheme or --origin.",
         secret: false,
         default_value: None,
         global: false,
@@ -925,7 +946,7 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
                the correct cosigner subset too. Default OFF (cosigners matched \
                exactly). Enlarges the search space, so a longer \
                --expect-wallet-id prefix (or --search-address) may be needed; \
-               bounded by the hard ceiling + adaptive time-cap.",
+               bounded by the hard ceiling.",
         secret: false,
         default_value: None,
         global: false,
@@ -981,7 +1002,7 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
-        name: "--accept-search-time",
+        name: "--allow-search-time",
         kind: FlagKind::Text,
         required: false,
         repeating: false,
@@ -989,13 +1010,13 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
                scripts do not fail on an unknown flag, but it changes nothing. \
                There is no longer a search-time ceiling to acknowledge: \
                `restore` runs the search until it finishes. Still parses a \
-               humantime duration (e.g. `2h`, `90min`).",
+               humantime duration (e.g. `2h`, `90min`) when a multisig search runs.",
         secret: false,
         default_value: None,
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
-    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
+    ALLOW_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
     // F-679 (toolkit v0.104.0): re-measure the search thread count.
     FlagSchema {
@@ -1025,7 +1046,7 @@ const VERIFY_NONCE_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: true,
         repeating: false,
-        help: "Dummy seed source: <node>=<value> (e.g. phrase=...). Use a \
+        help: "Dummy seed source: <node>=<value> (phrase, entropy, ms1 or seedqr). Use a \
                test seed only. Type the value, or `@env:VAR` (read by the GUI; a value \
                that is `-` or starts with `@env` is refused).",
         secret: false,
@@ -1037,7 +1058,7 @@ const VERIFY_NONCE_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "BIP-39 passphrase for the dummy seed. Type the value, or \
+        help: "BIP-39 passphrase for the dummy seed. Conflicts with --passphrase-stdin. Type the value, or \
                `@env:VAR` (read by the GUI; a value that is `-` or starts with `@env` \
                is refused).",
         secret: true,
@@ -1284,17 +1305,16 @@ const VERIFY_BUNDLE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     // toolkit v0.59.0 (#28): explicit origin override + wallet-id assertion
-    // for verifying + recomposing a keyless single-sig template bundle.
+    // for verifying + recomposing a keyless single-sig or multisig template bundle.
     // Mirrors `restore --origin` / `--expect-wallet-id`; only meaningful for
-    // a keyless template bundle, ignored otherwise. `--expect-wallet-id` is
-    // NOT checked when `--origin` overrides the canonical account path.
+    // a keyless template bundle. The supplied origin enters the ID comparison.
     FlagSchema {
         name: "--origin",
         kind: FlagKind::Text,
         required: false,
         repeating: false,
         help: "Explicit origin derivation path for verifying + recomposing a \
-               keyless single-sig template bundle (mirrors restore --origin).",
+               keyless template bundle. On multisig this is your own key’s path.",
         secret: false,
         default_value: None,
         global: false,
@@ -1305,8 +1325,7 @@ const VERIFY_BUNDLE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Assert the recomposed wallet's WalletPolicyId starts with this \
-               prefix (refuse on mismatch; skipped when --origin overrides \
-               the canonical account path).",
+               prefix. Checked against the origin used, including --origin.",
         secret: false,
         default_value: None,
         global: false,
@@ -1328,7 +1347,7 @@ const VERIFY_BUNDLE_FLAGS: &[FlagSchema] = &[
                general-policy) template bundle (same grammar as restore \
                --from: ms1=/phrase=/entropy=/seedqr=; type the value, or \
                `@env:VAR` (read by the GUI; a value that is `-` or starts with `@env` is refused)). \
-               Required to complete a multisig template; ignored otherwise.",
+               Required for a multisig template. Refused for a single-sig template.",
         secret: false,
         default_value: None,
         global: false,
@@ -1356,8 +1375,7 @@ const VERIFY_BUNDLE_FLAGS: &[FlagSchema] = &[
         help: "Opt-in: allow over-supplying --cosigner cards and let the \
                subset-search resolve the correct cosigner subset (mirrors \
                restore --search-cosigner-subset). Default OFF (cosigners \
-               matched exactly). Bounded by the hard ceiling + adaptive \
-               time-cap.",
+               matched exactly). Bounded by the hard ceiling.",
         secret: false,
         default_value: None,
         global: false,
@@ -1413,7 +1431,7 @@ const VERIFY_BUNDLE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
-        name: "--accept-search-time",
+        name: "--allow-search-time",
         kind: FlagKind::Text,
         required: false,
         repeating: false,
@@ -1531,7 +1549,7 @@ const VERIFY_BUNDLE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
-    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
+    ALLOW_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -1616,6 +1634,16 @@ const CONVERT_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
+        name: "--path-exact",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Take --path as it stands, also when it begins with 44, 45, 48, 49, 84, 86 or 87 and the purpose, coin type, account or (for 48) script type has no hardening mark (`h` or `'`); under 45 only the purpose counts. Without this such a path is refused (exit 2). Such a wallet is one that no other wallet program shows by itself.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
         name: "--language",
         kind: FlagKind::Dropdown(LANGUAGES),
         required: false,
@@ -1662,6 +1690,16 @@ const CONVERT_FLAGS: &[FlagSchema] = &[
         repeating: false,
         help: "Read --passphrase value from stdin (preserves NULL bytes).",
         secret: true,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--passphrase-exact",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Use the BIP-39 passphrase exactly as given, also when it begins or ends with a space. Without this such a passphrase is refused (exit 8) when an output is derived from it. One outside 1 to 100 printable ASCII characters is then refused with or without it.",
+        secret: false,
         default_value: None,
         global: false,
     },
@@ -1754,7 +1792,7 @@ const CONVERT_FLAGS: &[FlagSchema] = &[
         help: "Save the phrase to a NEW owner-only file in this existing \
                directory instead of printing it: \
                seed-<date>-<fingerprint>[-<language>].txt, bare words and \
-               one newline. Never replaces a file. Needs --to phrase.",
+               one newline. Never replaces a file. Needs --to phrase. The directory symlink is followed. Backups, sync services and root can read this plaintext seed.",
         secret: false,
         default_value: None,
         global: false,
@@ -1770,7 +1808,7 @@ const CONVERT_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
-    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
+    ALLOW_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -1817,7 +1855,7 @@ const EXPORT_WALLET_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(MULTISIG_PATH_FAMILIES),
         required: false,
         repeating: false,
-        help: "Multisig path family (no preset: choose one).",
+        help: "Multisig path family (no preset: choose one). Choose the family used by the wallet: bip48 and bip87 use different derivation paths.",
         secret: false,
         default_value: None,
         global: false,
@@ -2003,7 +2041,7 @@ const EXPORT_WALLET_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
-    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
+    ALLOW_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -2095,6 +2133,16 @@ const DERIVE_CHILD_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
+        name: "--passphrase-exact",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Use the passphrase exactly as given, also when it begins or ends with a space. Without this such a passphrase is refused (exit 8). A passphrase outside 1 to 100 printable ASCII characters is refused with or without it.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
         name: "--dice-sides",
         kind: FlagKind::Number {
             min: 2,
@@ -2143,6 +2191,16 @@ const SLIP39_SPLIT_FLAGS: &[FlagSchema] = &[
         repeating: false,
         help: "Read --passphrase value from stdin (preserves NULL bytes).",
         secret: true,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--passphrase-exact",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Use the passphrase exactly as given, also when it begins or ends with a space. Without this such a passphrase is refused (exit 8). `combine` then needs the same characters. A passphrase outside 1 to 100 printable ASCII characters is refused with or without it.",
+        secret: false,
         default_value: None,
         global: false,
     },
@@ -2904,7 +2962,7 @@ const REPAIR_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Boolean,
         required: false,
         repeating: false,
-        help: "Repair an mt1 set (a transaction's strings) with `mt`'s own repair: the same output, refusals and exit status as `mt repair`. A plain switch: the set is the positionals, then the `--in FILE` lines. Alone in a call: no other kind, `--json`, `--max-indel` or `--max-subst`.",
+        help: "Repair an mt1 set (a transaction's strings) with `mt`'s own repair: the same output, refusals and exit status as `mt repair`. This form reads the set from the `--in FILE` lines. Alone in a call: no other kind, `--json`, `--max-indel` or `--max-subst`.",
         secret: false,
         default_value: None,
         global: false,
@@ -2930,7 +2988,7 @@ const REPAIR_FLAGS: &[FlagSchema] = &[
         },
         required: false,
         repeating: false,
-        help: "Also write the repaired ms1 (or, with --mt1, the repaired mt1 set) to FILE, created 0600. OVERWRITES an existing file. Only with --ms1 or --mt1.",
+        help: "Write the repaired ms1 (or, with --mt1, the repaired mt1 set) to FILE, created 0600, and not to the output here. OVERWRITES an existing file. Only with --ms1 or --mt1.",
         secret: false,
         default_value: None,
         global: false,
@@ -3117,9 +3175,12 @@ const IMPORT_WALLET_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "Multi-descriptor selector for Bitcoin Core blobs. Accepts \
-               an integer (`0`, `1`, ...), `active-receive`, \
-               `active-change`, or `all` (default).",
+        help: "Which wallet of a file with several. Bitcoin Core: a number \
+               (`0`, `1`, ...), `active-receive`, `active-change`, or `all` \
+               (default). Coldcard: the address type `bip44`, `bip49`, `bip84` \
+               or `bip86`; a file with more than one is refused without it, and \
+               the refusal lists them with their first addresses. BSMS and \
+               Specter files hold one descriptor: it does nothing there.",
         secret: false,
         default_value: Some("all"),
         global: false,
@@ -3261,7 +3322,7 @@ const IMPORT_WALLET_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
-    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
+    ALLOW_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -3670,7 +3731,7 @@ const XPUB_SEARCH_ACCOUNT_OF_DESCRIPTOR_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
-    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
+    ALLOW_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -4552,6 +4613,16 @@ const SILENT_PAYMENT_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
+        name: "--passphrase-exact",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Use the passphrase exactly as given, also when it begins or ends with a space. Without this such a passphrase is refused (exit 8). A passphrase outside 1 to 100 printable ASCII characters is refused with or without it.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
         name: "--secret",
         kind: FlagKind::Text,
         required: false,
@@ -4689,7 +4760,7 @@ const VERIFY_MESSAGE_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: true,
         repeating: false,
-        help: "The signature (base64): a 65-byte recoverable sig (legacy) or a BIP-322 witness encoding.",
+        help: "The signature: a 65-byte recoverable signature in base64 (legacy), or a BIP-322 simple signature, with or without its prefix `smp`. The full form (`ful`) and a proof of funds (`pof`) are not checked (exit 2).",
         secret: false,
         default_value: None,
         global: false,
@@ -4794,11 +4865,21 @@ const ADDRESSES_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
+        name: "--passphrase-exact",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Use the passphrase exactly as given, also when it begins or ends with a space. Without this such a passphrase is refused (exit 8). A passphrase outside 1 to 100 printable ASCII characters is refused with or without it.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
         name: "--language",
         kind: FlagKind::Dropdown(LANGUAGES),
         required: false,
         repeating: false,
-        help: "BIP-39 wordlist language for phrase=/seedqr= (default english).",
+        help: "BIP-39 wordlist language for phrase= (default english). seedqr= takes english only.",
         secret: false,
         default_value: None,
         global: false,
@@ -5033,7 +5114,7 @@ const BUILD_DESCRIPTOR_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
-    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
+    ALLOW_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -5606,12 +5687,12 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 
 // `pinned_version` is rendered as a monospace label in the action-bar
 // `Pinned:` row (`src/app_window.rs`), AND since the bug hunt 2026-11-25 G1
-// fix it is FUNCTIONAL: `cli_version::gate_secret_run` refuses a
-// secret-bearing run unless `mnemonic --version` reports this version or
-// newer. Bump it in lockstep with the toolkit tag; a value ahead of the
-// installed binary refuses every secret-bearing run.
+// fix it is FUNCTIONAL: `cli_version::gate_run` refuses a run unless
+// `mnemonic --version` reports this version or newer. Bump it in lockstep
+// with the toolkit tag; a value ahead of the installed binary refuses every
+// run.
 pub const SCHEMA: Schema = Schema {
     cli_name: "mnemonic",
-    pinned_version: "mnemonic 0.113.0",
+    pinned_version: "mnemonic 0.115.0",
     subcommands: SUBCOMMANDS,
 };

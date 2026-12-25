@@ -268,7 +268,7 @@ pub struct KindValueField {
 }
 
 const ASK_SEED: &str =
-    "Write what this is in front of the value: phrase= for seed words, ms1= for a seed card.";
+    "Write the kind in lower case with no space before it: phrase= for seed words, ms1= for a seed card.";
 
 /// Every `<kind>=<value>` Text field. `word-card --from` (a bare mk1/md1 card)
 /// and `mt encode --from` (a wallet label) take no kind.
@@ -460,8 +460,20 @@ pub fn rows_refusal<'a>(
         if lower.parse::<bip39::Mnemonic>().is_ok() {
             return Some(R::SeedWords);
         }
-        return ((11..=20).contains(&words.len()) && all_seed_words(&words))
-            .then_some(R::ShortOfACard);
+        // One mistyped word must not route the rest of a phrase to argv.
+        if (11..=21).contains(&words.len()) || words.len() == 24 {
+            let mut common = u16::MAX;
+            let mut except_one = 0;
+            for word in &words {
+                let languages = seed_word_languages(word);
+                except_one = (except_one & languages) | common;
+                common &= languages;
+            }
+            if common != 0 || (words.len() >= 12 && except_one != 0) {
+                return Some(if words.len() < 21 { R::ShortOfACard } else { R::SeedWords });
+            }
+        }
+        return None;
     }
     let digests = DIGEST_FIELDS
         .iter()
@@ -495,7 +507,7 @@ pub fn rows_refusal<'a>(
 }
 
 /// A key cut in pieces: the pieces that are not public values themselves, put
-/// together from each long one on. Another row before or between them that is
+/// together from each one on. Another row before or between them that is
 /// no piece, and a short end, do not hide them.
 fn pieces_hold_private_key(rows: &[&str]) -> bool {
     let pieces: Vec<&str> = rows
@@ -506,10 +518,11 @@ fn pieces_hold_private_key(rows: &[&str]) -> bool {
     // And the long pieces alone: a word such as "wallet" between two pieces
     // is no part of the key.
     let long: Vec<&str> = pieces.iter().copied().filter(|p| p.len() >= 11).collect();
-    [pieces, long].iter().any(|list| {
-        (0..list.len()).filter(|&i| list[i].len() >= 11).any(|i| {
+    let base58: Vec<_> = pieces.iter().copied().filter(|p| p.chars().all(is_base58_char)).collect();
+    [pieces, long, base58].iter().any(|list| {
+        (0..list.len()).any(|i| {
             let mut whole =
-                zeroize::Zeroizing::new(String::with_capacity(list.iter().map(|p| p.len()).sum()));
+                zeroize::Zeroizing::new(String::with_capacity(list[i..].iter().map(|p| p.len()).sum()));
             list[i..].iter().any(|p| {
                 whole.push_str(p);
                 text_holds_private_key(&whole)
@@ -519,8 +532,7 @@ fn pieces_hold_private_key(rows: &[&str]) -> bool {
 }
 
 /// A seed as SeedQR writes it, four digits a word, in rows of whole words: any
-/// run of the digit rows that makes a phrase. Asked for a leading zero, which
-/// most word numbers have and no amount has, and for a right checksum.
+/// run with a valid checksum, allowing one unrelated digit row between words.
 fn holds_seedqr_rows(rows: &[&str]) -> bool {
     let groups: Vec<&str> = rows
         .iter()
@@ -528,12 +540,27 @@ fn holds_seedqr_rows(rows: &[&str]) -> bool {
         .filter(|r| r.len() >= 4 && r.len() % 4 == 0 && r.bytes().all(|b| b.is_ascii_digit()))
         .collect();
     (0..groups.len()).any(|i| {
-        let mut digits = zeroize::Zeroizing::new(String::with_capacity(groups.iter().map(|g| g.len()).sum()));
-        let mut zero = false;
-        groups[i..].iter().any(|g| {
-            digits.push_str(g);
-            zero |= g.starts_with('0');
-            zero && matches!(digits.len(), 48 | 60 | 72 | 84 | 96) && is_seedqr(&digits)
+        let window = &groups[i..groups.len().min(i + 25)];
+        // Skipping past the end checks the contiguous case. Never skip the
+        // first group (the next window already does that).
+        (1..=window.len()).rev().any(|skip| {
+            let mut digits = zeroize::Zeroizing::new(String::with_capacity(96));
+            for (j, group) in window.iter().enumerate() {
+                if j == skip {
+                    continue;
+                }
+                if digits.len() + group.len() > 96 {
+                    break;
+                }
+                digits.push_str(group);
+                if (skip == window.len() || j > skip)
+                    && matches!(digits.len(), 48 | 60 | 72 | 84 | 96)
+                    && is_seedqr(&digits)
+                {
+                    return true;
+                }
+            }
+            false
         })
     })
 }
@@ -577,9 +604,20 @@ const HEX_VALUE_FIELDS: &[(&str, &str)] = &[
     ("mt encode", "--to"),
 ];
 
+/// The `--xpub` value without the label of the line `ms derive` prints it on
+/// (`account_xpub:        xpub…`). Only that label before an extended PUBLIC
+/// key is taken off; any other text comes back unchanged and is judged whole.
+pub fn unlabelled_xpub<'a>(flag: &str, value: &'a str) -> &'a str {
+    match value.trim().strip_prefix("account_xpub:").map(str::trim) {
+        Some(key) if flag == "--xpub" && parses_as_extended_public_key(key) => key,
+        _ => value,
+    }
+}
+
 fn judge_text(form: &str, flag: &str, value: &str) -> Standing {
     use crate::value_forms::ValueForm;
     use PublicTextRefusal as R;
+    let value = unlabelled_xpub(flag, value);
     if value.is_empty() {
         return Standing::Public;
     }
@@ -737,7 +775,7 @@ pub(crate) fn is_public_descriptor(s: &str, checked: bool, labels: bool) -> bool
                 Some((n, rest)) if labels && n.len() <= 6 && n.bytes().all(|b| b.is_ascii_digit()) => rest,
                 _ => name,
             };
-            if !DESCRIPTOR_NAMES.contains(&name) && !(labels && matches!(name, "and" | "or")) {
+            if !(DESCRIPTOR_NAMES.contains(&name) || labels && matches!(name, "and" | "or")) {
                 return false;
             }
             stack.push(name);

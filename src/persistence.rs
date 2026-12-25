@@ -15,7 +15,9 @@
 //!     `secrets::schema_secret_flag_names()` name-level net)
 //!   - `NodeValueComposite` entries where `node` is in `SECRET_NODE_TYPES_ARGV`
 //!     (cycle-3 H3 — the wide argv/redaction set, incl. `minikey`)
-//!   - Slot rows whose subkey is in `SECRET_SLOT_SUBKEYS`
+//!   - The value of a slot row whose subkey is in `SECRET_SLOT_SUBKEYS`. The
+//!     row itself stays, empty, as the empty row of a repeating field does:
+//!     a key that went without a trace made another wallet.
 //!
 //! Incompatible drafts remain in place. The GUI pauses saving and warns the holder.
 
@@ -28,7 +30,7 @@ use serde::{Deserialize, Serialize};
 use crate::app::CliTab;
 use crate::form::slot_model::SlotState;
 use crate::schema::{FlagKind, FlagValue, FormState};
-use crate::secrets::{SECRET_FLAG_NAMES, SECRET_SLOT_SUBKEYS};
+use crate::secrets::SECRET_FLAG_NAMES;
 
 /// Current persistence schema version. Bump when the on-disk shape
 /// changes incompatibly. A mismatched draft is never restored.
@@ -65,6 +67,10 @@ pub struct PersistedState {
     /// as if the holder had chosen them; every save writes true.
     #[serde(default)]
     pub presets_are_choices: bool,
+    /// False in a file of an earlier version, which left out every slot that
+    /// held a seed or a private key; every save writes true.
+    #[serde(default)]
+    pub slots_are_kept: bool,
     /// What [`load`] did that the holder must read; never written.
     #[serde(skip)]
     pub load_notice: Option<String>,
@@ -83,7 +89,7 @@ fn default_show_true() -> bool {
 ///     secrets never enter `values`)
 ///   - `NodeValueComposite` whose `node` is in `SECRET_NODE_TYPES_ARGV`
 ///     (cycle-3 H3 — wide argv/redaction set: narrow + `minikey`)
-///   - slot rows whose subkey is in `SECRET_SLOT_SUBKEYS`
+///   - the values of slot rows whose subkey is in `SECRET_SLOT_SUBKEYS`
 pub fn redact_for_persistence(state: &FormState) -> FormState {
     redact_form("", state)
 }
@@ -166,6 +172,37 @@ fn is_mr_network(key: &str, flag: &str) -> bool {
     key.starts_with("mr:") && flag == "--network"
 }
 
+/// What the draft keeps of a value it may not hold (promise hunt 2026-12-24
+/// F2): the empty row of a repeating field, else nothing. A key row that went
+/// without a trace made a 2-of-3 form a 2-of-2.
+fn empty_row(key: &str, k: &str, v: &FlagValue) -> Option<FlagValue> {
+    let (tab, sub) = key.split_once(':')?;
+    let flag = schema_for(CliTab::from_bin_name(tab)?)
+        .subcommands
+        .iter()
+        .find(|s| s.name == sub)?
+        .flags
+        .iter()
+        .find(|f| f.name == k)
+        .filter(|f| f.repeating)?;
+    match (&flag.kind, v) {
+        // A secret text field keeps its rows in `secret_widgets`, never here.
+        (FlagKind::Text, FlagValue::Text(_)) if !crate::secrets::flag_is_secret(flag) => {
+            Some(FlagValue::Text(String::new()))
+        }
+        (FlagKind::Path { .. }, FlagValue::Path(_)) => Some(FlagValue::Path(String::new())),
+        (FlagKind::NodeValueComposite(kinds), FlagValue::NodeValueComposite { node, .. }) => {
+            // Only a kind of the field's own list, never typed text.
+            let node = kinds.iter().find(|n| **n == node.as_str())?.to_string();
+            Some(FlagValue::NodeValueComposite { node, value: String::new() })
+        }
+        (FlagKind::SeatRow(_), FlagValue::NodeValueComposite { .. }) => {
+            Some(FlagValue::NodeValueComposite { node: String::new(), value: String::new() })
+        }
+        _ => None,
+    }
+}
+
 pub(crate) fn redact_form(key: &str, state: &FormState) -> FormState {
     let values: Vec<(String, FlagValue)> = state
         .values
@@ -173,17 +210,25 @@ pub(crate) fn redact_form(key: &str, state: &FormState) -> FormState {
         // Brian 2026-11-30: a confirm-gated override is never saved.
         // Nor is the `--replace` tick.
         .filter(|(k, _)| !crate::form::invocation::is_never_saved_flag(k))
-        .filter(|(k, v)| !draft_value_is_secret(key, k, v) && !draft_rows_are_secret(key, k, &state.values))
         // One choice for the whole tab: saved as `mr_network`.
         .filter(|(k, _)| !is_mr_network(key, k))
-        .cloned()
+        .filter_map(|(k, v)| {
+            let kept = if draft_value_is_secret(key, k, v)
+                || draft_rows_are_secret(key, k, &state.values)
+            {
+                empty_row(key, k, v)?
+            } else {
+                v.clone()
+            };
+            Some((k.clone(), kept))
+        })
         .collect();
 
+    // A secret row keeps its place and its kind, never its value.
     let slot_rows = state
         .slots
         .rows
         .iter()
-        .filter(|r| !SECRET_SLOT_SUBKEYS.contains(&r.subkey.as_str()))
         .map(|r| crate::form::slot_model::SlotRow {
             index: r.index,
             subkey: r.subkey,
@@ -223,6 +268,7 @@ pub(crate) fn redact_form(key: &str, state: &FormState) -> FormState {
         // (#[serde(skip)]) — freshly None here, same posture as
         // secret_widgets.
         edit_as_tree_error: None,
+        restored: false,
     }
 }
 
@@ -247,6 +293,7 @@ pub fn redact_persisted_state(state: &PersistedState) -> PersistedState {
         form_state_per_subcommand,
         mr_network: state.mr_network.clone(),
         presets_are_choices: true,
+        slots_are_kept: true,
         load_notice: None,
     }
 }
@@ -415,14 +462,20 @@ pub fn save(state: &PersistedState, path: &Path) -> std::io::Result<()> {
 
 /// Shown at the top of the window, until closed, after [`load`] took a seed
 /// out of a file an earlier version wrote.
-pub const SAVED_SEED_REMOVED: &str = "An earlier version had saved a seed in this program's \
+pub const SAVED_SEED_REMOVED: &str = "An earlier version may have saved a seed in this program's \
 settings file. It has been removed from the file. Old copies may still be on the disk or in \
 backups.";
+
+/// Shown the same way after [`load`] read slots an earlier version saved: a
+/// 2-of-3 whose third key was a seed comes back as a 2-of-2 that can run.
+pub const SLOTS_MAY_BE_MISSING: &str = "An earlier version saved these forms without the slots \
+that held a seed or a private key. Compare the number of keys in each form with your wallet \
+before you press Run.";
 
 /// [`SAVED_SEED_REMOVED`] when the file could not be rewritten.
 fn saved_seed_not_removed(path: &Path, e: &std::io::Error) -> String {
     format!(
-        "An earlier version had saved a seed in this program's settings file, {}. It could NOT \
+        "An earlier version may have saved a seed in this program's settings file, {}. It could NOT \
          be removed from the file ({e}). Delete that file yourself. Old copies may still be on \
          the disk or in backups.",
         path.display()
@@ -458,6 +511,10 @@ pub fn load(path: &Path) -> Option<PersistedState> {
             if !in_rows && !draft_value_is_secret(key, k, v) {
                 return true;
             }
+            let empty = empty_row(key, k, v);
+            if empty.as_ref() == Some(&*v) {
+                return true; // the empty row the save side left
+            }
             seed |= in_rows || dropped_value_may_be_a_seed(key, k, v);
             // An old draft's unticked `--passphrase-stdin` holds no text.
             scrubbed |= !matches!(v, FlagValue::Boolean(_));
@@ -466,17 +523,22 @@ pub fn load(path: &Path) -> Option<PersistedState> {
                 FlagValue::NodeValueComposite { value, .. } => zeroize::Zeroize::zeroize(value),
                 _ => {}
             }
-            false
+            match empty {
+                Some(e) => {
+                    *v = e;
+                    true
+                }
+                None => false,
+            }
         });
-        form.slots.rows.retain_mut(|row| {
-            let secret = row.subkey.is_secret_bearing();
-            if !crate::secrets::judge_slot(row).is_public() {
-                seed |= !row.value.is_empty() && (secret || text_may_be_a_seed(&row.value));
+        for row in &mut form.slots.rows {
+            if !row.value.is_empty() && !crate::secrets::judge_slot(row).is_public() {
+                seed |= row.subkey.is_secret_bearing() || text_may_be_a_seed(&row.value);
                 scrubbed = true;
                 zeroize::Zeroize::zeroize(&mut row.value);
             }
-            !secret
-        });
+        }
+        form.restored = true;
         // Positionals are never saved; a file that holds one is from an old
         // version or edited by hand.
         let form_name = key.replacen(':', " ", 1);
@@ -500,6 +562,10 @@ pub fn load(path: &Path) -> Option<PersistedState> {
     if seed {
         parsed.load_notice = Some(SAVED_SEED_REMOVED.to_string());
     }
+    let slots_filled =
+        |f: &FormState| f.slots.rows.iter().any(|r| !r.value.trim().is_empty());
+    let slots_missing =
+        !parsed.slots_are_kept && parsed.form_state_per_subcommand.values().any(slots_filled);
     if scrubbed {
         if let Err(e) = save(&parsed, path) {
             tracing::warn!("could not remove unsafe values from saved GUI state: {e}");
@@ -507,6 +573,10 @@ pub fn load(path: &Path) -> Option<PersistedState> {
                 parsed.load_notice = Some(saved_seed_not_removed(path, &e));
             }
         }
+    }
+    if slots_missing {
+        let earlier = parsed.load_notice.take().map(|n| format!("{n}\n")).unwrap_or_default();
+        parsed.load_notice = Some(format!("{earlier}{SLOTS_MAY_BE_MISSING}"));
     }
     Some(parsed)
 }
@@ -666,7 +736,8 @@ fn is_earlier_preset(
 /// `build-descriptor --archetype` → `--scheme`; `md compose --preset` →
 /// `--scheme`; `md compose --path` → `--spend-path` (md-cli v0.23.0);
 /// `ms derive --template` → `--origin-path`; and `export-wallet` / `restore`
-/// `--output` → `--out` (toolkit 0.113.0, which dropped the old spelling). The
+/// `--output` → `--out` (toolkit 0.113.0, which dropped the old spelling), and
+/// their `--accept-search-time` → `--allow-search-time` (toolkit 0.115.0). The
 /// other CLIs' old spellings are hidden aliases, but the GUI looks values up by the
 /// schema's flag name, so an autosave written before the rename would
 /// otherwise lose the user's choice (the old entry is an unknown flag:
@@ -683,6 +754,8 @@ pub const LEGACY_FLAG_RENAMES: &[(&str, &str, &str)] = &[
     ("ms:derive", "--template", "--origin-path"),
     ("mnemonic:export-wallet", "--output", "--out"),
     ("mnemonic:restore", "--output", "--out"),
+    ("mnemonic:restore", "--accept-search-time", "--allow-search-time"),
+    ("mnemonic:verify-bundle", "--accept-search-time", "--allow-search-time"),
 ];
 
 /// Load-time rename of [`LEGACY_FLAG_RENAMES`] keys in the persisted

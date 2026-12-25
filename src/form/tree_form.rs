@@ -114,7 +114,7 @@ pub fn tree_copy_texts(
     state: &FormState,
     tree_argv: &[String],
 ) -> (Option<String>, Option<String>, Option<String>) {
-    if tree_copy_blocker(state).is_some() {
+    if tree_copy_blocker(state).is_some() || !completeness_gaps(state).is_empty() {
         return (None, None, None);
     }
     (
@@ -151,12 +151,13 @@ pub fn posix_pipeline_command(state: &FormState, argv: &[String]) -> Option<Stri
 /// v0.32.0 P3 (SPEC §3) — the `--emit-spec` argv for the CURRENTLY
 /// selected archetype + its param rows: `["mnemonic", "build-descriptor",
 /// "--scheme", <id>, <declared param rows in schema order>,
-/// "--emit-spec"]` (`argv[0]` = the CLI binary name, the runner contract).
+/// ["--network", <chosen>], "--emit-spec"]` (`argv[0]` = the CLI binary name,
+/// the runner contract).
 ///
 /// PURPOSE-BUILT rather than `assemble_argv` reuse: `--emit-spec` is
 /// `conflicts_with_all = [--format, --json]` (probed against v0.52.0), so
-/// the user's mode-independent flags must NOT ride along — the lowering
-/// input is the archetype + params ONLY. Every matching `state.values`
+/// the user's other mode-independent flags must NOT ride along — the lowering
+/// input is the archetype, its params and the network. Every matching `state.values`
 /// row emits (parity with the archetype-mode Run argv, which emits every
 /// row off the static `FlagSchema.repeating` — the v0.31.0 C1 "what emits
 /// is what renders" corollary); empty Text rows skip (the `emit_one`
@@ -189,8 +190,18 @@ pub fn emit_spec_argv(state: &FormState, spec: &'static ArchetypeSpec) -> Vec<St
             }
         }
     }
+    push_network(&mut argv, state);
     argv.push("--emit-spec".to_string());
     argv
+}
+
+/// The form's `--network`, when one is chosen: `build-descriptor` checks the
+/// keys against it, so a test-network wallet is refused without it.
+fn push_network(argv: &mut Vec<String>, state: &FormState) {
+    if let Some(network) = state.dropdown_value("--network").filter(|n| !n.is_empty()) {
+        argv.push("--network".to_string());
+        argv.push(network.to_string());
+    }
 }
 
 /// v0.32.0 P3 (SPEC §3) — apply one `--emit-spec` subprocess result:
@@ -276,16 +287,17 @@ pub fn render_edit_as_tree(ui: &mut egui::Ui, state: &mut FormState, bin: &str) 
 
 /// The FIXED Validate argv (SPEC §2.2): `["mnemonic", "build-descriptor",
 /// "--spec", "-", "--json"]` (`argv[0]` = the CLI binary name, the runner
-/// contract — R0-r1 M1) PLUS the user's `--allow` occurrences (R0-r2 M3 —
-/// `--allow` changes the VERDICT, not a view: a deliberately-overridden
-/// tree must not show permanently-red Validate while Run succeeds). The
-/// user's OTHER flags belong to Run (`--network` only affects the human
-/// view, not `--json`).
+/// contract — R0-r1 M1) PLUS what changes the VERDICT: the chosen
+/// `--network` (the keys are checked against it) and the user's `--allow`
+/// occurrences (R0-r2 M3: a deliberately-overridden tree must not show
+/// permanently-red Validate while Run succeeds). The user's OTHER flags
+/// belong to Run.
 pub fn validate_argv(state: &FormState) -> Vec<String> {
     let mut argv: Vec<String> = ["mnemonic", "build-descriptor", "--spec", "-", "--json"]
         .iter()
         .map(|s| s.to_string())
         .collect();
+    push_network(&mut argv, state);
     for (k, v) in &state.values {
         if k == "--allow" {
             if let FlagValue::Dropdown(rule) = v {

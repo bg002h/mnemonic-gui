@@ -6,13 +6,12 @@
 //! P1–P4 proved the invariants on a vertical slice (I1), the 17 conditional
 //! subcommands (I2), every classified secret (I3) and a curated real-CLI set
 //! (I4). P5 **forces the rest**: it runs the I1 form→argv wiring round-trip
-//! over the identity flags of **all 61 subcommands** (mnemonic 32 + md 10 +
-//! ms 10 + mk 8), plus bounded-`proptest` depth fuzzers for I1 leaf values,
+//! over the identity flags of **all subcommands**, plus bounded-`proptest` depth fuzzers for I1 leaf values,
 //! I2 renderer↔rule faithfulness over random states, and I3 secret fixtures.
 //! **This phase EXPECTS to find bugs — that is its job.**
 //!
 //! ## Run modes (stated per plan P5)
-//! - [`i1_wiring_sweep_all_61`] + [`sweep_census`] are **NORMALLY-RUN**:
+//! - [`i1_wiring_sweep_all_forms`] + [`sweep_census`] are **NORMALLY-RUN**:
 //!   deterministic, no proptest randomness, no flake/shrink, fast (~one harness
 //!   render per identity flag). They are the coverage GATE + the always-on
 //!   bug-finder, safe for `cargo test --jobs 2`.
@@ -247,7 +246,7 @@ fn i1_cell(tab: CliTab, sub: &'static SubcommandSchema, flag: &'static FlagSchem
 }
 
 // ════════════════════════════════════════════════════════════════════════
-// THE SWEEP — deterministic, all 61, normally-run (the coverage gate)
+// THE SWEEP — deterministic, all forms, normally-run (the coverage gate)
 // ════════════════════════════════════════════════════════════════════════
 
 #[derive(Default)]
@@ -292,10 +291,10 @@ fn run_full_sweep() -> Tally {
 }
 
 /// The headline coverage gate: run the I1 wiring round-trip over every identity
-/// flag of all 61 subcommands and assert NO real wiring findings. (Skips /
+/// flag of all subcommands and assert NO real wiring findings. (Skips /
 /// narrows are expected and reported by [`sweep_census`].)
 #[test]
-fn i1_wiring_sweep_all_61() {
+fn i1_wiring_sweep_all_forms() {
     let t = run_full_sweep();
     assert!(
         t.findings.is_empty(),
@@ -484,7 +483,7 @@ fn i1_leaf_value_proptest() {
         .unwrap();
 }
 
-/// I2 renderer↔rule faithfulness over RANDOM states: for each of the 17
+/// I2 renderer↔rule faithfulness over RANDOM states: for each of the 36
 /// conditional subs, set a random subset of flags "present", render the WHOLE
 /// form (the mode-aware path — M1), and assert every eligible flag's rendered
 /// presence/disabled state equals `conditional(state)`'s effect. Catches a
@@ -503,7 +502,7 @@ fn i2_render_faithfulness_proptest() {
                 .map(move |s| (tab, s))
         })
         .collect();
-    assert_eq!(conditional_subs.len(), 17, "expected 17 conditional subs");
+    assert_eq!(conditional_subs.len(), 36, "expected 36 conditional subs");
 
     for (tab, sub) in conditional_subs {
         let n = sub.flags.len();

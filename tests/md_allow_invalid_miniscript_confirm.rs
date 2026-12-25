@@ -89,7 +89,9 @@ fn a1_mirrored_on_exactly_address_and_descriptor() {
             assert!(matches!(f.kind, FlagKind::Boolean), "{}", s.name);
             assert!(!f.secret && !f.required && !f.repeating && !f.global);
             assert!(f.default_value.is_none(), "{}: default unchecked", s.name);
-            assert_eq!(i + 1, s.flags.len(), "{}: last, as md --help lists it", s.name);
+            // Only the GUI-managed coin-type override stands below it in md --help.
+            assert_eq!(s.flags[i + 1].name, "--accept-coin-type-mismatch", "{}", s.name);
+            assert_eq!(i + 2, s.flags.len(), "{}: last, as md --help lists it", s.name);
             assert_eq!(s.flags[i - 1].name, "--experimental", "{}", s.name);
             declaring.push(s.name);
         }

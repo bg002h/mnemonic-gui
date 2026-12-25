@@ -24,7 +24,7 @@ const WIF: &str = "KwDiBf89QgGbjEhKnhXJuH7LrciVrZi3qYjgd9M7rFU73sVHnoWn";
 const XPUB: &str = "xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8";
 
 const ASK_SEED: &str =
-    "Write what this is in front of the value: phrase= for seed words, ms1= for a seed card.";
+    "Write the kind in lower case with no space before it: phrase= for seed words, ms1= for a seed card.";
 const ASK_ADDRESSES: &str =
     "Write what this is in front of the value: phrase= for seed words, xpub= for an account key.";
 const ASK_DESCRIPTOR: &str =
@@ -42,7 +42,7 @@ const FIELDS: &[(&str, &str, &str)] = &[
     ("xpub-search-address-of-seed", "--descriptor-from", ASK_MD1),
 ];
 
-const NOTICE: &str = "An earlier version had saved a seed in this program's settings file. It has been removed from the file. Old copies may still be on the disk or in backups.";
+const NOTICE: &str = "An earlier version may have saved a seed in this program's settings file. It has been removed from the file. Old copies may still be on the disk or in backups.";
 
 fn none(_: &str) -> Option<String> {
     None
@@ -327,7 +327,13 @@ fn c1_a_saved_seed_is_taken_out_of_the_file_and_said() {
             let path = old_file(dir.path(), &key, flag, &v);
             let loaded = persistence::load(&path).expect("loads");
             let form = &loaded.form_state_per_subcommand[&key];
-            assert!(!form.values.iter().any(|(k, _)| k == flag), "{key}: in the form");
+            // A repeating field keeps its row, empty (promise hunt F2).
+            let seed = |f: &FlagValue| match f {
+                FlagValue::Text(s) | FlagValue::Path(s) => !s.is_empty(),
+                FlagValue::NodeValueComposite { value, .. } => !value.is_empty(),
+                _ => true,
+            };
+            assert!(!form.values.iter().any(|(k, f)| k == flag && seed(f)), "{key}: in the form");
             assert!(form.values.iter().any(|(k, _)| k == "--json"), "{key}: the rest stays");
             // At once, not at the next autosave.
             assert_absent(&std::fs::read_to_string(&path).unwrap(), &v, &key);
@@ -371,4 +377,8 @@ fn c1_a_backup_file_is_named_and_kept() {
     assert!(!line.contains("0.68.0"), "{line}");
     assert!(line.contains("may hold a seed"), "{line}");
     assert_eq!(std::fs::read(&bak).unwrap(), before, "untouched");
+    std::fs::remove_file(&bak).unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(1050));
+    h.run();
+    assert!(!h.query_all(By::new()).filter_map(|n| n.value().or_else(|| n.label())).any(|t| t.contains(&bak.display().to_string())));
 }

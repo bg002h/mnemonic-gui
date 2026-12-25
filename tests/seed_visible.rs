@@ -583,3 +583,20 @@ fn sv_16_seed_fields_have_no_eye_passphrase_keeps_it() {
     println!("mnemonic bundle --passphrase: eyes={}", eyes(&h));
     assert_eq!(eyes(&h), 1, "a passphrase field must keep its eye");
 }
+
+#[cfg(feature = "test-hooks")]
+#[test]
+fn b15_off_linux_input_names_file() {
+    for os in ["macos", "windows","linux"] {
+        let s = sub(&schema::me::SCHEMA, "seal");
+        let mut h = Harness::new_ui_state(
+            move |ui, st: &mut FormState| {
+                mnemonic_gui::form::secret_file::install_os_override(ui.ctx(),os);
+                stdin_field::render(ui, "me", s, st);
+            }, FormState::default());
+        h.run();
+        let input=h.query_all_by_role(Role::MultilineTextInput).chain(h.query_all_by_role(Role::TextInput)).next().unwrap();
+        assert_eq!(input.is_disabled(), os!="linux");
+        assert_eq!(h.query_by_label(stdin_field::OFF_LINUX_TEXT).is_some(),os!="linux");
+    }
+}

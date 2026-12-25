@@ -8,7 +8,7 @@
 - **Fold 1** answered R0 and the operator's F-687 ruling; its map is `gui-design-fold1.md`.
 
 **Baseline:** mnemonic-gui `gui-followups`, fold 4 at `462c648`.
-**Measured against the release binaries:** mnemonic 0.111.0, md 0.24.0, ms 0.24.0, mk 0.20.0 (all four installed with `mnemonic-toolkit/scripts/install.sh --no-gui --no-man` from the toolkit installer commit named by `INSTALLER_SHA` in `.github/workflows/schema-mirror.yml`, which ships these four releases) (re-pin, 2026-12-14; the previous re-pins measured 0.111.0 / 0.23.0 / 0.24.0 / 0.19.0, 0.110.0 / 0.23.0 / 0.24.0 / 0.19.0, 0.110.0 / 0.23.0 / 0.23.0 / 0.19.0, 0.110.0 / 0.23.0 / 0.22.0 / 0.19.0, 0.109.0 / 0.23.0 / 0.22.0 / 0.19.0, 0.109.0 / 0.22.1 / 0.22.0 / 0.18.0, 0.108.0 / 0.22.1 / 0.22.0 / 0.18.0 and 0.107.1 / 0.21.0 / 0.21.0 / 0.17.0, the one before them 0.107.0 / 0.20.8 / 0.20.5 / 0.16.0 and F-694 measured 0.105.1 / 0.20.3 / 0.20.1 / 0.13.0; the generated blocks below are from these). Fold 1–5 measured mnemonic 0.104.0 and ms 0.19.1, which **predate** the F-687 CLI change (§A3b); prose that quotes those releases says so. The F-687 **master** builds (toolkit `9da32e2f`, ms `d1ab447`; sha256 `88cb9fbf…`/`1d13f0f8…`) report **the same version strings**, so binaries are identified by **pinned tag + sha256** (§A0).
+**Measured against the release binaries:** mnemonic 0.115.0, md 0.27.0, ms 0.28.0, mk 0.23.0 (all four installed with `mnemonic-toolkit/scripts/install.sh --no-gui --no-man` from the toolkit installer commit named by `INSTALLER_SHA` in `.github/workflows/schema-mirror.yml`, which ships these four releases) (re-pin, 2026-12-25; the previous re-pins measured 0.113.0 / 0.25.0 / 0.26.0 / 0.21.0, 0.111.0 / 0.24.0 / 0.24.0 / 0.20.0, 0.111.0 / 0.23.0 / 0.24.0 / 0.19.0, 0.110.0 / 0.23.0 / 0.24.0 / 0.19.0, 0.110.0 / 0.23.0 / 0.23.0 / 0.19.0, 0.110.0 / 0.23.0 / 0.22.0 / 0.19.0, 0.109.0 / 0.23.0 / 0.22.0 / 0.19.0, 0.109.0 / 0.22.1 / 0.22.0 / 0.18.0, 0.108.0 / 0.22.1 / 0.22.0 / 0.18.0 and 0.107.1 / 0.21.0 / 0.21.0 / 0.17.0, the one before them 0.107.0 / 0.20.8 / 0.20.5 / 0.16.0 and F-694 measured 0.105.1 / 0.20.3 / 0.20.1 / 0.13.0; the generated blocks below are from these). Fold 1–5 measured mnemonic 0.104.0 and ms 0.19.1, which **predate** the F-687 CLI change (§A3b); prose that quotes those releases says so. The F-687 **master** builds (toolkit `9da32e2f`, ms `d1ab447`; sha256 `88cb9fbf…`/`1d13f0f8…`) report **the same version strings**, so binaries are identified by **pinned tag + sha256** (§A0).
 **Follow-ups this covers:** `argv-secret-via-private-channels` (Part A), `md-ms-new-subcommands-unsurfaced` (Part B).
 
 ---
@@ -170,10 +170,10 @@ python3 check_design_tables.py             # the document gate
   - the terminator that makes each channel exact;
   - **per input**, the CLI's own `@env:` rule, by testing whether `@env:VAR` equals argv-exact of `f(raw)` for each candidate rule `f`. A rule that matches on every ending wins; only if none does, the first rule that matches on every ending except those where argv-exact fails and `@env:` succeeds (the lenient class of §A3c) is recorded;
   - whether `--flag=VALUE` is exact.
-- **Schema coverage** (`secret_sources.txt` from `enumerate_sources.rs`, then `probe_missing.py`): the 124 secret sources the mirror can produce (§A4.1).
+- **Schema coverage** (`secret_sources.txt` from `enumerate_sources.rs`, then `probe_missing.py`): the 151 secret sources the mirror can produce (§A4.1).
 - **Plans** (`plan.py`, `gen_plans.py`, `shapes.py`, `run_plans.py`, `test_plan.py`, `mutations.py`):
   - `plan.py` is the rule, executable.
-  - `shapes.py` lists 29 multi-secret shapes (60 sources).
+  - `shapes.py` lists 34 multi-secret shapes (70 sources).
   - `gen_plans.py` plans them for Linux, macOS and Windows with no binaries.
   - `run_plans.py` runs the Linux plans through a real runner.
   - `test_plan.py` pins every refusal.
@@ -238,7 +238,7 @@ Legend:
 | `ms decode <ms1>` | NOT refused (exit 0) | OK | fails closed | n/a | OK | yes |
 | `ms verify <ms1>` | refused | OK | fails closed | n/a | OK | yes |
 | `ms derive <ms1>` | NOT refused (exit 0) | OK | fails closed | n/a | OK | yes |
-| `ms verify --phrase` | refused | OK | fails closed | fails closed | fails closed/fails closed | yes |
+| `ms verify --phrase` | refused | OK | fails closed | — | —/fails closed | yes |
 | `ms derive --hex` | refused | OK | fails closed | — | —/fails closed | yes |
 | `ms derive --phrase` | refused | OK | fails closed | fails closed | —/fails closed | yes |
 | `ms derive --passphrase` | refused | OK | OK | OK | —/fails closed | yes |
@@ -246,7 +246,7 @@ Legend:
 | `mnemonic derive-child --from xprv=` | refused | OK | OK | n/a | n/a | yes |
 | `mnemonic convert --from wif=` | refused | OK | OK | n/a | n/a | yes |
 | `mnemonic verify-bundle --slot @0.phrase=` | refused | OK | OK | n/a | n/a | yes |
-| `mnemonic verify-bundle --passphrase` | refused | OK | OK | OK | fails closed/fails closed | yes |
+| `mnemonic verify-bundle --passphrase` | refused | OK | OK | OK | — | yes |
 | `mnemonic verify-bundle --ms1` | refused | OK | OK | — | — | yes |
 | `mnemonic import-wallet --ms1` | NOT refused (exit 0) | fails closed | OK | — | — | yes |
 | `mnemonic import-wallet --slot @0.phrase=` | refused | fails closed | OK | n/a | n/a | yes |
@@ -267,7 +267,7 @@ Legend:
 | `mnemonic slip39 combine --share` | refused | OK | OK | — | — | yes |
 | `mnemonic slip39 combine --passphrase` | refused | OK | OK | OK | — | yes |
 | `mnemonic ms-shares split --from phrase=` | refused | OK | OK | n/a | n/a | yes |
-| `mnemonic ms-shares combine --share` | NOT refused (exit 0) | OK | OK | fails closed | fails closed/fails closed | yes |
+| `mnemonic ms-shares combine --share` | NOT refused (exit 0) | OK | OK | — | — | yes |
 | `ms split --phrase` | refused | OK | fails closed | — | OK (`--in`) | yes |
 | `ms split --hex` | refused | OK | fails closed | — | —/fails closed | yes |
 | `ms hashlock --hashlock-phrase` | refused | OK | fails closed | OK | —/fails closed | yes |
@@ -297,7 +297,7 @@ Legend:
 
 #### A2b. Schema sources with no table entry
 
-124 schema sources; 82 have an entry, and 3 table entries are Part B's `ms hashlock`. The other 42 were run once each on argv:
+151 schema sources, of which 103 have a table entry. The other 48 were run once each on argv:
 
 | input with no table entry | argv run (+opt-in) | verdict |
 |---|---|---|
@@ -308,15 +308,15 @@ Legend:
 | `mnemonic addresses --from minikey=` | exit 64: error: --from MiniKey is not supported by `addresses` (use xpub/phrase/entropy/seedqr/electrum-phrase) | CLI rejects this input itself |
 | `mnemonic bundle --slot @N.xprv=` | exit 2: error: --slot @0.xprv not supported in v0.4.2; deferred to v0.5+ pending ms-codec XPRV-tag extension. See FOLLOWUP `unified-slot-xprv-resolution-needs | CLI rejects this input itself |
 | `mnemonic bundle --slot @N.wif=` | exit 2: error: --slot @0.wif is refused: a WIF is a single private key with no chain code, but every --scheme derives ranged child addresses (/<0;1>/*), so th | **unmeasured** |
-| `mnemonic verify-bundle --from phrase=` | exit 2: error: slot count 0 out of range 1..=16 | **unmeasured** |
-| `mnemonic verify-bundle --from entropy=` | exit 2: error: slot count 0 out of range 1..=16 | **unmeasured** |
-| `mnemonic verify-bundle --from xprv=` | exit 2: error: slot count 0 out of range 1..=16 | **unmeasured** |
-| `mnemonic verify-bundle --from wif=` | exit 2: error: slot count 0 out of range 1..=16 | **unmeasured** |
-| `mnemonic verify-bundle --from ms1=` | exit 2: error: slot count 0 out of range 1..=16 | **unmeasured** |
-| `mnemonic verify-bundle --from bip38=` | exit 2: error: slot count 0 out of range 1..=16 | **unmeasured** |
-| `mnemonic verify-bundle --from electrum-phrase=` | exit 2: error: slot count 0 out of range 1..=16 | **unmeasured** |
-| `mnemonic verify-bundle --from seedqr=` | exit 2: error: slot count 0 out of range 1..=16 | **unmeasured** |
-| `mnemonic verify-bundle --from minikey=` | exit 2: error: slot count 0 out of range 1..=16 | **unmeasured** |
+| `mnemonic verify-bundle --from phrase=` | exit 2: error: --from completes a template card, one without keys; nothing here is one, so --from would not be checked. Remove --from. To check a seed: with - | **unmeasured** |
+| `mnemonic verify-bundle --from entropy=` | exit 2: error: --from completes a template card, one without keys; nothing here is one, so --from would not be checked. Remove --from. To check a seed: with - | **unmeasured** |
+| `mnemonic verify-bundle --from xprv=` | exit 2: error: --from completes a template card, one without keys; nothing here is one, so --from would not be checked. Remove --from. To check a seed: with - | **unmeasured** |
+| `mnemonic verify-bundle --from wif=` | exit 2: error: --from completes a template card, one without keys; nothing here is one, so --from would not be checked. Remove --from. To check a seed: with - | **unmeasured** |
+| `mnemonic verify-bundle --from ms1=` | exit 2: error: --from completes a template card, one without keys; nothing here is one, so --from would not be checked. Remove --from. To check a seed: with - | **unmeasured** |
+| `mnemonic verify-bundle --from bip38=` | exit 2: error: --from completes a template card, one without keys; nothing here is one, so --from would not be checked. Remove --from. To check a seed: with - | **unmeasured** |
+| `mnemonic verify-bundle --from electrum-phrase=` | exit 2: error: --from completes a template card, one without keys; nothing here is one, so --from would not be checked. Remove --from. To check a seed: with - | **unmeasured** |
+| `mnemonic verify-bundle --from seedqr=` | exit 2: error: --from completes a template card, one without keys; nothing here is one, so --from would not be checked. Remove --from. To check a seed: with - | **unmeasured** |
+| `mnemonic verify-bundle --from minikey=` | exit 2: error: --from completes a template card, one without keys; nothing here is one, so --from would not be checked. Remove --from. To check a seed: with - | **unmeasured** |
 | `mnemonic verify-bundle --slot @N.xprv=` | exit 2: error: --slot @0.xprv not supported in v0.4.2; deferred to v0.5+ pending ms-codec XPRV-tag extension. See FOLLOWUP `unified-slot-xprv-resolution-needs | CLI rejects this input itself |
 | `mnemonic verify-bundle --slot @N.wif=` | exit 2: error: the key in slot @0 needs an explicit origin path | **unmeasured** |
 | `mnemonic verify-nonce --from xprv=` | exit 2: error: --from xprv is not a seed source for verify-nonce (use phrase/entropy/ms1/seedqr) | CLI rejects this input itself |
@@ -476,25 +476,24 @@ Value variants (corpus.py, shared): suffixes '', '\n', '\r\n', '\r', '\n\n', '\r
 
 | channel kind | measured terminator | cells |
 |---|---|---|
-| DashValue | '\r\n' | 68 |
-| DashValue | lenient (null) | 10 |
-| EnvRef | '' | 50 |
-| EnvRef | lenient (null) | 20 |
+| DashValue | '\r\n' | 69 |
+| DashValue | lenient (null) | 9 |
+| EnvRef | '' | 51 |
+| EnvRef | lenient (null) | 19 |
 | FileFlag | '\n' | 2 |
 | FileFlag | '\r\n' | 2 |
-| InFile | '\r\n' | 8 |
-| InFile | lenient (null) | 1 |
+| InFile | '\r\n' | 9 |
 | PosDash | '\r\n' | 5 |
 | StdinToggle | '\r\n' | 25 |
 | StdinToggle | lenient (null) | 4 |
 
-Lenient cells (terminator null; every mismatch is argv-fails/channel-ok, 114 are both-ok-different): `mnemonic addresses --passphrase` EnvRef; `mnemonic bundle --passphrase` EnvRef; `mnemonic convert --from entropy=` DashValue; `mnemonic convert --from xprv=` DashValue; `mnemonic convert --from minikey=` DashValue; `mnemonic convert --passphrase` EnvRef; `mnemonic convert --bip38-passphrase` EnvRef; `mnemonic restore --passphrase` EnvRef; `mnemonic verify-nonce --passphrase` EnvRef; `mnemonic derive-child --passphrase` EnvRef; `mnemonic silent-payment --passphrase` EnvRef; `mnemonic repair --ms1` DashValue; `mnemonic repair --ms1` EnvRef; `mnemonic repair --ms1` InFile(--in); `mnemonic inspect --ms1` DashValue; `mnemonic inspect --ms1` EnvRef; `ms derive --passphrase` EnvRef; `mnemonic derive-child --from xprv=` DashValue; `mnemonic convert --from wif=` DashValue; `mnemonic verify-bundle --passphrase` EnvRef; `mnemonic electrum-decrypt --decrypt-password` EnvRef; `mnemonic xpub-search path-of-xpub --ms1` StdinToggle(--ms1-stdin); `mnemonic xpub-search path-of-xpub --passphrase` EnvRef; `mnemonic xpub-search account-of-descriptor --ms1` StdinToggle(--ms1-stdin); `mnemonic xpub-search account-of-descriptor --passphrase` EnvRef; `mnemonic xpub-search passphrase-of-xpub --passphrase` EnvRef; `mnemonic xpub-search address-of-seed --ms1` StdinToggle(--ms1-stdin); `mnemonic xpub-search address-of-seed --passphrase` EnvRef; `mnemonic slip39 split --passphrase` EnvRef; `mnemonic slip39 combine --passphrase` EnvRef; `mnemonic convert --from bip38=` DashValue; `mnemonic slip39 split --from entropy=` DashValue; `mnemonic ms-shares split --from entropy=` DashValue; `mnemonic xpub-search passphrase-of-xpub --ms1` StdinToggle(--ms1-stdin); `mnemonic import-wallet --decrypt-password` EnvRef.
+Lenient cells (terminator null; every mismatch is argv-fails/channel-ok, 51 are both-ok-different): `mnemonic addresses --passphrase` EnvRef; `mnemonic bundle --passphrase` EnvRef; `mnemonic convert --from entropy=` DashValue; `mnemonic convert --from xprv=` DashValue; `mnemonic convert --from minikey=` DashValue; `mnemonic convert --passphrase` EnvRef; `mnemonic convert --bip38-passphrase` EnvRef; `mnemonic restore --passphrase` EnvRef; `mnemonic verify-nonce --passphrase` EnvRef; `mnemonic derive-child --passphrase` EnvRef; `mnemonic silent-payment --passphrase` EnvRef; `mnemonic inspect --ms1` DashValue; `mnemonic inspect --ms1` EnvRef; `ms derive --passphrase` EnvRef; `mnemonic derive-child --from xprv=` DashValue; `mnemonic convert --from wif=` DashValue; `mnemonic verify-bundle --passphrase` EnvRef; `mnemonic electrum-decrypt --decrypt-password` EnvRef; `mnemonic xpub-search path-of-xpub --ms1` StdinToggle(--ms1-stdin); `mnemonic xpub-search path-of-xpub --passphrase` EnvRef; `mnemonic xpub-search account-of-descriptor --ms1` StdinToggle(--ms1-stdin); `mnemonic xpub-search account-of-descriptor --passphrase` EnvRef; `mnemonic xpub-search passphrase-of-xpub --passphrase` EnvRef; `mnemonic xpub-search address-of-seed --ms1` StdinToggle(--ms1-stdin); `mnemonic xpub-search address-of-seed --passphrase` EnvRef; `mnemonic slip39 split --passphrase` EnvRef; `mnemonic slip39 combine --passphrase` EnvRef; `mnemonic convert --from bip38=` DashValue; `mnemonic slip39 split --from entropy=` DashValue; `mnemonic ms-shares split --from entropy=` DashValue; `mnemonic xpub-search passphrase-of-xpub --ms1` StdinToggle(--ms1-stdin); `mnemonic import-wallet --decrypt-password` EnvRef.
 
 `--flag=VALUE` byte-identical to `--flag VALUE` (R3 Nm13; None = not a value-form input): None 50, True 45; not exact: none.
 
 Per-input CLI `@env:` value rule (R3 NI7; None = no working CLI `@env:`, the GUI treats the bytes as typed): None 25, strip-one-trailing-newline 18, verbatim 52.
 
-With NO terminator (fold 1's delivery), a wrong output at exit 0/4 on 26 cells: `mnemonic addresses --passphrase` DashValue; `mnemonic addresses --passphrase` StdinToggle(--passphrase-stdin); `mnemonic bundle --passphrase` DashValue; `mnemonic bundle --passphrase` StdinToggle(--passphrase-stdin); `mnemonic convert --passphrase` DashValue; `mnemonic convert --passphrase` StdinToggle(--passphrase-stdin); `mnemonic convert --bip38-passphrase` DashValue; `mnemonic convert --bip38-passphrase` StdinToggle(--bip38-passphrase-stdin); `mnemonic restore --passphrase` DashValue; `mnemonic restore --passphrase` StdinToggle(--passphrase-stdin); `mnemonic verify-nonce --passphrase` DashValue; `mnemonic verify-nonce --passphrase` StdinToggle(--passphrase-stdin); `mnemonic derive-child --passphrase` DashValue; `mnemonic derive-child --passphrase` StdinToggle(--passphrase-stdin); `mnemonic silent-payment --passphrase` DashValue; `mnemonic silent-payment --passphrase` StdinToggle(--passphrase-stdin); `ms derive --passphrase` DashValue; `ms derive --passphrase` StdinToggle(--passphrase-stdin); `mnemonic verify-bundle --passphrase` DashValue; `mnemonic verify-bundle --passphrase` StdinToggle(--passphrase-stdin); `mnemonic xpub-search address-of-seed --passphrase` DashValue; `mnemonic xpub-search address-of-seed --passphrase` StdinToggle(--passphrase-stdin); `mnemonic slip39 split --passphrase` DashValue; `mnemonic slip39 split --passphrase` StdinToggle(--passphrase-stdin); `mnemonic slip39 combine --passphrase` DashValue; `mnemonic slip39 combine --passphrase` StdinToggle(--passphrase-stdin).
+With NO terminator (fold 1's delivery), a wrong output at exit 0/4 on 14 cells: `mnemonic convert --bip38-passphrase` DashValue; `mnemonic convert --bip38-passphrase` StdinToggle(--bip38-passphrase-stdin); `mnemonic restore --passphrase` DashValue; `mnemonic restore --passphrase` StdinToggle(--passphrase-stdin); `mnemonic verify-nonce --passphrase` DashValue; `mnemonic verify-nonce --passphrase` StdinToggle(--passphrase-stdin); `ms derive --passphrase` DashValue; `ms derive --passphrase` StdinToggle(--passphrase-stdin); `mnemonic verify-bundle --passphrase` DashValue; `mnemonic verify-bundle --passphrase` StdinToggle(--passphrase-stdin); `mnemonic xpub-search address-of-seed --passphrase` DashValue; `mnemonic xpub-search address-of-seed --passphrase` StdinToggle(--passphrase-stdin); `mnemonic slip39 combine --passphrase` DashValue; `mnemonic slip39 combine --passphrase` StdinToggle(--passphrase-stdin).
 
 The last line is R1's NI1, reproduced. Fold 1 delivered with no terminator, and on those 14 passphrase toggles a value ending in `\n` gave a different wallet at exit 0. With the measured terminators, **every non-lenient channel cell matches argv-exact on all seven endings** (lenient cells match on clean values), and every shape's `@env:` ending run matches both argv-exact and the CLI's own `@env:` (§A9).
 
@@ -553,7 +552,7 @@ The `*-stdin` toggles stay rendered disabled; only the planner emits them. `buil
 
 `gen_plans.py` applies `plan.py` to every shape in `shapes.py`, using `channel_table.json` and `channel_policy.json`. `check_design_tables.py` regenerates this block on every run (R1 Nm3). The Rust planner must produce these on every shape and OS (T8). The last column shows what macOS and Windows get the day their `private_channels_on` entry flips; fd stays Linux-only.
 
-Policy (decided): private channels on ['linux'], fd channel on ['linux']. Derived (measured, CI-regenerated): per-input CLI `@env:` rule None ×33, strip-one-trailing-newline ×18, verbatim ×52; measured argv re-reads (informational; safety is the broad predicate) mnemonic 0.113.0: `-` `@env:{V}`, ms 0.26.0: `-` `@env:{V}`.
+Policy (decided): private channels on ['linux'], fd channel on ['linux']. Derived (measured, CI-regenerated): per-input CLI `@env:` rule None ×33, strip-one-trailing-newline ×18, verbatim ×52; measured argv re-reads (informational; safety is the broad predicate) mnemonic 0.115.0: `	-` ` -` `-` `@env:{V}` ` -`, ms 0.28.0: `-` `@env:{V}`.
 
 | shape | Linux plan | macOS | Windows | macOS/Windows once their flag flips |
 |---|---|---|---|---|
@@ -812,8 +811,8 @@ exit 1
 | ms derive ms1+passphrase | 0 | 0 | **yes** | `master_fingerprint:  45fbfbe6` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42 refused | 3/3 |
 | ms derive phrase+passphrase | 0 | 0 | **yes** | `master_fingerprint:  45fbfbe6` | 0↔1: differs (exit 2) | ok | 11/11 (+31 refused) | 0 OTHER; 0/0 eq; 42 refused | 2/2 (+1 refused) |
 | ms derive hex+passphrase | 0 | 0 | **yes** | `master_fingerprint:  45fbfbe6` | 0↔1: differs (exit 2) | ok | 11/11 (+31 refused) | 0 OTHER; 0/0 eq; 42 refused | 2/2 (+1 refused) |
-| verify-nonce phrase+passphrase | 4 | 4 | **yes** | `sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42 refused | 3/3 |
-| verify-nonce ms1+passphrase | 4 | 4 | **yes** | `sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42 refused | 3/3 |
+| verify-nonce phrase+passphrase | 4 | 4 | **yes** | `summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42 refused | 3/3 |
+| verify-nonce ms1+passphrase | 4 | 4 | **yes** | `summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42 refused | 3/3 |
 
 ### A10. Follow-ups (not this design)
 

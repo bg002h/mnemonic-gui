@@ -13,9 +13,9 @@ pub enum OnExisting {
     Replaces,
     /// Never replaces it.
     Never,
-    /// Replaces it only with [`REPLACE_FLAG`]; with `never_with` on the command
-    /// line it never does.
-    ReplaceFlag { never_with: Option<&'static str> },
+    /// Replaces it only with [`REPLACE_FLAG`]; with one of `never_with` on the
+    /// command line it never does.
+    ReplaceFlag { never_with: &'static [&'static str] },
 }
 
 /// One output flag of one form.
@@ -51,7 +51,7 @@ pub const OUTPUT_ON_EXISTING: &[OutputRow] = &[
         "hashlock",
         "--out",
         OnExisting::ReplaceFlag {
-            never_with: Some("--random"),
+            never_with: &["--random", "--random-phrase"],
         },
     ),
     row("mk", "encode", "--out", REPLACES),
@@ -66,7 +66,7 @@ pub const OUTPUT_ON_EXISTING: &[OutputRow] = &[
 
 const REPLACES: OnExisting = OnExisting::Replaces;
 const NEVER: OnExisting = OnExisting::Never;
-const ON_DEMAND: OnExisting = OnExisting::ReplaceFlag { never_with: None };
+const ON_DEMAND: OnExisting = OnExisting::ReplaceFlag { never_with: &[] };
 
 const fn row(
     cli: &'static str,

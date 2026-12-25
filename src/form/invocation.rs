@@ -15,14 +15,13 @@ use crate::schema::{
     TimestampValue, Visibility,
 };
 
-/// F5 — the 5 nested `#[command(subcommand)]` parents in the toolkit's
-/// `mnemonic` CLI. The toolkit's `gui-schema` FLATTENS every nested
+/// F5 — the nested `#[command(subcommand)]` parents in the supported CLIs. The toolkit's `gui-schema` FLATTENS every nested
 /// subcommand as `format!("{parent}-{child}")`, but clap parses the NESTED
 /// grammar (`mnemonic seed-xor combine …`, NOT `mnemonic seed-xor-combine …`
 /// — the latter is an "unrecognized subcommand", clap exit 64). Both parent
 /// AND child names contain hyphens, so no naive hyphen-split works; the ONLY
 /// reliable discriminator is this CLOSED set of complete-token prefixes.
-/// A future 6th nested parent MUST be added here (the tripwire unit test fires
+/// A future nested parent MUST be added here (the tripwire unit test fires
 /// if a schema subcommand flattens under an unlisted parent).
 const NESTED_PARENTS: &[&str] = &[
     "seed-xor",
@@ -34,7 +33,7 @@ const NESTED_PARENTS: &[&str] = &[
 ];
 
 /// Reverse the toolkit's `{parent}-{child}` gui-schema flattening: a flattened
-/// `name` is nested IFF it begins with `"<parent>-"` for one of the 5 known
+/// `name` is nested IFF it begins with `"<parent>-"` for one of the known
 /// [`NESTED_PARENTS`]. Returns the argv token sequence for the subcommand — a
 /// `[parent, child]` pair for a nested name (e.g. `["seed-xor", "combine"]`),
 /// else the flat name unsplit (`import-wallet`/`export-wallet`/`verify-bundle`/
@@ -65,8 +64,21 @@ pub const END_OF_OPTIONS: &str = "--";
 pub const ALLOW_ARGV_SECRET: &str = "--allow-argv-secret";
 
 /// Network rule (toolkit Spec B unit 8a) — the CLI's override for the SOFT
-/// coin-type refusal. GUI-managed: the form has no control for it yet.
+/// coin-type refusal. GUI-managed: the form has no control for it yet. The
+/// toolkit spells it `--allow-` since 0.115.0; md, mk and me spell it
+/// [`ACCEPT_COIN_TYPE_MISMATCH`].
+pub const ALLOW_COIN_TYPE_MISMATCH: &str = "--allow-coin-type-mismatch";
+
+/// See [`ALLOW_COIN_TYPE_MISMATCH`].
 pub const ACCEPT_COIN_TYPE_MISMATCH: &str = "--accept-coin-type-mismatch";
+
+/// Takes a passphrase with a space at an end, which the program refuses
+/// otherwise (exit 8).
+pub const PASSPHRASE_EXACT: &str = "--passphrase-exact";
+
+/// Takes a path without its hardening marks, which the program refuses
+/// otherwise (exit 2).
+pub const PATH_EXACT: &str = "--path-exact";
 
 /// md 0.22.1's override for its invalid-miniscript refusal on `md address` and
 /// `md descriptor` (Brian 2026-11-30: a checkbox behind a confirm dialog).
@@ -80,11 +92,16 @@ pub fn is_confirm_gated_flag(name: &str) -> bool {
 }
 
 /// Boxes that are never saved to state.json and never come back ticked from it
-/// (`persistence`): the confirm-gated ones and `--replace`, which a later
-/// session would otherwise use on another file with no question. Unlike a
-/// confirm-gated box, `--replace` stays as set for the session.
+/// (`persistence`): the confirm-gated ones, `--replace`, which a later session
+/// would otherwise use on another file with no question, and the two that take a
+/// passphrase or a path the program refuses: the passphrase itself is not saved,
+/// and the next one or the next path was not looked at. Unlike a confirm-gated
+/// box, these stay as set for the session.
 pub fn is_never_saved_flag(name: &str) -> bool {
-    is_confirm_gated_flag(name) || name == crate::schema::out_existing::REPLACE_FLAG
+    is_confirm_gated_flag(name)
+        || name == crate::schema::out_existing::REPLACE_FLAG
+        || name == PASSPHRASE_EXACT
+        || name == PATH_EXACT
 }
 
 /// F-679 — flags the GUI manages itself. They are mirrored in the schema (so
@@ -92,7 +109,16 @@ pub fn is_never_saved_flag(name: &str) -> bool {
 /// as a widget and never emitted from form state: the form cannot set them,
 /// and a stale persisted value cannot smuggle one into argv.
 pub fn is_gui_managed_flag(name: &str) -> bool {
-    name == ALLOW_ARGV_SECRET || name == ACCEPT_COIN_TYPE_MISMATCH
+    name == ALLOW_ARGV_SECRET
+        || name == ALLOW_COIN_TYPE_MISMATCH
+        || name == ACCEPT_COIN_TYPE_MISMATCH
+}
+
+/// Does an empty row of this repeating flag say something? `--ms1 ""` marks the
+/// key at that place as watch-only (`mnemonic verify-bundle` and
+/// `import-wallet`, `--help`).
+pub fn empty_row_is_a_value(cli: &str, sub: &str, flag: &str) -> bool {
+    cli == "mnemonic" && matches!(sub, "verify-bundle" | "import-wallet") && flag == "--ms1"
 }
 
 /// v0.10.0 B.3 (D33) — compare the user-typed `value` against the flag's
@@ -199,7 +225,7 @@ pub enum ShellFlavor {
 ///   1. `argv[0]` = `schema.cli_name`. No absolute path.
 ///   2. `argv[1..]` (before flags) = the NESTED token sequence for
 ///      `subcommand.name` per [`subcommand_argv_tokens`] — a `[parent, child]`
-///      pair for the 5 nested `#[command(subcommand)]` parents (F5), else the
+///      pair for the nested `#[command(subcommand)]` parents (F5), else the
 ///      flat name as a single token.
 ///   3. Flag emission order = `subcommand.flags` declaration order.
 ///   4. Repeating flags emit one argv pair per FormState entry in form-
@@ -237,7 +263,7 @@ pub const SECRET_MASK: &str = "••••";
 /// non-secret Text value of shape `<secret-node>=<value>`
 /// (`secrets::text_value_is_secret_node_token` — `restore --from ms1=…`). All other
 /// tokens (cli/subcommand names, flag
-/// names, PinValue tokens, non-secret values, sentinels) are masked `false`.
+/// names, non-secret values, sentinels) are masked `false`.
 pub fn assemble_argv_with_secret_mask(
     schema: &Schema,
     subcommand: &SubcommandSchema,
@@ -267,7 +293,7 @@ pub fn assemble_argv_with_sources(
     let mut mask: Vec<bool> = Vec::new();
     argv.push(schema.cli_name.to_string());
     mask.push(false);
-    // F5: emit the NESTED token sequence (`[parent, child]` for the 5 nested
+    // F5: emit the NESTED token sequence (`[parent, child]` for the nested
     // `#[command(subcommand)]` parents, else the flat name). One
     // `mask.push(false)` per token — both tokens are non-secret, so mask/argv
     // parallelism is preserved.
@@ -298,9 +324,10 @@ pub fn assemble_argv_with_sources(
     // render time but does NOT join the suppress set. If `state.values`
     // already holds a now-disabled option value (carried over from a
     // prior frame), argv emits it; CLI rows 10/11 catch the residual.
-    // `Visibility::PinValue` is also intentionally NOT in this set: it
-    // REPLACES the user-typed value with the pinned value and emits
-    // the pair (handled below in the per-flag emit branch).
+    // `Visibility::PinValue` changes nothing here (promise hunt 2026-12-24
+    // F1): the field shows the holder's value, so that value is sent and the
+    // tool answers it. Sending the pinned one made the cards of account 0
+    // under a form that said 5.
     let suppresses = |v: &Visibility| matches!(v, Visibility::Hidden | Visibility::Disabled);
 
     for flag in subcommand.flags {
@@ -312,31 +339,14 @@ pub fn assemble_argv_with_sources(
         // emitted — fixing a pre-v0.16.0 latent bug where the value would
         // emit and trigger clap's `conflicts_with` rejection downstream.
         //
-        // v0.6.0 §6.10.4 v3: PinValue REPLACES the user-typed value before
-        // emission. Handled below the suppress check so PinValue beats
-        // a stale state.values entry for the same flag.
         // F-679: GUI-managed flags never emit from form state (the Run path
         // adds `--allow-argv-secret` itself — `admit_argv_secret_for_run`).
         if is_gui_managed_flag(flag.name) {
             continue;
         }
         let flag_vis = visibility_of(flag.name);
-        if flag.name != "--slot" || !subcommand.allows_slots {
-            if suppresses(&flag_vis) {
-                continue;
-            }
-            if let Visibility::PinValue { value } = &flag_vis {
-                if let Some(rendered) = pin_value_to_argv_token(value) {
-                    argv.push(flag.name.to_string());
-                    mask.push(false);
-                    argv.push(rendered);
-                    mask.push(false); // pinned values are non-secret (only --account=0 lives today)
-                }
-                // PinValue is exclusive with the normal emit path — even
-                // when the JSON value can't be rendered we suppress the
-                // user's stale state.values entry.
-                continue;
-            }
+        if (flag.name != "--slot" || !subcommand.allows_slots) && suppresses(&flag_vis) {
+            continue;
         }
         // SPEC §6.4: when allows_slots == true, the `--slot` flag is
         // emitted from SlotState (not from `values`), in slot-index
@@ -431,11 +441,21 @@ pub fn assemble_argv_with_sources(
         if crate::secrets::flag_is_secret(flag) {
             if matches!(flag.kind, FlagKind::Text) {
                 if let Some(rows) = state.secret_widgets.get(flag.name) {
+                    // Promise hunt 2026-12-24 F4: the tool counts these cards
+                    // by their place, and an empty one marks a watch-only key.
+                    let by_place = empty_row_is_a_value(schema.cli_name, subcommand.name, flag.name)
+                        && rows.iter().any(|w| !w.is_empty());
                     for w in rows {
                         // scalar = 1-element vec; row order = vec order =
                         // visual order (argv order preserved). Empty rows
-                        // (added-but-blank) emit nothing.
-                        if !w.is_empty() {
+                        // (added-but-blank) emit nothing; Run names them
+                        // (`conditional::left_out_blocker`).
+                        if w.is_empty() && by_place {
+                            argv.push(flag.name.to_string());
+                            mask.push(false);
+                            argv.push(String::new());
+                            mask.push(false);
+                        } else if !w.is_empty() {
                             // B.1 R1 I-2 fold: as_string() returns
                             // Zeroizing<String> directly; the wrap is
                             // type-level rather than caller-applied.
@@ -561,28 +581,6 @@ pub fn assemble_argv_with_sources(
     (argv, mask, sites, eoo_at)
 }
 
-/// SPEC §6.10.4 v3 PinValue emission helper. Renders the pinned
-/// `serde_json::Value` as the argv string. Returns `None` for value shapes
-/// that have no clean string representation for the current FlagKind
-/// vocabulary (Object / Array / Null); the caller then suppresses emission
-/// entirely. v0.6.0 ships the row-12 use case (`pin_value(0)` on
-/// `--account`, a Number flag); String / Bool primitives are handled for
-/// future pin coercions over Dropdown / Text per the toolkit-side
-/// "permissive value" doc.
-fn pin_value_to_argv_token(v: &serde_json::Value) -> Option<String> {
-    match v {
-        serde_json::Value::Number(n) => Some(n.to_string()),
-        serde_json::Value::String(s) => Some(s.clone()),
-        // Bool: emit "true"/"false" as the literal token. Boolean FlagKind
-        // pins are uncommon (booleans typically use presence semantics) but
-        // the toolkit grammar permits them.
-        serde_json::Value::Bool(b) => Some(b.to_string()),
-        serde_json::Value::Null
-        | serde_json::Value::Object(_)
-        | serde_json::Value::Array(_) => None,
-    }
-}
-
 // v0.39.0: `mask` tracks `argv` 1:1 — every `argv.push` here pairs a
 // `mask.push`. Two value tokens can be secret in this function (secret Text +
 // secret positionals are handled in the caller's secret branch BEFORE reaching
@@ -620,7 +618,7 @@ fn emit_one(
             if !v.is_empty() => {
                 argv.push(flag.name.to_string());
                 mask.push(false);
-                argv.push(v.clone());
+                argv.push(crate::secrets::unlabelled_xpub(flag.name, v).to_string());
                 // A non-secret Text flag whose VALUE names a secret node
                 // (`restore --from ms1=<card>`) is a secret SOURCE by
                 // content (DESIGN §A4.1), whatever follows the `=`.
@@ -919,10 +917,10 @@ pub(crate) fn cmd_quote(s: &str) -> String {
 mod nested_argv_tests {
     use super::{subcommand_argv_tokens, NESTED_PARENTS};
 
-    /// F5 tripwire: the 5 nested parents split into a `[parent, child]` pair,
+    /// F5 tripwire: the nested parents split into a `[parent, child]` pair,
     /// and flat subcommands pass through UNSPLIT. Guards the closed-prefix
     /// split rule against a naive hyphen-split regression and against a
-    /// future 6th nested parent being added to the schema without being
+    /// future nested parent being added to the schema without being
     /// registered in `NESTED_PARENTS`.
     #[test]
     fn nested_parents_split_flat_subcommands_pass_through() {

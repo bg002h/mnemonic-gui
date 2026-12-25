@@ -19,8 +19,8 @@ pub mod out_existing;
 pub struct Schema {
     /// Binary name (`"mnemonic"`, `"md"`, `"ms"`, `"mk"`).
     pub cli_name: &'static str,
-    /// Pinned `--version` output string. `cli_version::gate_secret_run`
-    /// refuses a secret-bearing run unless `<cli> --version` names this CLI
+    /// Pinned `--version` output string. `cli_version::gate_run`
+    /// refuses a run unless `<cli> --version` names this CLI
     /// at this version or newer (bug hunt 2026-11-25 G1). Example for
     /// mnemonic-toolkit-v0.8.1: `"mnemonic 0.8.0"` (the v0.8.1 git tag
     /// did NOT bump the crate package version). The git-tag string for CI
@@ -139,7 +139,17 @@ pub enum SecretOutput {
     /// stdout and stderr both may carry the secret (`ms hashlock`: the preimage
     /// card on stderr in text mode, the preimage in the JSON on stdout with `--json`).
     StdoutAndStderr,
+    /// [`Self::StdoutAndStderr`], and when this flag is given stderr carries a
+    /// new secret, shown once (`ms hashlock --random-phrase`).
+    StdoutAndStderrOnce(&'static str),
 }
+
+/// The override of the coin-type refusal of `md`, `mk` and `me`. The toolkit
+/// spells it `--allow-` (`mnemonic::ALLOW_COIN_TYPE_MISMATCH_FLAG`). GUI-managed.
+pub(crate) const ACCEPT_COIN_TYPE_MISMATCH_FLAG: FlagSchema = FlagSchema {
+    name: crate::form::invocation::ACCEPT_COIN_TYPE_MISMATCH,
+    ..mnemonic::ALLOW_COIN_TYPE_MISMATCH_FLAG
+};
 
 /// Positional argument schema (no `--name` prefix). Phase 6.
 pub struct PositionalArgSchema {
@@ -376,8 +386,8 @@ impl NumberMax {
 /// values }` variant for the v4 disable_options Effect. Dropped `Copy`
 /// because `serde_json::Value` isn't Copy; downstream consumers `.clone()`
 /// instead. Argv emission semantics per §6.10.4: Hidden/Disabled suppress;
-/// Required is decorative; PinValue REPLACES the user-typed value with
-/// `value` and emits the pair; DisableOptions is schema-time only (does
+/// Required is decorative; PinValue changes no value that is sent;
+/// DisableOptions is schema-time only (does
 /// NOT affect argv emission — stale state values still emit if their
 /// option was disabled mid-frame; CLI rows 10/11 catch the residual).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -392,9 +402,9 @@ pub enum Visibility {
     /// Render the flag greyed out — exclusive sibling is populated
     /// (SPEC §5 R1 I-3 mutual-exclusion encoding).
     Disabled,
-    /// Coerce the flag's argv value to `value`; render the widget as
-    /// read-only with a tooltip. SPEC §6.10.3 / §6.10.4 (v3). Argv
-    /// emission REPLACES whatever the user typed with this pinned value.
+    /// The tool takes only `value` here (SPEC §6.10.3 v3), as its schema says.
+    /// It never replaces what the holder entered: the field stays as it is,
+    /// its value is sent, and the tool answers it (promise hunt 2026-12-24 F1).
     PinValue { value: serde_json::Value },
     /// Dropdown-only: render the listed option values as greyed-out +
     /// non-selectable. Schema-time only per SPEC §6.10.4 (v4): does NOT
@@ -475,6 +485,12 @@ pub struct FormState {
     /// the diagnostics-never-persist discipline).
     #[serde(skip)]
     pub edit_as_tree_error: Option<String>,
+
+    /// This form came back from the draft (`persistence::load`), which holds no
+    /// secret: an empty secret field may have been filled when it was saved,
+    /// and the form says so (promise hunt 2026-12-24 F2). Never saved.
+    #[serde(skip)]
+    pub restored: bool,
 }
 
 impl FormState {
@@ -490,6 +506,7 @@ impl FormState {
             secret_widgets: std::collections::BTreeMap::new(),
             tree: None,
             edit_as_tree_error: None,
+            restored: false,
         }
     }
 
@@ -628,7 +645,7 @@ impl FormState {
     }
 }
 
-fn flag_value_is_present(v: &FlagValue) -> bool {
+pub(crate) fn flag_value_is_present(v: &FlagValue) -> bool {
     match v {
         FlagValue::Text(s) | FlagValue::Dropdown(s) | FlagValue::Path(s) => !s.is_empty(),
         FlagValue::Boolean(b) => *b,

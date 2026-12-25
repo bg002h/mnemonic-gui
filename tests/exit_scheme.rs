@@ -254,7 +254,7 @@ fn spawn_and_capture_runs_the_resolved_file_after_the_gate() {
     let src = include_str!("../src/app_window.rs");
     let body = &src[src.find("fn spawn_and_capture(").unwrap()..];
     let body = &body[..body.find("\n}\n").unwrap()];
-    let gate = body.find("cli_version::gate_secret_run(").expect("G1 gate");
+    let gate = body.find("cli_version::gate_run(").expect("G1 gate");
     assert!(
         body.contains("crate::cli_version::probe(&program_str)"),
         "the G1 probe reads the resolved file"
