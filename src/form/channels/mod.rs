@@ -1286,7 +1286,20 @@ pub fn plan_with(
         user_env,
         PlanOptions::default(),
     )?;
-    Ok(materialize(&assembled, &planned))
+    let plan = materialize(&assembled, &planned);
+    if plan.stdin.is_some()
+        && state.values.iter().any(|(_, value)| {
+            matches!(value, crate::schema::FlagValue::Path(path)
+                if matches!(path.as_str(), "/dev/stdin" | "/dev/fd/0" | "/proc/self/fd/0"))
+        })
+    {
+        return Err(Refusal::new(
+            "two-stdin",
+            "file",
+            "This run already uses standard input. Choose a separate file.",
+        ));
+    }
+    Ok(plan)
 }
 
 /// What the GUI's Run button executes for this form on this OS: [`plan`]

@@ -236,3 +236,15 @@ fn b16_convert_does_not_read_public_env_pointers() {
         }
     }
 }
+
+#[test]
+fn stdin_path_cannot_share_the_pasted_records_pipe() {
+    let schema = &mnemonic_gui::schema::mt::SCHEMA;
+    let sub = schema.subcommands.iter().find(|c| c.name == "encode").unwrap();
+    for path in ["records", "/dev/stdin", "/dev/fd/0", "/proc/self/fd/0"] {
+        let mut state = filled();
+        state.values.push(("--out".into(), FlagValue::Path(path.into())));
+        let planned = mnemonic_gui::form::channels::plan(schema, sub, &state, &|_| None, "linux");
+        assert_eq!(planned.is_ok(), path == "records", "{path}");
+    }
+}
