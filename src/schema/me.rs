@@ -547,7 +547,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
     },
     SubcommandSchema {
         name: "sysw-wipe",
-        human_name: "Sysw wipe (overwrite a blob file)",
+        human_name: "Sysw wipe (create a region-overwrite image to flash)",
         flags: SYSW_WIPE_FLAGS,
         positional_args: SYSW_WIPE_POSITIONALS,
         allows_slots: false,
