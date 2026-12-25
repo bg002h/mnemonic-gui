@@ -414,7 +414,7 @@ fn good(form: &str, field: &str) -> Vec<String> {
         // A mistyped key still reaches the tool, which names the fault.
         (_, "--xpub" | "--target-xpub" | "--expect-xpub") => vec![XPUB_A.into(), XPUB_A.replace("kacY", "kacZ"), MK1.into()],
         (_, "--fingerprint") if form.starts_with("md ") => v(&["@0=DEADBEEF", "@1=704c7836"]),
-        (_, "--fingerprint" | "--expect-fingerprint" | "--origin-fingerprint" | "--policy-id-stub") => v(&["704c7836", "DEADBEEF"]),
+        (_, "--fingerprint" | "--expect-fingerprint" | "--origin-fingerprint" | "--tie") => v(&["704c7836", "DEADBEEF"]),
         (_, "--chunk-set-id") => v(&["0x12345", "abcde"]),
         (_, "--expect-wallet-id") => v(&["12ab", HEX_16]),
         (_, "--hash") => v(&[HEX_32]),

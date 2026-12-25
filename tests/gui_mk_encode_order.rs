@@ -5,7 +5,7 @@ use mnemonic_gui::form::{channels, conditional};
 use mnemonic_gui::schema::{self, FlagValue, FormState, SubcommandSchema, Visibility};
 
 const TPUB: &str = "tpubDC8msFGeGuwnKG9Upg7DM2b4DaRqg3CUZa5g8v2SRQ6K4NSkxUgd7HsL2XVWbVm39yBA4LAxysQAm397zwQSQoQgewGiYZqrA9DsP4zbQ1M";
-const BINDING: [&str; 3] = ["--policy-id-stub", "--from-md1", "--from-md1-set"];
+const BINDING: [&str; 3] = ["--tie", "--from-md1", "--from-md1-set"];
 
 fn encode() -> &'static SubcommandSchema {
     schema::mk::SCHEMA.subcommands.iter().find(|s| s.name == "encode").unwrap()
@@ -33,14 +33,14 @@ fn mk_encode_says_that_one_binding_field_is_needed() {
     assert_eq!(needed(&state), BINDING);
     assert_eq!(
         conditional::run_blocker("mk", "encode", &state),
-        Some("Fill one of --policy-id-stub, --from-md1 or --from-md1-set first.")
+        Some("say which wallet the card names: --from-md1 or --from-md1-set with the policy card that holds every key, or --tie as mr create printed it for this plate; or --untied for a shorter card that names none")
     );
     for flag in BINDING {
         let mut filled = form(TPUB);
         let value = if flag == "--from-md1-set" {
             FlagValue::Path("cards.txt".into())
         } else {
-            FlagValue::Text("x".into())
+            FlagValue::Text("01020304".into())
         };
         filled.values.push((flag.to_string(), value));
         assert!(needed(&filled).is_empty(), "{flag}");

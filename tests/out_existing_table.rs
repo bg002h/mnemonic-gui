@@ -158,7 +158,7 @@ fn recipe(dir: &Path, program: &str, cli: &str, sub: &str, flag: &str, random: b
         }
         ("ms", "hashlock") if random => (owned(&["hashlock", "--kind", "sha256", "--random"]), String::new()),
         ("ms", "hashlock") => (owned(&["hashlock", "--kind", "sha256", "--hashlock-phrase-stdin"]), "correct horse battery staple zoo".to_string()),
-        ("mk", "encode") => (owned(&["encode", "--xpub", TPUB, "--origin-fingerprint", "73c5da0a", "--origin-path", PATH_84, "--policy-id-stub", "01020304"]), String::new()),
+        ("mk", "encode") => (owned(&["encode", "--xpub", TPUB, "--origin-fingerprint", "73c5da0a", "--origin-path", PATH_84, "--tie", "01020304"]), String::new()),
         ("mr", "export") => {
             let seeds = [file(dir, "seed0", &[words()]), file(dir, "seed1", &[WORDS_2.to_string()])];
             let tip = ["--height", "270000", "--time", "1790000000"];

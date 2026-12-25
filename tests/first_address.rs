@@ -3,7 +3,10 @@
 //! address it leads to is compared with `md address` on a descriptor that this
 //! test writes from the wallet, not from the form.
 //!
-//! `MNEMONIC_BIN`, `MD_BIN`, `MK_BIN` and `MR_BIN` name the programs. The seed
+//! A second test gives sets of key cards to the forms that read them: tied, tied to
+//! another wallet, untied, with a foreign key, exchanged, too few and too many.
+//!
+//! `MNEMONIC_BIN`, `MD_BIN`, `MK_BIN`, `ME_BIN` and `MR_BIN` name the programs. The seed
 //! is fixed; `FIRST_ADDRESS_ROUNDS` runs more, `FIRST_ADDRESS_LOG=<file>` writes
 //! `network <tab> descriptor <tab> index <tab> address` for Bitcoin Core.
 #![cfg(target_os = "linux")]
@@ -366,7 +369,7 @@ fn one_round(rng: &mut Rng, ran: &mut usize, bad: &mut Vec<String>) {
         ("--xpub", text(&k.xpub)),
         ("--origin-fingerprint", text(&k.fingerprint)),
         ("--origin-path", text(&k.path)),
-        ("--policy-id-stub", text("01020304")),
+        ("--tie", text("01020304")),
     ], |_| {});
     check(&format!("mk encode, {title}"), run, &|out| {
         let again = Command::new(program("mk"))
@@ -442,6 +445,387 @@ fn one_round(rng: &mut Rng, ran: &mut usize, bad: &mut Vec<String>) {
     check(&format!("mr address {index}"), run, &|o| {
         o.split_whitespace().last().unwrap_or_default().into()
     }, &want);
+}
+
+// ─── key cards and the wallet they name ─────────────────────────────────────
+
+/// A key card as the `mk encode` form made it.
+#[derive(Clone, Debug)]
+struct Card {
+    /// The key's place in wallet 0; `None` for the key that only wallet 1 has.
+    place: Option<usize>,
+    /// The wallets it names, of the two.
+    names: Vec<usize>,
+    strings: Vec<String>,
+    /// Its set id.
+    id: String,
+}
+
+/// Two wallets of one shape that share every key but one.
+struct Pair {
+    wallets: [Wallet; 2],
+    /// The first two addresses of each.
+    addresses: [[String; 2]; 2],
+    ties: [String; 2],
+    keyed: [Vec<String>; 2],
+    keyless: Vec<String>,
+    /// The place of the key in which they differ.
+    differ: usize,
+}
+
+fn run(cli: &str, args: &[String]) -> String {
+    let out = Command::new(program(cli)).args(args).output().unwrap();
+    assert!(out.status.success(), "{cli} {args:?}: {out:?}");
+    String::from_utf8_lossy(&out.stdout).into_owned()
+}
+
+fn pair(rng: &mut Rng, ran: &mut usize) -> Pair {
+    let one = rng.below(6) == 0;
+    let w = if one { single(rng) } else { multisig(rng) };
+    let differ = rng.below(w.keys.len());
+    let mut keys = w.keys.clone();
+    keys[differ] = key(w.keys[differ].words, "the other wallet", &w.keys[differ].path);
+    let other = Wallet { keys, template: w.template.clone(), ..w };
+    let wallets = [w, other];
+    let mut md1 = |w: &Wallet, form: &str| {
+        let mut v = w.fields();
+        v.retain(|(f, _)| *f != "--account");
+        v.push(("--md1-form", pick(form)));
+        *ran += 1;
+        let (code, out, err) =
+            run_form(&schema::mnemonic::SCHEMA, "bundle", v, |st| st.slots.rows = w.slots(None));
+        assert_eq!(code, 0, "bundle: {err}");
+        cards(&out, "md1")
+    };
+    let keyed = [md1(&wallets[0], "policy"), md1(&wallets[1], "policy")];
+    let keyless = md1(&wallets[0], "template");
+    let tie = |md1: &[String]| {
+        let said = run("md", &[&["inspect".to_string()], md1].concat());
+        said.lines().find_map(|l| l.strip_prefix("wallet-tie: ")).expect("a tie").trim().to_string()
+    };
+    let addresses = [0, 1].map(|i| {
+        let w: &Wallet = &wallets[i];
+        [0, 1].map(|n| expected(w.network, &w.template, &w.key_args(), n))
+    });
+    let ties = [tie(&keyed[0]), tie(&keyed[1])];
+    Pair { addresses, ties, keyed, keyless, differ, wallets }
+}
+
+impl Pair {
+    /// Make a card with the `mk encode` form, by any of the fields that name a wallet.
+    fn card(&self, rng: &mut Rng, place: Option<usize>, names: &[usize], ran: &mut usize) -> Card {
+        let k = place.map_or(&self.wallets[1].keys[self.differ], |p| &self.wallets[0].keys[p]);
+        let mut v = vec![
+            ("--xpub", text(&k.xpub)),
+            ("--origin-fingerprint", text(&k.fingerprint)),
+            ("--origin-path", text(&k.path)),
+        ];
+        let dir = tempfile::tempdir().unwrap();
+        for w in names {
+            // A policy card is asked whether the key is in it.
+            let holds = self.wallets[*w].keys.iter().any(|x| x.xpub == k.xpub);
+            match if holds { rng.below(3) } else { 0 } {
+                0 => v.push(("--tie", text(&self.ties[*w]))),
+                1 => v.extend(rows("--from-md1", &self.keyed[*w])),
+                _ => {
+                    let file = dir.path().join(format!("policy{w}.txt"));
+                    std::fs::write(&file, self.keyed[*w].join("\n")).unwrap();
+                    v.push(("--from-md1-set", FlagValue::Path(file.display().to_string())));
+                }
+            }
+        }
+        if names.is_empty() {
+            v.push(("--untied", FlagValue::Boolean(true)));
+        }
+        *ran += 1;
+        let (code, out, err) = run_form(&schema::mk::SCHEMA, "encode", v, |_| {});
+        assert_eq!(code, 0, "mk encode {names:?}: {err}");
+        let strings = cards(&out, "mk1");
+        let said = run("mk", &[&["inspect".to_string()], &strings[..]].concat());
+        let id = said.lines().find_map(|l| l.strip_prefix("chunk_set_id:")).expect("a set id");
+        Card {
+            place,
+            names: names.to_vec(),
+            strings,
+            id: id.split_whitespace().next().unwrap().to_string(),
+        }
+    }
+}
+
+/// What the window shows after a run: the exit line, and every line of text, with
+/// "show stdout" and "show stderr" as `streams` says.
+fn screen(cli: &str, form: &str, (code, out, err): &(i32, String, String), streams: bool) -> Vec<String> {
+    use egui_kittest::kittest::{by, Queryable};
+    let tab = mnemonic_gui::app::CliTab::from_bin_name(cli).unwrap();
+    let found = || mnemonic_gui::path_detect::Detected::Found("/pinned/tool".into());
+    let state = mnemonic_gui::app::AppState {
+        mnemonic_detect: found(),
+        md_detect: found(),
+        ms_detect: found(),
+        mk_detect: found(),
+        mr_detect: found(),
+        mt_detect: found(),
+        me_detect: found(),
+        active_tab: tab,
+    };
+    let loaded = mnemonic_gui::persistence::PersistedState {
+        show_stdout: streams,
+        show_stderr: streams,
+        ..Default::default()
+    };
+    let mut app = mnemonic_gui::app_window::MnemonicGuiApp::new_headless(state, Some(loaded), None);
+    app.app_state.active_tab = tab;
+    app.active_subcommand.insert(tab, form.to_string());
+    let argv = vec![cli.to_string(), form.to_string()];
+    app.set_last_run(mnemonic_gui::runner::RunResult {
+        mask: vec![false; argv.len()],
+        argv,
+        exit_code: Some(*code),
+        signal: None,
+        exit_scheme: mnemonic_gui::exit_badge::CodeScheme::Bits,
+        stdout: out.as_bytes().to_vec(),
+        stderr: err.as_bytes().to_vec(),
+    });
+    let mut h = egui_kittest::Harness::builder()
+        .with_size(egui::Vec2::new(2400.0, 5000.0))
+        .with_max_steps(64)
+        .build_state(|ctx, app: &mut mnemonic_gui::app_window::MnemonicGuiApp| app.ui(ctx), app);
+    h.run();
+    let labels = h.query_all(by()).filter(|n| n.role() == egui::accesskit::Role::Label);
+    labels.flat_map(|n| n.value().unwrap_or_default().lines().map(String::from).collect::<Vec<_>>()).collect()
+}
+
+const KINDS: [&str; 10] = [
+    "right", "untied", "one tied", "foreign key, tied", "foreign key, untied, among tied",
+    "foreign key, all untied", "tied to the other wallet", "one missing", "swapped", "one too many",
+];
+
+/// The key cards of one kind of set. `own` is the place of the seed, whose card
+/// `restore` does not take.
+fn draw_set(p: &Pair, kind: &str, rng: &mut Rng, ran: &mut usize) -> Vec<Card> {
+    let n = p.wallets[0].keys.len();
+    let lucky = rng.below(n);
+    let shares = |i: usize| i != p.differ;
+    let mut set: Vec<(Option<usize>, Vec<usize>)> = (0..n)
+        .map(|i| {
+            let foreign = i == p.differ;
+            match kind {
+                "untied" => (Some(i), vec![]),
+                "one tied" => (Some(i), if i == lucky { vec![0] } else { vec![] }),
+                "foreign key, tied" if foreign => (None, vec![1]),
+                // Some of the shared keys name both wallets.
+                "foreign key, tied" if rng.below(4) == 0 => (Some(i), vec![0, 1]),
+                "foreign key, untied, among tied" if foreign => (None, vec![]),
+                "foreign key, all untied" => (if foreign { None } else { Some(i) }, vec![]),
+                "tied to the other wallet" if shares(i) || rng.below(2) == 0 => (Some(i), vec![1]),
+                _ => (Some(i), vec![0]),
+            }
+        })
+        .collect();
+    match kind {
+        "one missing" => {
+            set.remove(rng.below(n));
+            // Not a set that is right without it, and not always tied.
+            if rng.below(3) == 0 {
+                set.iter_mut().for_each(|c| c.1.clear());
+            }
+        }
+        "one too many" => set.push((None, if rng.below(2) == 0 { vec![1] } else { vec![] })),
+        _ => {}
+    }
+    let mut out: Vec<Card> = set.into_iter().map(|(k, names)| p.card(rng, k, &names, ran)).collect();
+    for i in (1..out.len()).rev() {
+        out.swap(i, rng.below(i + 1));
+    }
+    out
+}
+
+/// Counts of what the runs came to.
+#[derive(Default, Debug)]
+struct Came {
+    ran: usize,
+    to: std::collections::BTreeMap<String, usize>,
+}
+
+/// One set of cards through the forms that read it.
+fn tie_round(round: u64, came: &mut Came, bad: &mut Vec<String>) {
+    let rng = &mut Rng(0x7cb2_7ebf ^ (round << 16));
+    let p = pair(rng, &mut came.ran);
+    let kind = KINDS[round as usize % KINDS.len()];
+    let set = draw_set(&p, kind, rng, &mut came.ran);
+    let w = &p.wallets[0];
+    let n = w.keys.len();
+    let accept = rng.below(3) == 0;
+    let strings: Vec<String> = set.iter().flat_map(|c| c.strings.clone()).collect();
+    // Two places exchanged, for the forms that take places. A place per card.
+    let mut places: Vec<usize> = set.iter().map(|c| c.place.unwrap_or(p.differ)).collect();
+    let swapped = kind == "swapped" && n > 1;
+    if swapped {
+        places.iter_mut().for_each(|i| *i = [1, 0].get(*i).copied().unwrap_or(*i));
+    }
+
+    let tick = || ("--accept-tie-mismatch", FlagValue::Boolean(true));
+    let mut runs: Vec<(&str, &str, Vec<Card>, (i32, String, String))> = Vec::new();
+    for form in ["address", "descriptor"] {
+        let mut v = vec![("--network", pick(w.network))];
+        v.extend(rows("--from-mk1", &strings));
+        if swapped {
+            let seats: Vec<String> =
+                set.iter().zip(&places).map(|(c, i)| format!("@{i}={}", c.id)).collect();
+            v.extend(rows("--seat", &seats));
+        }
+        v.extend(accept.then(tick));
+        let got = run_form(&schema::md::SCHEMA, form, v, |st| st.positionals = p.keyless.clone());
+        runs.push(("md", form, set.clone(), got));
+    }
+    if n > 1 {
+        // The seed of a key that both wallets have; its card is left out.
+        let own = (0..n).find(|i| *i != p.differ).unwrap();
+        let of_others: Vec<(Card, usize)> =
+            set.iter().cloned().zip(places.iter().copied()).filter(|(c, _)| c.place != Some(own)).collect();
+        let place_them = swapped || (kind != "one too many" && kind != "one missing" && rng.below(2) == 0);
+        let mut v = vec![
+            ("--network", pick(w.network)),
+            ("--from", text(&format!("phrase={}", w.keys[own].words))),
+        ];
+        v.extend(rows("--md1", &p.keyless));
+        for (c, i) in &of_others {
+            let at = if place_them { format!("@{i}=") } else { String::new() };
+            v.extend(c.strings.iter().map(|s| ("--cosigner", text(&format!("{at}{s}")))));
+        }
+        v.extend(accept.then(tick));
+        let got = run_form(&schema::mnemonic::SCHEMA, "restore", v, |_| {});
+        runs.push(("mnemonic", "restore", of_others.into_iter().map(|c| c.0).collect(), got));
+    }
+    {
+        let json = rng.below(2) == 0;
+        let mut v = w.fields();
+        v.retain(|(f, _)| *f != "--account");
+        v.push(("--json", FlagValue::Boolean(json)));
+        v.extend(rows("--md1", &p.keyed[0]));
+        v.extend(rows("--mk1", &strings));
+        let got = run_form(&schema::mnemonic::SCHEMA, "verify-bundle", v, |st| st.slots.rows = w.slots(None));
+        runs.push(("mnemonic", "verify-bundle", set.clone(), got));
+    }
+    {
+        let c = &set[rng.below(set.len())];
+        let v = rows("--from-md1", &p.keyed[0]);
+        let got = run_form(&schema::mk::SCHEMA, "verify", v, |st| st.positionals = c.strings.clone());
+        runs.push(("mk", "verify", vec![c.clone()], got));
+    }
+    {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("cards.txt");
+        std::fs::write(&file, [&p.keyless[..], &strings[..]].concat().join("\n")).unwrap();
+        let v = vec![("--in", FlagValue::Path(file.display().to_string()))];
+        let got = run_form(&schema::me::SCHEMA, "bundle", v, |_| {});
+        runs.push(("me", "bundle", set.clone(), got));
+    }
+
+    for (cli, form, given, got) in runs {
+        came.ran += 1;
+        let (code, out, err) = &got;
+        let what = format!("[round {round}] {cli} {form}, {kind}, accept {accept}, {} of {n}", w.scheme);
+        let mut fail = |why: &str| {
+            let cards: Vec<String> =
+                given.iter().map(|c| format!("{:?} names {:?}", c.place, c.names)).collect();
+            bad.push(format!("{what}: {why}\n    {cards:?}\n    exit {code}\n    {out}\n    {err}"));
+        };
+        let quiet = screen(cli, form, &got, false);
+        let shows = |part: &str| quiet.iter().any(|l| l.contains(part));
+        let is_address = |t: &&str| ["tb1", "bcrt1", "2", "m", "n"].iter().any(|p| t.starts_with(p)) && t.len() > 30 && t.bytes().all(|b| b.is_ascii_alphanumeric());
+        let address = out.split_whitespace().chain(err.split_whitespace()).find(is_address);
+
+        if *code != 0 {
+            // Nothing of a wallet beside a refusal that is about the cards.
+            let on_cards = err.contains("names ") && err.contains("wallet") || out.contains("mk1_wallet_tie");
+            if on_cards && !quiet.iter().any(|l| l.contains("names ")) {
+                fail("the refusal is not on the screen");
+            }
+            // A program that says no may still name what it compared with.
+            if form != "verify-bundle" && out.split_whitespace().any(|t| is_address(&t)) {
+                fail("an address beside a refusal");
+            }
+            *came.to.entry(format!("{cli} {form}: refused")).or_default() += 1;
+            continue;
+        }
+
+        // The wallet that these keys make: known by its first address, but for the
+        // checks, which are on wallet 0.
+        let made = match (form, address) {
+            ("verify-bundle", _) => Some(0),
+            ("verify", _) => Some(0),
+            (_, Some(a)) => p.addresses.iter().position(|of| of[0] == *a),
+            (_, None) => None,
+        };
+        if made.is_none() && address.is_none() && form != "bundle" {
+            fail("exit 0 and no address");
+        }
+        // Every card names this wallet, or one does and the others name none.
+        let named = made.is_some_and(|m| given.iter().any(|c| c.names.contains(&m)));
+        let all_right =
+            named && given.iter().all(|c| c.names.is_empty() || c.names.contains(&made.unwrap()));
+        // A row of verify-bundle, and mk verify, is on each card by itself.
+        let each = matches!(form, "verify-bundle" | "verify") && given.iter().any(|c| c.names.is_empty());
+        let plain = shows("exit: 0 — done") && !shows("exit: 0 — done, but");
+        if (!all_right || each) && plain {
+            fail("a card of another wallet, or a tie that was not compared, and the window says done");
+        }
+        if !all_right && !quiet.iter().any(|l| l.contains("warning") || l.contains("not compared") || l.contains("name different wallets") || l.contains("only its key and path")) {
+            fail("no warning on the screen");
+        }
+        if all_right && !each && !plain && !shows("UNVERIFIED") {
+            fail("a warning on a right set");
+        }
+        if !all_right && matches!(form, "verify-bundle" | "verify") && given.iter().any(|c| c.place.is_none()) {
+            fail("a check passed with a key that is not this wallet's");
+        }
+        let class = if all_right && !each { "right" } else { "warned" };
+        *came.to.entry(format!("{cli} {form}: {class}")).or_default() += 1;
+        // With the streams shown, nothing is lost either.
+        let open = screen(cli, form, &got, true);
+        for line in err.lines().filter(|l| l.contains("wallet") && l.contains("name")) {
+            if !open.iter().any(|l| l == line) {
+                fail(&format!("not on the screen: {line}"));
+            }
+        }
+    }
+}
+
+/// No set of key cards shows an address or a plain "done" over a card of another
+/// wallet without the program's refusal or warning on the screen.
+/// `TIE_ROUNDS` runs more sets.
+#[test]
+fn no_card_of_another_wallet_passes_in_silence() {
+    let rounds: u64 = std::env::var("TIE_ROUNDS").map_or(10, |v| v.parse().unwrap());
+    let threads = std::thread::available_parallelism().map_or(2, |n| n.get().min(6)) as u64;
+    let results: Vec<(Came, Vec<String>)> = std::thread::scope(|s| {
+        let work = |t: u64| {
+            move || {
+                let (mut came, mut bad) = (Came::default(), Vec::new());
+                for round in (0..rounds).filter(|r| r % threads == t) {
+                    tie_round(round, &mut came, &mut bad);
+                }
+                (came, bad)
+            }
+        };
+        let running: Vec<_> = (0..threads).map(|t| s.spawn(work(t))).collect();
+        running.into_iter().map(|r| r.join().expect("a worker")).collect()
+    });
+    let mut all = Came::default();
+    for (c, _) in &results {
+        all.ran += c.ran;
+        for (k, n) in &c.to {
+            *all.to.entry(k.clone()).or_default() += n;
+        }
+    }
+    let bad: Vec<&String> = results.iter().flat_map(|(_, b)| b).collect();
+    println!("{rounds} sets of key cards, {} commands of the forms run, {} differences", all.ran, bad.len());
+    for (k, n) in &all.to {
+        println!("  {n:5} {k}");
+    }
+    assert!(bad.is_empty(), "{}:\n{}", bad.len(), bad.iter().take(8).map(|b| b.as_str()).collect::<Vec<_>>().join("\n"));
+    assert!(all.ran >= 80, "{}", all.ran);
 }
 
 #[test]

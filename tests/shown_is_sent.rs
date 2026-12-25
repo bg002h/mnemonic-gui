@@ -102,7 +102,7 @@ fn some_text(rng: &mut Rng, name: &str, n: usize) -> String {
         "mr1" | "mr1 strings" | "--card" | "--sibling" => card(rng, "mr"),
         "--xpub" | "--expect-xpub" => key,
         "--key" | "--keys" | "--cosigner" => format!("@{}={key}", rng.below(4)),
-        "--origin-fingerprint" | "--expect-fingerprint" | "--policy-id-stub" => {
+        "--origin-fingerprint" | "--expect-fingerprint" | "--tie" => {
             format!("{:08x}", rng.next() as u32)
         }
         "--fingerprint" => format!("@{}={:08x}", rng.below(4), rng.next() as u32),
@@ -169,7 +169,7 @@ fn fill(rng: &mut Rng, sub: &SubcommandSchema) -> (FormState, Vec<(String, Optio
         }
         // The choices Run waits for are mostly made.
         let choice = matches!(flag.name, "--network" | "--scheme" | "--threshold" | "--multisig-path-family")
-            || matches!(flag.name, "--context" | "--wrapper" | "--policy-id-stub")
+            || matches!(flag.name, "--context" | "--wrapper" | "--tie")
             || flag.required;
         if !rng.chance(if choice { 85 } else { busy }) {
             continue;

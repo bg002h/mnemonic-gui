@@ -60,8 +60,8 @@ fn answered(sub: &SubcommandSchema, scheme: Option<&str>) -> FormState {
             st.values.push((f.name.into(), v));
         }
     }
-    if sub.flags.iter().any(|f| f.name == "--policy-id-stub") {
-        st.values.push(("--policy-id-stub".into(), text("5436d724")));
+    if sub.flags.iter().any(|f| f.name == "--tie") {
+        st.values.push(("--tie".into(), text("5436d724")));
     }
     if sub.allows_slots {
         st.values.push(("--threshold".into(), FlagValue::Number(2)));

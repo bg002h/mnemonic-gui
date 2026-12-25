@@ -120,7 +120,7 @@ fn real_word_cards_stay_public() {
 #[test]
 fn entropy_in_short_groups_is_refused() {
     let groups = ["7f7f"; 8];
-    for (form, field) in [("md compose", "--spend-path"), ("mk encode", "--policy-id-stub")] {
+    for (form, field) in [("md compose", "--spend-path"), ("mk encode", "--tie")] {
         assert!(refused(form, field, &groups), "{form} {field}");
         assert!(refused(form, field, &[&groups[..], &["hot"]].concat()), "{form} {field}, one more row");
     }

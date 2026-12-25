@@ -166,7 +166,7 @@ fn public_rows_are_not_taken_for_a_secret() {
         ("mnemonic restore", "--cosigner", many(&format!("@1={XPUB}"), 15)),
         ("mr units", "<template|mr1>", [s(&MR1), s(&MR1), s(&MR1)].concat()),
         ("mr lost-or-stolen", "<mr1 strings and ITEMs>", [s(&MR1), s(&["root", "hot", "card", "journal", "@1", "ms1@2", "signer@3", "mk1@4", "ms1@B"])].concat()),
-        ("mk encode", "--policy-id-stub", s(&["7f7f7f7f", "abcdef01", "deadbeef", "5436d724", "01020304"])),
+        ("mk encode", "--tie", s(&["7f7f7f7f", "abcdef01", "deadbeef", "5436d724", "01020304"])),
         ("md encode", "--fingerprint", s(&["@0=7f7f7f7f", "@1=abcdef01", "@2=deadbeef", "@3=5436d724", "@4=01020304"])),
         ("mnemonic slip39-split", "--group", many("2,3", 16)),
         ("mt encode", "--input-value", many("2100000000000000", 8)),
