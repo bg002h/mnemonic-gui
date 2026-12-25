@@ -61,7 +61,7 @@ impl fmt::Display for LoadError {
                 f.write_str("that file ends in more than one line end; remove the blank line")
             }
             LoadError::MultiLine => {
-                f.write_str("that file holds more than one line; put one card or share per row")
+                f.write_str("that file holds more than one line; use a file with a single line")
             }
             LoadError::Empty => f.write_str("that file is empty"),
             LoadError::LooksLikeChannel => f.write_str(
