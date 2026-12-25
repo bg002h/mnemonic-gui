@@ -58,8 +58,9 @@ fn public_tab_verbs_are_not_masked() {
 }
 
 #[test]
-fn mask_text_keeps_line_shape_and_hides_every_other_char() {
-    assert_eq!(mask_text("ab c\nde"), "•• •\n••");
+fn mask_text_hides_length_and_whitespace() {
+    assert_eq!(mask_text("ab c\nde"), "••••••••••••");
+    assert_eq!(mask_text("a"), mask_text("two words\nmore"));
     assert_eq!(mask_text(""), "");
 }
 
