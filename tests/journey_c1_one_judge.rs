@@ -439,7 +439,11 @@ fn good(form: &str, field: &str) -> Vec<String> {
         (_, "--ciphertext") => v(&["mJ3h1qXkq1pWDbCkVpS2nw==", "-"]),
         (_, "--signature") => v(&["H9L5yLFjti0QTHhPyFrZCT1V/MMnBtXKmoiKDZ78NDBjERki6ZTQZdSMCtkgoNmp17By9ItJr8o7ChX0XxY91nk="]),
         (_, "--digest" | "--set-id" | "--kits-updated") => v(&["0123456789abcdef", "0123 4567 89ab cdef"]),
-        (_, "--seat-check") => v(&["01234567:@2=sc:0123456789abcdef0123456789abcdef"]),
+        (_, "--seat-check") => v(&[
+            "01234567:@2=sc:0123456789abcdef0123456789abcdef",
+            // as mr prints it in the kit notes
+            "b06b19baa520b11e:@1=sc:f1b5-5f95-1b7e-a52b-2092-c0e1-9fdf-3fee",
+        ]),
         (_, "--spend-path") => vec!["2of3,older=52560,unsorted".into(), format!("keyless,sha256={HEX_32},after=900000")],
         ("md compose", "--scheme") => v(&["kofn-recovery,2of3,older=26280", "decaying-multisig,3of5,2of5,older1=4032,older2=8064"]),
         ("mr units", "--scheme") => v(&["owner-heir", "2of3-heir-tr"]),
