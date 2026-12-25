@@ -150,16 +150,16 @@ planner work (§4.3), so it comes in steps.
   seeds remain a CLI task. Seeds and
   passphrases from files the holder picks are in step 1: `--seeds-file` and
   `--passphrase-file N=PATH` (on `verify`, `member`, `address` and `export`)
-  are Browse… path rows: an Open dialog, and for `--passphrase-file` a
-  repeating row of seed position and path, sent as `N=PATH`. `--seed-language N=LANG` (a repeating row of seed position and a dropdown of `mr`'s ten list names, sent as
+  are repeating Open rows. Seeds are read in file order. For `--passphrase-file`, use a
+  row of seed position and path, sent as `N=PATH`. N counts seeds across all files. `--seed-language N=LANG` (a repeating row of seed position and a dropdown of `mr`'s ten list names, sent as
   `N=LANG`) and `--accept-seed-language N` (a repeating seed-position row) are ordinary rows on the same four verbs,
   not secret: a seed in a seeds file that is not English needs `--accept-seed-language N`, and a `0x00` ms1 plate of
   one also `--seed-language N=LANG`; without them `mr` refuses it (exit 8) naming the flag. The GUI passes
   the path and never opens the file; `mr` reads it and checks a seeds file’s permissions (§4.3). The paths in these rows are remembered between runs like any other path row (the file contents never are) (Brian 2026-12-02). They
-  are `SECRET_FILE_FLAGS` in `mr gui-schema` (each `secret: false`), so there
+  are listed in mr’s internal `SECRET_FILE_FLAGS` table and emitted as ordinary `secret: false` flags, so there
   is no GUI-held secret, no channel row, no release archive and no planner
   change, and the rows work on every OS. The parentage form stays CLI-only.
-  The build derives the `CLI_ONLY_FLAGS` list from the verbs' `--help`, and a
+  The build derives and cross-checks the list against help. `--hot-parent-passphrase` stays hand-listed because only the error mentions the prompt. A
   test fails if a flag that reads a seed or a passphrase (from stdin, a file
   or a prompt) is in neither `CLI_ONLY_FLAGS` nor `SECRET_FILE_FLAGS`.
 - **Step 2:** typed seeds and passphrases (Decision A1; B1 off Linux). Needs
@@ -283,7 +283,7 @@ the only guard, and the measured channel row must say so.
   is disabled, with its "Load from file…" (a loaded value would go on argv),
   with "secret input over a private channel is Linux-only in this release; on
   this system, give the file in <flag> instead", <flag> being `--in` (mt, me)
-  or `--seeds-file` / `--passphrase-file` (mr). Path rows the CLI reads itself
+  or, on mr, `--seeds-file` for `--seeds` and `--passphrase-file` for `--passphrase-stdin`. Path rows the CLI reads itself
   are not secret fields and stay enabled; their public forms (`mr` step 1 including file paths, `me bundle`,
   `sysw-show`, `sysw-wipe`, and `ndef`/`mt` with `--in FILE`) work
   everywhere; `ndef`'s text field is secret class, so off Linux it takes a
@@ -343,7 +343,7 @@ it never exits for it (adapted from Astra's platform.rs).
    `cargo install` build's sha256 moves with the floating CI toolchain.
 3. **CLI `gui-schema` verbs**, each through its repo's own gates (§6). `mr`'s verb
    emits the two file-input path flags (`--seeds-file`, `--passphrase-file`)
-   in `SECRET_FILE_FLAGS` with `secret: false` (§3.3).
+   with `secret: false`. The test pins the internal `SECRET_FILE_FLAGS` to exactly those two flags (§3.3).
 4. **Tags** of those three (Brian).
 4a. **GUI "Replace?" PR** (§4.2; Brian 2026-11-23 Q4): every tab's Save-dialog
    path rows; independent of items 1-4, so it is built in parallel, and the
