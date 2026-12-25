@@ -299,10 +299,12 @@ fn convert_phrase_out_dir_needs_to_phrase_and_flag_needs_dir() {
         Visibility::Disabled
     );
 
-    let with_dir = FormState::from_pairs(vec![
+    let mut with_dir = FormState::from_pairs(vec![
         ("--to", FlagValue::Dropdown("phrase".into())),
         ("--phrase-out-dir", FlagValue::Path("/home/u/seeds".into())),
     ]);
+    assert_eq!(vis_of(&run_conditional("convert", &with_dir), "--name-with-passphrase-fp"), Visibility::Disabled);
+    with_dir.secret_widgets.insert("--passphrase".into(), vec![mnemonic_gui::form::secret_model::SecretLineEdit::from_text("sample")]);
     let v = run_conditional("convert", &with_dir);
     assert_eq!(vis_of(&v, "--phrase-out-dir"), Visibility::Visible);
     assert_eq!(vis_of(&v, "--name-with-passphrase-fp"), Visibility::Visible);

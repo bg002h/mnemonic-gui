@@ -578,7 +578,10 @@ pub fn convert(state: &FormState) -> FlagVisibility {
     if !to_contains(state, "phrase") {
         vis.push(("--phrase-out-dir", Visibility::Disabled));
     }
-    if !state.has_value("--phrase-out-dir") || !to_contains(state, "phrase") {
+    if !state.has_value("--phrase-out-dir")
+        || !to_contains(state, "phrase")
+        || !(has_passphrase || has_passphrase_stdin)
+    {
         vis.push(("--name-with-passphrase-fp", Visibility::Disabled));
     }
 
