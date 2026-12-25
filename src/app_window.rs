@@ -798,25 +798,26 @@ impl MnemonicGuiApp {
                             ui.label("Reveal privately to review any changed positions before replacing a backup.");
                         }
                         ui.monospace(crate::output_secrecy::mask_text(&text));
-                    } else if verb("ms", "split") && result.exit_code == Some(0)
-                        && text.lines().all(|line| line.starts_with("ms1"))
-                    {
+                    } else {
                         // Keep the clipboard and raw streams unchanged. Only
                         // pair labels when the CLI panel confirms every row.
                         let count = text.lines().count();
                         let label = |i| format!("share {i} of {count}:");
                         let notes = String::from_utf8_lossy(&result.stderr);
                         let mut labels = notes.lines().filter(|line| line.starts_with("share "));
-                        if (1..=count).all(|i| labels.next() == Some(label(i).as_str())) && labels.next().is_none() {
+                        let labelled = verb("ms", "split")
+                            && result.exit_code == Some(0)
+                            && text.lines().all(|line| line.starts_with("ms1"))
+                            && (1..=count).all(|i| labels.next() == Some(label(i).as_str()))
+                            && labels.next().is_none();
+                        if labelled {
                             for (i, line) in text.lines().enumerate() {
-                                ui.label(label(i+1));
-                                ui.monospace(line);
+                                ui.label(label(i + 1));
+                                output_text(ui, line, secrecy.mask_stdout);
                             }
                         } else {
-                            ui.monospace(&*text);
+                            output_text(ui, &text, secrecy.mask_stdout);
                         }
-                    } else {
-                        output_text(ui, &text, secrecy.mask_stdout);
                         if secrecy.mask_stdout {
                             secret_shown = Some(zeroize::Zeroizing::new(
                                 without_final_break(&text).to_string(),

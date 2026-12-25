@@ -146,10 +146,28 @@ fn copy_key_on_a_masked_secret_asks_nothing() {
 #[test]
 fn copy_of_other_selected_text_beside_a_revealed_secret_is_untouched() {
     let mut h = revealed_secret();
-    drag_across(&mut h, "secret output is masked");
+    drag_across(&mut h, "Secret output is visible");
     let got = ctrl_c(&mut h).expect("the selected text is copied");
-    assert!("secret output is masked".contains(got.trim()) && !got.trim().is_empty(), "{got:?}");
+    assert!("Secret output is visible".contains(got.trim()) && !got.trim().is_empty(), "{got:?}");
     assert!(!h.state().copy_warn_pending());
+}
+
+/// The shares of `ms split`, drawn one by one under their labels or as one
+/// text, are held the same way.
+#[test]
+fn select_and_copy_of_a_revealed_share_asks_first() {
+    for labels in ["share 1 of 2:\nshare 2 of 2:\n", ""] {
+        let mut h = window_with(&["ms", "split"], "ms1AAA\nms1BBB\n", labels);
+        h.get_by_label("reveal").click();
+        h.run();
+        drag_across(&mut h, "ms1BBB");
+        assert_eq!(ctrl_c(&mut h), None, "{labels:?}: the share went out unasked");
+        assert!(h.state().copy_warn_pending(), "{labels:?}: no question");
+        h.run();
+        h.get_by_label("Copy anyway").click();
+        h.step();
+        assert_eq!(copied(&h).as_deref(), Some("ms1AAA\nms1BBB"), "{labels:?}");
+    }
 }
 
 /// A secret on stderr (`me seal`'s generated passphrase) is held the same way.
