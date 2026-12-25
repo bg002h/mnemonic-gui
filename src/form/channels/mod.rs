@@ -1161,7 +1161,11 @@ fn public_refusal(field: &str, r: crate::secrets::PublicTextRefusal) -> Refusal 
             "the input does not parse as the selected public node type",
         ),
         P::PrivateKey => Refusal::new("private-key-in-public-field", field, PRIVATE_KEY_WHY),
-        P::RawHex => Refusal::new("private-key-in-public-field", field, RAW_HEX_WHY),
+        P::RawHex => Refusal::new("private-key-in-public-field", field, match field {
+            "--message" => "This long hex value could be a private key or a digest. Clear the field. For a public message, choose --message-file instead. This value is not run, copied or saved.",
+            "--to-label" => "This long hex value could be a private key or a transaction ID. Choose a shorter label without the hex value. This value is not run, copied or saved.",
+            _ => RAW_HEX_WHY,
+        }),
         P::Transaction => Refusal::new("transaction-in-public-field", field, TRANSACTION_WHY),
         P::NotItsForm => Refusal::new("invalid-public-input", field, NOT_ITS_FORM_WHY),
     }
@@ -1282,7 +1286,20 @@ pub fn plan_with(
         user_env,
         PlanOptions::default(),
     )?;
-    Ok(materialize(&assembled, &planned))
+    let plan = materialize(&assembled, &planned);
+    if plan.stdin.is_some()
+        && state.values.iter().any(|(_, value)| {
+            matches!(value, crate::schema::FlagValue::Path(path)
+                if matches!(path.as_str(), "/dev/stdin" | "/dev/fd/0" | "/proc/self/fd/0"))
+        })
+    {
+        return Err(Refusal::new(
+            "two-stdin",
+            "file",
+            "This run already uses standard input. Choose a separate file.",
+        ));
+    }
+    Ok(plan)
 }
 
 /// What the GUI's Run button executes for this form on this OS: [`plan`]

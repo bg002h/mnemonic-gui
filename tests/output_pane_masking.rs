@@ -77,3 +77,32 @@ fn a_non_secret_verb_has_no_reveal_box() {
     assert!(h.query_by_label_contains("plain-out").is_some());
     assert!(h.query_by_label("reveal").is_none());
 }
+
+#[test]
+fn b15_output_route_is_not_proof_of_backup() {
+    for (path,code,show) in [("private.uf2",0,true), ("-",0,false), ("private.uf2",8,false)] {
+        let mut h = pane(CliTab::Me,"seal",&["me","seal","--out",path],"","");
+        h.state_mut().last_run.as_mut().unwrap().exit_code=Some(code);
+        h.run();
+        assert_eq!(h.query_by_label_contains("Check the --out destination").is_some(),show);
+    }
+}
+
+#[test]
+fn b15_explain_restore_before_trusting_a_different_key() {
+    let mut h=pane(CliTab::Mnemonic,"restore",&["mnemonic","restore","--md1","card"],"descriptor","");
+    h.run();
+    assert!(h.query_by_label_contains("parent fingerprint").is_some());
+    assert!(h.query_by_label_contains("first receive address").is_some());
+}
+
+#[test]
+fn b15_shares_are_labelled_only_when_revealed() {
+    let mut h=pane(CliTab::Ms,"split",&["ms","split"],"ms1AAA\nms1BBB\n","share 1 of 2:\nshare 2 of 2:\n");
+    h.run();
+    assert!(h.query_by_label_contains("ms1AAA").is_none());
+    h.get_by_label("reveal").click();
+    h.run();
+    assert!(h.query_by_label_contains("share 1 of 2:").is_some());
+    assert!(h.query_by_label_contains("ms1BBB").is_some());
+}

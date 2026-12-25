@@ -23917,7 +23917,7 @@
   "t1_problems": [],
   "base_exit": 4,
   "plan_exit": 4,
-  "base_effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+  "base_effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
   "equal": true,
   "plan_err": "",
   "nc1": [
@@ -24176,7 +24176,7 @@
     "channel": "EnvRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -24269,7 +24269,7 @@
     "channel": "EnvRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -24306,7 +24306,7 @@
     "channel": "EnvRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -24332,7 +24332,7 @@
     "channel": "EnvRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -24345,7 +24345,7 @@
     "channel": "EnvRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -24358,7 +24358,7 @@
     "channel": "EnvRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -24371,7 +24371,7 @@
     "channel": "EnvRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -24384,7 +24384,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -24397,7 +24397,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -24410,7 +24410,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -24487,7 +24487,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 2,
-    "effect": "no signature from this seed (master fingerprint 220717b3)",
+    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -24500,7 +24500,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 2,
-    "effect": "no signature from this seed (master fingerprint ce254881)",
+    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -24513,7 +24513,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 2,
-    "effect": "no signature from this seed (master fingerprint 220717b3)",
+    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -24526,7 +24526,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 2,
-    "effect": "no signature from this seed (master fingerprint 0e8cea48)",
+    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -24539,7 +24539,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 2,
-    "effect": "no signature from this seed (master fingerprint 0e8cea48)",
+    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -24552,7 +24552,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 2,
-    "effect": "no signature from this seed (master fingerprint eecfa1a7)",
+    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -24565,7 +24565,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 2,
-    "effect": "no signature from this seed (master fingerprint 3be1dd8a)",
+    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -24578,7 +24578,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 2,
-    "effect": "no signature from this seed (master fingerprint 15323d10)",
+    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -24591,7 +24591,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 2,
-    "effect": "no signature from this seed (master fingerprint 27257a8a)",
+    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -24604,7 +24604,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 2,
-    "effect": "no signature from this seed (master fingerprint c0f67c66)",
+    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
     "eq_oracle": true,
     "no_oracle": false
    }
@@ -24663,7 +24663,7 @@
   "t1_problems": [],
   "base_exit": 4,
   "plan_exit": 4,
-  "base_effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+  "base_effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
   "equal": true,
   "plan_err": "",
   "nc1": [
@@ -24922,7 +24922,7 @@
     "channel": "EnvRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -25015,7 +25015,7 @@
     "channel": "EnvRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -25052,7 +25052,7 @@
     "channel": "EnvRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -25078,7 +25078,7 @@
     "channel": "EnvRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -25091,7 +25091,7 @@
     "channel": "EnvRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -25104,7 +25104,7 @@
     "channel": "EnvRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -25117,7 +25117,7 @@
     "channel": "EnvRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -25130,7 +25130,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -25143,7 +25143,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -25156,7 +25156,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ",
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -25233,7 +25233,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 2,
-    "effect": "no signature from this seed (master fingerprint 220717b3)",
+    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -25246,7 +25246,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 2,
-    "effect": "no signature from this seed (master fingerprint ce254881)",
+    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -25259,7 +25259,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 2,
-    "effect": "no signature from this seed (master fingerprint 220717b3)",
+    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -25272,7 +25272,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 2,
-    "effect": "no signature from this seed (master fingerprint 0e8cea48)",
+    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -25285,7 +25285,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 2,
-    "effect": "no signature from this seed (master fingerprint 0e8cea48)",
+    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -25298,7 +25298,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 2,
-    "effect": "no signature from this seed (master fingerprint eecfa1a7)",
+    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -25311,7 +25311,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 2,
-    "effect": "no signature from this seed (master fingerprint 3be1dd8a)",
+    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -25324,7 +25324,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 2,
-    "effect": "no signature from this seed (master fingerprint 15323d10)",
+    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -25337,7 +25337,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 2,
-    "effect": "no signature from this seed (master fingerprint 27257a8a)",
+    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -25350,7 +25350,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 2,
-    "effect": "no signature from this seed (master fingerprint c0f67c66)",
+    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
     "eq_oracle": true,
     "no_oracle": false
    }

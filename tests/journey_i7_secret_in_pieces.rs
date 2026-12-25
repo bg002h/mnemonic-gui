@@ -172,3 +172,37 @@ fn the_note_does_not_repeat_the_pieces_of_a_key() {
     }
     assert!(seen.contains("Left out 3 lines that are not cards.") && !seen.contains("KwDi"), "{seen}");
 }
+
+#[test]
+fn a_short_first_key_fragment_and_non_base58_gap_stay_private() {
+    for rows in [vec![&WIF[..8], &WIF[8..]], vec![&WIF[..26], "wallet0label", &WIF[26..]]] {
+        assert!(refused("mr lost-or-stolen", "<mr1 strings and ITEMs>", &rows));
+    }
+}
+
+#[test]
+fn long_damaged_seed_is_not_a_public_card() {
+    for n in [21, 24] {
+        assert!(refused("mnemonic word-card", "<words>", &vec!["abandon"; n]));
+    }
+}
+
+#[test]
+fn a_typo_does_not_make_a_phrase_public() {
+    let mut words: Vec<_> = PHRASE.split_whitespace().collect();
+    words[2] = "thannk";
+    assert!(refused("mnemonic word-card", "<words>", &words));
+}
+
+#[test]
+fn seedqr_without_leading_zero_or_with_one_numeric_gap() {
+    let list = bip39::Language::English.word_list();
+    let digits: Vec<_> = PHRASE.split_whitespace()
+        .map(|w| format!("{:04}", list.iter().position(|v| *v == w).unwrap()))
+        .collect();
+    let mut rows: Vec<_> = digits.iter().map(String::as_str).collect();
+    assert!(rows.iter().all(|s| !s.starts_with('0')));
+    assert!(refused("mt encode", "--input-value", &rows));
+    rows.insert(6, "1000");
+    assert!(refused("mt encode", "--input-value", &rows));
+}

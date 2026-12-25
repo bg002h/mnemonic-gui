@@ -1025,7 +1025,7 @@ const VERIFY_NONCE_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: true,
         repeating: false,
-        help: "Dummy seed source: <node>=<value> (e.g. phrase=...). Use a \
+        help: "Dummy seed source: <node>=<value> (phrase, entropy, ms1 or seedqr). Use a \
                test seed only. Type the value, or `@env:VAR` (read by the GUI; a value \
                that is `-` or starts with `@env` is refused).",
         secret: false,
@@ -1037,7 +1037,7 @@ const VERIFY_NONCE_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "BIP-39 passphrase for the dummy seed. Type the value, or \
+        help: "BIP-39 passphrase for the dummy seed. Conflicts with --passphrase-stdin. Type the value, or \
                `@env:VAR` (read by the GUI; a value that is `-` or starts with `@env` \
                is refused).",
         secret: true,
@@ -1754,7 +1754,7 @@ const CONVERT_FLAGS: &[FlagSchema] = &[
         help: "Save the phrase to a NEW owner-only file in this existing \
                directory instead of printing it: \
                seed-<date>-<fingerprint>[-<language>].txt, bare words and \
-               one newline. Never replaces a file. Needs --to phrase.",
+               one newline. Never replaces a file. Needs --to phrase. The directory symlink is followed. Backups, sync services and root can read this plaintext seed.",
         secret: false,
         default_value: None,
         global: false,

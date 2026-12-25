@@ -112,8 +112,7 @@ const ENDINGS: &[(&str, &str)] = &[("lf", "\n"), ("crlf", "\r\n"), ("none", "")]
 #[test]
 fn loaded_equals_typed_against_the_binary() {
     let (Some(mnemonic), Some(ms)) = (bin("MNEMONIC_BIN"), bin("MS_BIN")) else {
-        eprintln!("SKIP secret_file_realcli: MNEMONIC_BIN or MS_BIN is unset");
-        return;
+        panic!("secret_file_realcli requires MNEMONIC_BIN and MS_BIN");
     };
     let dir = tempfile::tempdir().expect("temp dir");
     for (tag, end) in ENDINGS {
@@ -312,8 +311,7 @@ fn sibling_file_flags_cover_the_open_paths_in_the_spec() {
 #[test]
 fn sibling_file_flags_against_the_binary() {
     let (Some(mnemonic), Some(ms)) = (bin("MNEMONIC_BIN"), bin("MS_BIN")) else {
-        eprintln!("SKIP secret_file_realcli: MNEMONIC_BIN or MS_BIN is unset");
-        return;
+        panic!("secret_file_realcli requires MNEMONIC_BIN and MS_BIN");
     };
     let dir = tempfile::tempdir().expect("temp dir");
     let path_of = |p: &Path| p.to_string_lossy().to_string();

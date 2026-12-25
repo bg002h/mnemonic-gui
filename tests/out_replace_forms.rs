@@ -441,3 +441,21 @@ fn stopped_notice_follows_only_the_current_form() {
         assert!(h.query_by_label(&never_replaces(&p)).is_none());
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn stop_on_output_links_even_with_replace() {
+    let d = tempfile::tempdir().unwrap();
+    let link = d.path().join("link");
+    let target = d.path().join("target");
+    std::os::unix::fs::symlink(&target, &link).unwrap();
+    let p = link.to_str().unwrap();
+    for dangling in [true, false] {
+        if !dangling {
+            std::fs::write(&target, b"existing").unwrap();
+        }
+        let stop = BeforeRun::Stop(p.into());
+        assert_eq!(decide(&schema::mr::SCHEMA, "export", "--heir-file", &[], p), stop);
+        assert_eq!(decide(&schema::mt::SCHEMA, "encode", "--out", &["--replace"], p), stop);
+    }
+}

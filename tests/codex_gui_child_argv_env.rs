@@ -260,10 +260,11 @@ fn codex_gui_child_argv_env_version_probe_runs_with_a_clean_environment() {
     let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("codex_gui_probe");
     std::fs::create_dir_all(&dir).unwrap();
     let script = dir.join("fake-mnemonic");
+    let pin = mnemonic_gui::cli_version::pinned_version_for("mnemonic").unwrap();
     std::fs::write(
         &script,
         "#!/bin/sh\nif [ -n \"${CODEX_GUI_PROBE_CANARY+x}\" ]; then echo leaked >&2; exit 3; fi\n\
-         echo 'mnemonic 0.110.0'\n",
+         echo 'REPORTED'\n".replace("REPORTED", pin),
     )
     .unwrap();
     std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
@@ -274,8 +275,8 @@ fn codex_gui_child_argv_env_version_probe_runs_with_a_clean_environment() {
         std::time::Duration::from_secs(5),
     )
     .expect("the probe runs with a clean environment and still reads the version");
-    assert_eq!(out.trim(), "mnemonic 0.110.0");
-    mnemonic_gui::cli_version::check_reported("mnemonic 0.110.0", &out).expect("version gate reads it");
+    assert_eq!(out.trim(), pin);
+    mnemonic_gui::cli_version::check_reported(pin, &out).expect("version gate reads it");
 }
 
 #[test]

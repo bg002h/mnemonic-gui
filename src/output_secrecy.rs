@@ -23,15 +23,16 @@ use it. Copy writes it to the clipboard, where other programs can read it, and t
 clear it. Copy only if you mean to.";
 
 /// The note on a form whose stderr carries the generated passphrase.
-pub const WRITE_IT_DOWN_NOTE: &str = "The passphrase is shown once, here: write it down now \
+pub const WRITE_IT_DOWN_NOTE: &str = "Tick reveal to see the passphrase, then write it down now \
 and keep it apart from the machine.";
 
-/// The shown text for a masked buffer: every non-whitespace char becomes a
-/// bullet, line breaks and spaces stay (the shape shows, the content does not).
+/// Conceal length, word boundaries and line breaks too.
 pub fn mask_text(s: &str) -> String {
-    s.chars()
-        .map(|c| if c.is_whitespace() { c } else { '•' })
-        .collect()
+    if s.is_empty() {
+        String::new()
+    } else {
+        "••••••••••••".into()
+    }
 }
 
 /// Classify a run from its argv (`argv[0]` = the binary, then the verb's

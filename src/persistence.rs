@@ -462,7 +462,7 @@ pub fn save(state: &PersistedState, path: &Path) -> std::io::Result<()> {
 
 /// Shown at the top of the window, until closed, after [`load`] took a seed
 /// out of a file an earlier version wrote.
-pub const SAVED_SEED_REMOVED: &str = "An earlier version had saved a seed in this program's \
+pub const SAVED_SEED_REMOVED: &str = "An earlier version may have saved a seed in this program's \
 settings file. It has been removed from the file. Old copies may still be on the disk or in \
 backups.";
 
@@ -475,7 +475,7 @@ before you press Run.";
 /// [`SAVED_SEED_REMOVED`] when the file could not be rewritten.
 fn saved_seed_not_removed(path: &Path, e: &std::io::Error) -> String {
     format!(
-        "An earlier version had saved a seed in this program's settings file, {}. It could NOT \
+        "An earlier version may have saved a seed in this program's settings file, {}. It could NOT \
          be removed from the file ({e}). Delete that file yourself. Old copies may still be on \
          the disk or in backups.",
         path.display()

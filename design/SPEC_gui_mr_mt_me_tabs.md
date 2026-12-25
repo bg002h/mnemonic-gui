@@ -124,7 +124,7 @@ Two more things every new tab inherits and must not reuse blindly:
 - Nested verbs use the toolkit's hyphen flattening (`sysw-pack`), `"sysw"`
   joins `NESTED_PARENTS`, and `me gui-schema` recurses into `sysw`.
 - **`hash` is not shown in the first tab.** It takes records only on argv
-  and refuses `mt1` there with no `--in` or stdin, so a GUI form for it would
+  and refuses `mt1` altogether (use `sysw pack` for it). With no `--in` or stdin, a GUI form for it would
   either put records on argv or offer half the verb. It comes back when `me
   hash` gains `--in`/stdin.
 - `bundle --preview`: not gated by the GUI. `me` finds `me-preview` beside
@@ -153,22 +153,23 @@ planner work (§4.3), so it comes in steps.
   parentage form's `--hot-record`, `--hot-key`, `--hot-parent-fp` and
   `--hot-parent-passphrase` (the form needs seed L's seed, and
   `--hot-parent-passphrase yes` makes `mr` ask seed L's passphrase on stdin
-  when neither passphrase flag is given) are in `mr gui-schema`'s
-  `CLI_ONLY_FLAGS`: these forms take cards, ids, keys and records, which are
-  public, and a run that types a seed is a CLI task for now. Seeds and
+  when neither passphrase flag is given) are in `mr gui-schema`’s
+  `CLI_ONLY_FLAGS`. Forms accept public cards, ids, keys and records. Typed
+  seeds remain a CLI task. Seeds and
   passphrases from files the holder picks are in step 1: `--seeds-file` and
   `--passphrase-file N=PATH` (on `verify`, `member`, `address` and `export`)
-  are Browse… path rows: an Open dialog, and for `--passphrase-file` a
-  repeating row of seed position and path, sent as `N=PATH`. `--seed-language N=LANG` (a repeating row of seed position and a dropdown of `mr`'s ten list names, sent as
+  are repeating Open rows. Seeds are read in file order. For `--passphrase-file`, use a
+  row of seed position and path, sent as `N=PATH`. N counts seeds across all files. `--seed-language N=LANG` (a repeating row of seed position and a dropdown of `mr`'s ten list names, sent as
   `N=LANG`) and `--accept-seed-language N` (a repeating seed-position row) are ordinary rows on the same four verbs,
   not secret: a seed in a seeds file that is not English needs `--accept-seed-language N`, and a `0x00` ms1 plate of
   one also `--seed-language N=LANG`; without them `mr` refuses it (exit 8) naming the flag. The GUI passes
-  the path and never opens the file; `mr` reads and checks it (§4.3). The paths in these rows are remembered between runs like any other path row (the file contents never are) (Brian 2026-12-02). They
-  are `SECRET_FILE_FLAGS` in `mr gui-schema` (each `secret: false`), so there
+  the path and never opens the file; `mr` reads it and checks a seeds file’s permissions (§4.3). The paths in these rows are remembered between runs like any other path row (the file contents never are) (Brian 2026-12-02). They
+  are listed in mr’s internal `SECRET_FILE_FLAGS` table and emitted as ordinary `secret: false` flags, so there
   is no GUI-held secret, no channel row, no release archive and no planner
   change, and the rows work on every OS. The parentage form stays CLI-only. See the mr specification §19,
   item 4 for `--hot-record` and the eleven flags that require it.
-  The build derives the `CLI_ONLY_FLAGS` list from the verbs' `--help`, and a
+  The build derives and cross-checks the `CLI_ONLY_FLAGS` list against help.
+  `--hot-parent-passphrase` stays hand-listed because only the error mentions the prompt. A
   test fails if a flag that reads a seed or a passphrase (from stdin, a file
   or a prompt) is in neither `CLI_ONLY_FLAGS` nor `SECRET_FILE_FLAGS`.
 - **Step 2:** typed seeds and passphrases (Decision A1; B1 off Linux). Needs
@@ -292,8 +293,8 @@ the only guard, and the measured channel row must say so.
   is disabled, with its "Load from file…" (a loaded value would go on argv),
   with "secret input over a private channel is Linux-only in this release; on
   this system, give the file in <flag> instead", <flag> being `--in` (mt, me)
-  or `--seeds-file` / `--passphrase-file` (mr). Path rows the CLI reads itself
-  are not secret fields and stay enabled; their public forms (all of `mr` step 1, `me bundle`,
+  or, on mr, `--seeds-file` for `--seeds` and `--passphrase-file` for `--passphrase-stdin`. Path rows the CLI reads itself
+  are not secret fields and stay enabled; their public forms (`mr` step 1 including file paths, `me bundle`,
   `sysw-show`, `sysw-wipe`, and `ndef`/`mt` with `--in FILE`) work
   everywhere; `ndef`'s text field is secret class, so off Linux it takes a
   file only. Lifting it is the existing macOS/Windows channels FOLLOWUP.
@@ -352,7 +353,7 @@ it never exits for it (adapted from Astra's platform.rs).
    `cargo install` build's sha256 moves with the floating CI toolchain.
 3. **CLI `gui-schema` verbs**, each through its repo's own gates (§6). `mr`'s verb
    emits the two file-input path flags (`--seeds-file`, `--passphrase-file`)
-   in `SECRET_FILE_FLAGS` with `secret: false` (§3.3).
+   with `secret: false`. The test pins the internal `SECRET_FILE_FLAGS` to exactly those two flags (§3.3).
 4. **Tags** of those three (Brian).
 4a. **GUI "Replace?" PR** (§4.2; Brian 2026-11-23 Q4): every tab's Save-dialog
    path rows; independent of items 1-4, so it is built in parallel, and the
@@ -527,7 +528,7 @@ D amended by Brian 2026-12-02: file inputs move into step 1.
 | C1 installer / measurement gate | §5 items 1-2, §9 step 1 |
 | I1 no runtime version check | §1.3, §7 version gate |
 | I2 PATH name collisions | §2 row, §7 identity probe |
-| I3 planner group for a flag | §4.3, `mr` seeds moved to step 2 |
+| I3 planner group for a flag | §4.3, `mr` seed files in step 1, direct seed input in step 2 |
 | I4 parentage prompt; stdin order normative | §3.3 CLI-only, §4.3, Decision A rewritten |
 | I5 converter mt1; sysw classes; `hash` | §4.1 rows, §3.2 `hash` deferred |
 | I6 secret/bearer/binary output | §4.2, §3.2 `--out` required |

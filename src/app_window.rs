@@ -110,6 +110,7 @@ pub struct MnemonicGuiApp {
     /// never save.
     state_path: Option<PathBuf>,
     draft_warning: Option<String>,
+    backup_warning: Option<(PathBuf, String, std::time::Instant)>,
     /// What loading state.json did that the holder must read (a saved seed was
     /// removed, journey c1); shown at the top until closed.
     load_notice: Option<String>,
@@ -259,6 +260,7 @@ impl MnemonicGuiApp {
     ) -> Self {
         // Only a confirmed missing file is safe to treat as a fresh draft.
         // Neither autosave nor on_exit may overwrite a failed load.
+        let mut backup_warning = None;
         let mut draft_warning: Option<String> = None;
         let state_path = state_path.filter(|path| {
             let missing = |p: &std::path::Path| {
@@ -275,10 +277,11 @@ impl MnemonicGuiApp {
             }
             let bak = path.with_extension("json.bak");
             if !missing(&bak) {
-                lines.push(format!(
+                let warning = format!(
                     "{} was left by an earlier version of mnemonic-gui. Earlier versions saved some secret values in drafts, so it may hold a seed: keep it private, and delete it once you no longer need it. This line goes away when the file is gone.",
                     bak.display()
-                ));
+                );
+                backup_warning = Some((bak, warning, std::time::Instant::now()));
             }
             if !lines.is_empty() {
                 draft_warning = Some(lines.join("\n"));
@@ -362,6 +365,7 @@ impl MnemonicGuiApp {
             pending_paste_warn: false,
             state_path,
             draft_warning,
+            backup_warning,
             load_notice: loaded.load_notice,
             last_autosave: std::time::Instant::now(),
             last_saved_snapshot: None,
@@ -597,6 +601,17 @@ impl MnemonicGuiApp {
                     self.load_notice = None;
                 }
             }
+            if let Some((path, _, last)) = &mut self.backup_warning {
+                if last.elapsed() >= std::time::Duration::from_secs(1) {
+                    *last = std::time::Instant::now();
+                    if matches!(std::fs::symlink_metadata(path), Err(e) if e.kind() == std::io::ErrorKind::NotFound) {
+                        self.backup_warning = None;
+                    }
+                }
+            }
+            if let Some((_, warning, _)) = &self.backup_warning {
+                ui.colored_label(ui.visuals().warn_fg_color, warning.as_str());
+            }
             if let Some(warning) = &self.draft_warning {
                 ui.colored_label(ui.visuals().warn_fg_color, warning.as_str());
             }
@@ -641,7 +656,7 @@ impl MnemonicGuiApp {
         // ── Output panel (bottom) ────────────────────────────────────────
         let heights_before = self.heights;
         let room = ctx.available_rect().height();
-        let has_result = self.last_run.is_some();
+        let has_result = self.last_run.is_some() || self.last_run_error.is_some();
         let result_height = self.heights.result(room, has_result, self.result_height);
         egui::TopBottomPanel::bottom("output").exact_height(result_height).show(ctx, |ui| {
             // The divider: drag it, or double-click to give the height back
@@ -721,6 +736,19 @@ impl MnemonicGuiApp {
                 ui.colored_label(egui::Color32::from_rgb(220, 60, 60), format!("subprocess error: {}", err));
             }
             if let Some(ref result) = self.last_run {
+                // Keep the outcome above a possibly very long command preview.
+                render_exit_badge(ui, result);
+                let args = &result.argv;
+                let verb = |bin, sub| args.first().map(String::as_str) == Some(bin)
+                    && args.get(1).map(String::as_str) == Some(sub);
+                if result.exit_code == Some(0) {
+                    if args.windows(2).any(|w| w[0] == "--out" && w[1] != "-" && !w[1].is_empty()) {
+                        ui.label("Check the --out destination for the saved data. Verify the backup before relying on it.");
+                    }
+                    if verb("mnemonic", "restore") && args.iter().any(|a| a == "--md1" || a == "--md1-file") {
+                        ui.label("An md1 card omits the parent fingerprint. A restored xpub or tpub can have a zero parent fingerprint and look different. Compare the full policy, key origins and first receive address with your original wallet. Stop if they disagree.");
+                    }
+                }
                 if self.show_cmdline {
                     // v0.39.0 (Item 1, D3): the last-run command-line is masked
                     // too — `result.mask` is the assembly-time mask carried
@@ -734,7 +762,6 @@ impl MnemonicGuiApp {
                         )
                     ));
                 }
-                render_exit_badge(ui, result);
                 let secrecy = crate::output_secrecy::classify(&result.argv);
                 // The revealed secret text on the screen, if any.
                 let mut secret_shown = None;
@@ -742,8 +769,15 @@ impl MnemonicGuiApp {
                     ui.horizontal(|ui| {
                         ui.checkbox(&mut self.reveal_output, "reveal")
                             .on_hover_text("Show the masked output below. It is never saved.");
-                        ui.weak("secret output is masked");
+                        ui.weak(if self.reveal_output {
+                            "Secret output is visible"
+                        } else {
+                            "Secret output is masked"
+                        });
                     });
+                }
+                if secrecy.mask_stdout && !result.stdout.is_empty() {
+                    ui.label("Keep this result private. Verify your backup, then choose Clear result. If you need a file, use --out where offered and keep the file private.");
                 }
                 if self.show_stdout && !result.stdout.is_empty() {
                     let text = String::from_utf8_lossy(&result.stdout);
@@ -760,7 +794,27 @@ impl MnemonicGuiApp {
                         }
                     });
                     if masked {
+                        if verb("ms", "repair") {
+                            ui.label("Reveal privately to review any changed positions before replacing a backup.");
+                        }
                         ui.monospace(crate::output_secrecy::mask_text(&text));
+                    } else if verb("ms", "split") && result.exit_code == Some(0)
+                        && text.lines().all(|line| line.starts_with("ms1"))
+                    {
+                        // Keep the clipboard and raw streams unchanged. Only
+                        // pair labels when the CLI panel confirms every row.
+                        let count = text.lines().count();
+                        let label = |i| format!("share {i} of {count}:");
+                        let notes = String::from_utf8_lossy(&result.stderr);
+                        let mut labels = notes.lines().filter(|line| line.starts_with("share "));
+                        if (1..=count).all(|i| labels.next() == Some(label(i).as_str())) && labels.next().is_none() {
+                            for (i, line) in text.lines().enumerate() {
+                                ui.label(label(i+1));
+                                ui.monospace(line);
+                            }
+                        } else {
+                            ui.monospace(&*text);
+                        }
                     } else {
                         output_text(ui, &text, secrecy.mask_stdout);
                         if secrecy.mask_stdout {
@@ -901,6 +955,9 @@ impl MnemonicGuiApp {
                 None => return,
             };
 
+            if !crate::form::secret_file::secrets_enabled(ctx) {
+                ui.label("Use public inputs only. Running with typed seeds or private keys requires Linux.");
+            }
             // Compute conditional visibility once per frame.
             let key = Self::form_key(active_tab, &active_sub_name);
             // v0.57.0 reveal auto-hide §4.5-4: a tab / subcommand switch abandons

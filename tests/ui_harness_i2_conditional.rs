@@ -767,6 +767,7 @@ const CASES: &[(CliTab, &str, SeedFn)] = &[
     (CliTab::Md, "compile", s_md_compile_segwit),
     (CliTab::Md, "address", s_md_address_positional),
     (CliTab::Ms, "encode", s_ms_encode_hex),
+    (CliTab::Ms, "split", s_ms_encode_hex),
     (CliTab::Ms, "inspect", s_ms_positional_ms1),
     (CliTab::Ms, "decode", s_ms_positional_ms1),
     (CliTab::Ms, "verify", s_ms_positional_ms1),
@@ -782,7 +783,7 @@ fn i1_render_matches_conditional_projection_over_all_17() {
     // must equal `conditional(settled_state)`'s effect for it. Breadth check
     // that pins the per-effect→AccessKit translation + the form-loop gate's
     // fidelity across all 17 conditional subs and all their flags.
-    assert_eq!(CASES.len(), 23, "CASES must cover all 23 conditional subcommands");
+    assert_eq!(CASES.len(), 24, "CASES must cover the selected 24 conditional subcommands");
     let mut total_checked = 0usize;
     let mut non_visible = 0usize;
     for (tab, sub_name, seed_fn) in CASES.iter().copied() {
@@ -1032,6 +1033,7 @@ fn i3_visibility_projection_roundtrip_universal() {
     let cases: &[(CliTab, &str, SeedFn, &str)] = &[
         (CliTab::Mnemonic, "compare-cost", s_compare_mini, "--miniscript"),
         (CliTab::Ms, "encode", s_ms_encode_hex, "--hex"),
+        (CliTab::Ms, "split", s_ms_encode_hex, "--hex"),
         (CliTab::Mk, "encode", s_mk_encode_fp, "--origin-fingerprint"),
         (CliTab::Md, "compile", s_md_compile_segwit, "--context"),
         (CliTab::Mnemonic, "export-wallet", s_export_tr, "--scheme"),
@@ -1118,11 +1120,11 @@ fn the_17_conditional_subcommands_are_enumerated() {
     // channels Part B: md compose/shape-key/descriptor/decompose and ms
     // hashlock, 23 -> 28. The mt (4) and me (3: ndef, seal, sysw-pack) tabs:
     // the stdin-vs-`--in` exclusivity and the hidden flags, 28 -> 35. me 0.16.0:
-    // `me sysw show` hides `--path-stdin`, 35 -> 36.
+    // `me sysw show` hides `--path-stdin`, 35 -> 36. ms split source selection, 36 -> 37.
     assert_eq!(
         found.len(),
-        36,
-        "expected exactly 36 conditional subcommands (mnemonic 12 + md 7 + ms 8 + mk 1 + mt 4 + me 4); got {found:?}"
+        37,
+        "expected exactly 37 conditional subcommands (mnemonic 12 + md 7 + ms 9 + mk 1 + mt 4 + me 4); got {found:?}"
     );
     // Spot-pin the per-CLI counts.
     let mn = found.iter().filter(|s| s.starts_with("mnemonic/")).count();
@@ -1133,7 +1135,7 @@ fn the_17_conditional_subcommands_are_enumerated() {
     let me = found.iter().filter(|s| s.starts_with("me/")).count();
     assert_eq!(
         (mn, md, ms, mk, mt, me),
-        (12, 7, 8, 1, 4, 4),
+        (12, 7, 9, 1, 4, 4),
         "per-CLI conditional counts drifted: {found:?}"
     );
 }

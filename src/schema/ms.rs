@@ -88,7 +88,8 @@ const INSPECT_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Read the ms1 string from FILE instead of argv (a private channel: \
-               the secret never reaches the command line).",
+               the secret never reaches the command line). \
+               Choose a file here. In the CLI, `-` reads stdin; a file named `-` is `./-`.",
         secret: false,
         default_value: None,
         global: false,
@@ -198,7 +199,8 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Read the BIP-39 PHRASE from FILE (never hex). A private channel: \
-               the phrase never reaches the command line.",
+               the phrase never reaches the command line. \
+               Choose a file here. In the CLI, `-` reads stdin; a file named `-` is `./-`.",
         secret: false,
         default_value: None,
         global: false,
@@ -257,7 +259,8 @@ const DECODE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Read the ms1 string from FILE instead of argv (a private channel: \
-               the secret never reaches the command line).",
+               the secret never reaches the command line). \
+               Choose a file here. In the CLI, `-` reads stdin; a file named `-` is `./-`.",
         secret: false,
         default_value: None,
         global: false,
@@ -335,7 +338,8 @@ const VERIFY_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Read the ms1 string from FILE instead of argv (a private channel: \
-               the secret never reaches the command line).",
+               the secret never reaches the command line). \
+               Choose a file here. In the CLI, `-` reads stdin; a file named `-` is `./-`.",
         secret: false,
         default_value: None,
         global: false,
@@ -497,7 +501,8 @@ const DERIVE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Read the ms1 string from FILE instead of argv (a private channel: \
-               the secret never reaches the command line).",
+               the secret never reaches the command line). \
+               Choose a file here. In the CLI, `-` reads stdin; a file named `-` is `./-`.",
         secret: false,
         default_value: None,
         global: false,
@@ -552,7 +557,8 @@ const REPAIR_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Read the ms1 string from FILE instead of argv (a private channel: \
-               the secret never reaches the command line).",
+               the secret never reaches the command line). \
+               Choose a file here. In the CLI, `-` reads stdin; a file named `-` is `./-`.",
         secret: false,
         default_value: None,
         global: false,
@@ -657,7 +663,7 @@ const SPLIT_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(LANG_MS),
         required: false,
         repeating: false,
-        help: "BIP-39 wordlist for the input phrase; ignored under --hex. \
+        help: "BIP-39 wordlist for the input phrase; no language applies to --hex. \
                A non-English wordlist produces a `mnem` share-set (default english).",
         secret: false,
         default_value: Some("english"),
@@ -682,7 +688,8 @@ const SPLIT_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Read the BIP-39 PHRASE from FILE (never hex). A private channel: \
-               the phrase never reaches the command line.",
+               the phrase never reaches the command line. \
+               Choose a file here. In the CLI, `-` reads stdin; a file named `-` is `./-`.",
         secret: false,
         default_value: None,
         global: false,
@@ -742,7 +749,8 @@ const COMBINE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Read the shares from FILE, one per line, instead of argv. A \
-               private channel: the shares never reach the command line.",
+               private channel: the shares never reach the command line. \
+               Choose a file here. In the CLI, `-` reads stdin; a file named `-` is `./-`.",
         secret: false,
         default_value: None,
         global: false,
@@ -881,7 +889,8 @@ const HASHLOCK_FLAGS: &[FlagSchema] = &[
         },
         required: false,
         repeating: false,
-        help: "Read the ms1 (preimage plate) string from FILE. One source only.",
+        help: "Read the ms1 (preimage plate) string from FILE. One source only. \
+               Choose a file here. In the CLI, `-` reads stdin; a file named `-` is `./-`.",
         secret: false,
         default_value: None,
         global: false,
@@ -1094,7 +1103,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         allows_slots: false,
         stdin_secret: false,
         secret_output: crate::schema::SecretOutput::Stdout,
-        conditional: None,
+        conditional: Some(crate::form::conditional::ms_encode),
     },
     SubcommandSchema {
         name: "combine",

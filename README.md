@@ -20,7 +20,8 @@ all seven constellation CLIs (`mnemonic` / `md` / `ms` / `mk` / `mr` / `mt` / `m
 subcommand is form-driven from a hand-maintained `gui-schema` mirror, guarded
 by a schema flag-name/defaults/choices drift gate plus `egui_kittest`
 render-snapshot tests across the form surface. CI runs on every push to
-`master` and on release tags; on pull requests only the `schema-mirror`
+`master`, on release tags, daily at 08:30 UTC and by manual dispatch.
+On pull requests only the `schema-mirror`
 workflow runs, so the other gates run after a merge.
 
 Recent releases:
@@ -64,7 +65,7 @@ Recent releases:
   on every tab is disabled, so a run that needs a secret cannot be done there;
   public forms still run, and a field that has a sibling file flag points to
   it. A phrase typed under a public label is no longer saved or sent. Private
-  output of the `ms` verbs and of the mnemonic verbs the toolkit calls private
+  output of the `ms` verbs that print secrets and of the mnemonic verbs the toolkit calls private
   is masked until "reveal", and a "Clear result" button drops it at once.
 - **v0.67.0** — three new tabs, `mr` (step 1 only), `mt` and `me`, so seven CLIs
   in all; a masked stdin field for the `mt` and `me` verbs that read a secret
@@ -241,9 +242,11 @@ The GUI persists window geometry, the selected CLI tab + per-tab subcommand,
 the output-pane toggles, and **non-secret** form values to
 `<config_dir>/mnemonic-gui/state.json` (e.g. `~/.config/mnemonic-gui/state.json`
 on Linux), written on exit and autosaved every ~30 s (atomic per-process
-temp + rename — a crash loses at most the last interval). Secret material NEVER persists — secrets live in
-never-serialized widgets and the on-disk state passes a 4-class redaction
+temp + rename — a crash loses at most the last interval). The GUI keeps secret inputs out of state.json by using
+never-serialized widgets and four classes of redaction
 (plus the positional drop-all belt and the tree extended-public allowlist).
+This does not erase all copies from RAM. Displayed text, including a visible
+seed, can remain in egui’s layout cache even after the field is cleared.
 
 - **Reset:** delete `state.json`. A `state.json` this version cannot read (corrupt, or from an incompatible version) is left where it is, and draft saving stays off, with a line at the top of the window, until you delete or move it. Earlier versions renamed such a file `state.json.bak`; the window names that file until you delete it.
 - **Override the path:** set `MNEMONIC_GUI_STATE_PATH=/path/to/state.json`.

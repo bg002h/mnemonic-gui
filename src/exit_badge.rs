@@ -235,6 +235,10 @@ fn legacy(argv: &[String], code: i32) -> Badge {
             "exit: 4 — MISMATCH (the card does not match what it was \
              checked against; see the output below)",
         ),
+        4 if cli == "mnemonic" && sub == "xpub-search" => badge(
+            BadgeKind::VerifyMe,
+            "exit: 4 — VERIFY-ME (no match or an incomplete search. Read the output before relying on it.)",
+        ),
         4 => badge(
             BadgeKind::VerifyMe,
             "exit: 4 — VERIFY-ME (confirm the result out-of-band before \

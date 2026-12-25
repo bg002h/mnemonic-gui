@@ -156,7 +156,7 @@ pub fn render_with_dispatch(
         //     seeds ONE empty widget (--share sites are required); optional
         //     (--ms1) seeds none. Removing the last required row respawns
         //     it next frame — intended.
-        //   - One masked TextEdit per row + per-row ✖ (collect-then-apply;
+        //   - One secret TextEdit per row + per-row ✖ (collect-then-apply;
         //     egui's positional auto-IDs keep the rows distinct — no salt
         //     work needed). Empty rows emit nothing (assembler-side guard).
         // While a load is pending on this form, "+ add" and ✖ are disabled
@@ -206,7 +206,7 @@ pub fn render_with_dispatch(
             }
             ui.horizontal(|ui| {
                 // The header row owns the label/help chrome (the
-                // render_repeating convention); rows render the masked
+                // render_repeating convention); rows render the secret
                 // TextEdit only.
                 if by_place {
                     ui.label(format!("card of @{row_idx}"));
@@ -878,7 +878,9 @@ fn render_row(
                     }
                     !public
                 };
-                let is_secret_value = not_public(s);
+                // Check both sides of the edit. Deleting an invalid value also
+                // puts its previous contents in the undo ring.
+                let was_private = not_public(s);
                 let ctx = ui.ctx().clone();
                 let field_id = text_box_id(tab.bin_name(), subcommand, flag.name, row);
                 let mut edit = egui::TextEdit::singleline(s).id(field_id);
@@ -888,7 +890,7 @@ fn render_row(
                     edit = template_example(ui, edit);
                 }
                 ui.add(edit);
-                if is_secret_value || not_public(s) || crate::secrets::text_holds_private_key(s) {
+                if was_private || not_public(s) || crate::secrets::text_holds_private_key(s) {
                     crate::form::secret_widget::clear_private_undo(&ctx, field_id);
                 }
             }

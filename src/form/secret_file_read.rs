@@ -31,6 +31,7 @@ pub enum LoadError {
     HasBom,
     HasNul,
     EndsInNewline,
+    LoneCarriageReturn,
     MultiLine,
     Empty,
     LooksLikeChannel,
@@ -53,11 +54,14 @@ impl fmt::Display for LoadError {
                 "that file starts with a byte-order mark; save it without a byte-order mark",
             ),
             LoadError::HasNul => f.write_str("that file contains a NUL character"),
+            LoadError::LoneCarriageReturn => f.write_str(
+                "that file ends in a lone carriage return. Save it with LF or CRLF instead",
+            ),
             LoadError::EndsInNewline => {
                 f.write_str("that file ends in more than one line end; remove the blank line")
             }
             LoadError::MultiLine => {
-                f.write_str("that file holds more than one line; put one card or share per row")
+                f.write_str("that file holds more than one line; use a file with a single line")
             }
             LoadError::Empty => f.write_str("that file is empty"),
             LoadError::LooksLikeChannel => f.write_str(
@@ -130,6 +134,9 @@ pub fn validate_loaded(buf: Zeroizing<Vec<u8>>) -> Result<ValidatedSecret, LoadE
     let end = buf.len() - strip;
     let body = &buf[..end];
     if let Some(pos) = body.iter().position(|&b| b == b'\r' || b == b'\n') {
+        if strip == 0 && body[pos..] == *b"\r" {
+            return Err(LoadError::LoneCarriageReturn);
+        }
         return Err(if body[pos..].iter().all(|&b| b == b'\r' || b == b'\n') {
             LoadError::EndsInNewline
         } else {

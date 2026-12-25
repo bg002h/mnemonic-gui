@@ -120,3 +120,10 @@ fn version_gate_on_the_new_clis_with_and_without_a_commit_suffix_and_on_a_mismat
     assert!(check_reported("mr 0.1.0-alpha.3", "mr 0.1.0-alpha.1").is_err());
     assert!(check_reported("mr 0.1.0-alpha.3", "mr 0.1.0-alpha.3").is_ok());
 }
+
+#[test]
+fn wipe_fill_choices_match_the_me_contract() {
+    let flag = sub(&schema::me::SCHEMA, "sysw-wipe").flags.iter().find(|f| f.name == "--fill").unwrap();
+    let schema::FlagKind::Dropdown(options) = flag.kind else { panic!("expected fill choices") };
+    assert_eq!(options, ["random", "zeros", "ones"]);
+}
