@@ -26,7 +26,7 @@
 //!
 //! The install lines use column-alignment padding (runs of spaces), so the
 //! parser tokenizes on whitespace (`split_whitespace`), not single spaces.
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::path::Path;
 
@@ -144,6 +144,37 @@ fn readme_install_tags_match_pins() {
             "README install-pin drift for `{pkg}`: README `--tag {actual}` != \
              expected `{expected}`. Bump the README `cargo install` line in \
              lockstep with the Cargo.toml version / pinned-upstream.toml tag."
+        );
+    }
+}
+
+/// The tip of a greyed tab and the README give the same command. The README's
+/// `md` had no compiler, and the form "md compile" needs one.
+#[test]
+fn readme_and_the_tab_tip_give_the_same_install_command() {
+    use mnemonic_gui::app::{missing_binary_tooltip, CliTab};
+    let words = |s: &str| {
+        s.split_whitespace()
+            .map(String::from)
+            .collect::<BTreeSet<_>>()
+    };
+    let readme: Vec<_> = read("README.md").lines().map(words).collect();
+    for tab in [
+        CliTab::Mnemonic,
+        CliTab::Md,
+        CliTab::Ms,
+        CliTab::Mk,
+        CliTab::Mr,
+        CliTab::Mt,
+    ] {
+        let tip = missing_binary_tooltip(tab);
+        let command = tip
+            .lines()
+            .find(|l| l.starts_with("cargo install"))
+            .unwrap();
+        assert!(
+            readme.contains(&words(command)),
+            "not in the README: {command}"
         );
     }
 }
