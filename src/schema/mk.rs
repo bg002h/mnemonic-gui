@@ -64,8 +64,8 @@ const INSPECT_POSITIONALS: &[PositionalArgSchema] = &[PositionalArgSchema {
 // ─── encode ──────────────────────────────────────────────────────────────
 
 // `mk encode --xpub --origin-path [--origin-fingerprint|--privacy-preserving]
-//            [--policy-id-stub]... [--from-md1]... [--chunk-set-id]
-//            [--json]`
+//            (--untied | [--tie]... [--from-md1]... [--from-md1-set]...)
+//            [--chunk-set-id] [--json]`
 //
 // Upstream mutual-exclusion: `--origin-fingerprint` ↔ `--privacy-preserving`,
 // enforced ONLY by a runtime guard at `mk-cli/src/cmd/encode.rs:58-62`
@@ -172,11 +172,11 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
-        name: "--policy-id-stub",
+        name: "--tie",
         kind: FlagKind::Text,
         required: false,
         repeating: true,
-        help: "Policy-id stub binding the mk1 to a policy. Repeating (order-sensitive).",
+        help: "A wallet that the card names, by its tie: 8 hex characters, as `mr create` or `md inspect` prints it. It is not checked against the key. Repeating: a key in several wallets can name each.",
         secret: false,
         default_value: None,
         global: false,
@@ -186,7 +186,7 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: true,
-        help: "Derive --policy-id-stub from the supplied md1. Repeating.",
+        help: "An md1 string of a policy card that holds every key; the card names its wallet. Repeating.",
         secret: false,
         default_value: None,
         global: false,
@@ -200,10 +200,20 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: true,
         help: "Choose a file, do not paste a card here. Repeatable. Read md1 strings from FILE (what `md encode --out` \
-               writes) and bind their stubs exactly as repeated --from-md1 \
+               writes) and name their wallets exactly as repeated --from-md1 \
                does. Lines that are not md1 strings are skipped; a file with \
                no md1 string is refused. \
                The CLI reads stdin for -. Choose a file here, using ./- for a file named -.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: crate::form::invocation::UNTIED,
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Make a shorter card that names no wallet. Nothing on it will show if it is mixed up with a card of another wallet of the same kind. Not together with --tie, --from-md1 or --from-md1-set. Never saved.",
         secret: false,
         default_value: None,
         global: false,
@@ -294,9 +304,9 @@ const DECODE_POSITIONALS: &[PositionalArgSchema] = &[PositionalArgSchema {
 // ─── verify ──────────────────────────────────────────────────────────────
 
 // `mk verify [MK1_STRINGS]... [--xpub] [--origin-fingerprint] [--origin-path]
-//            [--policy-id-stub]... [--from-md1]... [--json]`
+//            [--tie]... [--untied] [--from-md1]... [--from-md1-set]... [--json]`
 //
-// All content-match flags are optional; --policy-id-stub is order-sensitive.
+// All content-match flags are optional; --untied and --tie exclude each other.
 const VERIFY_FLAGS: &[FlagSchema] = &[
     FlagSchema {
         name: "--in",
@@ -346,11 +356,21 @@ const VERIFY_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
-        name: "--policy-id-stub",
+        name: "--tie",
         kind: FlagKind::Text,
         required: false,
         repeating: true,
-        help: "Expected policy-id stub(s). Order-sensitive.",
+        help: "A wallet that the card must name, by its tie: 8 hex characters. Repeating; the order does not matter. A further tie on the card is named in a note.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: crate::form::invocation::UNTIED,
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "The card must name no wallet. Not together with --tie. Never saved.",
         secret: false,
         default_value: None,
         global: false,
@@ -360,7 +380,22 @@ const VERIFY_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: true,
-        help: "Derive expected --policy-id-stub from the supplied md1. Repeating.",
+        help: "An md1 string of a policy card that holds every key. The card's key and path are compared with the policy, and a card that names a wallet must name this one. A card that names none is compared by its key and path. Repeating.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--from-md1-set",
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+            dialog: PathDialog::Open,
+        },
+        required: false,
+        repeating: true,
+        help: "Choose a file, do not paste a card here. Repeatable. Read md1 strings from FILE, as in `mk encode`: \
+               lines that are not md1 strings are skipped. \
+               The CLI reads stdin for -. Choose a file here, using ./- for a file named -.",
         secret: false,
         default_value: None,
         global: false,

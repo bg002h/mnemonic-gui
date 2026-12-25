@@ -356,6 +356,39 @@ fn gui_tie_warnings_are_on_the_screen() {
     }
 }
 
+/// `multi` and `sortedmulti` of the same keys can share address 0: after a warning on
+/// the key cards the holder sees both addresses, whatever is switched off, and
+/// neither is cut off.
+#[test]
+fn gui_two_addresses_after_a_tie_warning() {
+    let first = "tb1qr3az57pxl8z7q6d9q7v0fmeaphuwe3z0ghvkjr457ch4vqwmtkasmn0gme";
+    let second = "note: address 1 (chain 0, index 1) is tb1qfd7fatk95p6w2qnv5yxsz8r3ks0yl4x2ku9r7m6jd3tqgxw8k0ysh5z7ne — compare against your wallet software before trusting.";
+    for warning in [
+        "warning: the keys make wallet 4ecb83de, and no key card names it: 75d4f names 7cb27ebf; af232 names no wallet. Accepted by --accept-tie-mismatch. Compare the first two addresses with ones you know before you trust it.",
+        "warning: the keys make wallet c1571a22, and no key card names it: 8a9e0 names 7cb27ebf. Accepted, because this wallet has the address given with --search-address. Another wallet of these keys can share that address: compare a second one with one you know before you trust it.",
+        "warning: no key card names its wallet, so nothing shows that these keys belong together. Compare the first two addresses with ones you know before you trust it.",
+    ] {
+        for (tab, name, out) in [
+            (CliTab::Mnemonic, "restore", format!("first recv: {first}\n")),
+            (CliTab::Md, "address", format!("{first}\n")),
+        ] {
+            let mut h = after(tab, name, 0, &out, &format!("{warning}\n{second}\n"));
+            h.set_size(egui::Vec2::new(800.0, 3000.0));
+            h.run();
+            for text in [warning, first, second] {
+                let at = h.query_by_label_contains(text);
+                let at = at.unwrap_or_else(|| panic!("{name}, not on the screen: {text}"));
+                let at = at.raw_bounds().expect("a place");
+                assert!(at.x1 <= 800.0, "{name}, cut off at the side: {text}");
+            }
+        }
+    }
+    // Not beside a set whose cards name the wallet: that is the program's plain note.
+    let v1 = "note: the keys make wallet 7cb27ebf, and 3 of 3 key cards name it: 75d4f, 8a9e0, bddd0";
+    let h = after(CliTab::Md, "address", 0, "x\n", &format!("{v1}\n{second}\n"));
+    assert!(h.query_by_label_contains(second).is_none());
+}
+
 /// Notes: in full on the screen, and no warning.
 #[test]
 fn gui_tie_notes_are_on_the_screen() {
@@ -394,6 +427,9 @@ fn gui_tie_refusals_are_on_the_screen() {
         (CliTab::Md, "descriptor", 2, "md: seating refused: in none of the 6 orders in which they fit do the keys make a wallet that a key card names: 75d4f names 7cb27ebf. A card of another wallet may be among them, or a card is in the wrong place."),
         (CliTab::Md, "address", 2, "md: seating refused: 4 key cards for 3 places. By the wallet they name: none: e336c, 3538b, af232, bac70. None names its wallet, so md cannot tell which belong together."),
         (CliTab::Mnemonic, "restore", 1, "error: the keys make wallet 4ecb83de, and no key card names it: 1c2f4 names 4bb3aabd. A card of another wallet may be among them."),
+        (CliTab::Mnemonic, "restore", 1, "error: the keys make wallet 8a11c0de, and no key card names it: 8a9e0 names 7cb27ebf; bddd0 names 7cb27ebf. A card of another wallet may be among them, or the seed, its passphrase or --account is another wallet's. If you know that these keys belong together, add --accept-tie-mismatch, and compare the first two addresses before you trust it."),
+        (CliTab::Mnemonic, "restore", 1, "error: the keys make wallet 8a11c0de, and no key card names it: 8a9e0 names 7cb27ebf; bddd0 names 7cb27ebf. A card of another wallet may be among them, or the seed, its passphrase or --account is another wallet's, or --cosigner @N= puts a card in the wrong place: leave every @N= out, and restore takes the order that a key card names, if there is one. If you know that these keys belong together and that each card is in its place, add --accept-tie-mismatch, and compare the first two addresses before you trust it."),
+        (CliTab::Me, "bundle", 8, "me: the md1 card and the mk1 cards do not restore a wallet together: the md1 card names no fingerprint for the keys @0, @1, so an mk1 card fits more than one of them, and another order of the keys can be another wallet. Nothing was written."),
         (CliTab::Mk, "encode", 2, "mk: the policy card holds no key for @2, so the wallet has no name yet: it needs every key. Give the policy card with all keys, or make a card that names no wallet with --untied"),
         (CliTab::Mk, "verify", 1, "mk: mismatch on wallet_ties: expected 4ecb83de, found 4bb3aabd"),
         (CliTab::Mk, "decode", 2, "mk: mk1: the wallets on the card are not in order"),

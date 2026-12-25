@@ -139,7 +139,7 @@ fn recipe(dir: &Path, program: &str, cli: &str, sub: &str, flag: &str, random: b
             // `--out` is only for `--emit md1`, from a keyless card and mk1 cards.
             let policy = made(dir, program, &["encode", TEMPLATE, "--path", PATH_84, "--network", "signet"], "", "md1");
             let mk = bin("mk").expect("MK_BIN is needed for the md descriptor row");
-            let mk1 = made(dir, &mk, &["encode", "--xpub", TPUB, "--origin-fingerprint", "73c5da0a", "--origin-path", PATH_84, "--from-md1", &policy[0]], "", "mk1");
+            let mk1 = made(dir, &mk, &["encode", "--xpub", TPUB, "--origin-fingerprint", "73c5da0a", "--origin-path", PATH_84, "--untied"], "", "mk1");
             let mut a = owned(&["descriptor", &policy[0], "--from-mk1"]);
             a.extend(mk1);
             a.extend(owned(&["--network", "signet", "--emit", "md1"]));

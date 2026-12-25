@@ -2351,13 +2351,11 @@ dependencies = [
 
 [[package]]
 name = "mk-codec"
-version = "0.4.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c4e95ed4dcb3dd443322f18e2fbc312a865ecb9638820a64513f896da2aeeaa5"
+version = "0.8.0"
+source = "git+https://github.com/bg002h/mnemonic-key?rev=4d20b75613b24c29c94283c6ed7fddbe88f9a842#4d20b75613b24c29c94283c6ed7fddbe88f9a842"
 dependencies = [
  "bech32",
  "bitcoin",
- "getrandom 0.2.17",
  "thiserror 2.0.18",
 ]
 
@@ -2385,7 +2383,7 @@ dependencies = [
  "egui",
  "egui_kittest",
  "libc",
- "mk-codec 0.4.1",
+ "mk-codec 0.8.0 (git+https://github.com/bg002h/mnemonic-key?rev=4d20b75613b24c29c94283c6ed7fddbe88f9a842)",
  "mnemonic-gui",
  "mnemonic-toolkit",
  "objc2 0.5.2",
@@ -2440,7 +2438,7 @@ dependencies = [
  "libc",
  "md-codec",
  "miniscript",
- "mk-codec 0.8.0",
+ "mk-codec 0.8.0 (git+https://github.com/bg002h/mnemonic-key?rev=ff3bebe6fb10b084a176a34b38dd38ca680aac9d)",
  "mnemonic-io-lib",
  "ms-codec",
  "mt-cli",

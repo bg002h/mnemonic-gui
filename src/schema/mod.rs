@@ -151,6 +151,20 @@ pub(crate) const ACCEPT_COIN_TYPE_MISMATCH_FLAG: FlagSchema = FlagSchema {
     ..mnemonic::ALLOW_COIN_TYPE_MISMATCH_FLAG
 };
 
+/// The override of `md address`, `md descriptor` and `mnemonic restore` for key
+/// cards of which none names the wallet that the keys make. The box is never
+/// saved (`invocation::is_never_saved_flag`).
+pub(crate) const ACCEPT_TIE_MISMATCH_FLAG: FlagSchema = FlagSchema {
+    name: crate::form::invocation::ACCEPT_TIE_MISMATCH,
+    kind: FlagKind::Boolean,
+    required: false,
+    repeating: false,
+    help: "Go on, with a warning, when key cards name a wallet and none of them names the one that these keys make. For a wallet made after its key cards were cut. Compare the first two addresses with ones you know before you trust it. Never saved.",
+    secret: false,
+    default_value: None,
+    global: false,
+};
+
 /// Positional argument schema (no `--name` prefix). Phase 6.
 pub struct PositionalArgSchema {
     /// Human label for the form widget (e.g. `"md1-strings"`).

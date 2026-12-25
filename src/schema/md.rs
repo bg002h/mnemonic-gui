@@ -695,6 +695,7 @@ const ADDRESS_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    crate::schema::ACCEPT_TIE_MISMATCH_FLAG,
     crate::schema::ACCEPT_COIN_TYPE_MISMATCH_FLAG,
 ];
 
@@ -1072,6 +1073,7 @@ const DESCRIPTOR_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    crate::schema::ACCEPT_TIE_MISMATCH_FLAG,
     crate::schema::ACCEPT_COIN_TYPE_MISMATCH_FLAG,
 ];
 

@@ -647,14 +647,28 @@ struct Came {
     to: std::collections::BTreeMap<String, usize>,
 }
 
+/// An address without its first letters and its checksum.
+fn core(address: &str) -> &str {
+    match address.find('1') {
+        Some(i) if address.starts_with("tb1") || address.starts_with("bcrt1") => {
+            &address[i + 1..address.len() - 6]
+        }
+        _ => address,
+    }
+}
+
 /// One set of cards through the forms that read it.
 fn tie_round(round: u64, came: &mut Came, bad: &mut Vec<String>) {
     let rng = &mut Rng(0x7cb2_7ebf ^ (round << 16));
     let p = pair(rng, &mut came.ran);
-    let kind = KINDS[round as usize % KINDS.len()];
-    let set = draw_set(&p, kind, rng, &mut came.ran);
     let w = &p.wallets[0];
     let n = w.keys.len();
+    let kind = match KINDS[round as usize % KINDS.len()] {
+        // A set of no card is none.
+        "one missing" if n == 1 => "right",
+        kind => kind,
+    };
+    let set = draw_set(&p, kind, rng, &mut came.ran);
     let accept = rng.below(3) == 0;
     let strings: Vec<String> = set.iter().flat_map(|c| c.strings.clone()).collect();
     // Two places exchanged, for the forms that take places. A place per card.
@@ -665,7 +679,9 @@ fn tie_round(round: u64, came: &mut Came, bad: &mut Vec<String>) {
     }
 
     let tick = || ("--accept-tie-mismatch", FlagValue::Boolean(true));
-    let mut runs: Vec<(&str, &str, Vec<Card>, (i32, String, String))> = Vec::new();
+    // Program, form, the cards it was given, exit code and output.
+    type Run<'a> = (&'a str, &'a str, Vec<Card>, (i32, String, String));
+    let mut runs: Vec<Run> = Vec::new();
     for form in ["address", "descriptor"] {
         let mut v = vec![("--network", pick(w.network))];
         v.extend(rows("--from-mk1", &strings));
@@ -729,7 +745,8 @@ fn tie_round(round: u64, came: &mut Came, bad: &mut Vec<String>) {
         let mut fail = |why: &str| {
             let cards: Vec<String> =
                 given.iter().map(|c| format!("{:?} names {:?}", c.place, c.names)).collect();
-            bad.push(format!("{what}: {why}\n    {cards:?}\n    exit {code}\n    {out}\n    {err}"));
+            let (is, ties) = (&p.addresses, &p.ties);
+            bad.push(format!("{what}: {why}\n    {cards:?}\n    {ties:?} {is:?}\n    exit {code}\n    {out}\n    {err}"));
         };
         let quiet = screen(cli, form, &got, false);
         let shows = |part: &str| quiet.iter().any(|l| l.contains(part));
@@ -739,7 +756,7 @@ fn tie_round(round: u64, came: &mut Came, bad: &mut Vec<String>) {
         if *code != 0 {
             // Nothing of a wallet beside a refusal that is about the cards.
             let on_cards = err.contains("names ") && err.contains("wallet") || out.contains("mk1_wallet_tie");
-            if on_cards && !quiet.iter().any(|l| l.contains("names ")) {
+            if on_cards && !shows("names ") && !shows("mk1_wallet_tie") {
                 fail("the refusal is not on the screen");
             }
             // A program that says no may still name what it compared with.
@@ -755,11 +772,27 @@ fn tie_round(round: u64, came: &mut Came, bad: &mut Vec<String>) {
         let made = match (form, address) {
             ("verify-bundle", _) => Some(0),
             ("verify", _) => Some(0),
+            // `me` has no field for the network: it writes a regtest address as signet's,
+            // which differs in its first letters and its checksum.
+            ("bundle", Some(a)) if w.network == "regtest" && a.starts_with("tb1") => {
+                p.addresses.iter().position(|of| of[0].starts_with("bcrt1") && core(&of[0]) == core(a))
+            }
             (_, Some(a)) => p.addresses.iter().position(|of| of[0] == *a),
             (_, None) => None,
         };
-        if made.is_none() && address.is_none() && form != "bundle" {
-            fail("exit 0 and no address");
+        if made.is_none() && address.is_none() {
+            // `me` plans the plates of a set that lacks a key, and shows no address. It
+            // says nothing on ties then, but for two cards of different wallets (5.4).
+            let tied: Vec<&Card> = given.iter().filter(|c| !c.names.is_empty()).collect();
+            let part = tied.iter().any(|a| tied.iter().any(|b| !a.names.iter().any(|w| b.names.contains(w))));
+            if form != "bundle" || !err.contains("missing") {
+                fail("exit 0 and no address");
+            }
+            if part && !(shows("name different wallets") && shows("done, but")) {
+                fail("cards of two wallets, and no word on it");
+            }
+            *came.to.entry(format!("{cli} {form}: a key missing")).or_default() += 1;
+            continue;
         }
         // Every card names this wallet, or one does and the others name none.
         let named = made.is_some_and(|m| given.iter().any(|c| c.names.contains(&m)));
@@ -771,7 +804,7 @@ fn tie_round(round: u64, came: &mut Came, bad: &mut Vec<String>) {
         if (!all_right || each) && plain {
             fail("a card of another wallet, or a tie that was not compared, and the window says done");
         }
-        if !all_right && !quiet.iter().any(|l| l.contains("warning") || l.contains("not compared") || l.contains("name different wallets") || l.contains("only its key and path")) {
+        if !all_right && !quiet.iter().filter(|l| !l.starts_with("exit: ")).any(|l| l.contains("warning: ") || l.contains("another card names") || l.contains("not compared") || l.contains("name different wallets") || l.contains("only its key and path")) {
             fail("no warning on the screen");
         }
         if all_right && !each && !plain && !shows("UNVERIFIED") {
@@ -779,6 +812,13 @@ fn tie_round(round: u64, came: &mut Came, bad: &mut Vec<String>) {
         }
         if !all_right && matches!(form, "verify-bundle" | "verify") && given.iter().any(|c| c.place.is_none()) {
             fail("a check passed with a key that is not this wallet's");
+        }
+        // Asked to compare two addresses, the holder sees two, and the wallet's own.
+        if let (Some(m), true) = (made, err.contains("first two addresses")) {
+            if !p.addresses[m].iter().all(|a| shows(a) || form == "bundle" && shows(core(a))) {
+                fail("asked for two addresses, and the window does not show them");
+            }
+            *came.to.entry(format!("{cli} {form}: two addresses shown")).or_default() += 1;
         }
         let class = if all_right && !each { "right" } else { "warned" };
         *came.to.entry(format!("{cli} {form}: {class}")).or_default() += 1;

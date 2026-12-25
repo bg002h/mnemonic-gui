@@ -118,6 +118,8 @@ pub fn off(sub: &SubcommandSchema, st: &FormState, name: &str) -> bool {
 /// token that says it in the command.
 pub fn a_value(flag: &FlagSchema) -> Option<(FlagValue, Option<String>)> {
     Some(match flag.kind {
+        // The form asks for 8 hex characters.
+        FlagKind::Text if flag.name == "--tie" => (text("5436d724"), Some("5436d724".into())),
         FlagKind::Text => (text("zz9"), Some("zz9".into())),
         FlagKind::Number { min, max } => {
             let top = if let NumberMax::Static(n) = max { n } else { 15 };

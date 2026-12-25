@@ -80,6 +80,14 @@ pub const PASSPHRASE_EXACT: &str = "--passphrase-exact";
 /// otherwise (exit 2).
 pub const PATH_EXACT: &str = "--path-exact";
 
+/// Makes key cards that name no wallet (`mk encode`, `mnemonic bundle`), and asks
+/// for one (`mk verify`).
+pub const UNTIED: &str = "--untied";
+
+/// Takes key cards of which none names the wallet that the keys make, which the
+/// program refuses otherwise.
+pub const ACCEPT_TIE_MISMATCH: &str = "--accept-tie-mismatch";
+
 /// md 0.22.1's override for its invalid-miniscript refusal on `md address` and
 /// `md descriptor` (Brian 2026-11-30: a checkbox behind a confirm dialog).
 pub const ALLOW_INVALID_MINISCRIPT: &str = "--allow-invalid-miniscript";
@@ -95,13 +103,16 @@ pub fn is_confirm_gated_flag(name: &str) -> bool {
 /// (`persistence`): the confirm-gated ones, `--replace`, which a later session
 /// would otherwise use on another file with no question, and the two that take a
 /// passphrase or a path the program refuses: the passphrase itself is not saved,
-/// and the next one or the next path was not looked at. Unlike a confirm-gated
-/// box, these stay as set for the session.
+/// and the next one or the next path was not looked at. The two on the wallet that
+/// a key card names give up what shows a mixed-up card, each time by choice. Unlike
+/// a confirm-gated box, these stay as set for the session.
 pub fn is_never_saved_flag(name: &str) -> bool {
     is_confirm_gated_flag(name)
         || name == crate::schema::out_existing::REPLACE_FLAG
         || name == PASSPHRASE_EXACT
         || name == PATH_EXACT
+        || name == UNTIED
+        || name == ACCEPT_TIE_MISMATCH
 }
 
 /// F-679 — flags the GUI manages itself. They are mirrored in the schema (so

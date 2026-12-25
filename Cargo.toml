@@ -64,7 +64,10 @@ directories = "5"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 zeroize = "1"
-mk-codec = "0.4.1"
+# The form reads a key card itself (`secrets::public_composite_value`), and must
+# read what the pinned programs write: mk1 version 1, which 0.4.1 refused. By
+# commit, the same one the toolkit pins, so that the graph holds one mk-codec.
+mk-codec = { git = "https://github.com/bg002h/mnemonic-key", rev = "4d20b75613b24c29c94283c6ed7fddbe88f9a842" }
 bitcoin = { version = "0.32", default-features = false, features = ["std"] }
 shlex = "1"
 # v0.2 Phase C.1: pinned-upstream.toml reader in schema_check.rs.
