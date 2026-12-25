@@ -190,7 +190,7 @@ pub fn missing_binary_tooltip(tab: CliTab) -> String {
     let tag = pin["tag"].as_str().expect("pinned release");
     let how = if tab == CliTab::Me {
         format!(
-            "Install the release archive from {url}/releases/tag/{tag} for the me-preview sidecar."
+            "Install the release archive from {url}/releases/tag/{tag}\n(it holds `me` and me-preview, which `me bundle --preview` needs)."
         )
     } else {
         let package = pin["workspace-member-path"]
@@ -204,7 +204,9 @@ pub fn missing_binary_tooltip(tab: CliTab) -> String {
             CliTab::Mr => "\n(mr has no release archive yet.)",
             _ => "",
         };
-        format!("cargo install --locked --git {url} --tag {tag} {package}{options}")
+        format!(
+            "Install it with:\ncargo install --locked --git {url} --tag {tag} {package}{options}"
+        )
     };
     format!("`{cli}` binary not found on $PATH.\n{how}")
 }

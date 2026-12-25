@@ -156,7 +156,7 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         repeating: false,
         help: "Write the mk1 artifact to FILE, created 0600, instead of to \
                stdout. OVERWRITES an existing file. \
-               Use ./- for a file named -. With --out - the output goes to stdout, which conflicts with --json.",
+               Use ./- for a file named -. Leave the field empty to see the output in this window.",
         secret: false,
         default_value: None,
         global: false,

@@ -33,7 +33,7 @@ const NESTED_PARENTS: &[&str] = &[
 ];
 
 /// Reverse the toolkit's `{parent}-{child}` gui-schema flattening: a flattened
-/// `name` is nested IFF it begins with `"<parent>-"` for one of the 5 known
+/// `name` is nested IFF it begins with `"<parent>-"` for one of the known
 /// [`NESTED_PARENTS`]. Returns the argv token sequence for the subcommand — a
 /// `[parent, child]` pair for a nested name (e.g. `["seed-xor", "combine"]`),
 /// else the flat name unsplit (`import-wallet`/`export-wallet`/`verify-bundle`/

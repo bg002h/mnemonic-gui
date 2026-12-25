@@ -232,6 +232,14 @@ jobs:
           ME_BIN: me
         run: cargo nextest run --workspace --no-fail-fast
 
+      # These rows are ignored in a plain run because they need the released
+      # tools; they fail here if a tool is missing.
+      - name: journey-real-tool-rows
+        env:
+          MNEMONIC_BIN: mnemonic
+          MK_BIN: mk
+        run: cargo nextest run --test journey_b_presets --run-ignored ignored-only --no-fail-fast
+
       # nextest does not run doc-tests; this step keeps them.
       - name: cargo-test-doc
         run: cargo test --workspace --doc

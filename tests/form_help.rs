@@ -58,6 +58,6 @@ fn input_file_help_distinguishes_literal_dash() {
                 }
             }
         }
-        assert!(help(schema, "encode", "--out").contains("--out -"));
+        assert!(help(schema, "encode", "--out").contains("Leave the field empty"));
     }
 }

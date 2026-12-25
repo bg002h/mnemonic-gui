@@ -5,7 +5,7 @@
 mod hunt_common;
 
 use egui_kittest::kittest::Queryable;
-use hunt_common::{blocked, mnemonic_bin, pick, says, slots, sub_of, text, window, with_form, A, B, LEGAL};
+use hunt_common::{blocked, mnemonic_bin, pick, says, slots, sub_of, text, window, with_form, A, ABANDON, B, LEGAL};
 use mnemonic_gui::form::channels;
 use mnemonic_gui::form::invocation::assemble_argv;
 use mnemonic_gui::form::card_intake::{sort_into_fields, INTAKE_KEY};
@@ -165,4 +165,148 @@ fn sorted_cards_of_a_watch_only_first_cosigner_verify() {
     let r = mnemonic_gui::runner::run_plan(&channels::plan_for_run(sch, sub, &st).unwrap()).unwrap();
     let said = format!("{}{}", String::from_utf8_lossy(&r.stdout), String::from_utf8_lossy(&r.stderr));
     assert!(r.exit_code == Some(0) && said.contains("result: ok"), "{:?}\n{said}", r.exit_code);
+}
+
+fn sort(st: &mut FormState, cards: &[&str]) {
+    let rows = cards.iter().map(|c| SecretLineEdit::from_text(c)).collect();
+    st.secret_widgets.insert(INTAKE_KEY.into(), rows);
+    sort_into_fields("mnemonic", sub_of("verify-bundle"), st).expect("sorts");
+}
+
+/// The public cards are sorted first, then the seed is typed and its card
+/// sorted: a right backup is still right.
+#[test]
+fn a_seed_card_sorted_after_the_public_cards_verifies() {
+    let out = std::process::Command::new(mnemonic_bin())
+        .args(["bundle", "--network", "signet", "--scheme", "bip84"])
+        .args([
+            "--slot",
+            &format!("@0.phrase={ABANDON}"),
+            "--allow-argv-secret",
+        ])
+        .output()
+        .unwrap();
+    let printed = String::from_utf8(out.stdout).unwrap();
+    let of = |k: &[&str]| -> Vec<&str> {
+        printed
+            .lines()
+            .filter(|l| k.iter().any(|k| l.starts_with(k)))
+            .collect()
+    };
+    let form = || {
+        FormState::from_pairs(vec![
+            ("--network", pick("signet")),
+            ("--scheme", pick("bip84")),
+        ])
+    };
+    // The form is drawn once before the holder sorts; "+ add" pressed or not.
+    for added in [0, 1] {
+        let mut h = window(
+            "verify-bundle",
+            with_form("mnemonic:verify-bundle", form()),
+            [1600.0, 3000.0],
+        );
+        let st = h
+            .state_mut()
+            .form_state
+            .get_mut("mnemonic:verify-bundle")
+            .unwrap();
+        for _ in 0..added {
+            st.secret_widgets
+                .get_mut("--ms1")
+                .unwrap()
+                .push(SecretLineEdit::new());
+        }
+        sort(st, &of(&["mk1", "md1"]));
+        st.slots = slots(&[(0, SlotSubkey::Phrase, ABANDON)]);
+        sort(st, &of(&["ms1"]));
+        let sch = &schema::mnemonic::SCHEMA;
+        let sub = sub_of("verify-bundle");
+        assert_eq!(blocked(sch, sub, st), "");
+        let r =
+            mnemonic_gui::runner::run_plan(&channels::plan_for_run(sch, sub, st).unwrap()).unwrap();
+        let said = String::from_utf8_lossy(&r.stdout).to_string();
+        assert!(
+            r.exit_code == Some(0) && said.contains("result: ok"),
+            "added {added}: {said}"
+        );
+    }
+}
+
+/// An empty slot beside a descriptor that holds its keys: "fill it in" would
+/// lead to a slot that is not used.
+#[test]
+fn an_empty_slot_beside_own_keys_is_to_be_removed() {
+    let sch = &schema::mnemonic::SCHEMA;
+    for sub in ["bundle", "verify-bundle", "export-wallet"] {
+        let st = FormState::from_pairs(vec![
+            ("--network", pick("signet")),
+            ("--descriptor", text(OWN)),
+        ])
+        .with_slots(slots(&[(0, SlotSubkey::Phrase, "")]));
+        let why = blocked(sch, sub_of(sub), &st);
+        assert!(
+            why.contains("is not used") && !why.contains("fill it in"),
+            "{sub}: {why}"
+        );
+    }
+}
+
+/// `export-wallet --from-import-json` takes any slot and uses none.
+#[test]
+fn a_slot_beside_an_envelope_to_export_is_not_used() {
+    let sch = &schema::mnemonic::SCHEMA;
+    let form = |s: &[(u8, SlotSubkey, &str)]| {
+        FormState::from_pairs(vec![
+            ("--network", pick("signet")),
+            ("--from-import-json", FlagValue::Path("/x/env.json".into())),
+        ])
+        .with_slots(slots(s))
+    };
+    let why = blocked(
+        sch,
+        sub_of("export-wallet"),
+        &form(&[(0, SlotSubkey::Xpub, A)]),
+    );
+    assert!(
+        why.contains("Slot @0.xpub is not used: the envelope holds its own keys."),
+        "{why}"
+    );
+    assert_eq!(blocked(sch, sub_of("export-wallet"), &form(&[])), "");
+}
+
+/// Seeds at @0 and @2, their cards sorted one after the other: the row of the
+/// watch-only @1 stays empty.
+#[test]
+fn seed_cards_sorted_one_by_one_go_to_their_keys() {
+    let card = |words: &str| {
+        let out = std::process::Command::new(mnemonic_bin())
+            .args(["bundle", "--network", "signet", "--scheme", "bip84"])
+            .args([
+                "--slot",
+                &format!("@0.phrase={words}"),
+                "--allow-argv-secret",
+            ])
+            .output()
+            .unwrap();
+        let printed = String::from_utf8(out.stdout).unwrap();
+        printed
+            .lines()
+            .find(|l| l.starts_with("ms1"))
+            .unwrap()
+            .to_string()
+    };
+    let (first, third) = (card(ABANDON), card(LEGAL));
+    let mut st = FormState::from_pairs(vec![("--network", pick("signet"))]).with_slots(slots(&[
+        (0, SlotSubkey::Phrase, ABANDON),
+        (1, SlotSubkey::Xpub, A),
+        (2, SlotSubkey::Phrase, LEGAL),
+    ]));
+    sort(&mut st, &[&first]);
+    sort(&mut st, &[&third]);
+    let rows: Vec<String> = st.secret_widgets["--ms1"]
+        .iter()
+        .map(|w| w.as_string().to_string())
+        .collect();
+    assert_eq!(rows, [first, String::new(), third]);
 }

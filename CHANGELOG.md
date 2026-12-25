@@ -5,6 +5,11 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 
 ## Unreleased
 
+- The tip of a greyed tab gives the whole install command, with the release
+  this version is made for. For `me` it names the release archive.
+- Convert offers the script type `p2pkh`.
+- "More signatures than keys" counts the keys, not the rows of the slots.
+- The message of a stopped run goes away when you change the tab or the form.
 - `mk encode` says that one of the three policy-binding fields is needed and
   says that one of them must be filled before Run.
 - A `--xpub` field takes the `account_xpub:` line as `ms derive` prints it.

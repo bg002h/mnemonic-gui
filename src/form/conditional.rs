@@ -1395,8 +1395,8 @@ pub fn run_blocker(cli: &str, sub: &str, state: &FormState) -> Option<&'static s
 pub fn run_block_text(cli: &str, sub: &str, state: &FormState) -> Option<String> {
     run_blocker(cli, sub, state)
         .map(str::to_string)
-        .or_else(|| left_out_blocker(cli, sub, state))
         .or_else(|| not_used_blocker(cli, sub, state))
+        .or_else(|| left_out_blocker(cli, sub, state))
 }
 
 /// Review of #111: beside a descriptor that holds its own keys, or an import
@@ -1418,10 +1418,20 @@ fn not_used_blocker(cli: &str, sub: &str, state: &FormState) -> Option<String> {
             ));
         }
     }
-    let rows = state.slots.rows_sorted();
-    let row = rows.iter().find(|r| descriptor && !r.value.trim().is_empty())?;
+    // An empty slot too: "fill it in" would lead back here.
+    let source = if descriptor {
+        "descriptor"
+    } else if sub == "export-wallet" && state.has_value("--from-import-json") {
+        "envelope"
+    } else {
+        return None;
+    };
+    if only_the_forms_own_slot(sub, state) {
+        return None;
+    }
+    let row = state.slots.rows_sorted().into_iter().next()?;
     Some(format!(
-        "Slot @{}.{} is not used: the descriptor holds its own keys. Remove the slot.",
+        "Slot @{}.{} is not used: the {source} holds its own keys. Remove the slot.",
         row.index,
         row.subkey.as_str()
     ))
