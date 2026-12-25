@@ -1391,12 +1391,12 @@ pub fn run_blocker(cli: &str, sub: &str, state: &FormState) -> Option<&'static s
     {
         return Some("Clear --from-import-json before changing the scheme or descriptor. Use only one source.");
     }
+    let has_source = state.has_value(STDIN_FIELD_KEY) || state.has_value("--in")
+        || (cli == "me" && sub == "seal" && state.has_value("--plaintext"));
     if matches!(
         (cli, sub),
         ("me", "ndef" | "seal" | "sysw-pack") | ("mt", "encode" | "decode" | "verify" | "inspect")
-    ) && !state.has_value(STDIN_FIELD_KEY)
-        && !state.has_value("--in")
-        && !(cli == "me" && sub == "seal" && state.has_value("--plaintext"))
+    ) && !has_source
     {
         return Some("Enter the input or choose a file with --in.");
     }
