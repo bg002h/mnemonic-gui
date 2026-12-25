@@ -39,6 +39,12 @@ struct Cli {
     debug: bool,
 }
 
+fn protect_or_warn(protect: impl FnOnce() -> std::io::Result<()>, mut log: impl std::io::Write) {
+    if let Err(e) = protect() {
+        let _ = writeln!(log, "mnemonic-gui: could not protect GUI memory from crash dumps: {e}");
+    }
+}
+
 fn main() -> ExitCode {
     // Exit-code spec R12: a bad command line is 64 (clap's own 2 is a bit
     // under the constellation's scheme); `--help` / `--version` stay 0.
@@ -62,9 +68,7 @@ fn main() -> ExitCode {
     };
     // Before any saved form or secret input is read. A failure only warns:
     // the GUI is still usable, so it never exits for this (the ruling).
-    if let Err(e) = mnemonic_gui::platform::protect_process_memory() {
-        eprintln!("mnemonic-gui: could not protect GUI memory from crash dumps: {e}");
-    }
+    protect_or_warn(mnemonic_gui::platform::protect_process_memory, std::io::stderr());
     init_tracing(cli.debug);
     tracing::debug!(target: "mnemonic_gui::main", "tracing initialized");
 
@@ -123,4 +127,13 @@ fn init_tracing(debug_flag: bool) {
         .with_env_filter(filter)
         .with_writer(std::io::stderr)
         .try_init();
+}
+
+#[test]
+fn protection_failure_warns_and_returns() {
+    let mut log = Vec::new();
+    protect_or_warn(|| Ok(()), &mut log);
+    assert!(log.is_empty());
+    protect_or_warn(|| Err(std::io::ErrorKind::PermissionDenied.into()), &mut log);
+    assert!(String::from_utf8(log).unwrap().contains("could not protect GUI memory"));
 }
