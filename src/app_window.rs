@@ -706,8 +706,15 @@ impl MnemonicGuiApp {
                     ui.horizontal(|ui| {
                         ui.checkbox(&mut self.reveal_output, "reveal")
                             .on_hover_text("Show the masked output below. It is never saved.");
-                        ui.weak("secret output is masked");
+                        ui.weak(if self.reveal_output {
+                            "Secret output is visible"
+                        } else {
+                            "Secret output is masked"
+                        });
                     });
+                }
+                if secrecy.mask_stdout && !result.stdout.is_empty() {
+                    ui.label("Keep this result private. Verify your backup, then choose Clear result. If you need a file, use --out where offered and keep the file private.");
                 }
                 if self.show_stdout && !result.stdout.is_empty() {
                     let text = String::from_utf8_lossy(&result.stdout);
