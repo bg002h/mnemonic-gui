@@ -108,6 +108,7 @@ const EXPECTED: &[(&str, &str, &str, PathDialog)] = &[
     ("mk", "encode", "--from-md1-set", O),
     ("mk", "decode", "--in", O),
     ("mk", "verify", "--in", O),
+    ("mk", "verify", "--from-md1-set", O),
     ("mk", "vectors", "--out", D),
     ("mk", "address", "--in", O),
     ("mk", "derive", "--in", O),
@@ -178,7 +179,7 @@ fn every_path_flag_declares_its_dialog() {
     for k in expected.keys() {
         assert!(actual.contains_key(k), "EXPECTED row {k:?} is no Path flag");
     }
-    assert_eq!(actual.len(), 95, "the Path-flag census moved");
+    assert_eq!(actual.len(), 96, "the Path-flag census moved");
 }
 
 /// Every flag the CLI writes to is a Save or Directory dialog, never Open:
@@ -339,10 +340,11 @@ fn browse_button_is_disabled_while_its_dialog_is_open() {
     assert!(!h.get_by_label(BROWSE_LABEL).is_disabled());
 }
 
-/// Both repeating Path flags.
+/// The repeating Path flags.
 const REPEATING_PATH_FLAGS: &[(CliTab, &str, &str)] = &[
     (CliTab::Mnemonic, "import-wallet", "--bsms-round1"),
     (CliTab::Mk, "encode", "--from-md1-set"),
+    (CliTab::Mk, "verify", "--from-md1-set"),
 ];
 
 fn rows_harness(
@@ -657,7 +659,7 @@ fn pinned_help_agrees_with_every_path_dialog() {
         }
     }
     assert_eq!(
-        checked, 95,
+        checked, 96,
         "every Path flag checked against its pinned help"
     );
     assert!(
