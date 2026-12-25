@@ -14,8 +14,8 @@ beyond display. The CLI remains the byte-exact source of truth.
 
 ## Status
 
-Latest release: `mnemonic-gui-v0.73.1` (2026-12-24), tracking
-`mnemonic-toolkit-v0.113.0`. The GUI is a mature cross-platform overlay for
+Latest release: `mnemonic-gui-v0.74.0` (2026-12-25), tracking
+`mnemonic-toolkit-v0.115.0`. The GUI is a mature cross-platform overlay for
 all seven constellation CLIs (`mnemonic` / `md` / `ms` / `mk` / `mr` / `mt` / `me`): every
 subcommand is form-driven from a hand-maintained `gui-schema` mirror, guarded
 by a schema flag-name/defaults/choices drift gate plus `egui_kittest`
@@ -26,6 +26,12 @@ workflow runs, so the other gates run after a merge.
 
 Recent releases:
 
+- **v0.74.0** — pins 2026-12-25's releases of all seven tools. **Earlier
+  versions could send account 0 for the account you entered, and could drop a
+  multisig key after a restart: compare the first address of a bundle made with
+  another account, and the number of keys of a multisig, with your wallet. The
+  `tiered-recovery` scheme now makes other addresses from the same keys.** See
+  CHANGELOG.
 - **v0.73.1** — no form chooses a part of your wallet any more: the network,
   the scheme, the address type, the path family and the number of signatures
   wait for you. **A number of signatures entered before the keys was lowered
@@ -165,7 +171,7 @@ rather than failing the whole install.
 To install just the GUI from source at the latest release:
 
 ```sh
-cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.73.1 mnemonic-gui
+cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.74.0 mnemonic-gui
 ```
 
 The GUI subprocess-runs the seven CLIs (`mnemonic`, `md`, `ms`, `mk`, `mr`, `mt`, `me`). If you skip the
@@ -174,7 +180,7 @@ release pins (its `pinned-upstream.toml`):
 
 ```sh
 cargo install --locked --git https://github.com/bg002h/mnemonic-toolkit     --tag mnemonic-toolkit-v0.114.0+249b81c6                  mnemonic-toolkit
-cargo install --locked --git https://github.com/bg002h/descriptor-mnemonic  --tag descriptor-mnemonic-md-cli-v0.28.0-dev+ccc36b5f     md-cli
+cargo install --locked --git https://github.com/bg002h/descriptor-mnemonic  --tag descriptor-mnemonic-md-cli-v0.28.0-dev+ccc36b5f  --features cli-compiler md-cli
 cargo install --locked --git https://github.com/bg002h/mnemonic-secret      --tag ms-cli-v0.28.0                                      ms-cli
 cargo install --locked --git https://github.com/bg002h/mnemonic-key         --tag mk-cli-v0.24.0-dev+4d20b756                         mk-cli
 # mr: no release archive; cargo builds it from the source

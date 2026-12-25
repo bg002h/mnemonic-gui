@@ -5,43 +5,54 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 
 ## Unreleased
 
-- The tip of a greyed tab gives the whole install command, with the release
-  this version is made for. For `me` it names the release archive.
-- Convert offers the script type `p2pkh`.
-- "More signatures than keys" counts the keys, not the rows of the slots.
-- The message of a stopped run goes away when you change the tab or the form.
-- `mk encode` says that it needs to know which wallet the card names, and
-  says so before Run.
-- A `--xpub` field takes the `account_xpub:` line as `ms derive` prints it.
-
-- A revealed secret result can no longer be selected with the mouse. Ctrl+C
-  on it asks the question the Copy button asks. The public mk1 and md1 lines of
-  such a result can still be selected.
-- "Edit as tree" and Validate in the descriptor builder pass the form's
-  network to the toolkit, so they work on the test networks.
-
-Upgrading the GUI alone is not enough: before every Run the GUI refuses a `mnemonic` older than 0.114.0+249b81c6, an `md` older than 0.28.0-dev+ccc36b5f, an `ms` older than 0.28.0, an `mk` older than 0.24.0-dev+4d20b756, an `mr` older than 0.1.0-alpha.7, an `mt` older than 0.6.0 or an `me` older than 0.17.0+5b1fc881 (all seven floors move). Install all seven pinned CLI versions: they are listed in the README's "Install" section. `mr` has no release archive, so the constellation installer does not install it: use the `cargo install` line in that section.
+Upgrading the GUI alone is not enough: before every Run the GUI refuses a `mnemonic` older than 0.114.0+249b81c6, an `md` older than 0.28.0-dev+ccc36b5f, an `ms` older than 0.28.0, an `mk` older than 0.24.0-dev+4d20b756, an `mr` older than 0.1.0-alpha.7, an `mt` older than 0.6.0 or an `me` older than 0.17.0+5b1fc881 (the floors of `mnemonic`, `md`, `mk` and `me` move). Install all seven pinned CLI versions: they are listed in the README's "Install" section. `mr` has no release archive, so the constellation installer does not install it: use the `cargo install` line in that section.
 
 - **Key cards (`mk1`) made by earlier releases are not read any more.** Every key card now names the wallet that it belongs to, so a card of another wallet shows. Make your key cards again from the seeds or the public keys; keep the old cards and the old programs until the new ones are made and checked. The `mr` forms still take the old cards.
 - `mk encode` asks which wallet the card names: `--tie` with the 8 characters that a program printed, or the policy card that holds every key in `--from-md1` or `--from-md1-set`. `--untied` makes a shorter card that names none. `--policy-id-stub` is gone, and an old draft's value of it is not sent. `mk verify` takes `--tie`, `--untied` and `--from-md1-set` too, and Bundle takes `--untied`.
 - When no key card names the wallet that the keys make, Restore, `md address` and `md descriptor` refuse. `--accept-tie-mismatch` goes on with a warning. Compare the first two addresses with ones you know: two wallets of the same keys can share one. None of these boxes is saved.
 - Boxes and fields by which you accept a risk or a refusal (`--accept-...`, `--allow-...`, `--experimental`, `--open-slot`, `--no-passphrase` and others) are no longer saved: after a restart you set them again.
 - A run that ends with 0 but warns about a key card, or could not compare the wallet it names, no longer reads "done" alone. The line is amber, and what the program said stands under it, also with "show stdout" and "show stderr" off.
+
+## mnemonic-gui [0.74.0] — 2026-12-25
+
+What a form shows is now what its command says, and the program is made for the newest releases of the seven tools.
+
+### Money: check these first
+
+- Bundle with a plain descriptor sends the account the form shows. It used to send `--account 0` under any number, so the cards were those of account 0. Beside a descriptor with places for its keys (`@0`) `mnemonic` refuses another account and says why: write the account into the key's path. Beside a descriptor that holds its keys, or an import envelope, the form stops Run and says that the account, or a slot, is not used; with `--descriptor-file` the form cannot see this, so leave the account at 0. If you made a bundle that way with an account other than 0, compare its first address with your wallet.
+- The slot editor and the archetype forms state the number of keys. Run stops if the command leaves one out. If you made a multisig with an earlier version, compare its number of keys with what you meant.
+- A slot whose seed is not saved stays in the form after a restart, empty and marked `enter again`; it used to disappear, and the same form then made a wallet with one key fewer. A public repeating field comes back with as many rows as it had. The rows of a secret field, such as `--share` or `--ms1`, do not come back: the form says that they were not saved, so enter every one of them again. The same line stands at an empty passphrase. A draft of an earlier version has already lost its seed slots; the program says so when it reads one.
+- An empty row no longer drops out of a command without a word: a slot, or a row of any repeating field, stops Run and Copy and is named, `Slot @2.phrase is empty: fill it in or remove it.` A 2-of-3 form with an empty third slot used to make a 2-of-2. The same holds for a `mr` seat row without its file or language, and for a file field that holds `-` where the tool takes no `-`.
 - **Changed addresses: the `tiered-recovery` scheme of Build descriptor makes another wallet from the same keys.** `mnemonic` 0.115.0 keeps the primary keys in the order you enter them (`multi`); the earlier releases sorted them (`sortedmulti`). For a wallet made with an earlier release, keep its descriptor, its cards and every seed; do not make it again from its keys.
-- `mnemonic` refuses a passphrase with a space at either end, and a path in which a hardening mark looks forgotten. When you mean it, tick `--passphrase-exact` or `--path-exact`. The boxes are not saved: tick them again for the next session. A tab or a letter outside ASCII in a passphrase is refused by every command that makes something; restore and verify bundle still take it.
+
+### New refusals, and what to type instead
+
+Upgrading the GUI alone is not enough: before every Run the GUI refuses a `mnemonic` older than 0.115.0, an `md` older than 0.27.0, an `ms` older than 0.28.0, an `mk` older than 0.23.0, an `mr` older than 0.1.0-alpha.7, an `mt` older than 0.6.0 or an `me` older than 0.17.0 (all seven floors move). Install all seven pinned CLI versions: they are listed in the README's "Install" section. `mr` has no release archive, so the constellation installer does not install it: use the `cargo install` line in that section.
+
+- The version check now runs before every Run, not only before one that carries a secret: an old `md`, `mk`, `mr` or `mnemonic` is refused on public runs too. Install the pinned releases.
+- `mnemonic` refuses a passphrase with a space at either end, and a path in which a hardening mark looks forgotten. When you mean it, tick `--passphrase-exact` or `--path-exact`. The boxes are not saved: tick them again for the next session. A tab or a letter outside ASCII in a passphrase is refused by every command that makes something; restore and verify bundle still take it. So: type the passphrase without the space, and write a path with `h` as the hardening mark (`m/84h/1h/0h`), or tick the box. For a tab or a letter outside ASCII there is no box: a new wallet takes a passphrase of printable ASCII characters.
+- A path of the other network's coin type is refused by `mnemonic`, `md`, `mk` and `me`. The GUI has no control for the override. Type the coin type of the chosen network (`0h` on mainnet, `1h` on a test network), or choose the network the path belongs to.
+- `mk encode` stops Run until one of its three policy-binding fields is filled: fill in `--policy-id-stub`, `--from-md1` or `--from-md1-set`.
+
+### Changed
+
+- The tip of a greyed tab gives the whole install command, with the release this version is made for. For `me` it names the release archive.
+- Convert offers the script type `p2pkh`.
 - `ms hashlock` can make a new phrase with `--random-phrase`. It is shown once, masked until you press reveal, also with "show stderr" off. Neither it nor `--random` ever replaces a file.
 - `mr member` takes `--next`, and Import wallet names the accounts of a Coldcard file (`bip44`, `bip49`, `bip84`, `bip86`) for `--select-descriptor`.
 - The `mt` forms no longer hold fields that their command only refused.
-- A path of the other network's coin type is refused by `mnemonic`, `md`, `mk` and `me`. The GUI has no control for the override.
-- The version check now runs before every Run, not only before one that carries a secret: an old `md`, `mk`, `mr` or `mnemonic` is refused on public runs too.
-- Bundle with a plain descriptor sends the account the form shows. It used to send `--account 0` under any number, so the cards were those of account 0. Beside a descriptor with places for its keys (`@0`) `mnemonic` refuses another account and says why: write the account into the key's path. Beside a descriptor that holds its keys, or an import envelope, the form stops Run and says that the account, or a slot, is not used; with `--descriptor-file` the form cannot see this, so leave the account at 0. If you made a bundle that way with an account other than 0, compare its first address with your wallet.
+- A revealed secret result can no longer be selected with the mouse. Ctrl+C on it asks the question the Copy button asks. The public mk1 and md1 lines of such a result can still be selected.
+- A result goes away once the form changes or the next run is cancelled, and a line says so. The addresses of one passphrase used to stay on the screen after another was typed, with nothing to tell them apart. Write down what a result shows before you change the form.
+
+### Fixed
+
 - Verify bundle and Import wallet send an empty `--ms1` row that stands beside a filled one: it marks the key at that place as watch-only. It used to be left out, so Verify bundle called a correct multisig backup a mismatch when the first key had no seed card. The rows now name their key. In Verify bundle, seed cards sorted from "Cards (any kind)" go to the rows of the keys whose seed the form holds.
 - Convert takes a `--path` for the targets `xpub` and `xprv`. It was greyed out, and a path that was already typed was left out of the command.
 - The window that asks before a run with a secret scrolls its command, so Run and Cancel are always in reach. With the cards of a multisig they lay below the screen.
-- An empty row no longer drops out of a command without a word: a slot, or a row of any repeating field, stops Run and Copy and is named, `Slot @2.phrase is empty: fill it in or remove it.` A 2-of-3 form with an empty third slot used to make a 2-of-2. The same holds for a `mr` seat row without its file or language, and for a file field that holds `-` where the tool takes no `-`.
-- A slot whose seed is not saved stays in the form after a restart, empty and marked `enter again`; it used to disappear, and the same form then made a wallet with one key fewer. A public repeating field comes back with as many rows as it had. The rows of a secret field, such as `--share` or `--ms1`, do not come back: the form says that they were not saved, so enter every one of them again. The same line stands at an empty passphrase. A draft of an earlier version has already lost its seed slots; the program says so when it reads one.
-- The slot editor and the archetype forms state the number of keys. Run stops if the command leaves one out. If you made a multisig with an earlier version, compare its number of keys with what you meant.
-- A result goes away once the form changes or the next run is cancelled, and a line says so. The addresses of one passphrase used to stay on the screen after another was typed, with nothing to tell them apart. Write down what a result shows before you change the form.
+- "More signatures than keys" counts the keys, not the rows of the slots.
+- The message of a stopped run goes away when you change the tab or the form.
+- A `--xpub` field takes the `account_xpub:` line as `ms derive` prints it.
+- "Edit as tree" and Validate in the descriptor builder pass the form's network to the toolkit, so they work on the test networks.
 
 ## mnemonic-gui [0.73.1] — 2026-12-24
 

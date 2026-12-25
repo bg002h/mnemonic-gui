@@ -5,9 +5,9 @@
 #      these tags and runs the schema-mirror tests against them.
 #   2. tests/pin_coherence.rs and tests/readme_pin_coherence.rs.
 #
-# The running app does NOT read this file (schema_check.rs reads it only
-# from the build tree, for the tests). Its runtime check is
-# src/cli_version.rs: before a run that carries a secret it asks the binary
+# The app takes the install command of a greyed tab from this file, as it was
+# at the build (src/app.rs). It does not compare versions with it: its runtime
+# check is src/cli_version.rs, which before every run asks the binary
 # for `--version` and refuses one older than the schema's `pinned_version`
 # (src/schema/<cli>.rs), which moves in lockstep with the tag here. There is
 # no banner (bug hunt 2026-11-25 G1/G5).
