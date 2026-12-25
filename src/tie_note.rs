@@ -285,7 +285,9 @@ fn has_every_key(bin: crate::app::CliTab, verb: &str, stdout: &[u8], err: &str) 
         (Me, "bundle") => serde_json::from_str::<Value>(&out).is_ok_and(|v| {
             v["key_slots"].as_u64().is_some_and(|n| n > 0)
                 && v["keyless_template"].as_bool() == Some(false)
-                && v["missing_keys"].as_array().is_none_or(Vec::is_empty)
+                // Left out when no key is missing. In another form it is not known.
+                && v.get("missing_keys")
+                    .is_none_or(|m| m.as_array().is_some_and(Vec::is_empty))
         }),
         _ => false,
     }
@@ -327,10 +329,11 @@ pub fn read(argv: &[String], exit_code: Option<i32>, stdout: &[u8], stderr: &[u8
     if let Some(bin) = bin.filter(|_| done && !note.warns && !note.not_compared) {
         if has_key_cards(bin, verb, args, &out, &err) && !named() {
             // V7: the policy holds the keys, and a line says that a card names none.
-            // No line at all: every card names the wallet.
+            // No line at all: every card names the wallet. A line that is not known
+            // here may say the opposite.
             if note.lines.iter().any(|l| l.contains("names no wallet")) {
                 note.not_compared = true;
-            } else if has_every_key(bin, verb, stdout, &err) {
+            } else if note.lines.is_empty() && has_every_key(bin, verb, stdout, &err) {
                 note.lines.push(EVERY_KEY.to_string());
             } else {
                 note.not_compared(SILENT);

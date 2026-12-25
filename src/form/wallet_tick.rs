@@ -12,7 +12,7 @@ use std::hash::{BuildHasher, Hash, Hasher};
 use crate::form::invocation::{
     assemble_argv_with_secret_mask, is_never_saved_flag, ACCEPT_TIE_MISMATCH, UNTIED,
 };
-use crate::schema::{FlagKind, FormState, Schema, SubcommandSchema};
+use crate::schema::{FlagKind, FormState, Schema, SeatValue, SubcommandSchema};
 
 const ON_THE_WALLET: [&str; 5] = [
     UNTIED,
@@ -128,11 +128,33 @@ impl WalletTicks {
                 continue;
             }
             (name, value).hash(&mut hasher);
-            if let (FlagKind::Path { .. }, Some(path)) = (&flag.kind, value) {
+            let path = value.and_then(|v| match flag.kind {
+                FlagKind::Path { .. } => Some(v),
+                // `N=PATH`: mr's passphrase file of a seed.
+                FlagKind::SeatRow(SeatValue::Path) => v.split_once('=').map(|(_, p)| p),
+                // An md1 card, or a file that holds one.
+                _ if name == "--verify-against" => Some(v),
+                _ => None,
+            });
+            if let Some(path) = path {
                 let file = std::fs::metadata(path).ok();
-                file.map(|m| (m.len(), m.modified().ok())).hash(&mut hasher);
+                file.map(|m| (m.len(), m.modified().ok(), which(&m)))
+                    .hash(&mut hasher);
             }
         }
         hasher.finish()
     }
+}
+
+/// What tells a file from another one of the same length and time, which a copy can
+/// have: where it is stored, and when that last changed.
+#[cfg(unix)]
+fn which(m: &std::fs::Metadata) -> impl Hash {
+    use std::os::unix::fs::MetadataExt;
+    (m.dev(), m.ino(), m.ctime(), m.ctime_nsec())
+}
+
+#[cfg(not(unix))]
+fn which(m: &std::fs::Metadata) -> impl Hash {
+    m.created().ok()
 }
