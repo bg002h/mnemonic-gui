@@ -42,7 +42,7 @@ const FIELDS: &[(&str, &str, &str)] = &[
     ("xpub-search-address-of-seed", "--descriptor-from", ASK_MD1),
 ];
 
-const NOTICE: &str = "An earlier version had saved a seed in this program's settings file. It has been removed from the file. Old copies may still be on the disk or in backups.";
+const NOTICE: &str = "An earlier version may have saved a seed in this program's settings file. It has been removed from the file. Old copies may still be on the disk or in backups.";
 
 fn none(_: &str) -> Option<String> {
     None

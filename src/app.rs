@@ -179,6 +179,7 @@ pub fn tab_unavailable_tooltip(detected: &Detected, tab: CliTab) -> String {
 /// match the actual unconditional-String contract).
 pub fn missing_binary_tooltip(tab: CliTab) -> String {
     let cli = tab.bin_name();
+    let mt_install;
     let how = match tab {
         CliTab::Mnemonic => {
             "cargo install --locked --git https://github.com/bg002h/mnemonic-toolkit \
@@ -202,9 +203,12 @@ pub fn missing_binary_tooltip(tab: CliTab) -> String {
              (mr has no release archive yet.)"
         }
         CliTab::Mt => {
-            "install the release archive from https://github.com/bg002h/mnemonic-transaction \
-             (mnemonic-transaction, tag mt-cli-v<pinned>), or cargo install --locked --git \
-             that repository --tag <pinned tag> mt-cli"
+            let version = crate::schema::mt::SCHEMA.pinned_version.trim_start_matches("mt ");
+            mt_install = format!(
+                "cargo install --locked --git https://github.com/bg002h/mnemonic-transaction --tag mt-cli-v{version} mt-cli"
+            );
+            &mt_install
+
         }
         CliTab::Me => {
             "install the release archive from https://github.com/bg002h/mnemonic-engrave \

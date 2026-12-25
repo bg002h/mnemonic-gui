@@ -53,4 +53,6 @@ fn missing_binary_tooltip_names_a_real_install_line_per_cli() {
     assert!(mr.contains("no release archive yet"), "{mr}");
     let mt = missing_binary_tooltip(CliTab::Mt);
     assert!(mt.contains("mnemonic-transaction"), "{mt}");
+    let version = pinned_version_for("mt").unwrap().trim_start_matches("mt ");
+    assert!(mt.contains(&format!("cargo install --locked --git https://github.com/bg002h/mnemonic-transaction --tag mt-cli-v{version} mt-cli")), "{mt}");
 }

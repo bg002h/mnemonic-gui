@@ -1028,3 +1028,27 @@ fn bare_seed_words_in_a_public_positional_are_refused() {
     let (a, b) = copy_commands(md, sub, &form, &|_| None);
     assert!(a.text().is_none() && b.text().is_none());
 }
+
+#[test]
+fn b15_message_and_label_digest_guidance() {
+    use mnemonic_gui::form::channels::plan;
+    use mnemonic_gui::schema::{mnemonic, mt};
+    for (schema,verb,flag,expected) in [
+        (&mnemonic::SCHEMA,"verify-message","--message","--message-file"),
+        (&mt::SCHEMA,"encode","--to-label","shorter label"),
+    ] {
+        let sub = schema.subcommands.iter().find(|s| s.name == verb).unwrap();
+        let form = FormState::from_pairs(vec![(flag, FlagValue::Text("ab".repeat(32)))]);
+        let r = plan(schema, sub, &form, &|_| None, "linux").unwrap_err();
+        assert_eq!(r.code,"private-key-in-public-field");
+        assert!(r.why.contains(expected),"{}",r.why);
+    }
+}
+
+#[test]
+fn b15_from_labels() {
+    use mnemonic_gui::secrets::judge_flag;
+    for (label,public) in [("Vault",true),("Vault One",true),("xpub =not-a-node",false),("5HpHagT65TZzG1PH3CSu63k8DbpvD8s5ip4nEB3kEsreAnchuDf",false)] {
+        assert_eq!(judge_flag("mt encode","--from",&FlagValue::Text(label.into())).is_public(),public);
+    }
+}
