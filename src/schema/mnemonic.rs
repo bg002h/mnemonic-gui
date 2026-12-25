@@ -748,7 +748,7 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
     // <keyless-template>). `--origin` supplies the derivation path the
     // template elided; `--expect-wallet-id` recomputes the WalletPolicyId
     // from the completed fully-keyed explicit-origin descriptor and refuses
-    // on mismatch (only checked when no --origin override is supplied).
+    // on mismatch, including under --origin.
     FlagSchema {
         name: "--origin",
         kind: FlagKind::Text,
@@ -768,8 +768,7 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Assert the restored wallet's WalletPolicyId starts with this \
-               prefix (refuse on mismatch; skipped when --origin overrides \
-               the canonical account path).",
+               prefix. Checked against the origin used, including --origin.",
         secret: false,
         default_value: None,
         global: false,
@@ -925,7 +924,7 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
                the correct cosigner subset too. Default OFF (cosigners matched \
                exactly). Enlarges the search space, so a longer \
                --expect-wallet-id prefix (or --search-address) may be needed; \
-               bounded by the hard ceiling + adaptive time-cap.",
+               bounded by the hard ceiling.",
         secret: false,
         default_value: None,
         global: false,
@@ -1284,17 +1283,16 @@ const VERIFY_BUNDLE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     // toolkit v0.59.0 (#28): explicit origin override + wallet-id assertion
-    // for verifying + recomposing a keyless single-sig template bundle.
+    // for verifying + recomposing a keyless single-sig or multisig template bundle.
     // Mirrors `restore --origin` / `--expect-wallet-id`; only meaningful for
-    // a keyless template bundle, ignored otherwise. `--expect-wallet-id` is
-    // NOT checked when `--origin` overrides the canonical account path.
+    // a keyless template bundle. The supplied origin enters the ID comparison.
     FlagSchema {
         name: "--origin",
         kind: FlagKind::Text,
         required: false,
         repeating: false,
         help: "Explicit origin derivation path for verifying + recomposing a \
-               keyless single-sig template bundle (mirrors restore --origin).",
+               keyless template bundle. On multisig this is your own key’s path.",
         secret: false,
         default_value: None,
         global: false,
@@ -1305,8 +1303,7 @@ const VERIFY_BUNDLE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Assert the recomposed wallet's WalletPolicyId starts with this \
-               prefix (refuse on mismatch; skipped when --origin overrides \
-               the canonical account path).",
+               prefix. Checked against the origin used, including --origin.",
         secret: false,
         default_value: None,
         global: false,
@@ -1328,7 +1325,7 @@ const VERIFY_BUNDLE_FLAGS: &[FlagSchema] = &[
                general-policy) template bundle (same grammar as restore \
                --from: ms1=/phrase=/entropy=/seedqr=; type the value, or \
                `@env:VAR` (read by the GUI; a value that is `-` or starts with `@env` is refused)). \
-               Required to complete a multisig template; ignored otherwise.",
+               Required for a multisig template. Refused for a single-sig template.",
         secret: false,
         default_value: None,
         global: false,
@@ -1356,8 +1353,7 @@ const VERIFY_BUNDLE_FLAGS: &[FlagSchema] = &[
         help: "Opt-in: allow over-supplying --cosigner cards and let the \
                subset-search resolve the correct cosigner subset (mirrors \
                restore --search-cosigner-subset). Default OFF (cosigners \
-               matched exactly). Bounded by the hard ceiling + adaptive \
-               time-cap.",
+               matched exactly). Bounded by the hard ceiling.",
         secret: false,
         default_value: None,
         global: false,
