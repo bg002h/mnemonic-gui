@@ -1723,3 +1723,23 @@ fn parked_readers_are_capped_per_form() {
         "a late answer was applied"
     );
 }
+
+#[test]
+fn unchanged_fingerprint_cannot_apply_a_load_to_a_public_field() {
+    use mnemonic_gui::form::secret_file::{button, poll_into_string};
+    let key = LoadKey::new("ms", "encode", "--phrase", 0);
+    let mut h = Harness::new_ui_state(
+        |ui, value: &mut String| {
+            let k = LoadKey::new("ms", "encode", "--phrase", 0);
+            poll_into_string(ui, &k, "same", value, false);
+            button(ui, &k, "--phrase", "same", value.as_bytes());
+        },
+        String::new(),
+    );
+    install(&h, Stub::answering(), Fake::returning(b"test value"));
+    h.run();
+    click_load(&mut h);
+    settle(&mut h, "public field", |h| shown_note(&h.ctx, &key).is_some());
+    assert_eq!(shown_note(&h.ctx, &key).as_deref(), Some(STALE_NOTE));
+    assert!(h.state().is_empty());
+}
