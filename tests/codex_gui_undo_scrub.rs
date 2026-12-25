@@ -1,8 +1,6 @@
 //! codex-gui-conv-persist / slot-persist, undo-history half (coordinator note,
-//! 2026-12-03): egui's `TextEdit::load_state` returns a COPY, so a scrub that
-//! does not store the state back leaves the private text in the undo history,
-//! and a removed slot row's editor state (undo history included) is inherited
-//! by the row that moves into its place. These tests read the undoer back.
+//! 2026-12-03). egui 0.31.1 clones the state but shares its undoer. Read
+//! undo history back after scrubbing and after removing a slot row.
 
 use egui_kittest::kittest::Queryable;
 use egui_kittest::Harness;
@@ -44,10 +42,15 @@ fn codex_gui_undo_clear_private_undo_stores_the_cleared_state() {
 
 #[test]
 fn codex_gui_undo_removed_slot_row_leaves_no_editor_state_for_shifted_rows() {
-    // Row 0 is private; rows 1 and 2 are public, so no per-frame scrub covers
+    check_removal(SlotSubkey::Phrase);
+    check_removal(SlotSubkey::Xpub);
+}
+
+fn check_removal(first: SlotSubkey) {
+    // Row 0 can be public or private; rows 1 and 2 are public, so no per-frame scrub covers
     // them: after the removal, the public row now at position 0 must not carry
     // row 0's undo history (Ctrl-Z would paste the phrase into a public field).
-    let rows = [SlotSubkey::Phrase, SlotSubkey::Xpub, SlotSubkey::Xpub]
+    let rows = [first, SlotSubkey::Xpub, SlotSubkey::Xpub]
         .into_iter()
         .enumerate()
         .map(|(i, subkey)| SlotRow { index: i as u8, subkey, value: String::new() })
@@ -92,4 +95,25 @@ fn codex_gui_undo_secret_line_edit_keeps_no_undo_history_across_frames() {
     h.run();
     h.run();
     assert!(!has_undo(&h.ctx, id), "a SecretLineEdit keeps no undo history after a frame");
+}
+
+#[test]
+fn switching_a_public_slot_to_phrase_discards_the_value_and_undo() {
+    let rows = vec![SlotRow { index: 0, subkey: SlotSubkey::Xpub, value: "old value".into() }];
+    let mut h = Harness::new_ui_state(
+        |ui, st: &mut SlotState| {
+            slot_editor::render_keyed(ui, st, None, "mnemonic", "bundle");
+        },
+        SlotState { rows },
+    );
+    h.run();
+    let id = LoadKey::new("mnemonic", "bundle", "slot", 0).field_id();
+    state_with_undo("old value").store(&h.ctx, id);
+    h.get_by_role(egui::accesskit::Role::ComboBox).click();
+    h.run();
+    h.get_by_label("phrase").click();
+    h.run();
+    assert_eq!(h.state().rows[0].subkey, SlotSubkey::Phrase);
+    assert!(h.state().rows[0].value.is_empty());
+    assert!(!has_undo(&h.ctx, id));
 }
