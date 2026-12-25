@@ -159,7 +159,7 @@ pub(crate) const ACCEPT_TIE_MISMATCH_FLAG: FlagSchema = FlagSchema {
     kind: FlagKind::Boolean,
     required: false,
     repeating: false,
-    help: "Go on, with a warning, when key cards name a wallet and none of them names the one that these keys make. For a wallet made after its key cards were cut. Compare the first two addresses with ones you know before you trust it. Never saved.",
+    help: "Go on, with a warning, when key cards name a wallet and none of them names the one that these keys make. For a wallet made after its key cards were cut; compare the first two addresses before you trust it. Never saved.",
     secret: false,
     default_value: None,
     global: false,

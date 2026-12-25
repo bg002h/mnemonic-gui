@@ -197,6 +197,11 @@ fn program(cli: &str) -> String {
     set.filter(|v| !v.is_empty()).unwrap_or_else(|| cli.into())
 }
 
+thread_local! {
+    /// The command of the last [`run_form`] in this thread, as the window keeps it.
+    static LAST_ARGV: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
 /// Fill the form and run its command as Run does.
 fn run_form(
     sch: &'static Schema,
@@ -211,6 +216,7 @@ fn run_form(
     assert_eq!(run_block_text(sch.cli_name, form, &st), None, "{named}");
     let mut plan = plan_for_run(sch, sub, &st).unwrap_or_else(|r| panic!("{named}: {}", r.line("Run")));
     assert_eq!(keys_not_sent(sub, &st, &plan.argv), None, "{named}");
+    LAST_ARGV.set(plan.argv.clone());
     plan.argv[0] = program(sch.cli_name);
     let r = run_plan(&plan).unwrap();
     (
@@ -554,8 +560,9 @@ impl Pair {
 
 /// What the window shows after a run: the exit line, and every line of text, with
 /// "show stdout" and "show stderr" as `streams` says.
-fn screen(cli: &str, form: &str, (code, out, err): &(i32, String, String), streams: bool) -> Vec<String> {
+fn screen(argv: &[String], (code, out, err): &(i32, String, String), streams: bool) -> Vec<String> {
     use egui_kittest::kittest::{by, Queryable};
+    let (cli, form) = (argv[0].as_str(), argv[1].as_str());
     let tab = mnemonic_gui::app::CliTab::from_bin_name(cli).unwrap();
     let found = || mnemonic_gui::path_detect::Detected::Found("/pinned/tool".into());
     let state = mnemonic_gui::app::AppState {
@@ -576,10 +583,9 @@ fn screen(cli: &str, form: &str, (code, out, err): &(i32, String, String), strea
     let mut app = mnemonic_gui::app_window::MnemonicGuiApp::new_headless(state, Some(loaded), None);
     app.app_state.active_tab = tab;
     app.active_subcommand.insert(tab, form.to_string());
-    let argv = vec![cli.to_string(), form.to_string()];
     app.set_last_run(mnemonic_gui::runner::RunResult {
         mask: vec![false; argv.len()],
-        argv,
+        argv: argv.to_vec(),
         exit_code: Some(*code),
         signal: None,
         exit_scheme: mnemonic_gui::exit_badge::CodeScheme::Bits,
@@ -679,8 +685,8 @@ fn tie_round(round: u64, came: &mut Came, bad: &mut Vec<String>) {
     }
 
     let tick = || ("--accept-tie-mismatch", FlagValue::Boolean(true));
-    // Program, form, the cards it was given, exit code and output.
-    type Run<'a> = (&'a str, &'a str, Vec<Card>, (i32, String, String));
+    // The cards it was given, the command, its exit code and output.
+    type Run = (Vec<Card>, Vec<String>, (i32, String, String));
     let mut runs: Vec<Run> = Vec::new();
     for form in ["address", "descriptor"] {
         let mut v = vec![("--network", pick(w.network))];
@@ -692,7 +698,7 @@ fn tie_round(round: u64, came: &mut Came, bad: &mut Vec<String>) {
         }
         v.extend(accept.then(tick));
         let got = run_form(&schema::md::SCHEMA, form, v, |st| st.positionals = p.keyless.clone());
-        runs.push(("md", form, set.clone(), got));
+        runs.push((set.clone(), LAST_ARGV.take(), got));
     }
     if n > 1 {
         // The seed of a key that both wallets have; its card is left out.
@@ -711,7 +717,7 @@ fn tie_round(round: u64, came: &mut Came, bad: &mut Vec<String>) {
         }
         v.extend(accept.then(tick));
         let got = run_form(&schema::mnemonic::SCHEMA, "restore", v, |_| {});
-        runs.push(("mnemonic", "restore", of_others.into_iter().map(|c| c.0).collect(), got));
+        runs.push((of_others.into_iter().map(|c| c.0).collect(), LAST_ARGV.take(), got));
     }
     {
         let json = rng.below(2) == 0;
@@ -721,13 +727,14 @@ fn tie_round(round: u64, came: &mut Came, bad: &mut Vec<String>) {
         v.extend(rows("--md1", &p.keyed[0]));
         v.extend(rows("--mk1", &strings));
         let got = run_form(&schema::mnemonic::SCHEMA, "verify-bundle", v, |st| st.slots.rows = w.slots(None));
-        runs.push(("mnemonic", "verify-bundle", set.clone(), got));
+        runs.push((set.clone(), LAST_ARGV.take(), got));
     }
     {
         let c = &set[rng.below(set.len())];
-        let v = rows("--from-md1", &p.keyed[0]);
+        let mut v = rows("--from-md1", &p.keyed[0]);
+        v.push(("--json", FlagValue::Boolean(rng.below(2) == 0)));
         let got = run_form(&schema::mk::SCHEMA, "verify", v, |st| st.positionals = c.strings.clone());
-        runs.push(("mk", "verify", vec![c.clone()], got));
+        runs.push((vec![c.clone()], LAST_ARGV.take(), got));
     }
     {
         let dir = tempfile::tempdir().unwrap();
@@ -735,10 +742,11 @@ fn tie_round(round: u64, came: &mut Came, bad: &mut Vec<String>) {
         std::fs::write(&file, [&p.keyless[..], &strings[..]].concat().join("\n")).unwrap();
         let v = vec![("--in", FlagValue::Path(file.display().to_string()))];
         let got = run_form(&schema::me::SCHEMA, "bundle", v, |_| {});
-        runs.push(("me", "bundle", set.clone(), got));
+        runs.push((set.clone(), LAST_ARGV.take(), got));
     }
 
-    for (cli, form, given, got) in runs {
+    for (given, argv, got) in runs {
+        let (cli, form) = (argv[0].as_str(), argv[1].as_str());
         came.ran += 1;
         let (code, out, err) = &got;
         let what = format!("[round {round}] {cli} {form}, {kind}, accept {accept}, {} of {n}", w.scheme);
@@ -748,7 +756,7 @@ fn tie_round(round: u64, came: &mut Came, bad: &mut Vec<String>) {
             let (is, ties) = (&p.addresses, &p.ties);
             bad.push(format!("{what}: {why}\n    {cards:?}\n    {ties:?} {is:?}\n    exit {code}\n    {out}\n    {err}"));
         };
-        let quiet = screen(cli, form, &got, false);
+        let quiet = screen(&argv, &got, false);
         let shows = |part: &str| quiet.iter().any(|l| l.contains(part));
         let is_address = |t: &&str| ["tb1", "bcrt1", "2", "m", "n"].iter().any(|p| t.starts_with(p)) && t.len() > 30 && t.bytes().all(|b| b.is_ascii_alphanumeric());
         let address = out.split_whitespace().chain(err.split_whitespace()).find(is_address);
@@ -823,7 +831,7 @@ fn tie_round(round: u64, came: &mut Came, bad: &mut Vec<String>) {
         let class = if all_right && !each { "right" } else { "warned" };
         *came.to.entry(format!("{cli} {form}: {class}")).or_default() += 1;
         // With the streams shown, nothing is lost either.
-        let open = screen(cli, form, &got, true);
+        let open = screen(&argv, &got, true);
         for line in err.lines().filter(|l| l.contains("wallet") && l.contains("name")) {
             if !open.iter().any(|l| l == line) {
                 fail(&format!("not on the screen: {line}"));

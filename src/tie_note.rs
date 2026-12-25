@@ -6,9 +6,11 @@
 //! those lines above the output, whatever "show stdout" and "show stderr" say, and
 //! its exit line does not read as a plain "done".
 //!
-//! The row `mk1_wallet_tie` of `mnemonic verify-bundle` is read so that only a row
-//! that says it ran counts as one: `skipped` beside `"passed": true`, `not checked`
-//! beside `"passed": null` and any form not known here are all "not compared".
+//! Silence is never "compared". A tie counts as compared only where the program
+//! says so in a form that is known here; a run on key cards that says nothing, or
+//! says it in another form, reads as "not compared", with a line that tells why.
+
+use serde_json::Value;
 
 /// The exit line of a run that ended with 0 and warned of a key card.
 pub const WARNED: &str = "exit: 0 — done, but with a warning on the key cards: read it below";
@@ -18,8 +20,15 @@ pub const WARNED: &str = "exit: 0 — done, but with a warning on the key cards:
 pub const NOT_COMPARED: &str =
     "exit: 0 — done, but the wallet tie of a key card was not compared: read why below";
 
+/// The lines of the window's own, where the program gives none.
+const SILENT: &str = "The program said nothing of a key card's wallet tie that this window can read: take the tie as not compared.";
+const NOT_ASKED: &str = "The card names a wallet, and no wallet was given to compare it with: --tie, --from-md1 or --from-md1-set.";
+const UNTIED_CARD: &str = "The card names no wallet, so there was no tie to compare.";
+
 /// The row of `verify-bundle`; `[i]` follows in a multisig.
 const ROW: &str = "mk1_wallet_tie";
+/// The row on the key of the same card, which stands beside it.
+const KEY_ROW: &str = "mk1_xpub_match";
 
 /// Every text on a tie holds one of these. Each has a word (or a mark) that is in
 /// no BIP-39 list, so a line that shows a generated passphrase holds none.
@@ -60,6 +69,11 @@ const COMPARED_LESS: [&str; 3] = [
     "only its key and path were compared",
     "only the values you gave were compared",
 ];
+/// V1: a card names the wallet that the keys make.
+const NAMED: [&str; 2] = ["key cards name it: ", "and the key card names it: "];
+/// `mk verify` on a card and on every value it was given.
+const VERIFIED: &str = "OK: mk1 string(s) decode ";
+const ALL_MATCH: &str = " inputs match)";
 /// `note: address 1 (chain 0, index 1) is ...`: an address that stdout does not show.
 const ADDRESS: &str = "note: address ";
 /// A row that passes beside a card that names only other wallets.
@@ -91,106 +105,217 @@ impl TieNote {
         self.warns && self.lines.iter().any(|l| l.contains(" address"))
     }
 
+    fn not_compared(&mut self, why: &str) {
+        self.not_compared = true;
+        self.lines.push(why.to_string());
+    }
+
     fn take(&mut self, line: &str) {
         let has = |of: &[&str]| of.iter().any(|t| line.contains(t));
-        let row = row_of(line);
+        let row = row_of(line, ROW);
         if row.is_none() && !has(&ON_TIES) && !has(&NOT_READ) && !has(&COMPARED_LESS) {
             return;
         }
         self.warns |= has(&WARNS) || line.contains(ANOTHER_CARD);
-        self.not_compared |= has(&COMPARED_LESS) || row == Some(Row::NotCompared);
+        self.not_compared |= has(&COMPARED_LESS) || row.is_some_and(|r| !r.ran);
         self.lines.push(line.to_string());
     }
 
-    fn take_json(&mut self, v: &serde_json::Value) {
-        match v {
-            serde_json::Value::Array(of) => of.iter().for_each(|v| self.take_json(v)),
-            serde_json::Value::Object(o) => {
-                let text = |k: &str| o.get(k).and_then(|v| v.as_str()).filter(|t| !t.is_empty());
-                match text("name").filter(|n| n.starts_with(ROW)) {
-                    Some(name) => {
-                        self.take_json_row(name, text, o.get("passed").and_then(|p| p.as_bool()));
-                    }
-                    None => o.values().for_each(|v| self.take_json(v)),
-                }
-            }
-            _ => {}
+    /// `verify-bundle`: every card whose key has a row needs one on its tie that ran.
+    fn take_bundle(&mut self, out: &str, err: &str) {
+        let (mut keys, mut ties) = (Vec::new(), Vec::new());
+        match serde_json::from_str::<Value>(out) {
+            Ok(v) => self.take_checks(&v, &mut keys, &mut ties),
+            Err(_) => out.lines().for_each(|l| self.take(l)),
+        }
+        for line in out.lines().chain(err.lines()) {
+            keys.extend(row_of(line, KEY_ROW).map(|r| r.of));
+            ties.extend(row_of(line, ROW).map(|r| r.of));
+        }
+        if ties.is_empty() || keys.iter().any(|k| !ties.contains(k)) {
+            self.not_compared(SILENT);
         }
     }
 
-    fn take_json_row<'a>(
-        &mut self,
-        name: &str,
-        text: impl Fn(&str) -> Option<&'a str>,
-        passed: Option<bool>,
-    ) {
-        let detail = text("detail").unwrap_or_default();
-        let ran = text("decode_error").is_none() && matches!(text("status"), None | Some("ok"));
-        self.lines.push(match passed {
-            Some(true) if ran => {
-                self.warns |= detail.contains(ANOTHER_CARD);
-                format!("{name}: {detail}")
+    fn take_checks(&mut self, v: &Value, keys: &mut Vec<String>, ties: &mut Vec<String>) {
+        for check in v["checks"].as_array().into_iter().flatten() {
+            let text = |k: &str| check[k].as_str().filter(|t| !t.is_empty());
+            let Some(name) = text("name") else { continue };
+            if let Some(of) = name.strip_prefix(KEY_ROW) {
+                keys.push(of.into());
             }
-            Some(false) => format!("{name}: failed: {}", text("decode_error").unwrap_or(detail)),
-            _ => {
-                self.not_compared = true;
-                let why = text("decode_error").unwrap_or(detail);
-                let why = why.strip_prefix("skipped: ").unwrap_or(why);
-                format!("{name}: not compared: {why}")
+            let Some(of) = name.strip_prefix(ROW) else {
+                continue;
+            };
+            let detail = text("detail").unwrap_or_default();
+            let error = text("decode_error");
+            match check["passed"].as_bool() {
+                Some(false) => self
+                    .lines
+                    .push(format!("{name}: failed: {}", error.unwrap_or(detail))),
+                Some(true)
+                    if error.is_none()
+                        && matches!(text("status"), None | Some("ok"))
+                        && says_it_names(detail) =>
+                {
+                    self.warns |= detail.contains(ANOTHER_CARD);
+                    self.lines.push(format!("{name}: {detail}"));
+                }
+                _ => {
+                    let why = error.unwrap_or(detail);
+                    let why = why.strip_prefix("skipped: ").unwrap_or(why);
+                    let why = if why.is_empty() { SILENT } else { why };
+                    self.not_compared(&format!("{name}: not compared: {why}"));
+                }
             }
-        });
+            ties.push(of.into());
+        }
+    }
+
+    /// `mk verify`: what was asked decides what an answer means.
+    fn take_verify(&mut self, args: &[String], out: &str) {
+        let given = |f: &str| args.iter().any(|a| a == f);
+        let policy = given("--from-md1") || given("--from-md1-set");
+        let (tie, untied) = (given("--tie"), given("--untied"));
+        let Ok(v) = serde_json::from_str::<Value>(out) else {
+            out.lines().for_each(|l| self.take(l));
+            let ok = |l: &str| l.starts_with(VERIFIED) && l.ends_with(ALL_MATCH);
+            if !self.not_compared && !out.lines().any(ok) {
+                self.not_compared(SILENT);
+            } else if !self.not_compared && !(policy || tie || untied) {
+                self.not_compared(NOT_ASKED);
+            }
+            return;
+        };
+        let ties = v["wallet_ties"].as_array();
+        let checked = |m: &Value| m["result"].as_str() == Some("checked");
+        match ties {
+            Some(of) if of.is_empty() && untied && !policy => {}
+            Some(of) if of.is_empty() => self.not_compared(UNTIED_CARD),
+            Some(of) if !of.iter().all(|t| t.as_str().is_some_and(|t| !t.is_empty())) => {
+                self.not_compared(SILENT)
+            }
+            Some(_) if policy => match v["membership"].as_array() {
+                Some(m) if !m.is_empty() && m.iter().all(checked) => {}
+                _ => self.not_compared(SILENT),
+            },
+            Some(_) if tie => {}
+            Some(_) => self.not_compared(NOT_ASKED),
+            None => self.not_compared(SILENT),
+        }
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Row {
-    Ran,
-    NotCompared,
+fn says_it_names(detail: &str) -> bool {
+    detail.contains("the card names ")
 }
 
-/// A row on a tie in text: `mk1_wallet_tie[0]: ok ...`, `✓ mk1_wallet_tie: ...`.
-fn row_of(line: &str) -> Option<Row> {
+struct Row {
+    /// `[i]`, or nothing in a wallet of one key.
+    of: String,
+    ran: bool,
+}
+
+/// The row `name` in text: `mk1_wallet_tie[0]: ok ...`, `✓ mk1_wallet_tie: ...`.
+fn row_of(line: &str, name: &str) -> Option<Row> {
     let line = line.trim_start();
     let marked = ["✓ ", "✗ "].iter().find_map(|m| line.strip_prefix(m));
     let row = marked
         .or_else(|| line.strip_prefix("- "))
         .unwrap_or(line)
-        .strip_prefix(ROW)?;
-    let says = row
-        .split_once(':')
-        .map_or("", |(_, says)| says.trim_start());
-    let ran = marked.is_some() || matches!(says.split(' ').next(), Some("ok" | "fail"));
-    Some(if ran { Row::Ran } else { Row::NotCompared })
+        .strip_prefix(name)?;
+    let (of, says) = row.split_once(':').unwrap_or((row, ""));
+    let ran =
+        marked.is_some() || matches!(says.trim_start().split(' ').next(), Some("ok" | "fail"));
+    Some(Row {
+        of: of.to_string(),
+        ran: ran && (name != ROW || says_it_names(says)),
+    })
 }
 
-/// Read a run's output. stdout is read only for the two commands that write of
-/// ties there; for others it can be a secret.
-pub fn read(argv: &[String], stdout: &[u8], stderr: &[u8]) -> TieNote {
+/// Whether key cards were given to a run whose word on them is on stderr.
+fn has_key_cards(
+    bin: crate::app::CliTab,
+    verb: &str,
+    args: &[String],
+    out: &str,
+    err: &str,
+) -> bool {
+    use crate::app::CliTab::{Md, Me, Mnemonic};
+    match (bin, verb) {
+        (Md, "address" | "descriptor") => args
+            .iter()
+            .any(|a| a == "--from-mk1" || a == "--from-mk1-file"),
+        // `--cosigner` also takes an xpub: `mk1...`, or `@N=mk1...`.
+        (Mnemonic, "restore") => args.windows(2).any(|w| {
+            let card = w[1].rsplit('=').next().unwrap_or_default();
+            w[0] == "--cosigner" && card.trim_start().to_ascii_lowercase().starts_with("mk1")
+        }),
+        // The cards are in a file: the manifest lists them, or the plates on stderr.
+        (Me, "bundle") => {
+            let kinds = |v: &Value, list: &str| -> Option<bool> {
+                let of = v[list].as_array()?;
+                let is_key = |x: &Value| x["kind"].as_str().map(|k| k.starts_with("mk1"));
+                of.iter().map(is_key).try_fold(false, |a, k| Some(a | k?))
+            };
+            match serde_json::from_str::<Value>(out) {
+                Ok(v) => match (kinds(&v, "sets"), kinds(&v, "plates")) {
+                    (None, None) => true,
+                    (sets, plates) => sets == Some(true) || plates == Some(true),
+                },
+                Err(_) => !err.contains("  plate ") || err.contains("  mk1 ["),
+            }
+        }
+        _ => false,
+    }
+}
+
+/// Read a run's output. stdout is read only for the commands that write of ties or
+/// plates there; for others it can be a secret.
+pub fn read(argv: &[String], exit_code: Option<i32>, stdout: &[u8], stderr: &[u8]) -> TieNote {
+    use crate::app::CliTab::{Me, Mk, Mnemonic};
     let mut note = TieNote::default();
     let bin = argv
         .first()
         .and_then(|b| crate::app::CliTab::from_bin_name(b));
-    let verb = argv.get(1).map(String::as_str);
-    use crate::app::CliTab::{Mk, Mnemonic};
-    if matches!(
+    let verb = argv.get(1).map_or("", String::as_str);
+    let args = argv.get(2..).unwrap_or_default();
+    let err = String::from_utf8_lossy(stderr);
+    // The sums of 4 and 16 are results too: "verify this", "a correction was applied".
+    let done = exit_code.is_some_and(|c| c & !(4 | 16) == 0);
+    let reads_stdout = matches!(
         (bin, verb),
-        (Some(Mnemonic), Some("verify-bundle")) | (Some(Mk), Some("verify"))
-    ) {
-        let out = String::from_utf8_lossy(stdout);
-        match serde_json::from_str::<serde_json::Value>(&out) {
-            Ok(v) => note.take_json(&v),
+        (Some(Mnemonic), "verify-bundle") | (Some(Mk), "verify") | (Some(Me), "bundle")
+    );
+    let out = match reads_stdout {
+        true => String::from_utf8_lossy(stdout),
+        false => "".into(),
+    };
+    match (bin, verb) {
+        (Some(Mnemonic), "verify-bundle") if done => note.take_bundle(&out, &err),
+        (Some(Mk), "verify") if done => note.take_verify(args, &out),
+        // A check that said no: its rows, and nothing on what is not there.
+        (Some(Mnemonic), "verify-bundle") => match serde_json::from_str::<Value>(&out) {
+            Ok(v) => note.take_checks(&v, &mut Vec::new(), &mut Vec::new()),
             Err(_) => out.lines().for_each(|l| note.take(l)),
+        },
+        _ => {}
+    }
+    err.lines().for_each(|l| note.take(l));
+    let named = || err.lines().any(|l| NAMED.iter().any(|n| l.contains(n)));
+    if let Some(bin) = bin.filter(|_| done && !note.warns && !note.not_compared) {
+        if has_key_cards(bin, verb, args, &out, &err) && !named() {
+            // V7: the policy holds the keys, and a line says that a card names none.
+            match note.lines.iter().any(|l| l.contains("names no wallet")) {
+                true => note.not_compared = true,
+                false => note.not_compared(SILENT),
+            }
         }
     }
-    let err = String::from_utf8_lossy(stderr);
-    err.lines().for_each(|l| note.take(l));
     if note.warns {
-        // The warning asks for two addresses; the program names the second here.
-        note.lines.extend(
-            err.lines()
-                .filter(|l| l.contains(ADDRESS))
-                .map(String::from),
-        );
+        // The warning asks for two addresses, and stderr names them.
+        let shown = err.lines().filter(|l| l.contains(ADDRESS));
+        note.lines.extend(shown.map(String::from));
     }
     note
 }

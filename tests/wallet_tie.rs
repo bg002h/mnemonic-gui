@@ -341,8 +341,8 @@ fn gui_tie_row_that_ran() {
 fn gui_tie_warnings_are_on_the_screen() {
     let v1 = "note: the keys make wallet 7cb27ebf, and 2 of 3 key cards name it: 75d4f, 8a9e0";
     for line in [
-        "warning: key card 1c2f4 names another wallet (4bb3aabd), not the one that these keys make. That is right only if its key is also used in wallet 7cb27ebf. Compare the first address with one you know before you trust it.",
-        "warning: the keys make wallet 4ecb83de, and no key card names it: 75d4f names 7cb27ebf; af232 names no wallet. Accepted by --accept-tie-mismatch. Compare the first address with one you know before you trust it.",
+        "warning: key card 1c2f4 names another wallet (4bb3aabd), not the one that these keys make. That is right only if its key is also used in wallet 7cb27ebf. Compare the first two addresses with ones you know before you trust it.",
+        "warning: the keys make wallet 4ecb83de, and no key card names it: 75d4f names 7cb27ebf; af232 names no wallet. Accepted by --accept-tie-mismatch. Compare the first two addresses with ones you know before you trust it.",
         "warning: no key card names its wallet, so nothing shows that these keys belong together. Compare the first two addresses with ones you know before you trust it.",
         "warning: the key card names no wallet, so nothing shows that it belongs to this policy. Compare the first two addresses with ones you know before you trust it.",
         "me: warning: 4 key cards for 3 places. By the wallet they name: 4bb3aabd: 1c2f4; 7cb27ebf: 75d4f, 8a9e0, bddd0. Give the cards of one wallet.",
@@ -398,12 +398,14 @@ fn gui_tie_notes_are_on_the_screen() {
         (CliTab::Mk, "encode", "note: the card names no wallet. Nothing on it will show if it is mixed up with a card of another wallet of the same kind."),
         (CliTab::Mk, "encode", "note: the card names wallet 7cb27ebf"),
         (CliTab::Mnemonic, "bundle", "note: the 3 key cards name no wallet. Nothing on them will show if one is mixed up with a card of another wallet of the same kind."),
-        (CliTab::Mk, "verify", "note: the card also names 4bb3aabd"),
     ] {
         let h = after(tab, name, 0, "x\n", &format!("{line}\n"));
         assert!(h.query_by_label(DONE).is_some(), "{line}");
         assert!(h.query_by_label_contains(line).is_some(), "not on the screen: {line}");
     }
+    let line = "note: the card also names 4bb3aabd";
+    let h = after_args(CliTab::Mk, "verify", &["--tie", "7cb27ebf"], OK_ALL, &format!("{line}\n"));
+    assert!(h.query_by_label(DONE).is_some() && h.query_by_label_contains(line).is_some());
     // Only key and path were compared; two cards of different wallets.
     for (tab, name, line) in [
         (CliTab::Mk, "verify", "note: the card names no wallet; only its key and path were compared"),
@@ -423,7 +425,7 @@ fn gui_tie_notes_are_on_the_screen() {
 #[test]
 fn gui_tie_refusals_are_on_the_screen() {
     for (tab, name, code, line) in [
-        (CliTab::Md, "address", 2, "md: seating refused: the keys make wallet 4ecb83de, and no key card names it: 1c2f4 names 4bb3aabd; 75d4f names 7cb27ebf. A card of another wallet may be among them. If you know that these keys belong together, add --accept-tie-mismatch, and compare the first address before you trust it."),
+        (CliTab::Md, "address", 2, "md: seating refused: the keys make wallet 4ecb83de, and no key card names it: 1c2f4 names 4bb3aabd; 75d4f names 7cb27ebf. A card of another wallet may be among them. If you know that these keys belong together, add --accept-tie-mismatch, and compare the first two addresses before you trust it."),
         (CliTab::Md, "descriptor", 2, "md: seating refused: in none of the 6 orders in which they fit do the keys make a wallet that a key card names: 75d4f names 7cb27ebf. A card of another wallet may be among them, or a card is in the wrong place."),
         (CliTab::Md, "address", 2, "md: seating refused: 4 key cards for 3 places. By the wallet they name: none: e336c, 3538b, af232, bac70. None names its wallet, so md cannot tell which belong together."),
         (CliTab::Mnemonic, "restore", 1, "error: the keys make wallet 4ecb83de, and no key card names it: 1c2f4 names 4bb3aabd. A card of another wallet may be among them."),
@@ -455,4 +457,192 @@ fn gui_other_results_are_as_before() {
             assert!(!text.contains(word), "{word}: {text}");
         }
     }
+}
+
+/// The run's own command, where it matters what was asked.
+fn after_args(tab: CliTab, name: &str, args: &[&str], out: &str, err: &str) -> Harness<'static, MnemonicGuiApp> {
+    let quiet = PersistedState { show_stdout: false, show_stderr: false, ..Default::default() };
+    let argv: Vec<String> = [tab.bin_name(), name].iter().chain(args).map(|a| a.to_string()).collect();
+    let run = RunResult {
+        mask: vec![false; argv.len()],
+        argv,
+        exit_code: Some(0),
+        signal: None,
+        exit_scheme: mnemonic_gui::exit_badge::CodeScheme::Bits,
+        stdout: out.as_bytes().to_vec(),
+        stderr: err.as_bytes().to_vec(),
+    };
+    harness(tab, name, quiet, FormState::default(), Some(run))
+}
+
+const SILENT: &str = "The program said nothing of a key card's wallet tie that this window can read: take the tie as not compared.";
+const NOT_ASKED: &str = "The card names a wallet, and no wallet was given to compare it with: --tie, --from-md1 or --from-md1-set.";
+const JSON_UNTIED: &str = "The card names no wallet, so there was no tie to compare.";
+const OK_ALL: &str = "OK: mk1 string(s) decode cleanly (and any --xpub / --origin-* / --tie / --untied / --from-md1 inputs match)\n";
+
+/// `mk verify --json`, as mk prints it, with these ties and memberships.
+fn verify_json(rest: &str) -> String {
+    format!(r#"{{"chunk_set_id":{{"declared":"a3782","derived":"a3782","matches":true}},"chunks":2,"corrected":false,"ok":true,"schema_version":1{rest}}}"#)
+}
+
+/// A tie counts as compared only where the program says so. An untied card, a card
+/// that was compared with nothing, an empty output and a form not known here are all
+/// "not compared", each with its line, in text and in JSON.
+#[test]
+fn gui_silence_is_never_compared() {
+    let policy: &[&str] = &["--from-md1", "md1x"];
+    let tie: &[&str] = &["--tie", "24ce9718"];
+    let cards: &[&str] = &["--from-mk1", "mk1x"];
+    let cosigner: &[&str] = &["--cosigner", "@1=MK1X"];
+    let verify = (CliTab::Mk, "verify");
+    let bundle = (CliTab::Mnemonic, "verify-bundle");
+    let me = (CliTab::Me, "bundle");
+    let tied = r#","wallet_ties":["24ce9718"]"#;
+    let me_json = r#"{"tool":"me","sets":[{"kind":"mk1","total":2}],"plates":[{"kind":"md1"},{"kind":"mk1-chunk"}]}"#;
+    for ((tab, name), args, out, err, line) in [
+        // An untied card, with nothing given, with a policy, and with a tie list that is empty.
+        (verify, &[][..], verify_json(r#","wallet_ties":[]"#), "", JSON_UNTIED),
+        (verify, policy, verify_json(r#","membership":[{"result":"key_only","wallet_tie":"24ce9718"}],"wallet_ties":[]"#), "", JSON_UNTIED),
+        // A tied card, and nothing to compare it with.
+        (verify, &[][..], verify_json(tied), "", NOT_ASKED),
+        (verify, &[][..], OK_ALL.to_string(), "", NOT_ASKED),
+        // No word, a list that is none, an unknown answer, other shapes.
+        (verify, tie, verify_json(""), "", SILENT),
+        (verify, tie, verify_json(r#","wallet_ties":null"#), "", SILENT),
+        (verify, tie, verify_json(r#","wallet_ties":"24ce9718""#), "", SILENT),
+        (verify, tie, verify_json(r#","wallet_ties":[1]"#), "", SILENT),
+        (verify, policy, verify_json(tied), "", SILENT),
+        (verify, policy, verify_json(&format!(r#","membership":[]{tied}"#)), "", SILENT),
+        (verify, policy, verify_json(&format!(r#","membership":[{{"result":"checked"}},{{"result":"other"}}]{tied}"#)), "", SILENT),
+        (verify, tie, "[]\n".into(), "", SILENT),
+        (verify, tie, "OK\n".into(), "", SILENT),
+        (verify, tie, String::new(), "", SILENT),
+        (bundle, &[][..], String::new(), "", SILENT),
+        (bundle, &[][..], "result: ok\n".into(), "", SILENT),
+        (bundle, &[][..], r#"{"schema_version":"9","result":"ok","ties":{"0":"ok"}}"#.into(), "", SILENT),
+        (bundle, &[][..], r#"{"result":"ok","checks":"none"}"#.into(), "", SILENT),
+        (bundle, &[][..], r#"{"result":"ok","checks":[{"name":"mk1_wallet_tie","passed":true,"status":"ok","detail":""}]}"#.into(), "", SILENT),
+        // One card has its row, the other has none.
+        (bundle, &[][..], "mk1_xpub_match[0]: ok x\nmk1_wallet_tie[0]: ok the card names this wallet (7cb27ebf)\nmk1_xpub_match[1]: ok x\nresult: ok\n".into(), "", SILENT),
+        // Key cards were given, and stderr says nothing of them.
+        ((CliTab::Md, "address"), cards, "tb1qxyz\n".into(), "note: stdout is watch-only\n", SILENT),
+        ((CliTab::Md, "descriptor"), &["--from-mk1-file", "/x"][..], "wpkh(x)\n".into(), "", SILENT),
+        ((CliTab::Mnemonic, "restore"), cosigner, "first recv: tb1qxyz\n".into(), "", SILENT),
+        (me, &[][..], me_json.into(), "me: backup needs 3 public plates\n", SILENT),
+        (me, &[][..], String::new(), "", SILENT),
+        (me, &["--manifest", "/x"][..], String::new(), "  plate 2/3  mk1 [73c5da0a/84'/0'/0'] chunk 1/2\n", SILENT),
+    ] {
+        let h = after_args(tab, name, args, &out, err);
+        assert!(h.query_by_label(NOT_COMPARED).is_some(), "{name} {args:?}, no word on it: {out}{err}");
+        assert!(h.query_by_label(DONE).is_none(), "{name} {args:?}, reads as compared: {out}{err}");
+        assert!(h.query_by_label_contains(line).is_some(), "{name} {args:?}, the line is not there: {out}{err}");
+    }
+}
+
+/// What the programs print when a tie was compared, or when there is none to compare.
+#[test]
+fn gui_a_compared_tie_reads_done() {
+    let v1 = "note: the keys make wallet 24ce9718, and 2 of 2 key cards name it: 0b359, 0b35a\n";
+    let one = "note: the key makes wallet 24ce9718, and the key card names it: 0b359\n";
+    let row = "mk1_xpub_match: ok xpub matches\nmk1_wallet_tie: ok the card names this wallet (24ce9718)\nresult: ok\n";
+    let tied = r#","wallet_ties":["24ce9718"]"#;
+    for (tab, name, args, out, err) in [
+        (CliTab::Mk, "verify", &["--tie", "24ce9718"][..], OK_ALL.to_string(), String::new()),
+        (CliTab::Mk, "verify", &["--from-md1", "md1x"][..], OK_ALL.to_string(), String::new()),
+        (CliTab::Mk, "verify", &["--untied"][..], OK_ALL.to_string(), String::new()),
+        (CliTab::Mk, "verify", &["--tie", "24ce9718"][..], verify_json(tied), String::new()),
+        (CliTab::Mk, "verify", &["--from-md1-set", "/x"][..], verify_json(&format!(r#","membership":[{{"result":"checked","wallet_tie":"24ce9718"}}]{tied}"#)), String::new()),
+        // It was asked that the card names none, and it does not.
+        (CliTab::Mk, "verify", &["--untied"][..], verify_json(r#","wallet_ties":[]"#), String::new()),
+        (CliTab::Mnemonic, "verify-bundle", &[][..], row.into(), String::new()),
+        (CliTab::Mnemonic, "restore", &["--cosigner", "mk1x"][..], "x\n".into(), v1.into()),
+        (CliTab::Md, "address", &["--from-mk1", "mk1x"][..], "{}\n".into(), one.into()),
+        (CliTab::Me, "bundle", &[][..], r#"{"sets":[{"kind":"mk1"}]}"#.into(), format!("me: {v1}")),
+        // No key card at all.
+        (CliTab::Me, "bundle", &[][..], r#"{"sets":[],"plates":[{"kind":"md1"}]}"#.into(), String::new()),
+        (CliTab::Md, "address", &[][..], "tb1qxyz\n".into(), String::new()),
+        (CliTab::Mnemonic, "restore", &["--cosigner", "xpub6x"][..], "x\n".into(), String::new()),
+    ] {
+        let h = after_args(tab, name, args, &out, &err);
+        assert!(h.query_by_label(DONE).is_some(), "{name} {args:?}: {out}{err}");
+        assert!(h.query_by_label_contains(SILENT).is_none(), "{name} {args:?}");
+    }
+}
+
+/// Every box of every form is either a consent, or one of these, which give nothing
+/// up. A box that a program gains is in neither, and this row asks which it is.
+const NO_CONSENT: [&str; 48] = [
+    "--all-script-types", "--base64", "--bip38-passphrase-stdin", "--bsms-verify-strict", "--change",
+    "--change-address", "--compromised", "--decode", "--decrypt-password-stdin", "--deterministic-from-master",
+    "--echo", "--elide-prefix", "--emit-record", "--emit-spec", "--exhaustive", "--external-only",
+    "--force-chunked", "--hashlock-phrase-stdin", "--hex", "--history", "--independent-paths", "--json",
+    "--md-only", "--message-stdin", "--ms1-stdin", "--mt1", "--name-with-passphrase-fp", "--no-auto-repair",
+    "--no-child-discovery", "--no-engraving-card", "--no-explain", "--no-now", "--now", "--offline",
+    "--passphrase-stdin", "--path-stdin", "--phrase-stdin", "--png", "--policy-id-fingerprint", "--pretty",
+    "--privacy-preserving", "--qr", "--quiet", "--random", "--random-phrase", "--recalibrate-threads",
+    "--refugium-seats", "--region",
+];
+const NO_CONSENT_2: [&str; 6] =
+    ["--search-cosigner-subset", "--secret-stdin", "--self-check", "--spec-schema", "--stdout", "--xpub-stdin"];
+
+/// No consent is kept in a draft or comes back from one, in any form of any program.
+/// The flags are read from the schema, so a new one cannot be missed.
+#[test]
+fn gui_no_consent_is_ever_kept() {
+    use mnemonic_gui::form::invocation::{is_gui_managed_flag, is_never_saved_flag};
+    use mnemonic_gui::schema::FlagKind;
+    let schemas: [&'static Schema; 7] = [
+        &schema::mnemonic::SCHEMA, &schema::md::SCHEMA, &schema::ms::SCHEMA, &schema::mk::SCHEMA,
+        &schema::mr::SCHEMA, &schema::mt::SCHEMA, &schema::me::SCHEMA,
+    ];
+    let plain = |name: &str| NO_CONSENT.contains(&name) || NO_CONSENT_2.contains(&name);
+    let (mut consents, mut seen, mut bad) = (0, std::collections::BTreeSet::new(), Vec::new());
+    for sch in schemas {
+        for s in sch.subcommands {
+            let key = format!("{}:{}", sch.cli_name, s.name);
+            for f in s.flags.iter().filter(|f| !is_gui_managed_flag(f.name)) {
+                let is_box = matches!(f.kind, FlagKind::Boolean);
+                let named_so = f.name.starts_with("--accept") || f.name.starts_with("--allow");
+                if is_box {
+                    seen.insert(f.name);
+                    if is_never_saved_flag(f.name) == plain(f.name) {
+                        bad.push(format!("{key} {}: a consent, or not?", f.name));
+                    }
+                }
+                if !(named_so || is_box && !plain(f.name)) {
+                    continue;
+                }
+                consents += 1;
+                let value = match f.kind {
+                    FlagKind::Boolean => TICK,
+                    FlagKind::Dropdown(o) => FlagValue::Dropdown(o.last().unwrap().to_string()),
+                    FlagKind::SeatRow(_) => FlagValue::NodeValueComposite { node: "3".into(), value: String::new() },
+                    _ => text("2h"),
+                };
+                let kept = |st: &PersistedState| {
+                    let form = st.form_state_per_subcommand.get(&key);
+                    form.is_some_and(|st| st.values.iter().any(|(k, _)| k == f.name))
+                };
+                let dir = tempfile::tempdir().unwrap();
+                let path = dir.path().join("state.json");
+                let mut st = PersistedState { schema_version: persistence::SCHEMA_VERSION, ..Default::default() };
+                st.form_state_per_subcommand.insert(key.clone(), FormState::from_pairs(vec![(f.name, value)]));
+                persistence::save(&st, &path).unwrap();
+                if std::fs::read_to_string(&path).unwrap().contains(&format!("\"{}\"", f.name)) {
+                    bad.push(format!("{key} {}: saved", f.name));
+                }
+                std::fs::write(&path, serde_json::to_string(&st).unwrap()).unwrap();
+                if kept(&persistence::load(&path).expect("load")) {
+                    bad.push(format!("{key} {}: came back", f.name));
+                }
+            }
+        }
+    }
+    for name in NO_CONSENT.iter().chain(&NO_CONSENT_2) {
+        if !seen.contains(name) {
+            bad.push(format!("{name}: no form has it"));
+        }
+    }
+    assert!(bad.is_empty(), "{}:\n{}", bad.len(), bad.join("\n"));
+    assert!(consents >= 50, "{consents}");
 }

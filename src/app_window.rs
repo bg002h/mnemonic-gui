@@ -737,7 +737,12 @@ impl MnemonicGuiApp {
             }
             if let Some(ref result) = self.last_run {
                 // Keep the outcome above a possibly very long command preview.
-                let on_ties = crate::tie_note::read(&result.argv, &result.stdout, &result.stderr);
+                let on_ties = crate::tie_note::read(
+                    &result.argv,
+                    result.exit_code,
+                    &result.stdout,
+                    &result.stderr,
+                );
                 render_exit_badge(ui, result, &on_ties);
                 render_tie_lines(ui, result, &on_ties, self.show_stdout, self.show_stderr);
                 let args = &result.argv;
