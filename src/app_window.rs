@@ -1628,9 +1628,9 @@ impl MnemonicGuiApp {
             }
             // The same for a stopped run's message.
             if self.stopped_run.as_ref().is_some_and(|s| {
-                s.bin == sch.cli_name
-                    && s.sub == sub.name
-                    && !matches!(&run_plan, Ok(now) if command_line(now) == s.form_line)
+                s.bin != sch.cli_name
+                    || s.sub != sub.name
+                    || !matches!(&run_plan, Ok(now) if command_line(now) == s.form_line)
             }) {
                 self.stopped_run = None;
             }
