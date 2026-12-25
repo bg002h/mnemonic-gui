@@ -22,9 +22,9 @@ import measured_clis
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 REL = os.path.relpath(HERE, REPO)
-DERIVED = ["channel_table.json", "reinterpret.json", "measured_with.json", "groups.json", "bytes.json", "stdin_default.json"]
+DERIVED = ["channel_table.json", "reinterpret.json", "measured_with.json", "groups.json", "bytes.json", "stdin_default.json", "table.md"]
 PIPELINE = [["run_all.py"], ["run2.py"], ["run3.py"], ["measure_groups.py"], ["measure_stdin_default.py"], ["run_bytes.py"],
-            ["table_build.py"], ["measure_reinterpret.py"]]
+            ["table_build.py"], ["measure_reinterpret.py"], ["table.py"]]
 ap = argparse.ArgumentParser()
 ap.add_argument("--data-from")
 ap.add_argument("--plans", action="store_true")
@@ -96,6 +96,9 @@ try:
         p = subprocess.run([sys.executable] + step, cwd=d, capture_output=True, text=True, env=dict(os.environ, BIN_DIR=B))
         if p.returncode:
             fails.append(f"derive: {step[0]} exit {p.returncode}: {(p.stderr.strip().splitlines() or [''])[-1][:200]}")
+        elif step[0] == "table.py":
+            with open(os.path.join(d, "table.md"), "w") as output:
+                output.write(p.stdout)
     subprocess.run([sys.executable, "probe_missing.py"], cwd=d, capture_output=True, text=True, env=dict(os.environ, BIN_DIR=B))
     for f in DERIVED + ["missing_sources.txt", "missing_sources.md"]:
         if f in missing:

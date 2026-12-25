@@ -170,10 +170,10 @@ python3 check_design_tables.py             # the document gate
   - the terminator that makes each channel exact;
   - **per input**, the CLI's own `@env:` rule, by testing whether `@env:VAR` equals argv-exact of `f(raw)` for each candidate rule `f`. A rule that matches on every ending wins; only if none does, the first rule that matches on every ending except those where argv-exact fails and `@env:` succeeds (the lenient class of §A3c) is recorded;
   - whether `--flag=VALUE` is exact.
-- **Schema coverage** (`secret_sources.txt` from `enumerate_sources.rs`, then `probe_missing.py`): the 124 secret sources the mirror can produce (§A4.1).
+- **Schema coverage** (`secret_sources.txt` from `enumerate_sources.rs`, then `probe_missing.py`): the 151 secret sources the mirror can produce (§A4.1).
 - **Plans** (`plan.py`, `gen_plans.py`, `shapes.py`, `run_plans.py`, `test_plan.py`, `mutations.py`):
   - `plan.py` is the rule, executable.
-  - `shapes.py` lists 29 multi-secret shapes (60 sources).
+  - `shapes.py` lists 34 multi-secret shapes (70 sources).
   - `gen_plans.py` plans them for Linux, macOS and Windows with no binaries.
   - `run_plans.py` runs the Linux plans through a real runner.
   - `test_plan.py` pins every refusal.
@@ -238,7 +238,7 @@ Legend:
 | `ms decode <ms1>` | NOT refused (exit 0) | OK | fails closed | n/a | OK | yes |
 | `ms verify <ms1>` | refused | OK | fails closed | n/a | OK | yes |
 | `ms derive <ms1>` | NOT refused (exit 0) | OK | fails closed | n/a | OK | yes |
-| `ms verify --phrase` | refused | OK | fails closed | fails closed | fails closed/fails closed | yes |
+| `ms verify --phrase` | refused | OK | fails closed | — | —/fails closed | yes |
 | `ms derive --hex` | refused | OK | fails closed | — | —/fails closed | yes |
 | `ms derive --phrase` | refused | OK | fails closed | fails closed | —/fails closed | yes |
 | `ms derive --passphrase` | refused | OK | OK | OK | —/fails closed | yes |
@@ -246,7 +246,7 @@ Legend:
 | `mnemonic derive-child --from xprv=` | refused | OK | OK | n/a | n/a | yes |
 | `mnemonic convert --from wif=` | refused | OK | OK | n/a | n/a | yes |
 | `mnemonic verify-bundle --slot @0.phrase=` | refused | OK | OK | n/a | n/a | yes |
-| `mnemonic verify-bundle --passphrase` | refused | OK | OK | OK | fails closed/fails closed | yes |
+| `mnemonic verify-bundle --passphrase` | refused | OK | OK | OK | — | yes |
 | `mnemonic verify-bundle --ms1` | refused | OK | OK | — | — | yes |
 | `mnemonic import-wallet --ms1` | NOT refused (exit 0) | fails closed | OK | — | — | yes |
 | `mnemonic import-wallet --slot @0.phrase=` | refused | fails closed | OK | n/a | n/a | yes |
@@ -267,7 +267,7 @@ Legend:
 | `mnemonic slip39 combine --share` | refused | OK | OK | — | — | yes |
 | `mnemonic slip39 combine --passphrase` | refused | OK | OK | OK | — | yes |
 | `mnemonic ms-shares split --from phrase=` | refused | OK | OK | n/a | n/a | yes |
-| `mnemonic ms-shares combine --share` | NOT refused (exit 0) | OK | OK | fails closed | fails closed/fails closed | yes |
+| `mnemonic ms-shares combine --share` | NOT refused (exit 0) | OK | OK | — | — | yes |
 | `ms split --phrase` | refused | OK | fails closed | — | OK (`--in`) | yes |
 | `ms split --hex` | refused | OK | fails closed | — | —/fails closed | yes |
 | `ms hashlock --hashlock-phrase` | refused | OK | fails closed | OK | —/fails closed | yes |
@@ -297,7 +297,7 @@ Legend:
 
 #### A2b. Schema sources with no table entry
 
-124 schema sources; 82 have an entry, and 3 table entries are Part B's `ms hashlock`. The other 42 were run once each on argv:
+151 schema sources, of which 103 have a table entry. The other 48 were run once each on argv:
 
 | input with no table entry | argv run (+opt-in) | verdict |
 |---|---|---|
@@ -812,8 +812,8 @@ exit 1
 | ms derive ms1+passphrase | 0 | 0 | **yes** | `master_fingerprint:  45fbfbe6` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42 refused | 3/3 |
 | ms derive phrase+passphrase | 0 | 0 | **yes** | `master_fingerprint:  45fbfbe6` | 0↔1: differs (exit 2) | ok | 11/11 (+31 refused) | 0 OTHER; 0/0 eq; 42 refused | 2/2 (+1 refused) |
 | ms derive hex+passphrase | 0 | 0 | **yes** | `master_fingerprint:  45fbfbe6` | 0↔1: differs (exit 2) | ok | 11/11 (+31 refused) | 0 OTHER; 0/0 eq; 42 refused | 2/2 (+1 refused) |
-| verify-nonce phrase+passphrase | 4 | 4 | **yes** | `sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42 refused | 3/3 |
-| verify-nonce ms1+passphrase | 4 | 4 | **yes** | `sighash: The device must also sign with the sighash type the PSBT asked for. Any other typ` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42 refused | 3/3 |
+| verify-nonce phrase+passphrase | 4 | 4 | **yes** | `summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42 refused | 3/3 |
+| verify-nonce ms1+passphrase | 4 | 4 | **yes** | `summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns` | 0↔1: differs (exit 2) | ok | 21/21 (+21 refused) | 0 OTHER; 0/0 eq; 42 refused | 3/3 |
 
 ### A10. Follow-ups (not this design)
 

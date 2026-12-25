@@ -23,6 +23,9 @@ def run(argv, stdin=None, env_val=None):
     p=subprocess.run(argv,input=(stdin if stdin is not None else ""),capture_output=True,text=True,env=env,timeout=120)
     return p.returncode,p.stdout,p.stderr
 def first_err(e):
+    for line in e.splitlines():
+        if "unexpected argument" in line:
+            return line.strip()[:150]
     for l in e.splitlines():
         l=l.strip()
         if l and not l.startswith("warning:") and not l.startswith("note:"): return l[:150]
