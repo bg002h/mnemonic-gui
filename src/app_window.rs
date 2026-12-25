@@ -892,6 +892,9 @@ impl MnemonicGuiApp {
                 None => return,
             };
 
+            if !crate::form::secret_file::secrets_enabled(ctx) {
+                ui.label("Use public inputs only. Running with typed seeds or private keys requires Linux.");
+            }
             // Compute conditional visibility once per frame.
             let key = Self::form_key(active_tab, &active_sub_name);
             // v0.57.0 reveal auto-hide §4.5-4: a tab / subcommand switch abandons
