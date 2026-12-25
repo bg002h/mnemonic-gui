@@ -103,3 +103,74 @@ fn fix_i1_me_ndef_hides_echo() {
         "me ndef must hide --echo (it echoes the possibly-bearer input to stderr): {vis:?}"
     );
 }
+
+#[test]
+fn b15_input_or_file() {
+    for (cli, sub) in [
+        ("me", "ndef"),
+        ("me", "seal"),
+        ("me", "sysw-pack"),
+        ("mt", "encode"),
+        ("mt", "decode"),
+        ("mt", "inspect"),
+        ("mt", "verify"),
+    ] {
+        let mut st = FormState::default();
+        assert!(
+            conditional::run_blocker(cli, sub, &st).is_some_and(|s| s.contains("--in")),
+            "{cli} {sub}"
+        );
+        assert_eq!(conditional::run_blocker(cli, sub, &filled()), None);
+        st.values
+            .push(("--in".into(), FlagValue::Path("records".into())));
+        assert_eq!(conditional::run_blocker(cli, sub, &st), None);
+    }
+    let mut public = FormState::default();
+    public
+        .values
+        .push(("--plaintext".into(), FlagValue::Text("records".into())));
+    assert_eq!(conditional::run_blocker("me", "seal", &public), None);
+}
+
+#[test]
+fn b15_seat_needs_both_halves() {
+    for flag in ["--seed-language", "--passphrase-file"] {
+        for (node, v, block) in [
+            (" ", "english", true),
+            ("2", "", true),
+            ("2", "english", false),
+            ("", "", false),
+        ] {
+            let mut s = FormState::default();
+            s.values
+                .push(("--network".into(), FlagValue::Dropdown("main".into())));
+            s.values.push((
+                flag.into(),
+                FlagValue::NodeValueComposite {
+                    node: node.into(),
+                    value: v.into(),
+                },
+            ));
+            assert_eq!(
+                conditional::run_blocker("mr", "verify", &s).is_some(),
+                block
+            );
+        }
+    }
+}
+
+#[test]
+fn b15_import_supplies_export_policy() {
+    let mut st = FormState::default();
+    st.values.push((
+        "--from-import-json".into(),
+        FlagValue::Path("wallet.json".into()),
+    ));
+    let v = conditional::export_wallet(&st);
+    for flag in ["--scheme", "--descriptor"] {
+        assert_eq!(vis_of(&v, flag), Some(Visibility::Disabled));
+    }
+    st.values
+        .push(("--scheme".into(), FlagValue::Dropdown("bip84".into())));
+    assert!(conditional::run_blocker("mnemonic", "export-wallet", &st).is_some());
+}

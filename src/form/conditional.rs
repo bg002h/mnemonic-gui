@@ -597,6 +597,13 @@ pub fn convert(state: &FormState) -> FlagVisibility {
 /// the pair "Mutually-required-one-of." (Same posture would apply to any
 /// similar runtime pre-check in a future subcommand.)
 pub fn export_wallet(state: &FormState) -> FlagVisibility {
+    if state.has_value("--from-import-json") {
+        return vec![
+            ("--scheme", Visibility::Disabled),
+            ("--descriptor", Visibility::Disabled),
+            ("--taproot-internal-key", Visibility::Disabled),
+        ];
+    }
     let mut vis = Vec::new();
     let has_descriptor = state.has_value("--descriptor");
     let has_template = state.has_value("--scheme");
@@ -1367,6 +1374,31 @@ pub fn run_blocker(cli: &str, sub: &str, state: &FormState) -> Option<&'static s
     // auto-sort: the user sees where each card went before it is used.
     if crate::form::card_intake::unsorted_count(cli, sub, state) > 0 {
         return Some(crate::form::card_intake::UNSORTED_BLOCK);
+    }
+    if cli == "mr"
+        && state.values.iter().any(|(flag, row)| {
+            matches!(flag.as_str(), "--seed-language" | "--passphrase-file")
+                && matches!(row, FlagValue::NodeValueComposite { node, value }
+                if node.trim().is_empty() != value.is_empty())
+        })
+    {
+        return Some("Enter both a seed number and its language or file path, or clear the row.");
+    }
+    if cli == "mnemonic"
+        && sub == "export-wallet"
+        && state.has_value("--from-import-json")
+        && (state.has_value("--scheme") || state.has_value("--descriptor"))
+    {
+        return Some("Clear --from-import-json before changing the scheme or descriptor. Use only one source.");
+    }
+    if matches!(
+        (cli, sub),
+        ("me", "ndef" | "seal" | "sysw-pack") | ("mt", "encode" | "decode" | "verify" | "inspect")
+    ) && !state.has_value(STDIN_FIELD_KEY)
+        && !state.has_value("--in")
+        && !(cli == "me" && sub == "seal" && state.has_value("--plaintext"))
+    {
+        return Some("Enter the input or choose a file with --in.");
     }
     None
 }
