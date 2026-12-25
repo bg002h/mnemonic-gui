@@ -10,7 +10,7 @@ use mnemonic_gui::form::slot_editor::SlotSubkey;
 use mnemonic_gui::schema::{FlagValue, FormState};
 
 const TITLE: &str = "Confirm secret-bearing run";
-const MK1: &str = "mk1qpjpnypqqspfqejvv2gxvnrzw0za5zs4qs6c0na6c9yrj820h67ajelp4ac5czvh6w8u7ecttn5axqwqgs9mesak5g8twx6r8af7nl7kjgad";
+const MK1: &str = "mk1pp5nhspqpcqum5dru3eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpms3re96gd0lngh4st";
 
 fn press(h: &mut Window, label: &str) {
     h.query_all_by_label(label).last().unwrap_or_else(|| panic!("no {label}")).click();

@@ -175,7 +175,7 @@ fn public_rows_are_not_taken_for_a_secret() {
     ] {
         assert_eq!(rows_refusal(form, field, rows.iter().map(String::as_str)), None, "{form} {field}");
     }
-    let printed = "# mk1 (key card)\nmk1qpft0fpqqsq54h5uq6ux3r03zvzrtp70n877gye8lq205rc35qkd495j5c98p93w6vvwdjm78tt0dfnq0c57kstcjqp56yr736z9vwly7f04\nmk1qpft0fppsshdlmqzugt7p9w28s8q6sdhclmxn4vkm0wk2g278nqdf56cqm25h22vy7y7kpudgmpgy\nchunk-set-id: 2bd2d\n\n# md1\nmd1f2yz9pqpqpm6j8pqqxqqksts6yd7y25zp8lq205rc35qkd495j5xlq5qnsvhm029\nmd1f2yz9pqfs2wztza5ccum9huwkk76nxql3fadqh3yqrfkzzahlvqawdy7rpq0wejw\nmd1f2yz9pqshzzlsftj3upcx5rd787e5at9kmm4jjzh3ucr2dxkqxq4rerh7mvddscp";
+    let printed = "# mk1 (key card)\nmk1ppuyx5pqpcqnkmnzh2ux3r03zvzrtp70n877gye8lq205rc35qkd495j5c98p93w6vvwdjm78tt0dfnq0c57kstcjqp56sqsn5nsw0g5wk49\nmk1ppuyx5ppsshdlmqzugt7p9w28s8q6sdhclmxn4vkm0wk2g278nqdf56cqmss6j34dhevkgmgtgaa3\nchunk-set-id: e10d4\n\n# md1\nmd1f2yz9pqpqpm6j8pqqxqqksts6yd7y25zp8lq205rc35qkd495j5xlq5qnsvhm029\nmd1f2yz9pqfs2wztza5ccum9huwkk76nxql3fadqh3yqrfkzzahlvqawdy7rpq0wejw\nmd1f2yz9pqshzzlsftj3upcx5rd787e5at9kmm4jjzh3ucr2dxkqxq4rerh7mvddscp";
     assert!(!mnemonic_gui::secrets::text_has_secret_shape(printed), "printed cards");
     assert!(!mnemonic_gui::secrets::text_has_secret_shape(&[XPUB; 15].join("\n")), "15 keys");
     let mut h = window(CliTab::Mr, "units", FormState::default());

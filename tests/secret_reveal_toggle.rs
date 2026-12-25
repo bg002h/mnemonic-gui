@@ -593,7 +593,7 @@ fn clear_revealed_field_is_idempotent_on_empty() {
 #[test]
 fn unsorted_intake_card_disables_run_and_copy_and_notes_preview() {
     use mnemonic_gui::form::card_intake::INTAKE_KEY;
-    let mk = "mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x";
+    let mk = "mk1ppzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83uwje5l4wv2xvcs55r3l5";
     let mut h = app_on_sub("inspect");
     h.run();
     let disabled = |h: &Harness<'static, MnemonicGuiApp>, label: &str| {
