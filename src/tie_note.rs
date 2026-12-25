@@ -22,6 +22,7 @@ pub const NOT_COMPARED: &str =
 
 /// The lines of the window's own, where the program gives none.
 const SILENT: &str = "The program said nothing of a key card's wallet tie that this window can read: take the tie as not compared.";
+const EVERY_KEY: &str = "The policy card holds every key. The program compared the key cards with it and gave no warning on the wallets they name.";
 const NOT_ASKED: &str = "The card names a wallet, and no wallet was given to compare it with: --tie, --from-md1 or --from-md1-set.";
 const UNTIED_CARD: &str = "The card names no wallet, so there was no tie to compare.";
 
@@ -270,6 +271,26 @@ fn has_key_cards(
     }
 }
 
+/// Whether the program compared the key cards with a policy card that holds every
+/// key. It is silent then on cards that all name the wallet. No text of stdout
+/// leaves here.
+fn has_every_key(bin: crate::app::CliTab, verb: &str, stdout: &[u8], err: &str) -> bool {
+    use crate::app::CliTab::{Me, Mnemonic};
+    let out = String::from_utf8_lossy(stdout);
+    match (bin, verb) {
+        (Mnemonic, "restore") => {
+            let says = |t: &str| out.contains(t) || err.contains(t);
+            (says("cross-checked") || says("Cross-checked")) && !says("MISMATCH")
+        }
+        (Me, "bundle") => serde_json::from_str::<Value>(&out).is_ok_and(|v| {
+            v["key_slots"].as_u64().is_some_and(|n| n > 0)
+                && v["keyless_template"].as_bool() == Some(false)
+                && v["missing_keys"].as_array().is_none_or(Vec::is_empty)
+        }),
+        _ => false,
+    }
+}
+
 /// Read a run's output. stdout is read only for the commands that write of ties or
 /// plates there; for others it can be a secret.
 pub fn read(argv: &[String], exit_code: Option<i32>, stdout: &[u8], stderr: &[u8]) -> TieNote {
@@ -306,9 +327,13 @@ pub fn read(argv: &[String], exit_code: Option<i32>, stdout: &[u8], stderr: &[u8
     if let Some(bin) = bin.filter(|_| done && !note.warns && !note.not_compared) {
         if has_key_cards(bin, verb, args, &out, &err) && !named() {
             // V7: the policy holds the keys, and a line says that a card names none.
-            match note.lines.iter().any(|l| l.contains("names no wallet")) {
-                true => note.not_compared = true,
-                false => note.not_compared(SILENT),
+            // No line at all: every card names the wallet.
+            if note.lines.iter().any(|l| l.contains("names no wallet")) {
+                note.not_compared = true;
+            } else if has_every_key(bin, verb, stdout, &err) {
+                note.lines.push(EVERY_KEY.to_string());
+            } else {
+                note.not_compared(SILENT);
             }
         }
     }

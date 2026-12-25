@@ -131,6 +131,8 @@ pub struct MnemonicGuiApp {
     /// SPEC_gui_secret_from_file §3.1: every pending "Load from file…",
     /// shared through the ctx each frame; `on_exit` drains it.
     load_registry: crate::form::secret_file::LoadRegistry,
+    /// The cards that each tick on the wallet was given for (never saved).
+    wallet_ticks: crate::form::wallet_tick::WalletTicks,
 }
 
 impl MnemonicGuiApp {
@@ -372,6 +374,7 @@ impl MnemonicGuiApp {
             window_size: loaded.window_size,
             window_position: loaded.window_position,
             load_registry: crate::form::secret_file::LoadRegistry::new(),
+            wallet_ticks: Default::default(),
         }
     }
 
@@ -753,7 +756,7 @@ impl MnemonicGuiApp {
                         ui.label("Check the --out destination for the saved data. Verify the backup before relying on it.");
                     }
                     if verb("mnemonic", "restore") && args.iter().any(|a| a == "--md1" || a == "--md1-file") {
-                        ui.label("An md1 card omits the parent fingerprint. A restored xpub or tpub can have a zero parent fingerprint and look different. Compare the full policy, key origins and first receive address with your original wallet. Stop if they disagree.");
+                        ui.label("An md1 card omits the parent fingerprint. A restored xpub or tpub can have a zero parent fingerprint and look different. Compare the full policy, key origins and the first two receive addresses with your original wallet (--count 2 shows both). Stop if they disagree.");
                     }
                 }
                 if self.show_cmdline {
@@ -1125,6 +1128,9 @@ impl MnemonicGuiApp {
                     ) {
                         ui.weak(line);
                     }
+                    if let Some(line) = self.wallet_ticks.line(&key, flag.name) {
+                        ui.colored_label(egui::Color32::from_rgb(220, 165, 0), line);
+                    }
                     // v0.31.0: the archetype param form (summary line +
                     // schema-ordered params) renders directly under the
                     // --scheme dropdown's generic widget (SPEC §3).
@@ -1331,6 +1337,11 @@ impl MnemonicGuiApp {
             });
             if active_tab == CliTab::Mr {
                 self.mr_network = state.dropdown_value("--network").unwrap_or("").to_string();
+            }
+            // Before the command is read from the fields: a tick on the wallet
+            // that was given for other cards goes off.
+            if self.wallet_ticks.check(&key, sch, sub, state) {
+                ctx.request_repaint();
             }
             let bar_top = ui.cursor().top();
 

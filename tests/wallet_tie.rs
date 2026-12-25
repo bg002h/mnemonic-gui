@@ -209,6 +209,178 @@ fn gui_tie_boxes_are_never_kept() {
     }
 }
 
+const WENT_OFF: &str = "This box went off: a field that decides the wallet changed after you ticked it. Tick it again only if it holds for what the form says now.";
+
+/// A tick holds for the cards that stood there. When a card, a key, the seed or
+/// the file behind a path changes, the box goes off and the line under it says so.
+#[test]
+fn gui_tie_box_goes_off_when_the_cards_change() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("cards.txt");
+    std::fs::write(&file, "mk1x").unwrap();
+    let in_file = ("--from-mk1-file", FlagValue::Path(file.display().to_string()));
+    let was = |tab, name: &'static str, flag: &'static str, fields: Vec<(&'static str, FlagValue)>| (tab, name, flag, fields);
+    let forms = [
+        was(CliTab::Md, "address", "--accept-tie-mismatch", vec![("--from-mk1", text("mk1a"))]),
+        was(CliTab::Md, "descriptor", "--accept-tie-mismatch", vec![in_file]),
+        was(CliTab::Mnemonic, "restore", "--accept-tie-mismatch", vec![("--md1", text("md1a")), ("--cosigner", text("mk1a"))]),
+        was(CliTab::Mnemonic, "restore", "--allow-mismatch", vec![("--expect-fingerprint", text("73c5da0a"))]),
+        was(CliTab::Mnemonic, "bundle", "--untied", vec![("--scheme", FlagValue::Dropdown("bip84".into()))]),
+        was(CliTab::Mk, "encode", "--untied", vec![("--xpub", text(TPUB))]),
+        was(CliTab::Mr, "address", "--accept-stub-mismatch", vec![("--keys", text("@0=mk1a"))]),
+    ];
+    type Change = (&'static str, fn(&mut FormState));
+    let change: [Change; 5] = [
+        ("a card more", |st| {
+            let (of, mut card) = st.values[0].clone();
+            if let FlagValue::Text(t) | FlagValue::Path(t) = &mut card {
+                t.push('4');
+            }
+            st.values.push((of, card));
+        }),
+        ("a card changed", |st| match &mut st.values[0].1 {
+            FlagValue::Text(t) | FlagValue::Dropdown(t) | FlagValue::Path(t) => t.push('4'),
+            _ => unreachable!(),
+        }),
+        ("the last card gone", |st| {
+            st.values.remove(0);
+        }),
+        ("another network", |st| {
+            st.values.retain(|(k, _)| k != "--network");
+            st.values.push(("--network".into(), FlagValue::Dropdown("testnet".into())));
+        }),
+        ("the file rewritten", |_| ()),
+    ];
+    for (tab, name, flag, fields) in &forms {
+        let key = format!("{}:{name}", tab.bin_name());
+        let on = |h: &Harness<'static, MnemonicGuiApp>| {
+            h.state().form_state[&key].values.iter().any(|(k, v)| k == flag && *v == TICK)
+        };
+        for (what, how) in change {
+            let by_file = what == "the file rewritten";
+            if by_file && fields[0].0 != "--from-mk1-file" {
+                continue;
+            }
+            if what == "another network" && *tab == CliTab::Mk {
+                continue; // `mk encode` has none.
+            }
+            let schema = mnemonic_gui::form::render_emit::schema_for(*tab);
+            let first = sub(schema, name).flags.iter().find(|f| f.name == fields[0].0).unwrap();
+            if what == "a card more" && !first.repeating {
+                continue;
+            }
+            let mut v = fields.clone();
+            v.push((flag, TICK));
+            let mut h = form(*tab, name, FormState::from_pairs(v));
+            h.run();
+            assert!(on(&h), "{key} {flag}: off by itself");
+            assert!(h.query_by_label(WENT_OFF).is_none(), "{key} {flag}");
+
+            // How the answer is written decides no wallet.
+            let st = h.state_mut().form_state.get_mut(&key).unwrap();
+            st.values.push(("--json".into(), TICK));
+            st.values.push(("--count".into(), FlagValue::Number(3)));
+            h.run();
+            assert!(on(&h), "{key} {flag}: off after --json and --count");
+
+            how(h.state_mut().form_state.get_mut(&key).unwrap());
+            if by_file {
+                std::fs::write(&file, "mk1another").unwrap();
+            }
+            h.run();
+            assert!(!on(&h), "{key} {flag}, {what}: still ticked");
+            assert_eq!(h.query_all_by_label(WENT_OFF).count(), 1, "{key} {flag}, {what}: no word on it");
+
+            // Ticked again, it holds for these.
+            let st = h.state_mut().form_state.get_mut(&key).unwrap();
+            st.values.retain(|(k, _)| k != flag);
+            st.values.push((flag.to_string(), TICK));
+            h.run();
+            assert!(on(&h), "{key} {flag}, {what}: it cannot be ticked again");
+            assert!(h.query_by_label(WENT_OFF).is_none(), "{key} {flag}, {what}");
+        }
+    }
+}
+
+/// A seed and a slot row decide the wallet too, and a form that was left and
+/// changed meanwhile does not keep its tick.
+#[test]
+fn gui_tie_box_goes_off_when_a_seed_or_a_slot_changes() {
+    use mnemonic_gui::form::slot_editor::{SlotRow, SlotSubkey};
+    let off = |h: &Harness<'static, MnemonicGuiApp>, key: &str, flag: &str| {
+        !h.state().form_state[key].values.iter().any(|(k, v)| k == flag && *v == TICK)
+    };
+    let from = |words: &str| text(&format!("phrase={words}"));
+    let mut h = form(CliTab::Mnemonic, "restore", FormState::from_pairs(vec![
+        ("--from", from("zoo")), ("--cosigner", text("mk1a")), ("--accept-tie-mismatch", TICK),
+    ]));
+    let st = h.state_mut().form_state.get_mut("mnemonic:restore").unwrap();
+    st.values.retain(|(k, _)| k != "--from");
+    st.values.push(("--from".into(), from("abandon")));
+    h.run();
+    assert!(off(&h, "mnemonic:restore", "--accept-tie-mismatch"), "another seed");
+
+    let mut h = form(CliTab::Mnemonic, "bundle", FormState::from_pairs(vec![("--untied", TICK)]));
+    let row = SlotRow { index: 0, subkey: SlotSubkey::Xpub, value: TPUB.into() };
+    h.state_mut().form_state.get_mut("mnemonic:bundle").unwrap().slots.rows.push(row);
+    h.run();
+    assert!(off(&h, "mnemonic:bundle", "--untied"), "another slot");
+
+    let mut h = form(CliTab::Md, "address", FormState::from_pairs(vec![("--from-mk1", text("mk1a")), ("--accept-tie-mismatch", TICK)]));
+    h.state_mut().active_subcommand.insert(CliTab::Md, "descriptor".into());
+    h.run();
+    h.state_mut().form_state.get_mut("md:address").unwrap().values.push(("--from-mk1".into(), text("mk1b")));
+    h.state_mut().active_subcommand.insert(CliTab::Md, "address".into());
+    h.run();
+    assert!(off(&h, "md:address", "--accept-tie-mismatch"), "changed while another form stood there");
+}
+
+/// Two wallets of the same keys can share the first address.
+#[test]
+fn gui_restore_hint_asks_for_two_addresses() {
+    let h = after_args(CliTab::Mnemonic, "restore", &["--md1", "md1x"], "x\n", "");
+    let hint = "Compare the full policy, key origins and the first two receive addresses with your original wallet (--count 2 shows both). Stop if they disagree.";
+    assert!(h.query_by_label_contains(hint).is_some());
+}
+
+/// A policy card that holds every key: `mnemonic restore` compares the keys of the
+/// key cards with it, and speaks of a tie only when a card names no wallet or
+/// another. Its silence is no missing comparison.
+#[test]
+fn gui_restore_with_every_key_on_the_policy_card() {
+    let args = &["--md1", "md1x", "--cosigner", "@1=mk1x"][..];
+    let line = "The policy card holds every key. The program compared the key cards with it and gave no warning on the wallets they name.";
+    let row = "  cosigner @1: b8688df1 [48'/1'/0'/2']  cross-checked\n";
+    let partial = "PARTIAL: cross-checked 1/2 cosigners; positions @0 were NOT independently verified — confirm their fingerprints against your records before importing\n";
+    for (out, err) in [(row, ""), (row, partial), ("wpkh(x)\n", partial), (r#"{"cosigner_keys":[{"note":"cross-checked"}]}"#, "")] {
+        let h = after_args(CliTab::Mnemonic, "restore", args, out, err);
+        assert!(h.query_by_label(DONE).is_some(), "{out}{err}");
+        assert!(h.query_by_label(line).is_some(), "{out}{err}");
+    }
+    // A key that is not the policy card's was let through: not a word of comfort.
+    let over = "✗ MISMATCH (overridden): a supplied cross-check key does NOT match the md1 wallet\n";
+    let h = after_args(CliTab::Mnemonic, "restore", args, row, over);
+    assert!(h.query_by_label(NOT_COMPARED).is_some() && h.query_by_label(line).is_none());
+    // A card that names none keeps the program's note.
+    let none = "note: key card 3538b names no wallet; its key is one of this wallet's\n";
+    let h = after_args(CliTab::Mnemonic, "restore", args, row, none);
+    assert!(h.query_by_label(NOT_COMPARED).is_some() && h.query_by_label(line).is_none());
+    // `me bundle` is silent there too, and its manifest says that every key is on the card.
+    let manifest = |slots: u8, more: &str| {
+        format!(r#"{{"key_slots":{slots},"keyless_template":false{more},"sets":[{{"kind":"mk1"}}],"plates":[{{"kind":"mk1-chunk"}}]}}"#)
+    };
+    let h = after_args(CliTab::Me, "bundle", &[], &manifest(2, ""), "");
+    assert!(h.query_by_label(DONE).is_some() && h.query_by_label(line).is_some());
+    // No policy card, one that lacks a key, one without keys.
+    for out in [manifest(0, ""), manifest(2, r#","missing_keys":[{}]"#), manifest(2, "").replace("false", "true")] {
+        let h = after_args(CliTab::Me, "bundle", &[], &out, "");
+        assert!(h.query_by_label(NOT_COMPARED).is_some() && h.query_by_label(line).is_none(), "{out}");
+    }
+    // The keyless way says which wallet the keys make; without that it is silent.
+    let h = after_args(CliTab::Mnemonic, "restore", args, "multisig wallet completed from template:\n", "wallet-id (completed): 00\n");
+    assert!(h.query_by_label(NOT_COMPARED).is_some() && h.query_by_label(line).is_none());
+}
+
 /// Without a key card there is no tie to accept.
 #[test]
 fn gui_accept_box_is_off_without_key_cards() {

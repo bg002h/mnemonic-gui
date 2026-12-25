@@ -24,6 +24,7 @@ pub mod secret_model;
 pub mod stdin_field;
 pub mod slot_model;
 pub mod tree_model;
+pub mod wallet_tick;
 
 // ── egui-gated form-widget renderers (default-on `gui` feature) ─────────────
 #[cfg(feature = "gui")]
