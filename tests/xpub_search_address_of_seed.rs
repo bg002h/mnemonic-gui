@@ -805,3 +805,26 @@ fn aos_form_built_plans_run_against_the_binary() {
         }
     }
 }
+
+#[test]
+fn address_of_seed_json_matches_bip44_receive_zero() {
+    // Toolkit docs/technical-manual/transcripts/md1-address-bip44-receive0.out
+    // and src/30-address-derivation/32-shape-coverage.md (BIP44).
+    let address = "1LqBGSKuX5yYUonjxT5qGfpUsXKYYWeabA";
+    let output = std::process::Command::new(std::env::var_os("MNEMONIC_BIN").expect("MNEMONIC_BIN"))
+        .args(["xpub-search", "address-of-seed", "--phrase", "@env:AOS_TEST",
+               "--target-address", address, "--number-of-accounts", "1", "--json"])
+        .env("AOS_TEST", PHRASE)
+        .output().unwrap();
+    assert!(output.status.success());
+    let doc: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(doc["schema_version"], "1");
+    assert_eq!(doc["mode"], "address-of-seed");
+    assert_eq!(doc["result"], "match");
+    assert_eq!(doc["wallets"].as_array().unwrap().len(), 1);
+    let wallet = &doc["wallets"][0];
+    assert_eq!(wallet["script_type"], "p2pkh");
+    assert_eq!(wallet["slots"][0]["origin_path"], "m/44'/0'/0'");
+    assert_eq!(wallet["targets"][0]["address"], address);
+    assert_eq!(wallet["targets"][0]["paths"][0]["path"], "m/44'/0'/0'/0/0");
+}
