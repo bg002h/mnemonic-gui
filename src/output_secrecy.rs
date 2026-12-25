@@ -26,6 +26,11 @@ clear it. Copy only if you mean to.";
 pub const WRITE_IT_DOWN_NOTE: &str = "Tick reveal to see the passphrase, then write it down now \
 and keep it apart from the machine.";
 
+/// The same for the new phrase of `ms hashlock --random-phrase`, which must
+/// never serve as a passphrase.
+pub const WRITE_PHRASE_DOWN_NOTE: &str = "Tick reveal to see the new phrase, then write it down now. \
+It is shown only this once. Keep it apart from the machine.";
+
 /// Conceal length, word boundaries and line breaks too.
 pub fn mask_text(s: &str) -> String {
     if s.is_empty() {
@@ -67,6 +72,11 @@ pub fn classify(argv: &[String]) -> OutputSecrecy {
             mask_stdout: true,
             mask_stderr: true,
             ..Default::default()
+        },
+        SecretOutput::StdoutAndStderrOnce(flag) => OutputSecrecy {
+            mask_stdout: true,
+            mask_stderr: true,
+            force_stderr: rest.iter().any(|a| a == flag),
         },
         SecretOutput::StderrPassphrase => OutputSecrecy {
             mask_stderr: true,

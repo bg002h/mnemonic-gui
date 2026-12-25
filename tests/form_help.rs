@@ -13,7 +13,7 @@ fn help(schema: &Schema, sub: &str, flag: &str) -> &'static str {
 }
 #[test]
 fn restore_time_is_conditional() {
-    assert!(help(&mnemonic::SCHEMA, "restore", "--accept-search-time")
+    assert!(help(&mnemonic::SCHEMA, "restore", "--allow-search-time")
         .contains("when a multisig search runs"));
 }
 #[test]

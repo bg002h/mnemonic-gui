@@ -97,8 +97,8 @@ fn version_gate_on_the_new_clis_with_and_without_a_commit_suffix_and_on_a_mismat
     let p = mt_secret_plan();
     assert!(p.has_secrets());
     // the pinned version, bare and with a commit suffix, passes
-    assert_eq!(gate_run(&p, |_| Ok("mt 0.5.0\n".into())), Ok(()));
-    assert_eq!(gate_run(&p, |_| Ok("mt 0.5.0 (abc1234 2026-11-30)\n".into())), Ok(()));
+    assert_eq!(gate_run(&p, |_| Ok("mt 0.6.0\n".into())), Ok(()));
+    assert_eq!(gate_run(&p, |_| Ok("mt 0.6.0 (abc1234 2026-11-30)\n".into())), Ok(()));
     // older, or another program: a run is refused
     assert!(gate_run(&p, |_| Ok("mt 0.4.0\n".into())).is_err());
     assert!(gate_run(&p, |_| Ok("mt-st 1.7\n".into())).is_err());
@@ -114,9 +114,9 @@ fn version_gate_on_the_new_clis_with_and_without_a_commit_suffix_and_on_a_mismat
     .expect("planned");
     assert!(!plain.has_secrets());
     assert!(gate_run(&plain, |_| Ok("mt 0.4.0\n".into())).is_err());
-    assert_eq!(gate_run(&plain, |_| Ok("mt 0.5.0\n".into())), Ok(()));
+    assert_eq!(gate_run(&plain, |_| Ok("mt 0.6.0\n".into())), Ok(()));
     // A candidate for the same release is still below the stable floor.
-    assert!(gate_run(&p, |_| Ok("mt 0.5.0-rc.1".into())).is_err());
+    assert!(gate_run(&p, |_| Ok("mt 0.6.0-rc.1".into())).is_err());
     assert!(check_reported("mr 0.1.0-alpha.3", "mr 0.1.0-alpha.1").is_err());
     assert!(check_reported("mr 0.1.0-alpha.3", "mr 0.1.0-alpha.3").is_ok());
 }

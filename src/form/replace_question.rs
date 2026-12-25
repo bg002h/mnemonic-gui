@@ -84,7 +84,7 @@ pub fn before_run(cli: &str, sub: &str, flags: &[FlagSchema], argv: &[String]) -
         match on_existing(cli, sub, flag) {
             Some(OnExisting::Never) => return BeforeRun::Stop(path),
             Some(OnExisting::ReplaceFlag { never_with }) => {
-                if never_with.is_some_and(has) {
+                if never_with.iter().any(|token| has(token)) {
                     return BeforeRun::Stop(path);
                 }
                 if !has(REPLACE_FLAG) {

@@ -10,7 +10,10 @@
 //! `tests/conditional_visibility.rs` enumerates EVERY active constraint
 //! as a discrete test cell — drift surfaces as a test failure.
 
-use crate::schema::{FlagValue, FlagVisibility, FormState, Visibility};
+use crate::form::invocation::{is_at_default, is_gui_managed_flag};
+use crate::schema::{
+    FlagSchema, FlagValue, FlagVisibility, FormState, SubcommandSchema, Visibility,
+};
 
 /// SPEC §6.10.7 single-sig template set, mirrored from
 /// `mnemonic-toolkit::CliTemplate::is_multisig()` source-of-truth at
@@ -1276,11 +1279,11 @@ pub fn md_decompose(state: &FormState) -> FlagVisibility {
 }
 
 /// B5 `ms hashlock`: exactly ONE source — the `<ms1>` plate, the phrase,
-/// `--hex`, `--in` or `--random` — the first filled wins and the others grey
-/// out (R0 M6; otherwise phrase + hex would reach the planner's `two-stdin`
-/// refusal instead of "exactly one source"). `--random` requires `--out`
-/// ("--random needs --out FILE", exit 64). `--method` and `--emit-record` are
-/// phrase-source only ("--emit-record needs a phrase", exit 64).
+/// `--hex`, `--in`, `--random` or `--random-phrase` — the first filled wins and
+/// the others grey out (R0 M6; otherwise phrase + hex would reach the planner's
+/// `two-stdin` refusal instead of "exactly one source"). The two random ones
+/// require `--out` ("--random needs --out FILE", exit 64). `--method` and
+/// `--emit-record` are for a phrase only ("--emit-record needs a phrase", exit 64).
 pub fn ms_hashlock(state: &FormState) -> FlagVisibility {
     let mut vis = ms_one_input_source(
         state,
@@ -1290,22 +1293,26 @@ pub fn ms_hashlock(state: &FormState) -> FlagVisibility {
             "--hex",
             "--in",
             "--random",
+            "--random-phrase",
         ],
         true,
     );
-    // ms refuses `--replace` with `--random` (exit 64). A `--random` that
-    // another source greys out does not run, so it takes nothing away.
-    let random_runs = state.has_value("--random")
-        && !vis.contains(&("--random", Visibility::Disabled));
+    // ms refuses `--replace` with `--random` and `--random-phrase` (exit 64).
+    // One that another source greys out does not run, so it takes nothing away.
+    let runs = |name: &'static str| {
+        state.has_value(name) && !vis.contains(&(name, Visibility::Disabled))
+    };
+    let new_phrase = runs("--random-phrase");
+    let random_runs = runs("--random") || new_phrase;
     if random_runs {
         vis.push(("--replace", Visibility::Disabled));
     }
     let phrase_wins = !state.has_value("positional:ms1") && state.has_value("--hashlock-phrase");
-    if !phrase_wins {
+    if !phrase_wins && !new_phrase {
         vis.push(("--method", Visibility::Disabled));
         vis.push(("--emit-record", Visibility::Disabled));
     }
-    if state.has_value("--random") && !state.has_value("--out") {
+    if random_runs && !state.has_value("--out") {
         vis.push(("--out", Visibility::Required));
     }
     vis
@@ -1342,6 +1349,10 @@ fn bad_search_path(state: &FormState) -> bool {
 /// puts a sha256 record on stdout (the F-553 pipe hazard), so the "(choose)"
 /// sentinel is not a default. `None` = Run may proceed.
 pub fn run_blocker(cli: &str, sub: &str, state: &FormState) -> Option<&'static str> {
+    choice_blocker(cli, sub, state).or_else(|| input_blocker(cli, sub, state))
+}
+
+fn choice_blocker(cli: &str, sub: &str, state: &FormState) -> Option<&'static str> {
     if cli == "ms" && sub == "hashlock" {
         let kind = state.dropdown_value("--kind").unwrap_or("");
         if kind.is_empty() {
@@ -1430,6 +1441,25 @@ pub fn run_blocker(cli: &str, sub: &str, state: &FormState) -> Option<&'static s
     if crate::form::card_intake::unsorted_count(cli, sub, state) > 0 {
         return Some(crate::form::card_intake::UNSORTED_BLOCK);
     }
+    if cli == "mnemonic"
+        && sub == "export-wallet"
+        && state.has_value("--from-import-json")
+        && (state.has_value("--scheme") || state.has_value("--descriptor"))
+    {
+        return Some("Clear --from-import-json before changing the scheme or descriptor. Use only one source.");
+    }
+    // convert.rs::needs_env_sentinel_resolution only resolves secret nodes.
+    if cli == "mnemonic" && sub == "convert" && state.values.iter().any(|(name,row)| {
+        name == "--from" && matches!(row, FlagValue::NodeValueComposite { node, value }
+            if matches!(node.as_str(), "xpub" | "fingerprint") && value.starts_with("@env:"))
+    }) {
+        return Some("Convert needs the public xpub or fingerprint itself. It cannot read that node from an environment variable.");
+    }
+    None
+}
+
+/// The stops for an input that is missing or malformed. They name no row.
+fn input_blocker(cli: &str, sub: &str, state: &FormState) -> Option<&'static str> {
     if cli == "mr"
         && state.values.iter().any(|(flag, row)| {
             matches!(flag.as_str(), "--seed-language" | "--passphrase-file")
@@ -1439,22 +1469,8 @@ pub fn run_blocker(cli: &str, sub: &str, state: &FormState) -> Option<&'static s
     {
         return Some("Enter both a seed number and its language or file path, or clear the row.");
     }
-    if cli == "mnemonic"
-        && sub == "export-wallet"
-        && state.has_value("--from-import-json")
-        && (state.has_value("--scheme") || state.has_value("--descriptor"))
-    {
-        return Some("Clear --from-import-json before changing the scheme or descriptor. Use only one source.");
-    }
     if cli == "mnemonic" && sub == "xpub-search-address-of-seed" && bad_search_path(state) {
         return Some("Check --add-path. Use a path such as m/0h or m/84h/0h/account'.");
-    }
-    // convert.rs::needs_env_sentinel_resolution only resolves secret nodes.
-    if cli == "mnemonic" && sub == "convert" && state.values.iter().any(|(name,row)| {
-        name == "--from" && matches!(row, FlagValue::NodeValueComposite { node, value }
-            if matches!(node.as_str(), "xpub" | "fingerprint") && value.starts_with("@env:"))
-    }) {
-        return Some("Convert needs the public xpub or fingerprint itself. It cannot read that node from an environment variable.");
     }
     let has_source = state.has_value(STDIN_FIELD_KEY) || state.has_value("--in")
         || (cli == "me" && sub == "seal" && state.has_value("--plaintext"));
@@ -1468,13 +1484,16 @@ pub fn run_blocker(cli: &str, sub: &str, state: &FormState) -> Option<&'static s
     None
 }
 
-/// Why Run and Copy are off, if they are: [`run_blocker`], then a field of the
-/// form that the command would leave out without a word.
+/// Why Run and Copy are off, if they are: a choice to make, a field the
+/// program would not use, a field or row the command would leave out without a
+/// word (it is named, so it comes before the stops that name none), then
+/// `input_blocker`.
 pub fn run_block_text(cli: &str, sub: &str, state: &FormState) -> Option<String> {
-    run_blocker(cli, sub, state)
+    choice_blocker(cli, sub, state)
         .map(str::to_string)
         .or_else(|| not_used_blocker(cli, sub, state))
         .or_else(|| left_out_blocker(cli, sub, state))
+        .or_else(|| input_blocker(cli, sub, state).map(str::to_string))
 }
 
 /// Review of #111: beside a descriptor that holds its own keys, or an import
@@ -1725,6 +1744,42 @@ pub fn form_notices(cli: &str, sub: &str, state: &FormState) -> Vec<&'static str
     out
 }
 
+/// The fields that hold a value the command goes without, because another field
+/// greys them out or hides them. They keep the value, so the form names them.
+pub fn not_in_command(sub: &SubcommandSchema, state: &FormState) -> Option<String> {
+    let vis = sub.conditional.map(|f| f(state)).unwrap_or_default();
+    let off = |name: &str| {
+        vis.iter()
+            .find(|(k, _)| *k == name)
+            .is_some_and(|(_, v)| matches!(v, Visibility::Hidden | Visibility::Disabled))
+    };
+    let at_default = |flag: &FlagSchema| {
+        let mut rows = state.values.iter().filter(|(k, _)| k == flag.name).peekable();
+        rows.peek().is_some() && rows.all(|(_, v)| is_at_default(flag, v))
+    };
+    let flags = sub.flags.iter().filter(|f| {
+        !is_gui_managed_flag(f.name)
+            && (f.name != "--slot" || !sub.allows_slots)
+            && off(f.name)
+            && state.has_value(f.name)
+            && !at_default(f)
+    });
+    let mut names: Vec<&str> = flags.map(|f| f.name).collect();
+    for (i, p) in sub.positional_args.iter().enumerate() {
+        let key = format!("positional:{}", p.name);
+        if off(&key) && (state.has_value(&key) || (!p.secret && state.has_positional(i))) {
+            names.push(p.name);
+        }
+    }
+    let them = if names.len() == 1 { "it" } else { "them" };
+    (!names.is_empty()).then(|| {
+        format!(
+            "Filled in but not in the command: {}. Another field switches {them} off.",
+            names.join(", ")
+        )
+    })
+}
+
 // ─── mt / me tabs (SPEC_gui_mr_mt_me_tabs.md §3, §4.1) ──────────────────────
 
 /// The reserved `secret_widgets` key of a `stdin_secret` verb's one
@@ -1770,13 +1825,9 @@ pub fn mt_encode(state: &FormState) -> FlagVisibility {
     vis
 }
 
-/// `mt decode` / `mt inspect`: ask a node by themselves; `--transaction` is
-/// `verify`'s (decode and inspect refuse it, 64), so the form hides it.
+/// `mt decode` / `mt inspect`: ask a node by themselves.
 pub fn mt_decode(state: &FormState) -> FlagVisibility {
-    let mut vis = vec![
-        (NEVER_OFFERED, Visibility::Hidden),
-        ("--transaction", Visibility::Hidden),
-    ];
+    let mut vis = vec![(NEVER_OFFERED, Visibility::Hidden)];
     stdin_vs_in(state, &mut vis);
     node_pair(state, &mut vis);
     vis
@@ -1787,13 +1838,9 @@ pub fn mt_inspect(state: &FormState) -> FlagVisibility {
     mt_decode(state)
 }
 
-/// `mt verify` never asks a node and refuses `--bitcoin-cli` and `--offline` (64).
+/// `mt verify` never asks a node.
 pub fn mt_verify(state: &FormState) -> FlagVisibility {
-    let mut vis = vec![
-        (NEVER_OFFERED, Visibility::Hidden),
-        ("--bitcoin-cli", Visibility::Hidden),
-        ("--offline", Visibility::Hidden),
-    ];
+    let mut vis = vec![(NEVER_OFFERED, Visibility::Hidden)];
     stdin_vs_in(state, &mut vis);
     vis
 }

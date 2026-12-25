@@ -173,15 +173,15 @@ constellation installer, install each one separately, at the tags that
 release pins (its `pinned-upstream.toml`):
 
 ```sh
-cargo install --locked --git https://github.com/bg002h/mnemonic-toolkit     --tag mnemonic-toolkit-v0.113.0           mnemonic-toolkit
-cargo install --locked --git https://github.com/bg002h/descriptor-mnemonic  --tag descriptor-mnemonic-md-cli-v0.25.0  md-cli
-cargo install --locked --git https://github.com/bg002h/mnemonic-secret      --tag ms-cli-v0.26.0                      ms-cli
-cargo install --locked --git https://github.com/bg002h/mnemonic-key         --tag mk-cli-v0.21.0                      mk-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-toolkit     --tag mnemonic-toolkit-v0.115.0           mnemonic-toolkit
+cargo install --locked --git https://github.com/bg002h/descriptor-mnemonic  --tag descriptor-mnemonic-md-cli-v0.27.0  md-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-secret      --tag ms-cli-v0.28.0                      ms-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-key         --tag mk-cli-v0.23.0                      mk-cli
 # mr: no release archive; cargo builds it from the source
-cargo install --locked --git https://github.com/bg002h/mnemonic-refugium    --tag mr-cli-v0.1.0-alpha.4               mr-cli
-cargo install --locked --git https://github.com/bg002h/mnemonic-transaction --tag mt-cli-v0.5.0                       mt-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-refugium    --tag mr-cli-v0.1.0-alpha.7               mr-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-transaction --tag mt-cli-v0.6.0                       mt-cli
 # me: prefer the release archive (it carries the me-preview sidecar that `me bundle --preview` needs)
-cargo install --locked --git https://github.com/bg002h/mnemonic-engrave     --tag v0.16.0                             mnemonic-engrave
+cargo install --locked --git https://github.com/bg002h/mnemonic-engrave     --tag v0.17.0                             mnemonic-engrave
 ```
 
 **Upgrading the GUI alone is not enough.** Before every Run, the GUI asks the

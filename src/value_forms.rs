@@ -98,7 +98,7 @@ pub fn value_form(form: &str, field: &str) -> Option<ValueForm> {
 
         (
             _,
-            "--accept-search-time" | "--account" | "--address-type" | "--child" | "--count" | "--destroyed"
+            "--allow-search-time" | "--account" | "--address-type" | "--child" | "--count" | "--destroyed"
             | "--digest" | "--electrum-language" | "--epochs" | "--expect" | "--feerate" | "--group"
             | "--grown" | "--held" | "--import" | "--index" | "--input-value" | "--kits-updated" | "--lead"
             | "--min-lead" | "--next" | "--range" | "--root-letters" | "--scheme" | "--script-type" | "--seat"

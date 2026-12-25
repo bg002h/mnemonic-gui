@@ -126,13 +126,10 @@ const EXPECTED: &[(&str, &str, &str, PathDialog)] = &[
     ("mt", "encode", "--out", S),
     ("mt", "decode", "--bitcoin-cli", O),
     ("mt", "decode", "--in", O),
-    ("mt", "decode", "--transaction", O),
-    ("mt", "verify", "--bitcoin-cli", O),
     ("mt", "verify", "--in", O),
     ("mt", "verify", "--transaction", O),
     ("mt", "inspect", "--bitcoin-cli", O),
     ("mt", "inspect", "--in", O),
-    ("mt", "inspect", "--transaction", O),
     ("me", "ndef", "--in", O),
     ("me", "ndef", "--out", S),
     ("me", "bundle", "--in", O),
@@ -181,7 +178,7 @@ fn every_path_flag_declares_its_dialog() {
     for k in expected.keys() {
         assert!(actual.contains_key(k), "EXPECTED row {k:?} is no Path flag");
     }
-    assert_eq!(actual.len(), 98, "the Path-flag census moved");
+    assert_eq!(actual.len(), 95, "the Path-flag census moved");
 }
 
 /// Every flag the CLI writes to is a Save or Directory dialog, never Open:
@@ -660,7 +657,7 @@ fn pinned_help_agrees_with_every_path_dialog() {
         }
     }
     assert_eq!(
-        checked, 98,
+        checked, 95,
         "every Path flag checked against its pinned help"
     );
     assert!(

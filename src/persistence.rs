@@ -736,7 +736,8 @@ fn is_earlier_preset(
 /// `build-descriptor --archetype` → `--scheme`; `md compose --preset` →
 /// `--scheme`; `md compose --path` → `--spend-path` (md-cli v0.23.0);
 /// `ms derive --template` → `--origin-path`; and `export-wallet` / `restore`
-/// `--output` → `--out` (toolkit 0.113.0, which dropped the old spelling). The
+/// `--output` → `--out` (toolkit 0.113.0, which dropped the old spelling), and
+/// their `--accept-search-time` → `--allow-search-time` (toolkit 0.115.0). The
 /// other CLIs' old spellings are hidden aliases, but the GUI looks values up by the
 /// schema's flag name, so an autosave written before the rename would
 /// otherwise lose the user's choice (the old entry is an unknown flag:
@@ -753,6 +754,8 @@ pub const LEGACY_FLAG_RENAMES: &[(&str, &str, &str)] = &[
     ("ms:derive", "--template", "--origin-path"),
     ("mnemonic:export-wallet", "--output", "--out"),
     ("mnemonic:restore", "--output", "--out"),
+    ("mnemonic:restore", "--accept-search-time", "--allow-search-time"),
+    ("mnemonic:verify-bundle", "--accept-search-time", "--allow-search-time"),
 ];
 
 /// Load-time rename of [`LEGACY_FLAG_RENAMES`] keys in the persisted

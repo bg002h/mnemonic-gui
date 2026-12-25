@@ -186,11 +186,14 @@ fn each_form_is_decided_by_its_program() {
         assert_eq!(decide(mn, sub, flag, &[], &p), stop, "{sub}");
     }
     assert_eq!(decide(ms, "split", "--out", &[], &p), stop);
-    assert_eq!(decide(ms, "hashlock", "--out", &["--random"], &p), stop);
-    assert_eq!(
-        decide(ms, "hashlock", "--out", &["--random", "--replace"], &p),
-        stop
-    );
+    for random in ["--random", "--random-phrase"] {
+        assert_eq!(decide(ms, "hashlock", "--out", &[random], &p), stop, "{random}");
+        assert_eq!(
+            decide(ms, "hashlock", "--out", &[random, "--replace"], &p),
+            stop,
+            "{random}"
+        );
+    }
     for sub in ["encode", "decode", "repair", "combine", "hashlock"] {
         assert_eq!(decide(ms, sub, "--out", &[], &p), ask(true), "{sub}");
         assert_eq!(decide(ms, sub, "--out", &["--replace"], &p), quiet, "{sub}");

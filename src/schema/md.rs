@@ -260,6 +260,7 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    crate::schema::ACCEPT_COIN_TYPE_MISMATCH_FLAG,
 ];
 
 const ENCODE_POSITIONALS: &[PositionalArgSchema] = &[PositionalArgSchema {
@@ -694,6 +695,7 @@ const ADDRESS_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    crate::schema::ACCEPT_COIN_TYPE_MISMATCH_FLAG,
 ];
 
 const ADDRESS_POSITIONALS: &[PositionalArgSchema] = &[PositionalArgSchema {
@@ -1070,6 +1072,7 @@ const DESCRIPTOR_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    crate::schema::ACCEPT_COIN_TYPE_MISMATCH_FLAG,
 ];
 
 const DESCRIPTOR_POSITIONALS: &[PositionalArgSchema] = &[PositionalArgSchema {
@@ -1125,6 +1128,7 @@ const DECOMPOSE_FLAGS: &[FlagSchema] = &[
         default_value: Some("mainnet"),
         global: false,
     },
+    crate::schema::ACCEPT_COIN_TYPE_MISMATCH_FLAG,
 ];
 
 const DECOMPOSE_POSITIONALS: &[PositionalArgSchema] = &[PositionalArgSchema {
@@ -1274,6 +1278,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 
 pub const SCHEMA: Schema = Schema {
     cli_name: "md",
-    pinned_version: "md 0.25.0",
+    pinned_version: "md 0.27.0",
     subcommands: SUBCOMMANDS,
 };

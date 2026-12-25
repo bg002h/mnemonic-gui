@@ -245,9 +245,10 @@ fn check(cli: &str) {
                 if !(code == 0 && new) {
                     wrong.push(format!("{name}: with {REPLACE_FLAG}: exit {code}: {err}"));
                 }
-                if let Some(token) = never_with {
-                    assert_eq!(token, "--random", "{name}: no recipe for {token}");
-                    let (args, stdin) = recipe(d.path(), &program, cli, row.sub, row.flag, true);
+                for token in never_with {
+                    let (mut args, stdin) = recipe(d.path(), &program, cli, row.sub, row.flag, true);
+                    let at = args.iter().position(|a| a == "--random").expect("the recipe is a random one");
+                    args[at] = token.to_string();
                     for extra in [&[][..], &[REPLACE_FLAG][..]] {
                         let (code, err, new) = attempt(&program, d.path(), &args, &stdin, extra, true);
                         if code == 0 || new {

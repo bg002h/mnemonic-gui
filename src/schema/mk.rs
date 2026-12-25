@@ -1,4 +1,4 @@
-//! Pinned schema for the `mk` CLI (mk-cli-v0.21.0).
+//! Pinned schema for the `mk` CLI (mk-cli-v0.23.0).
 //!
 //! Scope: `inspect` (from v0.1) plus `encode`, `decode`, `verify`, `vectors`;
 //! `repair` (backfilled into the mirror at v0.6 — it shipped in v0.4 but was
@@ -130,6 +130,16 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
+        name: "--path-exact",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Take an origin path as it stands, also when it begins with 44, 45, 48, 49, 84, 86 or 87 and the purpose, coin type, account or (for 48) script type has no hardening mark (`h` or `'`); under 45 only the purpose counts. Without this such a path is refused (exit 2). Such a wallet is one that no other wallet program shows by itself.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
         name: "--in",
         kind: FlagKind::Path {
             stdio_sentinel: false,
@@ -235,6 +245,7 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    crate::schema::ACCEPT_COIN_TYPE_MISMATCH_FLAG,
 ];
 
 const ENCODE_POSITIONALS: &[PositionalArgSchema] = &[];
@@ -493,6 +504,7 @@ const ADDRESS_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    crate::schema::ACCEPT_COIN_TYPE_MISMATCH_FLAG,
 ];
 
 const ADDRESS_POSITIONALS: &[PositionalArgSchema] = &[PositionalArgSchema {
@@ -673,6 +685,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 
 pub const SCHEMA: Schema = Schema {
     cli_name: "mk",
-    pinned_version: "mk 0.21.0",
+    pinned_version: "mk 0.23.0",
     subcommands: SUBCOMMANDS,
 };

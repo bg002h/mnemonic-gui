@@ -139,7 +139,17 @@ pub enum SecretOutput {
     /// stdout and stderr both may carry the secret (`ms hashlock`: the preimage
     /// card on stderr in text mode, the preimage in the JSON on stdout with `--json`).
     StdoutAndStderr,
+    /// [`Self::StdoutAndStderr`], and when this flag is given stderr carries a
+    /// new secret, shown once (`ms hashlock --random-phrase`).
+    StdoutAndStderrOnce(&'static str),
 }
+
+/// The override of the coin-type refusal of `md`, `mk` and `me`. The toolkit
+/// spells it `--allow-` (`mnemonic::ALLOW_COIN_TYPE_MISMATCH_FLAG`). GUI-managed.
+pub(crate) const ACCEPT_COIN_TYPE_MISMATCH_FLAG: FlagSchema = FlagSchema {
+    name: crate::form::invocation::ACCEPT_COIN_TYPE_MISMATCH,
+    ..mnemonic::ALLOW_COIN_TYPE_MISMATCH_FLAG
+};
 
 /// Positional argument schema (no `--name` prefix). Phase 6.
 pub struct PositionalArgSchema {

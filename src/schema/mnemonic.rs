@@ -371,14 +371,14 @@ pub(crate) const ALLOW_ARGV_SECRET_FLAG: FlagSchema = FlagSchema {
     global: true,
 };
 
-// Network rule (toolkit Spec B unit 8a): `--accept-coin-type-mismatch` takes
+// Network rule (toolkit Spec B unit 8a): `--allow-coin-type-mismatch` takes
 // the SOFT coin-type refusal (TX-S) and runs with its warning instead. It is
 // mirrored here for schema parity on the eight verbs that carry it, but is
 // GUI-MANAGED like `--allow-argv-secret`: never rendered as a widget and never
 // emitted from form state, until the GUI grows its own override control
 // (toolkit FOLLOWUPS `netrule-tk-gui-mirror-pair`).
-pub(crate) const ACCEPT_COIN_TYPE_MISMATCH_FLAG: FlagSchema = FlagSchema {
-    name: "--accept-coin-type-mismatch",
+pub(crate) const ALLOW_COIN_TYPE_MISMATCH_FLAG: FlagSchema = FlagSchema {
+    name: "--allow-coin-type-mismatch",
     kind: FlagKind::Boolean,
     required: false,
     repeating: false,
@@ -524,6 +524,16 @@ const BUNDLE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
+        name: "--passphrase-exact",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Use the passphrase exactly as given, also when it begins or ends with a space. Without this such a passphrase is refused (exit 8). `restore` then needs the same characters. A passphrase outside 1 to 100 printable ASCII characters is refused with or without it.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
         name: "--account",
         kind: FlagKind::Number {
             min: 0,
@@ -627,8 +637,18 @@ const BUNDLE_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    FlagSchema {
+        name: "--path-exact",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Take a key path as it stands, also when it begins with 44, 45, 48, 49, 84, 86 or 87 and the purpose, coin type, account or (for 48) script type has no hardening mark (`h` or `'`); under 45 only the purpose counts. Without this such a path is refused (exit 2). Such a wallet is one that no other wallet program shows by itself.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
     NO_AUTO_REPAIR_FLAG,
-    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
+    ALLOW_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -768,7 +788,8 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Assert the restored wallet's WalletPolicyId starts with this \
-               prefix. Checked against the origin used, including --origin.",
+               prefix. Checked against the origin used, including --origin. \
+               A single-sig wallet needs at least 8 hex characters.",
         secret: false,
         default_value: None,
         global: false,
@@ -790,7 +811,8 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Assert the restored wallet's account xpub matches this \
-               value (refuse on mismatch unless --allow-mismatch).",
+               value (refuse on mismatch unless --allow-mismatch). Needs one \
+               type from --scheme or --origin.",
         secret: false,
         default_value: None,
         global: false,
@@ -980,7 +1002,7 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
-        name: "--accept-search-time",
+        name: "--allow-search-time",
         kind: FlagKind::Text,
         required: false,
         repeating: false,
@@ -994,7 +1016,7 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
-    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
+    ALLOW_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
     // F-679 (toolkit v0.104.0): re-measure the search thread count.
     FlagSchema {
@@ -1409,7 +1431,7 @@ const VERIFY_BUNDLE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
-        name: "--accept-search-time",
+        name: "--allow-search-time",
         kind: FlagKind::Text,
         required: false,
         repeating: false,
@@ -1527,7 +1549,7 @@ const VERIFY_BUNDLE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
-    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
+    ALLOW_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -1612,6 +1634,16 @@ const CONVERT_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
+        name: "--path-exact",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Take --path as it stands, also when it begins with 44, 45, 48, 49, 84, 86 or 87 and the purpose, coin type, account or (for 48) script type has no hardening mark (`h` or `'`); under 45 only the purpose counts. Without this such a path is refused (exit 2). Such a wallet is one that no other wallet program shows by itself.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
         name: "--language",
         kind: FlagKind::Dropdown(LANGUAGES),
         required: false,
@@ -1658,6 +1690,16 @@ const CONVERT_FLAGS: &[FlagSchema] = &[
         repeating: false,
         help: "Read --passphrase value from stdin (preserves NULL bytes).",
         secret: true,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--passphrase-exact",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Use the BIP-39 passphrase exactly as given, also when it begins or ends with a space. Without this such a passphrase is refused (exit 8) when an output is derived from it. One outside 1 to 100 printable ASCII characters is then refused with or without it.",
+        secret: false,
         default_value: None,
         global: false,
     },
@@ -1766,7 +1808,7 @@ const CONVERT_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
-    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
+    ALLOW_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -1999,7 +2041,7 @@ const EXPORT_WALLET_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
-    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
+    ALLOW_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -2091,6 +2133,16 @@ const DERIVE_CHILD_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
+        name: "--passphrase-exact",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Use the passphrase exactly as given, also when it begins or ends with a space. Without this such a passphrase is refused (exit 8). A passphrase outside 1 to 100 printable ASCII characters is refused with or without it.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
         name: "--dice-sides",
         kind: FlagKind::Number {
             min: 2,
@@ -2139,6 +2191,16 @@ const SLIP39_SPLIT_FLAGS: &[FlagSchema] = &[
         repeating: false,
         help: "Read --passphrase value from stdin (preserves NULL bytes).",
         secret: true,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--passphrase-exact",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Use the passphrase exactly as given, also when it begins or ends with a space. Without this such a passphrase is refused (exit 8). `combine` then needs the same characters. A passphrase outside 1 to 100 printable ASCII characters is refused with or without it.",
+        secret: false,
         default_value: None,
         global: false,
     },
@@ -2926,7 +2988,7 @@ const REPAIR_FLAGS: &[FlagSchema] = &[
         },
         required: false,
         repeating: false,
-        help: "Also write the repaired ms1 (or, with --mt1, the repaired mt1 set) to FILE, created 0600. OVERWRITES an existing file. Only with --ms1 or --mt1.",
+        help: "Write the repaired ms1 (or, with --mt1, the repaired mt1 set) to FILE, created 0600, and not to the output here. OVERWRITES an existing file. Only with --ms1 or --mt1.",
         secret: false,
         default_value: None,
         global: false,
@@ -3113,9 +3175,12 @@ const IMPORT_WALLET_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "Multi-descriptor selector for Bitcoin Core blobs. Accepts \
-               an integer (`0`, `1`, ...), `active-receive`, \
-               `active-change`, or `all` (default).",
+        help: "Which wallet of a file with several. Bitcoin Core: a number \
+               (`0`, `1`, ...), `active-receive`, `active-change`, or `all` \
+               (default). Coldcard: the address type `bip44`, `bip49`, `bip84` \
+               or `bip86`; a file with more than one is refused without it, and \
+               the refusal lists them with their first addresses. BSMS and \
+               Specter files hold one descriptor: it does nothing there.",
         secret: false,
         default_value: Some("all"),
         global: false,
@@ -3257,7 +3322,7 @@ const IMPORT_WALLET_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
-    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
+    ALLOW_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -3666,7 +3731,7 @@ const XPUB_SEARCH_ACCOUNT_OF_DESCRIPTOR_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
-    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
+    ALLOW_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -4548,6 +4613,16 @@ const SILENT_PAYMENT_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
+        name: "--passphrase-exact",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Use the passphrase exactly as given, also when it begins or ends with a space. Without this such a passphrase is refused (exit 8). A passphrase outside 1 to 100 printable ASCII characters is refused with or without it.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
         name: "--secret",
         kind: FlagKind::Text,
         required: false,
@@ -4685,7 +4760,7 @@ const VERIFY_MESSAGE_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: true,
         repeating: false,
-        help: "The signature (base64): a 65-byte recoverable sig (legacy) or a BIP-322 witness encoding.",
+        help: "The signature: a 65-byte recoverable signature in base64 (legacy), or a BIP-322 simple signature, with or without its prefix `smp`. The full form (`ful`) and a proof of funds (`pof`) are not checked (exit 2).",
         secret: false,
         default_value: None,
         global: false,
@@ -4790,11 +4865,21 @@ const ADDRESSES_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
+        name: "--passphrase-exact",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Use the passphrase exactly as given, also when it begins or ends with a space. Without this such a passphrase is refused (exit 8). A passphrase outside 1 to 100 printable ASCII characters is refused with or without it.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
         name: "--language",
         kind: FlagKind::Dropdown(LANGUAGES),
         required: false,
         repeating: false,
-        help: "BIP-39 wordlist language for phrase=/seedqr= (default english).",
+        help: "BIP-39 wordlist language for phrase= (default english). seedqr= takes english only.",
         secret: false,
         default_value: None,
         global: false,
@@ -5029,7 +5114,7 @@ const BUILD_DESCRIPTOR_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     NO_AUTO_REPAIR_FLAG,
-    ACCEPT_COIN_TYPE_MISMATCH_FLAG,
+    ALLOW_COIN_TYPE_MISMATCH_FLAG,
     ALLOW_ARGV_SECRET_FLAG,
 ];
 
@@ -5608,6 +5693,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 // run.
 pub const SCHEMA: Schema = Schema {
     cli_name: "mnemonic",
-    pinned_version: "mnemonic 0.113.0",
+    pinned_version: "mnemonic 0.115.0",
     subcommands: SUBCOMMANDS,
 };

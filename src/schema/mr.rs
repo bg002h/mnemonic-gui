@@ -1,4 +1,4 @@
-//! Pinned schema for the `mr` CLI (mr-cli-v0.1.0-alpha.4).
+//! Pinned schema for the `mr` CLI (mr-cli-v0.1.0-alpha.7).
 //!
 //! First written from the pinned binary's `gui-schema` JSON and `--help` text; hand edits
 //! are fine. `tests/schema_mirror.rs` is the drift gate (flag names), and
@@ -696,6 +696,21 @@ const MEMBER_FLAGS: &[FlagSchema] = &[
                stderr; skips the tip check, the deadline and horizon \
                guardrails and the hand-out consents, but an open slot still \
                needs --open-slot",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--next",
+        kind: FlagKind::Number {
+            min: 0,
+            max: crate::schema::NumberMax::Static(2_147_482),
+        },
+        required: false,
+        repeating: false,
+        help: "With --for-spend, import the indexes up to the end of window k, \
+               as `mr export --next k` searched it: 0 to k*1000 + 999 (empty: 0 to \
+               999; one import takes 1,000,000 indexes, the last ones)",
         secret: false,
         default_value: None,
         global: false,
@@ -1724,6 +1739,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 
 pub const SCHEMA: Schema = Schema {
     cli_name: "mr",
-    pinned_version: "mr 0.1.0-alpha.4",
+    pinned_version: "mr 0.1.0-alpha.7",
     subcommands: SUBCOMMANDS,
 };

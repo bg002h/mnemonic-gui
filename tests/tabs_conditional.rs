@@ -43,10 +43,6 @@ fn cli_flags_the_gui_never_sends_stay_hidden() {
     for (name, rule) in RULES.iter().filter(|(n, _)| !n.starts_with("me ndef")) {
         assert_eq!(vis_of(&rule(&e), "--allow-argv-secret"), Some(Visibility::Hidden), "{name}");
     }
-    assert_eq!(vis_of(&conditional::mt_verify(&e), "--bitcoin-cli"), Some(Visibility::Hidden));
-    assert_eq!(vis_of(&conditional::mt_verify(&e), "--offline"), Some(Visibility::Hidden));
-    assert_eq!(vis_of(&conditional::mt_decode(&e), "--transaction"), Some(Visibility::Hidden));
-    assert_eq!(vis_of(&conditional::mt_inspect(&e), "--transaction"), Some(Visibility::Hidden));
     assert_eq!(vis_of(&conditional::me_ndef(&e), "--stdout"), Some(Visibility::Hidden));
 }
 

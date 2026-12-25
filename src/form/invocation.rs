@@ -64,8 +64,21 @@ pub const END_OF_OPTIONS: &str = "--";
 pub const ALLOW_ARGV_SECRET: &str = "--allow-argv-secret";
 
 /// Network rule (toolkit Spec B unit 8a) — the CLI's override for the SOFT
-/// coin-type refusal. GUI-managed: the form has no control for it yet.
+/// coin-type refusal. GUI-managed: the form has no control for it yet. The
+/// toolkit spells it `--allow-` since 0.115.0; md, mk and me spell it
+/// [`ACCEPT_COIN_TYPE_MISMATCH`].
+pub const ALLOW_COIN_TYPE_MISMATCH: &str = "--allow-coin-type-mismatch";
+
+/// See [`ALLOW_COIN_TYPE_MISMATCH`].
 pub const ACCEPT_COIN_TYPE_MISMATCH: &str = "--accept-coin-type-mismatch";
+
+/// Takes a passphrase with a space at an end, which the program refuses
+/// otherwise (exit 8).
+pub const PASSPHRASE_EXACT: &str = "--passphrase-exact";
+
+/// Takes a path without its hardening marks, which the program refuses
+/// otherwise (exit 2).
+pub const PATH_EXACT: &str = "--path-exact";
 
 /// md 0.22.1's override for its invalid-miniscript refusal on `md address` and
 /// `md descriptor` (Brian 2026-11-30: a checkbox behind a confirm dialog).
@@ -79,11 +92,16 @@ pub fn is_confirm_gated_flag(name: &str) -> bool {
 }
 
 /// Boxes that are never saved to state.json and never come back ticked from it
-/// (`persistence`): the confirm-gated ones and `--replace`, which a later
-/// session would otherwise use on another file with no question. Unlike a
-/// confirm-gated box, `--replace` stays as set for the session.
+/// (`persistence`): the confirm-gated ones, `--replace`, which a later session
+/// would otherwise use on another file with no question, and the two that take a
+/// passphrase or a path the program refuses: the passphrase itself is not saved,
+/// and the next one or the next path was not looked at. Unlike a confirm-gated
+/// box, these stay as set for the session.
 pub fn is_never_saved_flag(name: &str) -> bool {
-    is_confirm_gated_flag(name) || name == crate::schema::out_existing::REPLACE_FLAG
+    is_confirm_gated_flag(name)
+        || name == crate::schema::out_existing::REPLACE_FLAG
+        || name == PASSPHRASE_EXACT
+        || name == PATH_EXACT
 }
 
 /// F-679 — flags the GUI manages itself. They are mirrored in the schema (so
@@ -91,7 +109,9 @@ pub fn is_never_saved_flag(name: &str) -> bool {
 /// as a widget and never emitted from form state: the form cannot set them,
 /// and a stale persisted value cannot smuggle one into argv.
 pub fn is_gui_managed_flag(name: &str) -> bool {
-    name == ALLOW_ARGV_SECRET || name == ACCEPT_COIN_TYPE_MISMATCH
+    name == ALLOW_ARGV_SECRET
+        || name == ALLOW_COIN_TYPE_MISMATCH
+        || name == ACCEPT_COIN_TYPE_MISMATCH
 }
 
 /// Does an empty row of this repeating flag say something? `--ms1 ""` marks the

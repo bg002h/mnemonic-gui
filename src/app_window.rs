@@ -844,7 +844,11 @@ impl MnemonicGuiApp {
                     if secrecy.force_stderr {
                         ui.colored_label(
                             egui::Color32::from_rgb(220, 165, 0),
-                            crate::output_secrecy::WRITE_IT_DOWN_NOTE,
+                            if verb("ms", "hashlock") {
+                                crate::output_secrecy::WRITE_PHRASE_DOWN_NOTE
+                            } else {
+                                crate::output_secrecy::WRITE_IT_DOWN_NOTE
+                            },
                         );
                     }
                     let text = String::from_utf8_lossy(&result.stderr);
@@ -1492,6 +1496,7 @@ impl MnemonicGuiApp {
                 });
             let run_block = load_block.map(str::to_string).or_else(|| form_block.clone());
             let notices = crate::form::conditional::form_notices(sch.cli_name, sub.name, state);
+            let left_out = crate::form::conditional::not_in_command(sub, state);
             let unsorted_cards =
                 crate::form::card_intake::unsorted_count(sch.cli_name, sub.name, state);
             let _ = state; // explicit end-of-life for clarity
@@ -1609,7 +1614,7 @@ impl MnemonicGuiApp {
                     }
                 });
             }
-            for n in &notices {
+            for n in notices.iter().copied().chain(left_out.as_deref()) {
                 ui.colored_label(egui::Color32::from_rgb(220, 165, 0), format!("Note: {n}"));
             }
                 });

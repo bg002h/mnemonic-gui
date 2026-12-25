@@ -111,7 +111,6 @@ const DEFAULT_EXCEPTIONS: &[(&str, &str, &str)] = &[
     // pinned separately by tests/tabs_bitcoin_cli.rs.
     ("mt", "encode", "--bitcoin-cli"),
     ("mt", "decode", "--bitcoin-cli"),
-    ("mt", "verify", "--bitcoin-cli"),
     ("mt", "inspect", "--bitcoin-cli"),
 ];
 

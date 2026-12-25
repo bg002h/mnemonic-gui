@@ -1,4 +1,4 @@
-//! Pinned schema for the `mt` CLI (mt-cli-v0.5.0).
+//! Pinned schema for the `mt` CLI (mt-cli-v0.6.0).
 //!
 //! First written from the pinned binary's `gui-schema` JSON and `--help` text; hand edits
 //! are fine. `tests/schema_mirror.rs` is the drift gate (flag names), and
@@ -111,16 +111,6 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         repeating: true,
         help: "An input's value, as `<index>:<amount>`. Repeatable, one per \
                input.",
-        secret: false,
-        default_value: None,
-        global: false,
-    },
-    FlagSchema {
-        name: "--json",
-        kind: FlagKind::Boolean,
-        required: false,
-        repeating: false,
-        help: "Machine-readable report",
         secret: false,
         default_value: None,
         global: false,
@@ -285,19 +275,6 @@ const DECODE_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
-    FlagSchema {
-        name: "--transaction",
-        kind: FlagKind::Path {
-            stdio_sentinel: false,
-            dialog: PathDialog::Open,
-        },
-        required: false,
-        repeating: false,
-        help: "Compare against a transaction, by FULL txid. Takes a **PATH**.",
-        secret: false,
-        default_value: None,
-        global: false,
-    },
 ];
 
 const DECODE_POSITIONALS: &[PositionalArgSchema] = &[
@@ -319,22 +296,6 @@ const VERIFY_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
-        name: "--bitcoin-cli",
-        kind: FlagKind::Path {
-            stdio_sentinel: false,
-            dialog: PathDialog::Open,
-        },
-        required: false,
-        repeating: false,
-        help: "Path to `bitcoin-cli`, for a binary not on `PATH`. Leave it empty for the CLI's \
-               default (`bitcoin-cli`: used if it answers, a warning if not). Naming it, even \
-               as `bitcoin-cli`, makes the node required: a path that is missing, fails or \
-               does not answer adds 32 to the exit status. To run offline use --offline.",
-        secret: false,
-        default_value: None,
-        global: false,
-    },
-    FlagSchema {
         name: "--in",
         kind: FlagKind::Path {
             stdio_sentinel: false,
@@ -343,39 +304,6 @@ const VERIFY_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Read the strings from a file. Defaults to stdin",
-        secret: false,
-        default_value: None,
-        global: false,
-    },
-    FlagSchema {
-        name: "--json",
-        kind: FlagKind::Boolean,
-        required: false,
-        repeating: false,
-        help: "Machine-readable report",
-        secret: false,
-        default_value: None,
-        global: false,
-    },
-    FlagSchema {
-        name: "--offline",
-        kind: FlagKind::Boolean,
-        required: false,
-        repeating: false,
-        help: "Never ask a node: no `bitcoin-cli` is run, not even one on \
-               `PATH` (`decode` and `inspect`; `verify` never asks a node and \
-               refuses it, 64).",
-        secret: false,
-        default_value: None,
-        global: false,
-    },
-    FlagSchema {
-        name: "--quiet",
-        kind: FlagKind::Boolean,
-        required: false,
-        repeating: false,
-        help: "Suppress the report. Warnings and refusals are never \
-               suppressed",
         secret: false,
         default_value: None,
         global: false,
@@ -462,30 +390,6 @@ const INSPECT_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
-    FlagSchema {
-        name: "--quiet",
-        kind: FlagKind::Boolean,
-        required: false,
-        repeating: false,
-        help: "Suppress the report. Warnings and refusals are never \
-               suppressed",
-        secret: false,
-        default_value: None,
-        global: false,
-    },
-    FlagSchema {
-        name: "--transaction",
-        kind: FlagKind::Path {
-            stdio_sentinel: false,
-            dialog: PathDialog::Open,
-        },
-        required: false,
-        repeating: false,
-        help: "Compare against a transaction, by FULL txid. Takes a **PATH**.",
-        secret: false,
-        default_value: None,
-        global: false,
-    },
 ];
 
 const INSPECT_POSITIONALS: &[PositionalArgSchema] = &[
@@ -537,6 +441,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 
 pub const SCHEMA: Schema = Schema {
     cli_name: "mt",
-    pinned_version: "mt 0.5.0",
+    pinned_version: "mt 0.6.0",
     subcommands: SUBCOMMANDS,
 };
