@@ -1,11 +1,20 @@
 {
  "mnemonic": {
-  "version": "0.113.0",
+  "version": "0.115.0",
   "spellings": [
+   "\t-",
+   " -",
    "-",
-   "@env:{V}"
+   "@env:{V}",
+   "\u00a0-"
   ],
   "inputs": {
+   "\t-": [
+    "mnemonic repair --ms1"
+   ],
+   " -": [
+    "mnemonic repair --ms1"
+   ],
    "-": [
     "mnemonic addresses --from electrum-phrase=",
     "mnemonic addresses --from entropy=",
@@ -145,11 +154,14 @@
     "mnemonic xpub-search passphrase-of-xpub --phrase",
     "mnemonic xpub-search path-of-xpub --passphrase",
     "mnemonic xpub-search path-of-xpub --phrase"
+   ],
+   "\u00a0-": [
+    "mnemonic repair --ms1"
    ]
   }
  },
  "ms": {
-  "version": "0.26.0",
+  "version": "0.28.0",
   "spellings": [
    "-",
    "@env:{V}"

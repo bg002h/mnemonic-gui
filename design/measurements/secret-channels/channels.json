@@ -492,7 +492,7 @@
    "`--hex @env:VAR`": "no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)",
    "`--hex-stdin`": "no (exit 64: error: unexpected argument at position 2 (not echoed))",
    "`--hex-file F`": "no (exit 64: error: unexpected argument at position 2 (not echoed))",
-   "`--in F`": "no (exit 2: ms encode --hex - < '/tmp/tmprvztxx9r/tmphl2p2n_v.txt')"
+   "`--in F`": "no (exit 2: ms encode --hex - < '/tmp/tmpibr12l1n/tmptuxlcntt.txt')"
   }
  },
  {
@@ -515,7 +515,7 @@
   "base_has_output": true,
   "channels": {
    "stdin `-`": "OK",
-   "`@env:VAR`": "no (exit 2: error: string length 17 not in v0.1 set [50, 56, 62, 69, 75])",
+   "`@env:VAR`": "no (exit 2: error: string length 17 not in allowed lengths [50, 51, 56, 58, 62, 64, 69, 70, 75, 77])",
    "`--in F`": "OK"
   }
  },
@@ -527,7 +527,7 @@
   "base_has_output": true,
   "channels": {
    "stdin `-`": "OK",
-   "`@env:VAR`": "no (exit 2: error: string length 17 not in v0.1 set [50, 56, 62, 69, 75])",
+   "`@env:VAR`": "no (exit 2: error: string length 17 not in allowed lengths [50, 51, 56, 58, 62, 64, 69, 70, 75, 77])",
    "`--in F`": "OK"
   }
  },
@@ -539,7 +539,7 @@
   "base_has_output": true,
   "channels": {
    "stdin `-`": "OK",
-   "`@env:VAR`": "no (exit 2: error: string length 17 not in v0.1 set [50, 56, 62, 69, 75])",
+   "`@env:VAR`": "no (exit 2: error: string length 17 not in allowed lengths [50, 51, 56, 58, 62, 64, 69, 70, 75, 77])",
    "`--in F`": "OK"
   }
  },
@@ -568,7 +568,7 @@
    "`--hex @env:VAR`": "no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)",
    "`--hex-stdin`": "no (exit 64: error: unexpected argument at position 2 (not echoed))",
    "`--hex-file F`": "no (exit 64: error: unexpected argument at position 2 (not echoed))",
-   "`--in F`": "no (exit 2: error: string length 32 not in v0.1 set [50, 56, 62, 69, 75])"
+   "`--in F`": "no (exit 2: error: string length 32 not in allowed lengths [50, 51, 56, 58, 62, 64, 69, 70, 75, 77])"
   }
  },
  {
@@ -582,7 +582,7 @@
    "`--phrase @env:VAR`": "no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is a BIP-39 mnemonic.)",
    "`--phrase-stdin`": "no (exit 64: error: there is no --phrase-stdin. For mnemonic words on stdin use)",
    "`--phrase-file F`": "no (exit 64: error: unexpected argument at position 2 (not echoed))",
-   "`--in F`": "no (exit 2: error: string length 82 not in v0.1 set [50, 56, 62, 69, 75])"
+   "`--in F`": "no (exit 2: error: string length 82 not in allowed lengths [50, 51, 56, 58, 62, 64, 69, 70, 75, 77])"
   }
  },
  {
@@ -666,7 +666,7 @@
   "depends": true,
   "base_has_output": true,
   "channels": {
-   "stdin `--ms1 -`": "no (exit 2: error: import-wallet: --ms1 for cosigner 0: ms_codec decode failed: Error(\"string length 1 outside v0.1 set [50, 56, 62, 69, 75]\"))",
+   "stdin `--ms1 -`": "no (exit 2: error: import-wallet: --ms1 for cosigner 0: ms_codec decode failed: Error(\"string length 1 outside allowed lengths [50, 51, 56, 58, 62, 64, 69, 70, 75)",
    "`--ms1 @env:VAR`": "OK",
    "`--ms1-stdin`": "no (exit 64: error: unexpected argument '--ms1-stdin' found)",
    "`--ms1-file F`": "no (exit 64: error: unexpected argument 7 (10 characters) found)",
@@ -719,7 +719,7 @@
   "depends": true,
   "base_has_output": true,
   "channels": {
-   "stdin `--ms1 -`": "no (exit 2: error: ms1 string length 1 not in v0.1 set [50, 56, 62, 69, 75])",
+   "stdin `--ms1 -`": "no (exit 2: error: ms1 string length 1 not in allowed set [50, 51, 56, 58, 62, 64, 69, 70, 75, 77])",
    "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms'; argument 6 (17 characters) has no recognisable HRP; the value is not shown)",
    "`--ms1-stdin`": "OK",
    "`--ms1-file F`": "no (exit 64: error: unexpected argument 5 (10 characters) found)",
@@ -755,7 +755,7 @@
   "depends": true,
   "base_has_output": true,
   "channels": {
-   "stdin `--ms1 -`": "no (exit 2: error: ms1 string length 1 not in v0.1 set [50, 56, 62, 69, 75])",
+   "stdin `--ms1 -`": "no (exit 2: error: ms1 string length 1 not in allowed set [50, 51, 56, 58, 62, 64, 69, 70, 75, 77])",
    "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms'; argument 6 (17 characters) has no recognisable HRP; the value is not shown)",
    "`--ms1-stdin`": "OK",
    "`--ms1-file F`": "no (exit 64: error: unexpected argument 5 (10 characters) found)",
@@ -819,7 +819,7 @@
   "depends": true,
   "base_has_output": true,
   "channels": {
-   "stdin `--ms1 -`": "no (exit 2: error: ms1 string length 1 not in v0.1 set [50, 56, 62, 69, 75])",
+   "stdin `--ms1 -`": "no (exit 2: error: ms1 string length 1 not in allowed set [50, 51, 56, 58, 62, 64, 69, 70, 75, 77])",
    "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms'; argument 6 (17 characters) has no recognisable HRP; the value is not shown)",
    "`--ms1-stdin`": "OK",
    "`--ms1-file F`": "no (exit 64: error: unexpected argument 5 (10 characters) found)",
@@ -943,7 +943,7 @@
    "`--hex @env:VAR`": "no (exit 8: ms: argument 7 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)",
    "`--hex-stdin`": "no (exit 64: error: unexpected argument at position 6 (not echoed))",
    "`--hex-file F`": "no (exit 64: error: unexpected argument at position 6 (not echoed))",
-   "`--in F`": "no (exit 2: ms split -k 2 -n 2 --hex - < '/tmp/tmprvztxx9r/tmp7ugj67ee.txt')"
+   "`--in F`": "no (exit 2: ms split -k 2 -n 2 --hex - < '/tmp/tmpibr12l1n/tmpeb9e_s2o.txt')"
   }
  },
  {
@@ -969,7 +969,7 @@
    "`--hashlock-phrase @env:VAR`": "no (exit 8: ms: argument 5 on ARGV (arguments count from 0, and 0 is `ms` itself) is a hashlock phrase.)",
    "`--hashlock-phrase-stdin`": "OK",
    "`--hashlock-phrase-file F`": "no (exit 64: error: unexpected argument at position 4 (not echoed))",
-   "`--in F`": "no (exit 2: error: string length 25 not in v0.1 set [50, 56, 62, 69, 75])"
+   "`--in F`": "no (exit 2: error: string length 25 not in allowed lengths [50, 51, 56, 58, 62, 64, 69, 70, 75, 77])"
   }
  },
  {
