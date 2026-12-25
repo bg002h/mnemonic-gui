@@ -1383,7 +1383,7 @@ fn cell_v0_10_convert_path_required_when_to_bip38() {
 
 #[test]
 fn cell_v0_10_convert_path_disabled_when_to_unrelated() {
-    let state = convert_state(Some("phrase"), &["entropy", "xpub"]);
+    let state = convert_state(Some("phrase"), &["entropy"]);
     let vis = run_conditional("convert", &state);
     assert_eq!(vis_of(&vis, "--path"), Visibility::Disabled);
 }
@@ -1600,5 +1600,13 @@ fn ms_split_hides_language_only_for_hex() {
                 assert_eq!(vis_of(&vis, other), Visibility::Disabled);
             }
         }
+    }
+}
+
+#[test]
+fn extended_key_path_is_optional() {
+    for targets in [&["xpub"][..], &["xprv"], &["entropy", "xpub"]] {
+        let state = convert_state(Some("phrase"), targets);
+        assert_eq!(vis_of(&run_conditional("convert", &state), "--path"), Visibility::Visible);
     }
 }

@@ -555,11 +555,11 @@ pub fn convert(state: &FormState) -> FlagVisibility {
     // --path is mandatory for these edges regardless of --scheme
     // (template feeds script-type, NOT path inference — line 1465 only
     // routes to script_type_from_template). Disable when --to has none
-    // of {wif, bip38, address}.
+    // of {wif, bip38, address, xpub, xprv}. Extended keys take an optional path.
     if to_has_wif || to_has_bip38 || to_has_address {
         vis.push(("--path", Visibility::Required));
     }
-    if !to_has_wif && !to_has_bip38 && !to_has_address {
+    if !to_has_wif && !to_has_bip38 && !to_has_address && !to_has_xpub && !to_has_xprv {
         vis.push(("--path", Visibility::Disabled));
     }
 
