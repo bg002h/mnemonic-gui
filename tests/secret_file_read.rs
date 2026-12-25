@@ -50,7 +50,8 @@ fn reads_one_trailing_newline_exactly() {
 fn refuses_left_over_line_ends() {
     assert_eq!(refusal(b"pw\n\n"), LoadError::EndsInNewline);
     assert_eq!(refusal(b"pw\r\n\r\n"), LoadError::EndsInNewline);
-    assert_eq!(refusal(b"pw\r"), LoadError::EndsInNewline);
+    assert_eq!(refusal(b"pw\r"), LoadError::LoneCarriageReturn);
+    assert!(refusal(b"pw\r").to_string().contains("carriage return"));
     assert_eq!(refusal(b"pw\n\r\n"), LoadError::EndsInNewline);
     assert_eq!(refusal(b"one\ntwo"), LoadError::MultiLine);
     assert_eq!(refusal(b"one\ntwo\n"), LoadError::MultiLine);
@@ -323,6 +324,7 @@ fn read_error_names_no_path() {
         LoadError::HasBom,
         LoadError::HasNul,
         LoadError::EndsInNewline,
+        LoadError::LoneCarriageReturn,
         LoadError::MultiLine,
         LoadError::Empty,
         LoadError::LooksLikeChannel,

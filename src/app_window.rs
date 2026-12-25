@@ -104,6 +104,7 @@ pub struct MnemonicGuiApp {
     /// never save.
     state_path: Option<PathBuf>,
     draft_warning: Option<String>,
+    backup_warning: Option<(PathBuf, String, std::time::Instant)>,
     /// What loading state.json did that the holder must read (a saved seed was
     /// removed, journey c1); shown at the top until closed.
     load_notice: Option<String>,
@@ -253,6 +254,7 @@ impl MnemonicGuiApp {
     ) -> Self {
         // Only a confirmed missing file is safe to treat as a fresh draft.
         // Neither autosave nor on_exit may overwrite a failed load.
+        let mut backup_warning = None;
         let mut draft_warning: Option<String> = None;
         let state_path = state_path.filter(|path| {
             let missing = |p: &std::path::Path| {
@@ -269,10 +271,11 @@ impl MnemonicGuiApp {
             }
             let bak = path.with_extension("json.bak");
             if !missing(&bak) {
-                lines.push(format!(
+                let warning = format!(
                     "{} was left by an earlier version of mnemonic-gui. Earlier versions saved some secret values in drafts, so it may hold a seed: keep it private, and delete it once you no longer need it. This line goes away when the file is gone.",
                     bak.display()
-                ));
+                );
+                backup_warning = Some((bak, warning, std::time::Instant::now()));
             }
             if !lines.is_empty() {
                 draft_warning = Some(lines.join("\n"));
@@ -354,6 +357,7 @@ impl MnemonicGuiApp {
             pending_paste_warn: false,
             state_path,
             draft_warning,
+            backup_warning,
             load_notice: loaded.load_notice,
             last_autosave: std::time::Instant::now(),
             last_saved_snapshot: None,
@@ -562,6 +566,17 @@ impl MnemonicGuiApp {
                 if ui.button(CLOSE_NOTICE).clicked() {
                     self.load_notice = None;
                 }
+            }
+            if let Some((path, _, last)) = &mut self.backup_warning {
+                if last.elapsed() >= std::time::Duration::from_secs(1) {
+                    *last = std::time::Instant::now();
+                    if matches!(std::fs::symlink_metadata(path), Err(e) if e.kind() == std::io::ErrorKind::NotFound) {
+                        self.backup_warning = None;
+                    }
+                }
+            }
+            if let Some((_, warning, _)) = &self.backup_warning {
+                ui.colored_label(ui.visuals().warn_fg_color, warning.as_str());
             }
             if let Some(warning) = &self.draft_warning {
                 ui.colored_label(ui.visuals().warn_fg_color, warning.as_str());

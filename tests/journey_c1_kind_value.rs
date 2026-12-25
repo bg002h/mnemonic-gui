@@ -371,4 +371,8 @@ fn c1_a_backup_file_is_named_and_kept() {
     assert!(!line.contains("0.68.0"), "{line}");
     assert!(line.contains("may hold a seed"), "{line}");
     assert_eq!(std::fs::read(&bak).unwrap(), before, "untouched");
+    std::fs::remove_file(&bak).unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(1050));
+    h.run();
+    assert!(!h.query_all(By::new()).filter_map(|n| n.value().or_else(|| n.label())).any(|t| t.contains(&bak.display().to_string())));
 }

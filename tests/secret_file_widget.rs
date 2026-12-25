@@ -1571,6 +1571,8 @@ fn removing_a_parked_row_frees_its_index() {
 /// sibling file flag where there is one and the CLI otherwise.
 #[test]
 fn off_linux_line_names_the_sibling_file_flag() {
+    let intake = off_linux_line(&LoadKey::new("mnemonic", "inspect", "intake:cards", 0));
+    assert!(intake.contains("--mk1") && intake.contains("--md1"));
     let with = off_linux_line(&LoadKey::new("mnemonic", "nostr", "--secret", 0));
     assert_eq!(
         with,
