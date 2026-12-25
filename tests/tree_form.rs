@@ -966,6 +966,7 @@ fn cell_posix_pipeline_copy_quoting_flags_and_completeness_gate() {
     argv.push("--spec".to_string());
     argv.push("-".to_string());
 
+    assert!(tree_form::tree_copy_texts(&state, &argv).1.is_some());
     let pipeline = tree_form::posix_pipeline_command(&state, &argv)
         .expect("complete tree in tree mode → Some");
 
@@ -992,6 +993,7 @@ fn cell_posix_pipeline_copy_quoting_flags_and_completeness_gate() {
 
     // Completeness gate (R0-r1 M4 parity with Copy spec JSON).
     let incomplete = form_with_tree(enabled_tree(TreeNode::new_unset(0)));
+    assert!(tree_form::tree_copy_texts(&incomplete, &argv).1.is_none());
     assert!(
         tree_form::posix_pipeline_command(&incomplete, &argv).is_none(),
         "incomplete tree → no pipeline copy"

@@ -24,7 +24,7 @@ const WIF: &str = "KwDiBf89QgGbjEhKnhXJuH7LrciVrZi3qYjgd9M7rFU73sVHnoWn";
 const XPUB: &str = "xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8";
 
 const ASK_SEED: &str =
-    "Write what this is in front of the value: phrase= for seed words, ms1= for a seed card.";
+    "Write the kind in lower case with no space before it: phrase= for seed words, ms1= for a seed card.";
 const ASK_ADDRESSES: &str =
     "Write what this is in front of the value: phrase= for seed words, xpub= for an account key.";
 const ASK_DESCRIPTOR: &str =

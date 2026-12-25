@@ -114,7 +114,7 @@ pub fn tree_copy_texts(
     state: &FormState,
     tree_argv: &[String],
 ) -> (Option<String>, Option<String>, Option<String>) {
-    if tree_copy_blocker(state).is_some() {
+    if tree_copy_blocker(state).is_some() || !completeness_gaps(state).is_empty() {
         return (None, None, None);
     }
     (

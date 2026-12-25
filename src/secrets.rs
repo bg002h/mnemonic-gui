@@ -268,7 +268,7 @@ pub struct KindValueField {
 }
 
 const ASK_SEED: &str =
-    "Write what this is in front of the value: phrase= for seed words, ms1= for a seed card.";
+    "Write the kind in lower case with no space before it: phrase= for seed words, ms1= for a seed card.";
 
 /// Every `<kind>=<value>` Text field. `word-card --from` (a bare mk1/md1 card)
 /// and `mt encode --from` (a wallet label) take no kind.

@@ -174,3 +174,65 @@ fn b15_import_supplies_export_policy() {
         .push(("--scheme".into(), FlagValue::Dropdown("bip84".into())));
     assert!(conditional::run_blocker("mnemonic", "export-wallet", &st).is_some());
 }
+
+#[test]
+fn b16_repair_in_supplies_the_card_source() {
+    let mut st = FormState::default();
+    st.values
+        .push(("--in".into(), FlagValue::Path("card.txt".into())));
+    for flag in ["--ms1", "--mk1", "--md1"] {
+        assert_ne!(
+            vis_of(&conditional::repair(&st), flag),
+            Some(Visibility::Required)
+        );
+    }
+}
+
+#[test]
+fn b16_add_path_boundaries() {
+    for (path, valid) in [
+        ("m/0h", true),
+        ("0'", true),
+        ("m", true),
+        ("m/1account'", true),
+        ("m/88'/0'/account'", true),
+        ("m/0H", false),
+        ("m/0’", false),
+        ("m/0'/", false),
+        ("m/account’", false),
+        ("m/account/account", false),
+    ] {
+        let mut st = FormState::default();
+        st.values
+            .push(("--network".into(), FlagValue::Dropdown("mainnet".into())));
+        st.values
+            .push(("--add-path".into(), FlagValue::Text(path.into())));
+        assert_eq!(
+            conditional::run_blocker("mnemonic", "xpub-search-address-of-seed", &st).is_none(),
+            valid,
+            "{path}"
+        );
+    }
+}
+
+#[test]
+fn b16_convert_does_not_read_public_env_pointers() {
+    for verb in ["convert", "addresses"] {
+        for node in ["fingerprint", "xpub"] {
+            let mut st = FormState::default();
+            st.values
+                .push(("--network".into(), FlagValue::Dropdown("mainnet".into())));
+            st.values.push((
+                "--from".into(),
+                FlagValue::NodeValueComposite {
+                    node: node.into(),
+                    value: "@env:NAME".into(),
+                },
+            ));
+            assert_eq!(
+                conditional::run_blocker("mnemonic", verb, &st).is_some(),
+                verb == "convert"
+            );
+        }
+    }
+}

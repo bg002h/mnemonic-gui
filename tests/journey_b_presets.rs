@@ -20,7 +20,7 @@ use mnemonic_gui::schema::{self, FlagKind, FlagValue, FormState};
 
 const ASK_NETWORK: &str = "Choose the network first.";
 const ASK_BUNDLE: &str = "Choose the wallet's scheme first.";
-const ASK_VERIFY: &str = "Choose the scheme the bundle was made with first.";
+const ASK_VERIFY: &str = "Choose the scheme the bundle was made with or supply its descriptor.";
 
 /// Every form whose `--network` list begins with `mainnet`.
 const FORMS: [(CliTab, &str); 22] = [

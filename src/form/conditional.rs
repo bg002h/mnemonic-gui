@@ -1014,6 +1014,9 @@ fn three_way_card_at_least_one(state: &FormState) -> FlagVisibility {
 /// accepts any non-empty subset (1, 2, or 3 cards) in a single
 /// invocation and emits its own diagnostic if all three are empty.
 pub fn repair(state: &FormState) -> FlagVisibility {
+    if state.has_value("--in") {
+        return Vec::new();
+    }
     three_way_card_at_least_one(state)
 }
 
@@ -1286,6 +1289,33 @@ pub fn ms_hashlock(state: &FormState) -> FlagVisibility {
     vis
 }
 
+/// The pinned toolkit checks account templates at both window endpoints
+/// (xpub_search/candidate_paths.rs::check_add_paths). Do not expand a scan
+/// here or print the user's input in a diagnostic.
+fn bad_search_path(state: &FormState) -> bool {
+    use bitcoin::bip32::DerivationPath;
+    let number = |key| state.number_value(key).and_then(|n| u32::try_from(n).ok());
+    let lo = number("--min-account").unwrap_or(0);
+    let mut hi = lo.saturating_add(number("--number-of-accounts").unwrap_or(20));
+    if let Some(max) = number("--max-account") {
+        hi = hi.max(max.saturating_add(1));
+    }
+    state.values.iter().any(|(name, row)| match row {
+        FlagValue::Text(path) if name == "--add-path" && !path.is_empty() => {
+            if path.contains("account") {
+                lo < hi && [lo, hi - 1].into_iter().any(|account| {
+                    path.replacen("account", &account.to_string(), 1)
+                        .parse::<DerivationPath>()
+                        .is_err()
+                })
+            } else {
+                path.trim().is_empty() || path.parse::<DerivationPath>().is_err()
+            }
+        }
+        _ => false,
+    })
+}
+
 /// DESIGN §B5: Run is disabled until a `--kind` is chosen. Omitting `--kind`
 /// puts a sha256 record on stdout (the F-553 pipe hazard), so the "(choose)"
 /// sentinel is not a default. `None` = Run may proceed.
@@ -1391,6 +1421,16 @@ pub fn run_blocker(cli: &str, sub: &str, state: &FormState) -> Option<&'static s
     {
         return Some("Clear --from-import-json before changing the scheme or descriptor. Use only one source.");
     }
+    if cli == "mnemonic" && sub == "xpub-search-address-of-seed" && bad_search_path(state) {
+        return Some("Check --add-path. Use a path such as m/0h or m/84h/0h/account'.");
+    }
+    // convert.rs::needs_env_sentinel_resolution only resolves secret nodes.
+    if cli == "mnemonic" && sub == "convert" && state.values.iter().any(|(name,row)| {
+        name == "--from" && matches!(row, FlagValue::NodeValueComposite { node, value }
+            if matches!(node.as_str(), "xpub" | "fingerprint") && value.starts_with("@env:"))
+    }) {
+        return Some("Convert needs the public xpub or fingerprint itself. It cannot read that node from an environment variable.");
+    }
     let has_source = state.has_value(STDIN_FIELD_KEY) || state.has_value("--in")
         || (cli == "me" && sub == "seal" && state.has_value("--plaintext"));
     if matches!(
@@ -1433,7 +1473,7 @@ pub const CHOOSE_NETWORK_FIRST: &str = "Choose the network first.";
 pub const CHOOSE_BUNDLE_SCHEME: &str = "Choose the wallet's scheme first.";
 
 /// The same on `mnemonic verify-bundle`.
-pub const CHOOSE_VERIFY_SCHEME: &str = "Choose the scheme the bundle was made with first.";
+pub const CHOOSE_VERIFY_SCHEME: &str = "Choose the scheme the bundle was made with or supply its descriptor.";
 
 /// Why Run is off on a multisig `bundle` or `export-wallet` with no path family.
 pub const CHOOSE_PATH_FAMILY: &str = "Choose the multisig path family first.";
