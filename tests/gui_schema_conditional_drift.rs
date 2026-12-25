@@ -377,3 +377,24 @@ fn _unused_imports_anchor() {
     let _r: Option<ConditionalRule> = None;
     let _t: Option<TaggedOrIndexedValue> = None;
 }
+
+#[test]
+fn verify_scheme_marker_and_run_gate_follow_the_same_inputs() {
+    use mnemonic_gui::form::conditional::{run_blocker, verify_bundle};
+    let base = || FormState::from_pairs([("--network", FlagValue::Dropdown("testnet".into()))]);
+    let required = |s: &FormState| verify_bundle(s).contains(&("--scheme", Visibility::Required));
+    assert!(required(&base()));
+    assert!(run_blocker("mnemonic", "verify-bundle", &base()).is_some());
+    for (flag, value) in [
+        ("--md1", FlagValue::Text("md1example".into())),
+        ("--bundle-json", FlagValue::Path("bundle.json".into())),
+    ] {
+        let mut state = base();
+        state.values.push((flag.into(), value));
+        assert!(!required(&state), "{flag}");
+        assert_eq!(run_blocker("mnemonic", "verify-bundle", &state), None);
+    }
+    let state = base().with_positionals(["md1example"]);
+    assert!(!required(&state));
+    assert_eq!(run_blocker("mnemonic", "verify-bundle", &state), None);
+}

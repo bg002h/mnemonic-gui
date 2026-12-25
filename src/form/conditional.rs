@@ -368,10 +368,13 @@ pub fn template_slot_count_warning(template: Option<&str>, slot_count: usize) ->
     None
 }
 
-/// `verify-bundle` subcommand conditionals.
-///
+// These inputs let clap defer the scheme decision to the card verifier.
+fn verify_scheme_optional(state: &FormState) -> bool {
+    state.has_value("--md1") || state.has_value("--bundle-json") || state.has_positional(0)
+}
+
 /// Upstream (`crates/mnemonic-toolkit/src/cmd/verify_bundle.rs`):
-///   :28 `--scheme`     required_unless_present_any = ["descriptor", "descriptor_file"]
+///   :28 `--scheme`     required_unless_present_any = ["descriptor", "descriptor_file", "md1", "bundle_json", "extra_strings"]
 ///   :32 `--descriptor`   conflicts_with = "descriptor_file"
 ///   :51 (v0.13.0 drift fix) `--passphrase-stdin` conflicts_with = "passphrase"
 ///   :54 `--ms1`          conflicts_with = "bundle_json"
@@ -392,7 +395,7 @@ pub fn verify_bundle(state: &FormState) -> FlagVisibility {
     let template_is_single_sig = template_is_in(state, SINGLE_SIG_TEMPLATES);
 
     // Descriptor-side mutual-required-one-of + XOR.
-    if !has_descriptor && !has_descriptor_file {
+    if !has_descriptor && !has_descriptor_file && !verify_scheme_optional(state) {
         vis.push(("--scheme", Visibility::Required));
     }
     if has_descriptor_file {
@@ -1318,7 +1321,7 @@ pub fn run_blocker(cli: &str, sub: &str, state: &FormState) -> Option<&'static s
     {
         match sub {
             "bundle" => return Some(CHOOSE_BUNDLE_SCHEME),
-            "verify-bundle" => return Some(CHOOSE_VERIFY_SCHEME),
+            "verify-bundle" if !verify_scheme_optional(state) => return Some(CHOOSE_VERIFY_SCHEME),
             _ => {}
         }
     }
