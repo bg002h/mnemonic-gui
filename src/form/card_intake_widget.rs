@@ -2,8 +2,8 @@
 //! (`design/SPEC_gui_positional_intake.md` §2, §4). The model and the sort
 //! are egui-free, in [`crate::form::card_intake`].
 //!
-//! Every row is a masked [`SecretLineEdit`] regardless of prefix (fail-closed:
-//! a half-typed `ms1…` is masked before its prefix is complete), rendered with
+//! Every row uses a seed-visible [`SecretLineEdit`] even before a card prefix
+//! is complete. These fields use secret handling regardless of prefix, with
 //! an explicit per-(form, row) Id so that on Sort and on ✖ this module can drop
 //! egui's `TextEditState` for those Ids. That state's undo ring holds `String`
 //! snapshots of what was typed; dropping it stops a later row at the same

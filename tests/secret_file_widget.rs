@@ -306,7 +306,7 @@ fn load_fills_every_site_kind() {
     settle(&mut h, "scalar", |h| {
         rows_of(h.state(), "--phrase") == [PHRASE]
     });
-    assert_eq!(shown_count(&h), 1, "scalar: the loaded value shows masked");
+    assert_eq!(shown_count(&h), 1, "scalar: the loaded seed is visible");
     let mut typed = FormState::default();
     typed
         .secret_widgets
@@ -1151,7 +1151,7 @@ fn no_load_button_off_scope() {
             );
         }
     }
-    // §1.2: restore --from ms1=… (masked by content).
+    // §1.2: restore --from ms1=… (visible, handled as a secret).
     let mut h = flag_harness(
         CliTab::Mnemonic,
         "restore",
@@ -1162,10 +1162,10 @@ fn no_load_button_off_scope() {
     assert_eq!(
         shown_count(&h),
         1,
-        "the restore --from field is not masked"
+        "the restore --from field is not visible"
     );
     none_shown(count(&h), "restore --from ms1=");
-    // §1.2: an md field holding an xprv (masked by content).
+    // §1.2: an md field holding an xprv (visible, handled as a secret).
     let mut h = flag_harness(
         CliTab::Md,
         "shape-key",
@@ -1176,7 +1176,7 @@ fn no_load_button_off_scope() {
         )]),
     );
     h.run();
-    assert_eq!(shown_count(&h), 1, "the md field is not masked");
+    assert_eq!(shown_count(&h), 1, "the md field is not visible");
     none_shown(count(&h), "md xprv");
     // §1.2: the md positional holding an xprv, in the app window.
     let mut h = app(CliTab::Md, "decompose", FormState::default());
@@ -1603,7 +1603,7 @@ fn off_linux_line_names_the_sibling_file_flag() {
 }
 
 /// codex-gui-child-argv-env (policy P3, Brian Q1 2026-12-03): off Linux every
-/// secret field of every tab (a masked widget, a secret slot row, a secret
+/// secret field of every tab (a secret widget, a secret slot row, a secret
 /// composite node) is disabled with its Load control and drops anything it
 /// held, as B1 does for the stdin field. On Linux the same fields are live.
 #[test]
@@ -1614,7 +1614,7 @@ fn codex_gui_child_argv_env_off_linux_every_secret_field_is_disabled_with_its_lo
             h.get_all_by_label(LOAD_LABEL).all(|n| n.is_disabled()),
             "{what}/{os}: Load enabled"
         );
-        assert!(shown_count(h) > 0, "{what}/{os}: no masked field");
+        assert!(shown_count(h) > 0, "{what}/{os}: no visible input");
         assert!(
             h.query_all_by_role(Role::TextInput).all(|n| n.is_disabled()),
             "{what}/{os}: a secret field is enabled"
@@ -1622,7 +1622,7 @@ fn codex_gui_child_argv_env_off_linux_every_secret_field_is_disabled_with_its_lo
     };
     for os in ["macos", "windows", "linux"] {
         let off = os != "linux";
-        // a masked widget with something already typed
+        // a secret widget with something already typed
         let mut st = FormState::default();
         st.secret_widgets
             .insert("--secret".into(), vec![SecretLineEdit::from_text(PHRASE)]);

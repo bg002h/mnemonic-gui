@@ -151,7 +151,7 @@ pub fn render_with_dispatch(
         //     seeds ONE empty widget (--share sites are required); optional
         //     (--ms1) seeds none. Removing the last required row respawns
         //     it next frame — intended.
-        //   - One masked TextEdit per row + per-row ✖ (collect-then-apply;
+        //   - One secret TextEdit per row + per-row ✖ (collect-then-apply;
         //     egui's positional auto-IDs keep the rows distinct — no salt
         //     work needed). Empty rows emit nothing (assembler-side guard).
         // While a load is pending on this form, "+ add" and ✖ are disabled
@@ -189,7 +189,7 @@ pub fn render_with_dispatch(
             }
             ui.horizontal(|ui| {
                 // The header row owns the label/help chrome (the
-                // render_repeating convention); rows render the masked
+                // render_repeating convention); rows render the secret
                 // TextEdit only.
                 w.show_with_id(
                     ui,
