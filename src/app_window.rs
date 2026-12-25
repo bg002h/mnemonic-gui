@@ -622,7 +622,7 @@ impl MnemonicGuiApp {
         // ── Output panel (bottom) ────────────────────────────────────────
         let heights_before = self.heights;
         let room = ctx.available_rect().height();
-        let has_result = self.last_run.is_some();
+        let has_result = self.last_run.is_some() || self.last_run_error.is_some();
         let result_height = self.heights.result(room, has_result, self.result_height);
         egui::TopBottomPanel::bottom("output").exact_height(result_height).show(ctx, |ui| {
             // The divider: drag it, or double-click to give the height back
@@ -702,6 +702,19 @@ impl MnemonicGuiApp {
                 ui.colored_label(egui::Color32::from_rgb(220, 60, 60), format!("subprocess error: {}", err));
             }
             if let Some(ref result) = self.last_run {
+                // Keep the outcome above a possibly very long command preview.
+                render_exit_badge(ui, result);
+                let args = &result.argv;
+                let verb = |bin, sub| args.first().map(String::as_str) == Some(bin)
+                    && args.get(1).map(String::as_str) == Some(sub);
+                if result.exit_code == Some(0) {
+                    if args.windows(2).any(|w| w[0] == "--out" && w[1] != "-" && !w[1].is_empty()) {
+                        ui.label("Check the --out destination for the saved data. Verify the backup before relying on it.");
+                    }
+                    if verb("mnemonic", "restore") && args.iter().any(|a| a == "--md1" || a == "--md1-file") {
+                        ui.label("An md1 card omits the parent fingerprint. A restored xpub or tpub can have a zero parent fingerprint and look different. Compare the full policy, key origins and first receive address with your original wallet. Stop if they disagree.");
+                    }
+                }
                 if self.show_cmdline {
                     // v0.39.0 (Item 1, D3): the last-run command-line is masked
                     // too — `result.mask` is the assembly-time mask carried
@@ -715,7 +728,6 @@ impl MnemonicGuiApp {
                         )
                     ));
                 }
-                render_exit_badge(ui, result);
                 let secrecy = crate::output_secrecy::classify(&result.argv);
                 if secrecy.mask_stdout || secrecy.mask_stderr {
                     ui.horizontal(|ui| {
@@ -746,7 +758,27 @@ impl MnemonicGuiApp {
                         }
                     });
                     if masked {
+                        if verb("ms", "repair") {
+                            ui.label("Reveal privately to review any changed positions before replacing a backup.");
+                        }
                         ui.monospace(crate::output_secrecy::mask_text(&text));
+                    } else if verb("ms", "split") && result.exit_code == Some(0)
+                        && text.lines().all(|line| line.starts_with("ms1"))
+                    {
+                        // Keep the clipboard and raw streams unchanged. Only
+                        // pair labels when the CLI panel confirms every row.
+                        let count = text.lines().count();
+                        let label = |i| format!("share {i} of {count}:");
+                        let notes = String::from_utf8_lossy(&result.stderr);
+                        let mut labels = notes.lines().filter(|line| line.starts_with("share "));
+                        if (1..=count).all(|i| labels.next() == Some(label(i).as_str())) && labels.next().is_none() {
+                            for (i, line) in text.lines().enumerate() {
+                                ui.label(label(i+1));
+                                ui.monospace(line);
+                            }
+                        } else {
+                            ui.monospace(&*text);
+                        }
                     } else {
                         ui.monospace(&*text);
                     }

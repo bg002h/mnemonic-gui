@@ -84,6 +84,7 @@ fn main() -> ExitCode {
         .and_then(|s| s.window_size)
         .unwrap_or([920.0, 720.0]);
     let mut viewport = egui::ViewportBuilder::default()
+        .with_min_inner_size([680.0, 540.0])
         .with_inner_size(window_size)
         .with_title("mnemonic-gui");
     // Wayland: outer position is compositor-private, so persisted
