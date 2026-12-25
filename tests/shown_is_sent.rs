@@ -460,10 +460,9 @@ fn compare(
     };
 
     // A stop must be on the screen, not only in a tip.
-    if !stop.is_empty() {
-        if !shown.lines.iter().any(|l| l.contains(&stop)) {
-            fail(format!("the stop is not on the screen: {:?}", shown.lines.iter().rev().take(6).collect::<Vec<_>>()));
-        }
+    if !stop.is_empty() && !shown.lines.iter().any(|l| l.contains(&stop)) {
+        let last: Vec<&String> = shown.lines.iter().rev().take(6).collect();
+        fail(format!("the stop is not on the screen: {last:?}"));
     }
 
     let is_positional = |f: &str| sub.positional_args.iter().any(|p| p.name == f);
