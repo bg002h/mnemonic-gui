@@ -850,7 +850,9 @@ fn render_row(
                     }
                     !public
                 };
-                let is_secret_value = not_public(s);
+                // Check both sides of the edit. Deleting an invalid value also
+                // puts its previous contents in the undo ring.
+                let was_private = not_public(s);
                 let ctx = ui.ctx().clone();
                 let field_id = text_box_id(tab.bin_name(), subcommand, flag.name, row);
                 let mut edit = egui::TextEdit::singleline(s).id(field_id);
@@ -860,7 +862,7 @@ fn render_row(
                     edit = template_example(ui, edit);
                 }
                 ui.add(edit);
-                if is_secret_value || not_public(s) || crate::secrets::text_holds_private_key(s) {
+                if was_private || not_public(s) || crate::secrets::text_holds_private_key(s) {
                     crate::form::secret_widget::clear_private_undo(&ctx, field_id);
                 }
             }

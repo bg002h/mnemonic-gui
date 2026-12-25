@@ -117,3 +117,20 @@ fn switching_a_public_slot_to_phrase_discards_the_value_and_undo() {
     assert!(h.state().rows[0].value.is_empty());
     assert!(!has_undo(&h.ctx, id));
 }
+
+#[test]
+fn invalid_public_descriptor_cannot_be_recalled_from_undo() {
+    use mnemonic_gui::{app::CliTab, form::widget, schema::{md, FlagValue, FormState}};
+    let sub = md::SCHEMA.subcommands.iter().find(|s| s.name == "shape-key").unwrap();
+    let flag = sub.flags.iter().find(|f| f.name == "--descriptor").unwrap();
+    let id = widget::text_box_id("md", sub.name, flag.name, None);
+    let mut h = Harness::new_ui_state(
+        move |ui, value| widget::render(ui, CliTab::Md, sub.name, flag, value, &FormState::default(), &[]),
+        FlagValue::Text("invalid descriptor".into()),
+    );
+    h.run();
+    state_with_undo("earlier invalid input").store(&h.ctx, id);
+    assert!(has_undo(&h.ctx, id));
+    h.run();
+    assert!(!has_undo(&h.ctx, id));
+}
