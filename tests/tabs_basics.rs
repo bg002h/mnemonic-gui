@@ -48,9 +48,44 @@ fn missing_binary_tooltip_names_a_real_install_line_per_cli() {
         assert!(t.contains(tab.bin_name()), "{t}");
     }
     let me = missing_binary_tooltip(CliTab::Me);
-    assert!(me.contains("release archive") && me.contains("me-preview"), "{me}");
+    assert!(
+        me.contains("release archive") && me.contains("me-preview"),
+        "{me}"
+    );
     let mr = missing_binary_tooltip(CliTab::Mr);
     assert!(mr.contains("no release archive yet"), "{mr}");
     let mt = missing_binary_tooltip(CliTab::Mt);
     assert!(mt.contains("mnemonic-transaction"), "{mt}");
+}
+
+#[test]
+fn install_hints_follow_all_pinned_releases() {
+    let pins = include_str!("../pinned-upstream.toml")
+        .parse::<toml::Table>()
+        .unwrap();
+    for &tab in CliTab::ALL {
+        let pin = &pins[tab.bin_name()];
+        let tag = pin["tag"].as_str().unwrap();
+        let url = pin["url"].as_str().unwrap();
+        let help = missing_binary_tooltip(tab);
+        assert!(help.contains(tag) && help.contains(url), "{help}");
+        assert!(!help.contains("<pinned") && !help.contains("pinned-upstream.toml"));
+        if tab != CliTab::Me {
+            let package = pin["workspace-member-path"]
+                .as_str()
+                .unwrap()
+                .rsplit('/')
+                .next()
+                .unwrap();
+            assert!(
+                help.contains(&format!(
+                    "cargo install --locked --git {url} --tag {tag} {package}"
+                )),
+                "{help}"
+            );
+        }
+        if tab == CliTab::Md {
+            assert!(help.contains("--features cli-compiler"));
+        }
+    }
 }

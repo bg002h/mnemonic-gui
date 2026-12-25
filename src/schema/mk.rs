@@ -35,7 +35,8 @@ const INSPECT_FLAGS: &[FlagSchema] = &[
         help: "Read mk1 strings from FILE, one per line, instead of (or in \
                addition to) the positional arguments. Display separators are \
                stripped, so a card transcribed in \
-               grouped form re-ingests.",
+               grouped form re-ingests. \
+               The CLI reads stdin for -. Choose a file here, using ./- for a file named -.",
         secret: false,
         default_value: None,
         global: false,
@@ -64,15 +65,7 @@ const INSPECT_POSITIONALS: &[PositionalArgSchema] = &[PositionalArgSchema {
 
 // `mk encode --xpub --origin-path [--origin-fingerprint|--privacy-preserving]
 //            [--policy-id-stub]... [--from-md1]... [--chunk-set-id]
-//            [--force-chunked]
-//
-// MIRRORED SINCE THE PIN MOVED TO mk-cli-v0.13.0. It exists in mk-cli 0.13.0 but this repo
-// pins mk-cli-v0.11.0 (pinned-upstream.toml), and this schema mirrors the
-// PINNED CLI, not whatever is on the developer's PATH. Adding it made
-// `mk_schema_flag_names_match_help_text` pass locally against a 0.13.0 build
-// and FAIL in CI with the drift inverted ("only in schema"). Re-add it in the
-// same commit that moves the pin to >= 0.13.0.
-//            [--force-long-code] [--json]`
+//            [--json]`
 //
 // Upstream mutual-exclusion: `--origin-fingerprint` ↔ `--privacy-preserving`,
 // enforced ONLY by a runtime guard at `mk-cli/src/cmd/encode.rs:58-62`
@@ -147,7 +140,8 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         help: "Read the key records from FILE, `mk encode`'s own input \
                material (one `[fingerprint/path]xpub` per line). Mutually \
                exclusive with --xpub, --origin-path, --origin-fingerprint \
-               and --privacy-preserving.",
+               and --privacy-preserving. \
+               The CLI reads stdin for -. Choose a file here, using ./- for a file named -.",
         secret: false,
         default_value: None,
         global: false,
@@ -161,7 +155,8 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Write the mk1 artifact to FILE, created 0600, instead of to \
-               stdout. OVERWRITES an existing file.",
+               stdout. OVERWRITES an existing file. \
+               Use ./- for a file named -. With --out - the output goes to stdout, which conflicts with --json.",
         secret: false,
         default_value: None,
         global: false,
@@ -194,10 +189,11 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         },
         required: false,
         repeating: true,
-        help: "Repeatable. Read md1 strings from FILE (what `md encode --out` \
+        help: "Choose a file, do not paste a card here. Repeatable. Read md1 strings from FILE (what `md encode --out` \
                writes) and bind their stubs exactly as repeated --from-md1 \
                does. Lines that are not md1 strings are skipped; a file with \
-               no md1 string is refused.",
+               no md1 string is refused. \
+               The CLI reads stdin for -. Choose a file here, using ./- for a file named -.",
         secret: false,
         default_value: None,
         global: false,
@@ -258,7 +254,8 @@ const DECODE_FLAGS: &[FlagSchema] = &[
         help: "Read mk1 strings from FILE, one per line, instead of (or in \
                addition to) the positional arguments. Display separators are \
                stripped, so a card transcribed in \
-               grouped form re-ingests.",
+               grouped form re-ingests. \
+               The CLI reads stdin for -. Choose a file here, using ./- for a file named -.",
         secret: false,
         default_value: None,
         global: false,
@@ -301,7 +298,8 @@ const VERIFY_FLAGS: &[FlagSchema] = &[
         help: "Read mk1 strings from FILE, one per line, instead of (or in \
                addition to) the positional arguments. Display separators are \
                stripped, so a card transcribed in \
-               grouped form re-ingests.",
+               grouped form re-ingests. \
+               The CLI reads stdin for -. Choose a file here, using ./- for a file named -.",
         secret: false,
         default_value: None,
         global: false,
@@ -426,7 +424,8 @@ const ADDRESS_FLAGS: &[FlagSchema] = &[
         help: "Read mk1 strings from FILE, one per line, instead of (or in \
                addition to) the positional arguments. Display separators are \
                stripped, so a card transcribed in \
-               grouped form re-ingests.",
+               grouped form re-ingests. \
+               The CLI reads stdin for -. Choose a file here, using ./- for a file named -.",
         secret: false,
         default_value: None,
         global: false,
@@ -519,7 +518,8 @@ const DERIVE_FLAGS: &[FlagSchema] = &[
         help: "Read mk1 strings from FILE, one per line, instead of (or in \
                addition to) the positional arguments. Display separators are \
                stripped, so a card transcribed in \
-               grouped form re-ingests.",
+               grouped form re-ingests. \
+               The CLI reads stdin for -. Choose a file here, using ./- for a file named -.",
         secret: false,
         default_value: None,
         global: false,

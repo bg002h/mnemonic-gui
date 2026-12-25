@@ -669,3 +669,8 @@ fn pinned_help_agrees_with_every_path_dialog() {
         wrong.join("\n")
     );
 }
+
+#[test]
+fn invalid_path_note_offers_a_usable_alternative() {
+    assert!(NOT_UTF8_NOTE.contains("rename") && !NOT_UTF8_NOTE.contains("type it"));
+}

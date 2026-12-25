@@ -989,7 +989,7 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
                scripts do not fail on an unknown flag, but it changes nothing. \
                There is no longer a search-time ceiling to acknowledge: \
                `restore` runs the search until it finishes. Still parses a \
-               humantime duration (e.g. `2h`, `90min`).",
+               humantime duration (e.g. `2h`, `90min`) when a multisig search runs.",
         secret: false,
         default_value: None,
         global: false,
@@ -1817,7 +1817,7 @@ const EXPORT_WALLET_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(MULTISIG_PATH_FAMILIES),
         required: false,
         repeating: false,
-        help: "Multisig path family (no preset: choose one).",
+        help: "Multisig path family (no preset: choose one). Choose the family used by the wallet: bip48 and bip87 use different derivation paths.",
         secret: false,
         default_value: None,
         global: false,
@@ -2904,7 +2904,7 @@ const REPAIR_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Boolean,
         required: false,
         repeating: false,
-        help: "Repair an mt1 set (a transaction's strings) with `mt`'s own repair: the same output, refusals and exit status as `mt repair`. A plain switch: the set is the positionals, then the `--in FILE` lines. Alone in a call: no other kind, `--json`, `--max-indel` or `--max-subst`.",
+        help: "Repair an mt1 set (a transaction's strings) with `mt`'s own repair: the same output, refusals and exit status as `mt repair`. This form reads the set from the `--in FILE` lines. Alone in a call: no other kind, `--json`, `--max-indel` or `--max-subst`.",
         secret: false,
         default_value: None,
         global: false,

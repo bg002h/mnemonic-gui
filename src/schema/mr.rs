@@ -28,7 +28,7 @@ const DECODE_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(&["main", "signet", "testnet", "regtest"]),
         required: false,
         repeating: false,
-        help: "Network: main (default; `mainnet` is accepted too), signet, \
+        help: "Network: main (no preset; `mainnet` is accepted too), signet, \
                testnet or regtest",
         secret: false,
         default_value: Some("main"),
@@ -78,7 +78,7 @@ const UNITS_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(&["main", "signet", "testnet", "regtest"]),
         required: false,
         repeating: false,
-        help: "Network: main (default; `mainnet` is accepted too), signet, \
+        help: "Network: main (no preset; `mainnet` is accepted too), signet, \
                testnet or regtest",
         secret: false,
         default_value: Some("main"),
@@ -215,7 +215,7 @@ const CURRENT_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(&["main", "signet", "testnet", "regtest"]),
         required: false,
         repeating: false,
-        help: "Network: main (default; `mainnet` is accepted too), signet, \
+        help: "Network: main (no preset; `mainnet` is accepted too), signet, \
                testnet or regtest",
         secret: false,
         default_value: Some("main"),
@@ -240,7 +240,7 @@ const PROCEDURE_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(&["main", "signet", "testnet", "regtest"]),
         required: false,
         repeating: false,
-        help: "Network: main (default; `mainnet` is accepted too), signet, \
+        help: "Network: main (no preset; `mainnet` is accepted too), signet, \
                testnet or regtest",
         secret: false,
         default_value: Some("main"),
@@ -413,7 +413,7 @@ const VERIFY_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(&["main", "signet", "testnet", "regtest"]),
         required: false,
         repeating: false,
-        help: "Network: main (default; `mainnet` is accepted too), signet, \
+        help: "Network: main (no preset; `mainnet` is accepted too), signet, \
                testnet or regtest",
         secret: false,
         default_value: Some("main"),
@@ -789,7 +789,7 @@ const MEMBER_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(&["main", "signet", "testnet", "regtest"]),
         required: false,
         repeating: false,
-        help: "Network: main (default; `mainnet` is accepted too), signet, \
+        help: "Network: main (no preset; `mainnet` is accepted too), signet, \
                testnet or regtest",
         secret: false,
         default_value: Some("main"),
@@ -1163,7 +1163,7 @@ const ADDRESS_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(&["main", "signet", "testnet", "regtest"]),
         required: false,
         repeating: false,
-        help: "Network: main (default; `mainnet` is accepted too), signet, \
+        help: "Network: main (no preset; `mainnet` is accepted too), signet, \
                testnet or regtest",
         secret: false,
         default_value: Some("main"),
@@ -1446,7 +1446,7 @@ const EXPORT_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(&["main", "signet", "testnet", "regtest"]),
         required: false,
         repeating: false,
-        help: "Network: main (default; `mainnet` is accepted too), signet, \
+        help: "Network: main (no preset; `mainnet` is accepted too), signet, \
                testnet or regtest",
         secret: false,
         default_value: Some("main"),
@@ -1575,7 +1575,7 @@ const LOST_OR_STOLEN_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(&["main", "signet", "testnet", "regtest"]),
         required: false,
         repeating: false,
-        help: "Network: main (default; `mainnet` is accepted too), signet, \
+        help: "Network: main (no preset; `mainnet` is accepted too), signet, \
                testnet or regtest",
         secret: false,
         default_value: Some("main"),
@@ -1601,7 +1601,7 @@ const REPAIR_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(&["main", "signet", "testnet", "regtest"]),
         required: false,
         repeating: false,
-        help: "Network: main (default; `mainnet` is accepted too), signet, \
+        help: "Network: main (no preset; `mainnet` is accepted too), signet, \
                testnet or regtest",
         secret: false,
         default_value: Some("main"),

@@ -82,7 +82,9 @@ Two more things every new tab inherits and must not reuse blindly:
   whose help ends with the exact exit legend is decoded bit by bit (shared
   table, 16 alone = amber "Corrected"); one with no `Exit status:` paragraph
   gets the old toolkit meanings (4 amber, 5 green for `repair`). mt, me and mr
-  all print the legend.
+  all print the legend. A failed probe or an unrecognised `Exit status:`
+  paragraph selects `Undecoded`, which displays the exit code without
+  assigning it a meaning.
 - **Output pane** (`app_window.rs:430-478`): stdout and stderr as lossy
   UTF-8 text behind "show" checkboxes; no Copy, no Save. The run is
   synchronous on the UI thread, and its buffers are zeroized.
@@ -103,10 +105,16 @@ Two more things every new tab inherits and must not reuse blindly:
 
 ### 3.1 `mt` — `encode`, `decode`, `verify`, `inspect`
 
-- `repair` (mt #36) follows the repair-move ruling (thread "Add mt repair
-  verb"): if per-format repair becomes a hidden pointer to `mnemonic repair`,
-  the tab does not show it.
-- `--bitcoin-cli PATH` is a path widget on `encode`, `decode` and `inspect` (not `verify`): they ask a local node by themselves when `bitcoin-cli` answers, with no timeout, so the window freezes while they run, and a desktop-launched GUI's short PATH may not find `bitcoin-cli`, so a node-less run goes offline silently. Naming the flag makes the node required (a failure adds 32). `--offline` (in mt 0.3.0) is mirrored on `encode`, `decode` and `inspect`; it conflicts with `--bitcoin-cli`. `verify` never asks a node and refuses both (64), so its form omits them. `--transaction PATH` is mirrored on `verify` only (compare by full txid); `decode` and `inspect` refuse it (64). The form says all of this.
+- The tab omits `mt repair`, now a hidden pointer to `mnemonic repair`.
+- `--bitcoin-cli PATH` is a path widget on `encode`, `decode` and `inspect` (not
+  `verify`): they ask a local node by themselves when `bitcoin-cli` answers, with no
+  timeout, so the window freezes while they run, and a desktop-launched GUI's short
+  PATH may not find `bitcoin-cli`, so a node-less run goes offline silently. Naming
+  the flag makes the node required (a failure adds 32). `--offline` (in mt 0.3.0) is
+  mirrored on `encode`, `decode` and `inspect`; it conflicts with `--bitcoin-cli`.
+  `verify` never asks a node and refuses both (64), so its form omits them.
+  `--transaction PATH` is mirrored on `verify` only (compare by full txid); `decode`
+  and `inspect` refuse it (64). The form says all of this.
 
 ### 3.2 `me` — `ndef`, `bundle`, `seal`, `sysw-pack`, `sysw-show`, `sysw-wipe`
 
@@ -158,7 +166,8 @@ planner work (§4.3), so it comes in steps.
   the path and never opens the file; `mr` reads and checks it (§4.3). The paths in these rows are remembered between runs like any other path row (the file contents never are) (Brian 2026-12-02). They
   are `SECRET_FILE_FLAGS` in `mr gui-schema` (each `secret: false`), so there
   is no GUI-held secret, no channel row, no release archive and no planner
-  change, and the rows work on every OS. The parentage form stays CLI-only.
+  change, and the rows work on every OS. The parentage form stays CLI-only. See the mr specification §19,
+  item 4 for `--hot-record` and the eleven flags that require it.
   The build derives the `CLI_ONLY_FLAGS` list from the verbs' `--help`, and a
   test fails if a flag that reads a seed or a passphrase (from stdin, a file
   or a prompt) is in neither `CLI_ONLY_FLAGS` nor `SECRET_FILE_FLAGS`.
@@ -329,8 +338,8 @@ it never exits for it (adapted from Astra's platform.rs).
 1. **Toolkit installer** learns `mt` and `me` (release archives exist), and
    `mr` once `w1-bi-13` ships one. The installer pins exact tags, and
    `INSTALLER_SHA` must agree with `pinned-upstream.toml`, so this is two
-   steps: the installer code (it can pin today's `mt-cli-v0.2.0` and
-   `v0.13.0`), then, after step 4's tags, a pin bump in the installer and a
+   steps: the installer code (the first musl archive tags were `mt-cli-v0.3.0` and
+   `v0.14.0`), then, after step 4's tags, a pin bump in the installer and a
    new `INSTALLER_SHA` in the same change as the GUI's `[mt] [me]` pins.
    Without it the secret-channel gate goes red the moment `[mt] [me]` are
    pinned (C1).
@@ -444,8 +453,9 @@ Per repo, in its own process:
   legend, so `exit_badge` decodes them as Bits (me invalid input is 2; `mr
   repair` is 16, amber "Corrected", never green). The build adds tests that
   the three real binaries' root help is classified Bits.
-- `missing_binary_tooltip` names a real install line per CLI (today it
-  prints a literal `<repo-url>`); for `me`, the release archive (it carries
+- `missing_binary_tooltip` uses the URL and tag embedded from `pinned-upstream.toml`
+  for each CLI. Use `--features cli-compiler` for md and a complete cargo
+  command for mt; for `me`, the release archive (it carries
   the sidecar); for `mr`, that it has no archive yet.
 - Forms that wait on a node or on `me-preview` say "the window waits while
   this runs" (a worker thread for runs is a separate follow-up).
@@ -500,7 +510,7 @@ Per repo, in its own process:
 | --- | --- |
 | mnemonic-gui #64 (file picker, card intake, load-from-file), #58, #59 (exit codes), #61, #60, #65 | the tabs PR bases on master after #64 merges, or stacks on #64's branch. |
 | mt #33 (exit codes, `--offline`), #36 (`mt repair`), #35 (musl release) | mirror has `--offline`; `repair` per the repair-move ruling; the installer reads the release archives #35 changes. |
-| me #69 (exit codes), #71 (musl), #70, #72 | exit table from #69; CLI-10 passphrase renames if they land first. |
+| me #69 (exit codes), #71 (musl), #70, #72 | shared exit legend from #69; CLI-10 passphrase renames if they land first. |
 | mr #250 (`--template-preset` → `--scheme`), #249 (exit codes), #246 (passphrase on read verbs) | step 1 mirrors `--scheme` (it matters in step 3); #246's prompts are step 2's concern. |
 | toolkit repair move (`mnemonic repair`) | decides whether `mr repair` and `mt repair` appear. |
 
@@ -521,7 +531,7 @@ D amended by Brian 2026-12-02: file inputs move into step 1.
 | I4 parentage prompt; stdin order normative | §3.3 CLI-only, §4.3, Decision A rewritten |
 | I5 converter mt1; sysw classes; `hash` | §4.1 rows, §3.2 `hash` deferred |
 | I6 secret/bearer/binary output | §4.2, §3.2 `--out` required |
-| I7 exit badge | §1, §7 per-CLI badge |
+| I7 exit badge | §1, §7 shared legend and fallback schemes |
 | I8 `secret` on paths and positionals | §4.1, §6 shape, §7 gate |
 | I9 repo process gates | §6 per repo, Decision E |
 | I10 `me-preview` detection | §3.2 not gated |

@@ -136,7 +136,6 @@ Upgrading the GUI alone is not enough: before a secret-bearing Run the GUI refus
 Pin move to ms-cli v0.24.0, and a dependency security bump. Only the `ms` pin changes; every other pin in `pinned-upstream.toml` is as in 0.68.0.
 
 - **Dependency advisory fix.** `serde_json` is now 1.0.157 (RUSTSEC-2026-0649 and RUSTSEC-2026-0650). Nothing else in the dependency lock moved.
-
 - **Pin ms-cli v0.24.0 (was v0.23.0).** mnemonic-toolkit v0.110.0, md-cli v0.23.0 and mk-cli v0.19.0 stay. `ms gui-schema` is byte-identical to 0.23.0, so no form, flag or default changes. The schema's `pinned_version` floor moves with the tag: a secret-bearing Run now refuses an `ms` older than 0.24.0. The README install line and the secret-channel identity files (`measured_with.json` with the new sha256, `reinterpret.json`) move too. The one output change the GUI shows is the `ms hashlock` card, which now names ms-cli 0.24.0.
 - **Secret channels re-measured** against ms 0.24.0 on the installer's binaries: no row, plan or Copy recipe changed, only the version strings and the identity file.
 - **CI.** `schema-mirror.yml` INSTALLER_SHA is now da9863a5, the toolkit merge commit (tk#297) whose installer ships ms 0.24.0; every other installer pin is unchanged.
@@ -179,6 +178,8 @@ Upgrading the GUI alone is not enough: before a secret-bearing Run the GUI refus
 - **`gui-render`** depicts the button as ` [browse:open]`, ` [browse:save]` or ` [browse:dir]` on each scalar path row, and the faithfulness gate checks it against the real render (the button is there, and a click asks for exactly that dialog). The manual's `.gui` form renders change on every form with a path field.
 
 ## mnemonic-gui [0.65.0] — 2026-12-01
+
+Internal cleanup removed unused code (#75) and revised documentation (#78).
 
 Upgrading the GUI alone is not enough: before a secret-bearing Run the GUI refuses a `mnemonic` older than 0.110.0, an `md` older than 0.23.0 or an `mk` older than 0.19.0 (`ms` stays at 0.22.0). Install the pinned CLI versions listed in the README's "Install" section.
 
@@ -225,7 +226,7 @@ Bug hunt 2026-11-25 fixes (G1–G5).
 - **G4 — paste warning matches the OS's channel path.** On an OS in `private_channels_on` (Linux) the warning no longer says the pasted value goes on the command line.
 - **G5 — pin comments.** `pinned-upstream.toml`'s header no longer describes a runtime soft-check or banner that did not exist; the `[md]`/`[mk]` comments describe the current pins. No pin moved (md-cli v0.21.1 waits for the toolkit installer; mk has no newer tag).
 
-Flag renames (2026-11-26, `--scheme` / `--origin-path`). The GUI invokes and mirrors the new spellings of the sibling CLIs (toolkit, `md` and `ms` branches `claude/project-thread-0jg5n7`). Toolkit 0.108.0, `md` 0.22.1 and `ms` 0.22.0 are the first releases that carry the rename; the re-pin below moves the pins to them (FOLLOWUPS `scheme-origin-path-rename-pin-bump`).
+Flag renames (2026-11-26, `--scheme` / `--origin-path`). The GUI invokes and mirrors the new spellings of the sibling CLIs (toolkit, `md` and `ms` branches `claude/project-thread-0jg5n7`). Toolkit 0.108.0, `md` 0.22.1 and `ms` 0.22.0 are the first releases that carry the rename; the re-pin below moves the pins to them.
 
 - **`mnemonic`:** `bundle`, `verify-bundle`, `convert`, `export-wallet` and `restore` emit `--scheme` (was `--template`); `build-descriptor` emits `--scheme` (was `--archetype`), including the tree-mode "load from scheme" run (`--scheme … --emit-spec`). Same values; help says "named wallet scheme". The build-descriptor mode selector reads "Scheme" (was "Archetype").
 - **`md compose`:** `--scheme` (was `--preset`). `md`'s other `--template` flags are BIP 388 template text and are unchanged.
@@ -235,8 +236,12 @@ Flag renames (2026-11-26, `--scheme` / `--origin-path`). The GUI invokes and mir
 - **Tests:** flag strings follow the rename; `design/measurements/secret-channels/shapes.py` (live input to the T1/T3'/T6–T8 tests) types `--scheme`. The older measurement scripts (`cases*.py`, `*.sh`) are left as recorded; they run through the hidden aliases.
 - **`convert` gains `--phrase-out-dir DIR` (a directory picker) and `--name-with-passphrase-fp`** (toolkit PR 232, `SPEC_convert_phrase_out_dir`). The phrase is saved to a new owner-only file instead of printed. `--phrase-out-dir` is greyed out unless `--to` includes `phrase`; `--name-with-passphrase-fp` is greyed out until `--phrase-out-dir` is set. Toolkit 0.108.0 ships the flags.
 
+### Linux packaging and startup
+
 - **No more musl GUI archives.** The `*-linux-musl.tar.gz` assets shipped since 0.51.0 built and packaged, but could not open a window: a static-pie musl binary cannot `dlopen`, and winit loads Xlib, xkbcommon and Wayland that way (measured on the 0.63.1 x86_64 asset under Xvfb: `XNotSupported(LibraryOpenError(... "Dynamic loading not supported"))`). The two musl rows are dropped from `build.yml`, and the 0.51.0 entry's "fully-static, dependency-free Linux GUI" claim no longer holds. On a musl system (Alpine, Void musl), build the GUI from source; the toolkit installer already does this. The gnu archives are unchanged.
 - **Start-up smoke test in CI.** `scripts/gui-start-smoke.sh` runs the x86_64 gnu release build under Xvfb and fails unless a window opens within 30 s, so an archive that cannot start fails the build instead of shipping. It passes on the 0.63.1 gnu asset and fails on the 0.63.1 musl asset.
+
+### Tree fields and schema checks
 
 - **Tree key fields: the persist allowlist and the xprv mask see past `]` (#47).** A tree `key`/`keys[i]` value is judged as a whole, not only after its last `]`: a private key anywhere in it (`tprv…]tpub…`, `tpub… tprv…`, `[origin]tprv…]tpub…`) is masked on screen, gets the amber hint and is no longer written to `state.json`. A key being typed (any prefix of an honest key, a half-typed origin) still persists.
 - **Tree key fields: a persisted key must have the shape of a public key (#54).** Before it is saved, a `key`/`keys[i]` value must be one base58 run of at most 111 characters plus path characters (`0-9 / h H ' < > ; *`, digit runs of at most 10), and must hold no WIF and no 64-character hex run; otherwise the saved copy is blank. Leading and trailing whitespace is ignored for the judgement. The on-screen field is never changed. A line under each key field now says why: `⚠ not an extended public key: this value will not be saved`, `incomplete: …` (origin, fingerprint, `{n} of 111 key characters`) or `⚠ checksum fails: a character is wrong or swapped`.
@@ -252,7 +257,7 @@ Flag renames (2026-11-26, `--scheme` / `--origin-path`). The GUI invokes and mir
 - **`ms split --out` help** now says it refuses an existing file (`ms` 0.20.4; it used to overwrite).
 - **Secret channels re-measured** on the four new binaries (`measured_with.json` now names the new tags and sha256s). The channel table changes in one cell only: `ms hashlock --hashlock-phrase` given as `--flag=VALUE` is now byte-exact on ms 0.21.0 (`argv_eq_exact` true in `channel_table.json` and `bytes.json`); no source's channel changes. Differences: five argv-refusal rows now read "refused" (`verify-bundle --ms1`, `seed-xor combine --share phrase=`, `slip39 combine --share`, `ms-shares combine --share`, `import-wallet --ms1`), and one byte-fidelity cell (`mnemonic inspect --ms1`, suffix `\nX`) no longer differs between argv and channel. No secret reaches a channel it did not reach before.
 - **Tutorial:** all 50 shots re-rendered for the `Pinned: mnemonic 0.107.1` label. 47 differ only in that label. Three run shots (`tut-j3-09-build-descriptor-refusal-run`, `tut-j3-12-engrave-run`, `tut-j4-16-engrave-run`) also show the toolkit's own changed output text, and nine run transcripts under `tests/snapshots/tutorial` changed with it. The seven `mk` form snapshots grew by the new `--in` row.
-- **Docs:** README install tags, the DESIGN secret-channels generated blocks and the stale pin text follow the new pins.
+- **Docs:** Updated the DESIGN secret-channels generated blocks and stale pin text.
 
 ### Re-pin (prepared 2026-11-30)
 
@@ -419,6 +424,8 @@ This cycle is **pin-NEUTRAL for the three sibling CLIs** (`md-cli` / `ms-cli` / 
 - **Gates:** `schema_mirror` (mnemonic, against the v0.74.0 binary via `MNEMONIC_BIN`) GREEN incl. the new `word-card`; `schema_mirror_secret_drift`, `pin_coherence`, `readme_pin_coherence`, `gui_schema_conditional_drift`, `wire_shape_snapshot`, full `cargo test` GREEN; `cargo clippy --all-targets` clean. No `cargo fmt` (GUI has no fmt CI gate).
 
 ## mnemonic-gui [0.51.0] — 2026-06-23
+
+The fully static claim below was withdrawn. Version 0.64.0 discontinued the musl GUI archives.
 
 **SemVer-MINOR — fully-static musl GUI release binaries + a combined `SHA256SUMS` integrity asset.** The `build.yml` release matrix gains `x86_64-unknown-linux-musl` (native on `ubuntu-latest`) and `aarch64-unknown-linux-musl` (via `cross`) rows, so each `mnemonic-gui-v*` tag now also ships fully-static, dependency-free Linux GUI tarballs for air-gapped / Alpine / musl deployments alongside the existing gnu/darwin/windows assets. A new combined `SHA256SUMS` asset (emitted in the `release` job between artifact download and the GitHub-release publish) lets an air-gapped user verify any downloaded blob out-of-band. New user-visible release assets → MINOR.
 

@@ -34,7 +34,7 @@ workspace-member-path = "crates/mnemonic-toolkit"
 [md]
 # v0.64.0: v0.20.3 -> v0.21.0 (each md1 string printed once; --group-size
 # defaults to 0). md-cli v0.21.1 exists (four md-codec fixes, no flag
-# change); the toolkit installer still ships v0.21.0, so the pin moves with
+# change); the toolkit installer then shipped v0.21.0, so the pin moved with
 # it (bug hunt 2026-11-25 G5 follow-up).
 # F-679 (2026-09-24): v0.11.0 -> v0.20.3, the released md the toolkit
 # installer ships. Mirror updated in lockstep (src/schema/md.rs); new
@@ -78,9 +78,9 @@ bin = "ms"
 workspace-member-path = "crates/ms-cli"
 
 [mk]
-# v0.64.0: v0.13.0 -> v0.17.0. v0.17.0 is the newest mk-cli tag; the
-# bh-mk-C1 fix (`mk address`/`mk derive` on a toolkit WIF card) is not yet
-# released, so there is nothing newer to pin (bug hunt 2026-11-25 G5).
+# v0.64.0: v0.13.0 -> v0.17.0. v0.17.0 was then the newest mk-cli tag; the
+# bh-mk-C1 fix (`mk address`/`mk derive` on a toolkit WIF card) was not yet
+# released, so there was nothing newer to pin (bug hunt 2026-11-25 G5).
 url = "https://github.com/bg002h/mnemonic-key"
 # 2026-12-14: v0.19.0 -> v0.20.0 (mk-codec 0.7.0). gui-schema output is
 # byte-identical to 0.19.0 (3357 bytes); only --help text changed. Only the tag moves.
