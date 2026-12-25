@@ -483,6 +483,9 @@ fn sh_run(shell: &str, script: &str, stdin: &str, env: &[(&str, &str)]) -> Strin
         std::env::var("PATH").unwrap()
     );
     let mut cmd = std::process::Command::new(shell);
+    if shell == "fish" {
+        cmd.arg("--no-config");
+    }
     cmd.arg("-c").arg(script).env("PATH", path);
     for (k, v) in env {
         cmd.env(k, v);
