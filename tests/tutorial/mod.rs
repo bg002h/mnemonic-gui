@@ -429,8 +429,11 @@ pub fn node_secret_taxonomy_nonempty() -> bool {
 /// `gen.sh:22` pattern). Pure so the negative BITE is suite-pinned, not just
 /// spike history: the harness spawns `<cli> --version` and feeds the result
 /// here; a unit test feeds a wrong-tier string and asserts `Err`.
+///
+/// A pin of a commit that is not released yet names it after a `+`
+/// (`pinned-upstream.toml`), which the program does not print.
 pub fn version_matches(cli: &str, got: &str, expected: &str) -> Result<(), String> {
-    if got == expected {
+    if Some(got) == expected.split('+').next() {
         Ok(())
     } else {
         Err(format!(

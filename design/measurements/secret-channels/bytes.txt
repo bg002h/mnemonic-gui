@@ -106,9 +106,9 @@ mnemonic convert --from wif=                            DashValue               
 mnemonic convert --from wif=                            EnvRef                                   terminator=''
 mnemonic verify-bundle --slot @0.phrase=                DashValue                                terminator='\r\n'
 mnemonic verify-bundle --slot @0.phrase=                EnvRef                                   terminator=''
-mnemonic verify-bundle --passphrase                     DashValue                                terminator='\r\n'  | no terminator: 2 wrong-output endings
-mnemonic verify-bundle --passphrase                     EnvRef                                   terminator=NONE WORKS  with '\r\n': ('suffix', '\n'):BOTH-OK-DIFFERENT, ('suffix', '\r\n'):BOTH-OK-DIFFERENT
-mnemonic verify-bundle --passphrase                     StdinToggle(--passphrase-stdin)          terminator='\r\n'  | no terminator: 2 wrong-output endings
+mnemonic verify-bundle --passphrase                     DashValue                                terminator='\r\n'  | no terminator: 10 wrong-output endings
+mnemonic verify-bundle --passphrase                     EnvRef                                   terminator=NONE WORKS  with '\r\n': ('suffix', '\n'):BOTH-OK-DIFFERENT, ('suffix', '\r\n'):BOTH-OK-DIFFERENT, ('suffix', '\n\n'):BOTH-OK-DIFFERENT, ('suffix', '\r\n\r\n'):BOTH-OK-DIFFERENT, ('suffix', '\n\r\n'):BOTH-OK-DIFFERENT, ('suffix', '\r\r\n'):BOTH-OK-DIFFERENT, ('suffix', '\n\n\n'):BOTH-OK-DIFFERENT, ('suffix', ' \n'):BOTH-OK-DIFFERENT, ('suffix', '  \r\n'):BOTH-OK-DIFFERENT, ('suffix', '\t\n'):BOTH-OK-DIFFERENT
+mnemonic verify-bundle --passphrase                     StdinToggle(--passphrase-stdin)          terminator='\r\n'  | no terminator: 10 wrong-output endings
 mnemonic verify-bundle --ms1                            DashValue                                terminator='\r\n'
 mnemonic verify-bundle --ms1                            EnvRef                                   terminator=''
 mnemonic import-wallet --ms1                            EnvRef                                   terminator=''

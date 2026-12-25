@@ -10,8 +10,8 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 - Convert offers the script type `p2pkh`.
 - "More signatures than keys" counts the keys, not the rows of the slots.
 - The message of a stopped run goes away when you change the tab or the form.
-- `mk encode` says that one of the three policy-binding fields is needed and
-  says that one of them must be filled before Run.
+- `mk encode` says that it needs to know which wallet the card names, and
+  says so before Run.
 - A `--xpub` field takes the `account_xpub:` line as `ms derive` prints it.
 
 - A revealed secret result can no longer be selected with the mouse. Ctrl+C
@@ -20,8 +20,12 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 - "Edit as tree" and Validate in the descriptor builder pass the form's
   network to the toolkit, so they work on the test networks.
 
-Upgrading the GUI alone is not enough: before every Run the GUI refuses a `mnemonic` older than 0.115.0, an `md` older than 0.27.0, an `ms` older than 0.28.0, an `mk` older than 0.23.0, an `mr` older than 0.1.0-alpha.7, an `mt` older than 0.6.0 or an `me` older than 0.17.0 (all seven floors move). Install all seven pinned CLI versions: they are listed in the README's "Install" section. `mr` has no release archive, so the constellation installer does not install it: use the `cargo install` line in that section.
+Upgrading the GUI alone is not enough: before every Run the GUI refuses a `mnemonic` older than 0.114.0+249b81c6, an `md` older than 0.28.0-dev+ccc36b5f, an `ms` older than 0.28.0, an `mk` older than 0.24.0-dev+4d20b756, an `mr` older than 0.1.0-alpha.7, an `mt` older than 0.6.0 or an `me` older than 0.17.0+5b1fc881 (all seven floors move). Install all seven pinned CLI versions: they are listed in the README's "Install" section. `mr` has no release archive, so the constellation installer does not install it: use the `cargo install` line in that section.
 
+- **Key cards (`mk1`) made by earlier releases are not read any more.** Every key card now names the wallet that it belongs to, so a card of another wallet shows. Make your key cards again from the seeds or the public keys; keep the old cards and the old programs until the new ones are made and checked. The `mr` forms still take the old cards.
+- `mk encode` asks which wallet the card names: `--tie` with the 8 characters that a program printed, or the policy card that holds every key in `--from-md1` or `--from-md1-set`. `--untied` makes a shorter card that names none. `--policy-id-stub` is gone, and an old draft's value of it is not sent. `mk verify` takes `--tie`, `--untied` and `--from-md1-set` too, and Bundle takes `--untied`.
+- When no key card names the wallet that the keys make, Restore, `md address` and `md descriptor` refuse. `--accept-tie-mismatch` goes on with a warning. Compare the first two addresses with ones you know: two wallets of the same keys can share one. None of these boxes is saved.
+- A run that ends with 0 but warns about a key card, or could not compare the wallet it names, no longer reads "done" alone. The line is amber, and what the program said stands under it, also with "show stdout" and "show stderr" off.
 - **Changed addresses: the `tiered-recovery` scheme of Build descriptor makes another wallet from the same keys.** `mnemonic` 0.115.0 keeps the primary keys in the order you enter them (`multi`); the earlier releases sorted them (`sortedmulti`). For a wallet made with an earlier release, keep its descriptor, its cards and every seed; do not make it again from its keys.
 - `mnemonic` refuses a passphrase with a space at either end, and a path in which a hardening mark looks forgotten. When you mean it, tick `--passphrase-exact` or `--path-exact`. The boxes are not saved: tick them again for the next session. A tab or a letter outside ASCII in a passphrase is refused by every command that makes something; restore and verify bundle still take it.
 - `ms hashlock` can make a new phrase with `--random-phrase`. It is shown once, masked until you press reveal, also with "show stderr" off. Neither it nor `--random` ever replaces a file.

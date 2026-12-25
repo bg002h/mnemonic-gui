@@ -1280,6 +1280,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 
 pub const SCHEMA: Schema = Schema {
     cli_name: "md",
-    pinned_version: "md 0.27.0",
+    pinned_version: "md 0.28.0-dev+ccc36b5f",
     subcommands: SUBCOMMANDS,
 };
