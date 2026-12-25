@@ -416,7 +416,12 @@ fn one_round(rng: &mut Rng, ran: &mut usize, bad: &mut Vec<String>) {
     let run = run_form(mn, "export-wallet", v, |st| st.slots.rows = w.slots(None));
     check(&format!("export-wallet, {title}"), run, &|o| after(o, "addr(").into(), &want);
 
-    // An address of an `mr` card's member.
+    // An address of an `mr` card's member. `mr` has no release archive, so CI
+    // has none.
+    if std::env::var_os("MR_BIN").is_none() {
+        eprintln!("first_address: SKIP the mr form: MR_BIN unset");
+        return;
+    }
     let index = rng.below(1000);
     let keys: Vec<String> = MR_KEYS.iter().enumerate().map(|(i, k)| format!("@{i}={k}")).collect();
     let want = expected("signet", MR_TEMPLATE, &keys, index);
