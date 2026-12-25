@@ -316,6 +316,10 @@ fn hunt_f2_a_draft_keeps_the_number_of_rows() {
                 if secret_text || is_gui_managed_flag(flag.name) || (flag.name == "--slot" && sub.allows_slots) {
                     continue;
                 }
+                // A consent goes whole, with its rows: the program asks for it again.
+                if mnemonic_gui::form::invocation::is_never_saved_flag(flag.name) {
+                    continue;
+                }
                 let unsaved = match a_value(flag).unwrap().0 {
                     FlagValue::Text(_) => text(ABANDON),
                     FlagValue::Path(_) => FlagValue::Path(ABANDON.into()),
