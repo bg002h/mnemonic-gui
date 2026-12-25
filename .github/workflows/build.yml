@@ -372,6 +372,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb x11-utils libxkbcommon-x11-0 mesa-vulkan-drivers
+          mkdir -p "$RUNNER_TEMP/smoke-home"
           HOME="$RUNNER_TEMP/smoke-home" xvfb-run -a -s "-screen 0 1280x800x24" \
             scripts/gui-start-smoke.sh target/${{ matrix.target }}/release/mnemonic-gui
 
