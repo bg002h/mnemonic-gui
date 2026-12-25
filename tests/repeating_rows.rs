@@ -396,3 +396,11 @@ fn cell_archetype_unset_sentinel_displays_as_none_label() {
         "the real archetype rows render alongside the \"(none)\" escape row"
     );
 }
+
+#[test]
+fn restore_keeps_both_asserted_origins_in_order() {
+    let origins = ["@0=m/48h/0h/0h/2h", "@1=m/48h/0h/1h/2h"];
+    let state = FormState::from_pairs(origins.map(|p| ("--origin", FlagValue::Text(p.into()))));
+    let argv = assemble_argv(&schema::mnemonic::SCHEMA, subcommand("restore"), &state);
+    assert_eq!(occurrences(&argv, "--origin"), origins);
+}
