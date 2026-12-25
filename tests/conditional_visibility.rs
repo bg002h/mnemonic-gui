@@ -1578,3 +1578,27 @@ fn cell_fold1_md_address_mk1_only_marks_phrases_required() {
     let vis = run_conditional_for_cli("address", &st, "md");
     assert_eq!(vis_of(&vis, "positional:phrases"), Visibility::Visible);
 }
+
+#[test]
+fn ms_split_hides_language_only_for_hex() {
+    for (source, value) in [("--hex", "0123"), ("--phrase", "words"), ("--in", "file")] {
+        let state = FormState::from_pairs(vec![(
+            source,
+            if source == "--in" {
+                FlagValue::Path(value.into())
+            } else {
+                FlagValue::Text(value.into())
+            },
+        )]);
+        let vis = run_conditional_for_cli("split", &state, "ms");
+        assert_eq!(
+            vis_of(&vis, "--language") == Visibility::Hidden,
+            source == "--hex"
+        );
+        for other in ["--phrase", "--hex", "--in"] {
+            if source != other {
+                assert_eq!(vis_of(&vis, other), Visibility::Disabled);
+            }
+        }
+    }
+}

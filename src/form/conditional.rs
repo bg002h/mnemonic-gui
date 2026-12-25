@@ -733,10 +733,10 @@ pub fn derive_child(state: &FormState) -> FlagVisibility {
     vis
 }
 
-/// v0.2 D.2: `ms encode` conditionals.
+/// Phrase, file and entropy sources for `ms encode` and `ms split`.
 ///
 /// Upstream: `--phrase` XOR `--hex` (required_one_of with mutual
-/// exclusion); `--language` is ignored when `--hex` is supplied.
+/// exclusion); hide `--language` for raw entropy.
 pub fn ms_encode(state: &FormState) -> FlagVisibility {
     let mut vis = Vec::new();
     let has_phrase = state.has_value("--phrase");
@@ -751,7 +751,7 @@ pub fn ms_encode(state: &FormState) -> FlagVisibility {
     if has_hex {
         vis.push(("--phrase", Visibility::Disabled));
         vis.push(("--in", Visibility::Disabled));
-        // --language is ignored when --hex is supplied (upstream help).
+        // An entropy card carries no language. A non-English value is refused.
         vis.push(("--language", Visibility::Hidden));
     }
     if has_in {

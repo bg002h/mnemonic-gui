@@ -657,7 +657,7 @@ const SPLIT_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(LANG_MS),
         required: false,
         repeating: false,
-        help: "BIP-39 wordlist for the input phrase; ignored under --hex. \
+        help: "BIP-39 wordlist for the input phrase; no language applies to --hex. \
                A non-English wordlist produces a `mnem` share-set (default english).",
         secret: false,
         default_value: Some("english"),
@@ -1094,7 +1094,7 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         allows_slots: false,
         stdin_secret: false,
         secret_output: crate::schema::SecretOutput::Stdout,
-        conditional: None,
+        conditional: Some(crate::form::conditional::ms_encode),
     },
     SubcommandSchema {
         name: "combine",
