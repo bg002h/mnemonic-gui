@@ -466,6 +466,9 @@ jobs:
         if: ${{ matrix.cross }}
         run: cross build --release --target ${{ matrix.target }}
 
+      - name: Check Windows secret file handling
+        if: startsWith(matrix.runner, 'windows')
+        run: cargo test --locked --target ${{ matrix.target }} --test secret_file_read windows_refuses_reparse_points_and_devices -- --exact
       - name: glibc-floor
         # F-679: the gnu assets must start on RHEL 9 (glibc 2.34), Ubuntu 22.04
         # (2.35) and Debian 12 (2.36). The highest GLIBC_x.y symbol version the
