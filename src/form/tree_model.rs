@@ -853,13 +853,14 @@ pub fn key_marker(key: &str) -> Option<(String, bool)> {
 /// True iff `s` holds a 51/52-character base58 window that decodes to a WIF
 /// (version 0x80/0xef, 33/34 bytes): a WIF can never be a digest or a wrapper.
 fn has_wif_window(s: &str) -> bool {
-    if !s.is_ascii() {
-        return false;
-    }
-    [51usize, 52].iter().any(|&w| {
-        (0..s.len().saturating_sub(w - 1)).any(|i| {
-            bitcoin::base58::decode_check(&s[i..i + w]).is_ok_and(|d| {
-                matches!(d.first(), Some(0x80 | 0xef)) && matches!(d.len(), 33 | 34)
+    // A WIF is ASCII: each ASCII run is searched, so that a zero-width space
+    // or a curly quote beside it hides nothing.
+    s.split(|c: char| !c.is_ascii()).any(|run| {
+        [51usize, 52].iter().any(|&w| {
+            (0..run.len().saturating_sub(w - 1)).any(|i| {
+                bitcoin::base58::decode_check(&run[i..i + w]).is_ok_and(|d| {
+                    matches!(d.first(), Some(0x80 | 0xef)) && matches!(d.len(), 33 | 34)
+                })
             })
         })
     })
