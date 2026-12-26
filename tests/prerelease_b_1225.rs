@@ -243,3 +243,21 @@ fn the_tree_says_what_a_wait_means() {
     assert_eq!(says("after", 1_893_456_000), "not before 2030-01-01 (UTC)");
     assert_eq!(wait_note("pk_k", 5, now), None);
 }
+
+/// Half A: with "show stderr" off, the window says that stderr holds text.
+#[test]
+fn hidden_stderr_is_said_to_be_there() {
+    let d = program(MADE);
+    let p = d.path().join("mnemonic");
+    let loud = std::fs::read_to_string(&p).unwrap() + "echo warning-of-this-run >&2\n";
+    std::fs::write(&p, loud).unwrap();
+    let st = FormState::from_pairs(vec![("--network", pick("signet"))]);
+    let form = with_form("mnemonic:build-descriptor", st);
+    let mut h = window("build-descriptor", form, [1400.0, 2400.0]);
+    press(&mut h, "show stderr");
+    press(&mut h, "Run");
+    assert!(h.query_by_label_contains("tick \"show stderr\"").is_some(), "nothing says");
+    assert!(h.query_by_label_contains("warning-of-this-run").is_none());
+    press(&mut h, "show stderr");
+    assert!(h.query_by_label_contains("tick \"show stderr\"").is_none());
+}

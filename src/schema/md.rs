@@ -602,7 +602,7 @@ const ADDRESS_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--count",
-        kind: FlagKind::Number { min: 1, max: NumberMax::Static(10_000) },
+        kind: FlagKind::Number { min: 1, max: NumberMax::Static(1_000) },
         required: false,
         repeating: false,
         help: "Number of consecutive addresses to derive starting at --index. Default 1.",

@@ -42,6 +42,10 @@ use std::path::PathBuf;
 // `Zeroize + Drop` struct in the `runner` lib module (so the app-level holder
 // scrubs whole on drop). Imported below.
 
+/// Under the exit line when "show stderr" is off and the program wrote there.
+const HIDDEN_STDERR_NOTE: &str =
+    "The program also wrote warnings or errors: tick \"show stderr\" to read them.";
+
 /// Top-level egui app. Holds AppState (per-CLI detect results + active
 /// tab), per-(cli, subcommand) FormState, and the captured last-run
 /// stdout/stderr/argv. Output panel toggles per SPEC §B.10.
@@ -850,8 +854,12 @@ impl MnemonicGuiApp {
                     .argv
                     .iter()
                     .any(|t| crate::form::invocation::is_confirm_gated_flag(t));
-                if (self.show_stderr || unverified || override_run || secrecy.force_stderr)
-                    && !result.stderr.is_empty()
+                let stderr_shown =
+                    self.show_stderr || unverified || override_run || secrecy.force_stderr;
+                if !stderr_shown && !result.stderr.is_empty() {
+                    ui.label(HIDDEN_STDERR_NOTE);
+                }
+                if stderr_shown && !result.stderr.is_empty()
                 {
                     if secrecy.force_stderr {
                         ui.colored_label(

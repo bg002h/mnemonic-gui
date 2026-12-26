@@ -838,6 +838,18 @@ pub fn template_example<'t>(ui: &egui::Ui, edit: egui::TextEdit<'t>) -> egui::Te
 ///     — R0-r1 I4: N same-name rows sharing an ID is the v0.1.1
 ///     popup-state-leak bug class).
 #[allow(clippy::too_many_arguments)]
+/// For an output file typed without a folder: where it will be written.
+pub fn no_folder_note(value: &str) -> Option<String> {
+    let bare = std::path::Path::new(value)
+        .parent()
+        .is_some_and(|d| d.as_os_str().is_empty());
+    if value == "-" || !bare {
+        return None;
+    }
+    let cwd = std::env::current_dir().ok()?;
+    Some(format!("No folder given: the file goes to {}.", cwd.display()))
+}
+
 fn render_row(
     ui: &mut egui::Ui,
     tab: CliTab,
@@ -1277,6 +1289,13 @@ fn render_row(
             ui.colored_label(egui::Color32::from_rgb(220, 60, 60), "*");
         }
     });
+    if let (FlagKind::Path { dialog: crate::schema::PathDialog::Save, .. }, FlagValue::Path(p)) =
+        (&flag.kind, &*value)
+    {
+        if let Some(note) = no_folder_note(p) {
+            ui.weak(note);
+        }
+    }
     if let Some((key, node, true)) = &composite_note {
         if let FlagValue::NodeValueComposite { value: v, .. } = &*value {
             secret_file::note(ui, key, node, v.as_bytes());

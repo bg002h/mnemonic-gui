@@ -703,7 +703,7 @@ const MEMBER_FLAGS: &[FlagSchema] = &[
     FlagSchema {
         name: "--next",
         kind: FlagKind::Number {
-            min: 0,
+            min: 1,
             max: crate::schema::NumberMax::Static(2_147_482),
         },
         required: false,
@@ -868,7 +868,7 @@ const ADDRESS_FLAGS: &[FlagSchema] = &[
         name: "--index",
         kind: FlagKind::Number {
             min: 0,
-            max: NumberMax::Static(4_294_967_295),
+            max: NumberMax::Static(2_147_483_647),
         },
         required: true,
         repeating: false,
