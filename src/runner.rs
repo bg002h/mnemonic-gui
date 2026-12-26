@@ -222,7 +222,9 @@ where
         "subprocess spawn",
     );
 
-    let mut child = Command::new(OsStr::new(&argv[0]))
+    let mut cmd = Command::new(OsStr::new(&argv[0]));
+    die_with_the_window(&mut cmd);
+    let mut child = cmd
         // mnemonic-gui v0.9.0 D23: see module-level doc above run().
         .env("MNEMONIC_FORCE_TTY", "1")
         .args(&argv[1..])
@@ -275,6 +277,33 @@ where
     }
 
     Ok(result)
+}
+
+/// The program must not live on without the window, with the secrets it was
+/// given: Linux kills it when the thread that started it ends. That is the
+/// window's own thread, which waits for it. (No secret is run elsewhere.)
+fn die_with_the_window(cmd: &mut Command) {
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::process::CommandExt;
+        let window = std::process::id();
+        // SAFETY: between fork and exec only prctl and getppid are called,
+        // both async-signal-safe.
+        unsafe {
+            cmd.pre_exec(move || {
+                if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL) != 0 {
+                    return Err(io::Error::last_os_error());
+                }
+                // The window went before the line above: do not start.
+                if libc::getppid() as u32 != window {
+                    return Err(io::Error::other("the window is gone"));
+                }
+                Ok(())
+            });
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = cmd;
 }
 
 /// DESIGN §A4.4 / §A6 — run a private-channel plan.
@@ -342,6 +371,7 @@ fn run_plan_program(
         "subprocess spawn (planned channels)",
     );
     let mut cmd = Command::new(program);
+    die_with_the_window(&mut cmd);
     cmd.env("MNEMONIC_FORCE_TTY", "1").args(&argv[1..]);
     for (k, _) in std::env::vars_os() {
         if k.as_encoded_bytes().starts_with(reserved_prefix.as_bytes()) {
