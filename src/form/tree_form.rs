@@ -280,16 +280,37 @@ pub fn render_edit_as_tree(ui: &mut egui::Ui, state: &mut FormState, bin: &str) 
         state.edit_as_tree_error =
             match crate::form::channels::public_flags_refusal(form, &flags, state) {
                 Some(refusal) => Some(refusal.to_string()),
-                None => match runner::run(argv) {
-                    Ok(result) => apply_emit_spec_result(state, &result).err(),
-                    // OS spawn failure (binary missing): the label, not a crash.
-                    Err(e) => Some(format!("could not spawn `{bin}`: {e}")),
+                None => match checked_program(bin) {
+                    Err(why) => Some(why),
+                    Ok(program) => {
+                        argv[0] = program;
+                        match runner::run(argv) {
+                            Ok(result) => apply_emit_spec_result(state, &result).err(),
+                            // OS spawn failure: the label, not a crash.
+                            Err(e) => Some(format!("could not spawn `{bin}`: {e}")),
+                        }
+                    }
                 },
             };
     }
     if let Some(err) = &state.edit_as_tree_error {
         ui.colored_label(RED, format!("edit as tree failed: {err}"));
     }
+}
+
+/// The `$PATH` program that Validate and "Edit as tree…" may start: the one
+/// that passes the version check Run makes.
+fn checked_program(bin: &str) -> Result<String, String> {
+    use crate::cli_version::{check_reported, pinned_version_for, probe, public_refusal_text};
+    let crate::path_detect::Detected::Found(path) = crate::path_detect::detect(bin) else {
+        return Err(format!("`{bin}` not found on $PATH"));
+    };
+    let path = path.to_string_lossy().into_owned();
+    let pinned = pinned_version_for("mnemonic").expect("mnemonic is pinned");
+    probe(&path)
+        .and_then(|reported| check_reported(pinned, &reported))
+        .map_err(|e| public_refusal_text(&e, pinned))?;
+    Ok(path)
 }
 
 /// The FIXED Validate argv (SPEC §2.2): `["mnemonic", "build-descriptor",
@@ -557,20 +578,24 @@ pub fn render(ui: &mut egui::Ui, state: &mut FormState, bin: &str) {
     });
     if validate_clicked {
         let mut argv = validate_argv(state);
-        argv[0] = bin.to_string();
         let stdin = state
             .tree
             .as_ref()
             .map(|t| to_spec_json(&t.root).to_string().into_bytes());
-        match runner::run_with_stdin(argv, stdin) {
-            Ok(result) => {
-                let tree = state.tree.as_mut().expect("checked Some above");
-                apply_validate_result(tree, &result);
-            }
-            Err(e) => {
-                // OS spawn failure (binary missing): the strip, not a crash.
-                let tree = state.tree.as_mut().expect("checked Some above");
-                tree.strip = vec![format!("validate could not spawn `{bin}`: {e}")];
+        let ran = checked_program(bin)
+            .map_err(|why| format!("validate refused: {why}"))
+            .and_then(|program| {
+                argv[0] = program;
+                runner::run_with_stdin(argv, stdin)
+                    // OS spawn failure: the strip, not a crash.
+                    .map_err(|e| format!("validate could not spawn `{bin}`: {e}"))
+            });
+        let tree = state.tree.as_mut().expect("checked Some above");
+        match ran {
+            Ok(result) => apply_validate_result(tree, &result),
+            Err(why) => {
+                tree.validate_ok = None;
+                tree.strip = vec![why];
             }
         }
     }

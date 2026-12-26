@@ -197,3 +197,32 @@ fn a_release_of_the_gui_pins_released_programs() {
         .collect();
     assert!(of_commits.is_empty(), "version {gui} pins programs nobody can install: {of_commits:?}");
 }
+
+/// T3: Validate and "Edit as tree…" start only the `mnemonic` that passes the
+/// version check, as Run does.
+#[test]
+fn an_older_mnemonic_is_not_started_by_the_tree_buttons() {
+    let d = program("{}");
+    let p = d.path().join("mnemonic");
+    let old = std::fs::read_to_string(&p).unwrap().replace("99.0.0", "0.1.0");
+    std::fs::write(&p, old).unwrap();
+    let raw = include_str!("fixtures/descriptor_builder/kofn-recovery.json");
+    let mut tree = TreeState::fresh();
+    tree.import_root(from_spec_json(&serde_json::from_str(raw).unwrap()).unwrap());
+    tree.enabled = true;
+    let mut st = FormState::from_pairs(vec![("--network", pick("signet"))]);
+    st.tree = Some(tree);
+    let mut h = build_descriptor(st);
+    press(&mut h, "Validate");
+    assert_eq!(args(&d), "");
+    assert!(h.query_by_label_contains("validate refused").is_some());
+
+    let mut h = build_descriptor(FormState::from_pairs(vec![
+        ("--network", pick("signet")),
+        ("--scheme", pick("simple-timelocked-inheritance")),
+        ("--older", FlagValue::Number(144)),
+    ]));
+    press(&mut h, "Edit as tree…");
+    assert_eq!(args(&d), "");
+    assert!(h.query_by_label_contains("made for mnemonic").is_some());
+}
