@@ -103,7 +103,7 @@ pub fn classify(
         CodeScheme::Legacy => legacy(argv, code),
         CodeScheme::Undecoded(_) if code == 0 => badge(BadgeKind::Plain, "exit: 0"),
         CodeScheme::Undecoded(why) => badge(
-            BadgeKind::Plain,
+            BadgeKind::Failed,
             format!("exit: {code} (not decoded: {why})"),
         ),
     }
@@ -255,6 +255,8 @@ fn legacy(argv: &[String], code: i32) -> Badge {
              re-engrave the damaged plate)",
             )
         }
-        n => badge(BadgeKind::Plain, format!("exit: {n}")),
+        0 => badge(BadgeKind::Plain, "exit: 0"),
+        // A code this window does not know is not a success: shown in red.
+        n => badge(BadgeKind::Failed, format!("exit: {n}")),
     }
 }
