@@ -5704,6 +5704,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 // run.
 pub const SCHEMA: Schema = Schema {
     cli_name: "mnemonic",
-    pinned_version: "mnemonic 0.114.0+249b81c6",
+    pinned_version: "mnemonic 0.116.0",
     subcommands: SUBCOMMANDS,
 };

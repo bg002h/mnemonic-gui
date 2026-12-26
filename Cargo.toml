@@ -1,6 +1,6 @@
 [package]
 name = "mnemonic-gui"
-version = "0.74.0"
+version = "0.75.0"
 edition = "2021"
 # The locked dependency graph (icu_*@2.2.0, idna_adapter@1.2.2, image@0.25.x,
 # pulled since v0.40.0) requires rustc >= 1.88. The prior "1.85" was wrong —
@@ -67,7 +67,7 @@ zeroize = "1"
 # The form reads a key card itself (`secrets::public_composite_value`), and must
 # read what the pinned programs write: mk1 version 1, which 0.4.1 refused. By
 # commit, the same one the toolkit pins, so that the graph holds one mk-codec.
-mk-codec = { git = "https://github.com/bg002h/mnemonic-key", rev = "4d20b75613b24c29c94283c6ed7fddbe88f9a842" }
+mk-codec = { git = "https://github.com/bg002h/mnemonic-key", rev = "f91f77ecbe674a1fd39ccdc295d49d49d0559682" }
 bitcoin = { version = "0.32", default-features = false, features = ["std"] }
 shlex = "1"
 # v0.2 Phase C.1: pinned-upstream.toml reader in schema_check.rs.
@@ -94,10 +94,10 @@ unicode-normalization = "0.1"
 # sandboxes → BIP-39 phrases leaked to state.json). See toolkit
 # `secret-taxonomy-public-api-promotion` FOLLOWUP for the full
 # architectural rationale.
-mnemonic-toolkit = { git = "https://github.com/bg002h/mnemonic-toolkit", tag = "mnemonic-toolkit-v0.114.0+249b81c6" }
+mnemonic-toolkit = { git = "https://github.com/bg002h/mnemonic-toolkit", tag = "mnemonic-toolkit-v0.116.0" }
 # The word card reader: a card's words may also pass a BIP-39 checksum. Same
 # tag as the toolkit.
-wc-codec = { git = "https://github.com/bg002h/mnemonic-toolkit", tag = "mnemonic-toolkit-v0.114.0+249b81c6" }
+wc-codec = { git = "https://github.com/bg002h/mnemonic-toolkit", tag = "mnemonic-toolkit-v0.116.0" }
 
 [target.'cfg(unix)'.dependencies]
 signal-hook = "0.3"

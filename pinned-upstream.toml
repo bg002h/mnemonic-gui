@@ -31,12 +31,9 @@ url = "https://github.com/bg002h/mnemonic-toolkit"
 # `--accept-search-time` are spelled `--allow-`, `--passphrase-exact` and
 # `--path-exact` are new, `--select-descriptor` also takes `bip44` to `bip86`,
 # and verify-bundle needs no scheme beside its cards.
-# 2026-12-25: four pins name a commit that is not released yet, for key cards
-# that name their wallet: `<tag of the version the commit prints>+<commit>`. No
-# such tag exists, and the version gate does not compare what follows the `+`.
-# Cargo.lock holds the whole commit. The release puts the real tags here.
+# 2026-12-26: v0.115.0 -> v0.116.0, for key cards that name their wallet.
 # `bundle --untied` and `restore --accept-tie-mismatch` are new.
-tag = "mnemonic-toolkit-v0.114.0+249b81c6"
+tag = "mnemonic-toolkit-v0.116.0"
 bin = "mnemonic"
 workspace-member-path = "crates/mnemonic-toolkit"
 
@@ -61,9 +58,9 @@ url = "https://github.com/bg002h/descriptor-mnemonic"
 # older md1 cards are not read). gui-schema output is unchanged; only the tag moves.
 # 2026-12-25: v0.25.0 -> v0.27.0. A path of the other network's coin type is
 # refused (exit 8); its override is GUI-managed (never a field, never sent).
-# 2026-12-25: a commit, see [mnemonic]. `address` and `descriptor` take
+# 2026-12-26: v0.27.0 -> v0.28.0. `address` and `descriptor` take
 # `--accept-tie-mismatch`.
-tag = "descriptor-mnemonic-md-cli-v0.28.0-dev+ccc36b5f"
+tag = "descriptor-mnemonic-md-cli-v0.28.0"
 bin = "md"
 workspace-member-path = "crates/md-cli"
 
@@ -102,9 +99,9 @@ url = "https://github.com/bg002h/mnemonic-key"
 # 2026-12-23: v0.20.0 -> v0.21.0. gui-schema output is unchanged; only the tag moves.
 # 2026-12-25: v0.21.0 -> v0.23.0. `encode --path-exact` is new; the coin-type
 # override of `encode` and `address` is GUI-managed.
-# 2026-12-25: a commit, see [mnemonic]. `encode` and `verify` take `--tie` and
+# 2026-12-26: v0.23.0 -> v0.24.0. `encode` and `verify` take `--tie` and
 # `--untied` in place of `--policy-id-stub`, and `verify` takes `--from-md1-set`.
-tag = "mk-cli-v0.24.0-dev+4d20b756"
+tag = "mk-cli-v0.24.0"
 bin = "mk"
 workspace-member-path = "crates/mk-cli"
 
@@ -126,11 +123,11 @@ bin = "mt"
 workspace-member-path = "crates/mt-cli"
 
 [me]
-# mnemonic-engrave v0.17.0 (me 0.17.0; the release archive also carries the
+# mnemonic-engrave v0.18.0 (me 0.18.0; the release archive also carries the
 # me-preview sidecar). The tag has no `-v`: a bare `v<x.y.z>`.
 url = "https://github.com/bg002h/mnemonic-engrave"
-# 2026-12-25: a commit, see [mnemonic]. It reads key cards of version 1; its forms
-# do not change, and it still calls itself 0.17.0.
-tag = "v0.17.0+5b1fc881"
+# 2026-12-26: v0.17.0 -> v0.18.0. It reads key cards of version 1; its forms
+# do not change.
+tag = "v0.18.0"
 bin = "me"
 workspace-member-path = "crates/me-cli"
