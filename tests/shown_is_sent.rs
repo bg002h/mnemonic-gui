@@ -590,3 +590,77 @@ fn the_command_says_what_the_window_shows() {
     assert!(bad.is_empty(), "{} differences:\n{}", bad.len(), first.join("\n"));
     assert!(sum(|t| t.sent) > 100 && sum(|t| t.tokens) > 100, "too little was compared");
 }
+
+/// The copied POSIX command, run by a real shell, starts the program with the
+/// words that Run gives it. Every form of every program.
+#[test]
+fn the_copied_command_starts_the_program_as_run_does() {
+    use mnemonic_gui::form::channels::copy::{copy_commands, CopyState};
+    use std::os::unix::fs::PermissionsExt;
+    let rounds = env_or("SHOWN_IS_SENT_ROUNDS", 10);
+    let dir = tempfile::tempdir().unwrap();
+    for (_, sch) in schemas() {
+        let p = dir.path().join(sch.cli_name);
+        std::fs::write(&p, "#!/bin/sh\nprintf '%s\\0' \"${0##*/}\" \"$@\" > \"$WORDS\"\n").unwrap();
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let path = format!("{}:/usr/bin:/bin", dir.path().display());
+    let words = dir.path().join("words.out");
+    let (mut ran, mut with_secret, mut with_file, mut off, mut apart) = (0, 0, 0, 0, 0);
+    let mut bad: Vec<String> = Vec::new();
+    for round in 0..rounds {
+        for (_, sch) in schemas() {
+            for (i, sub) in sch.subcommands.iter().enumerate() {
+                let mut rng = Rng(77 ^ (round << 20) ^ ((i as u64) << 8) ^ sch.cli_name.len() as u64);
+                let (st, _) = fill(&mut rng, sub);
+                let plan = plan_for_run(sch, sub, &st);
+                let copy = copy_commands(sch, sub, &st, &|_| None).0;
+                let stopped = run_block_text(sch.cli_name, sub.name, &st).is_some();
+                let (text, plan) = match (copy, plan) {
+                    (CopyState::Ready(t), Ok(p)) if !stopped => (t, p),
+                    (CopyState::Ready(t), _) => {
+                        apart += 1;
+                        bad.push(format!("{} {}: Copy is on and Run is off: {t}", sch.cli_name, sub.name));
+                        continue;
+                    }
+                    _ => {
+                        off += 1;
+                        continue;
+                    }
+                };
+                if text.contains("<FILE") {
+                    with_file += 1;
+                    continue;
+                }
+                with_secret += usize::from(plan.has_secrets());
+                for shell in ["sh", "bash"] {
+                    let _ = std::fs::remove_file(&words);
+                    let done = std::process::Command::new(shell)
+                        .args(["-c", &text])
+                        .env("PATH", &path)
+                        .env("WORDS", &words)
+                        .stdin(std::process::Stdio::null())
+                        .output()
+                        .unwrap();
+                    let got = std::fs::read(&words).unwrap_or_default();
+                    let got: Vec<String> = String::from_utf8(got)
+                        .unwrap()
+                        .split_terminator('\0')
+                        .map(str::to_string)
+                        .collect();
+                    if got != plan.argv {
+                        bad.push(format!(
+                            "{} {} in {shell}:\n  run  {:?}\n  copy {got:?}\n  text {text}\n  err {}",
+                            sch.cli_name, sub.name, plan.argv, String::from_utf8_lossy(&done.stderr)
+                        ));
+                    }
+                    ran += 1;
+                }
+            }
+        }
+    }
+    println!("{ran} copies run in a shell, {with_secret} forms with a secret, {with_file} with a file, {off} off, {apart} on beside a refused Run; {} differences", bad.len());
+    let first: Vec<&str> = bad.iter().take(12).map(|b| b.as_str()).collect();
+    assert!(bad.is_empty(), "{} differences:\n{}", bad.len(), first.join("\n"));
+    assert!(ran > 200, "too little was run");
+}

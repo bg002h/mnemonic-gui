@@ -703,7 +703,7 @@ const MEMBER_FLAGS: &[FlagSchema] = &[
     FlagSchema {
         name: "--next",
         kind: FlagKind::Number {
-            min: 0,
+            min: 1,
             max: crate::schema::NumberMax::Static(2_147_482),
         },
         required: false,
@@ -868,7 +868,7 @@ const ADDRESS_FLAGS: &[FlagSchema] = &[
         name: "--index",
         kind: FlagKind::Number {
             min: 0,
-            max: NumberMax::Static(4_294_967_295),
+            max: NumberMax::Static(2_147_483_647),
         },
         required: true,
         repeating: false,
@@ -1384,8 +1384,7 @@ const EXPORT_FLAGS: &[FlagSchema] = &[
         repeating: false,
         help: "Declare given seed n to be the child `<letter>/<len>/<i>` a \
                bundle entry names (e.g. `2=A/24/0`), as a `hot` kit's child \
-               plate reads --try-seatings [<K>] Export every seating of the \
-               undecided seats, up to K! of them (default K = 4, i.e. 24)",
+               plate reads.",
         secret: false,
         default_value: None,
         global: false,

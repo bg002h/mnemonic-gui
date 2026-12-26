@@ -314,9 +314,9 @@ fn t6_copy_typed_values_never_appear_and_use_the_a7_spellings() {
         "a secret in Copy: {t}"
     );
     assert!(!t.contains("--allow-argv-secret"), "{t}");
-    assert!(t.contains("# --from phrase=: IFS= read -rs MNEMONIC_GUI_S0; export MNEMONIC_GUI_S0   (fish: read -s -x --delimiter \\n MNEMONIC_GUI_S0)"), "{t}");
+    assert!(t.contains(": '--from phrase=: IFS= read -rs MNEMONIC_GUI_S0; export MNEMONIC_GUI_S0   (fish: read -s -x --delimiter \\n MNEMONIC_GUI_S0)'"), "{t}");
     assert!(
-        t.contains("# stdin (--passphrase): type it, then Enter, then Ctrl-D"),
+        t.contains(": 'stdin (--passphrase): type it, then Enter, then Ctrl-D'"),
         "{t}"
     );
     assert!(
@@ -378,7 +378,7 @@ fn t6_copy_share_group_and_pipe_fd_recipes() {
     let (posix, _) = copy_commands(ms, sub_of(ms, "combine"), &st, &env_of(&[]));
     let t = ready(&posix);
     assert!(
-        t.contains("# stdin: paste each share on its own line, then Ctrl-D")
+        t.contains(": 'stdin: paste each share on its own line, then Ctrl-D'")
             && t.ends_with("ms combine -- -"),
         "{t}"
     );
@@ -413,7 +413,7 @@ fn t6_copy_share_group_and_pipe_fd_recipes() {
     let (posix, _) = copy_commands(ms, sub_of(ms, "verify"), &st, &env_of(&[]));
     let t = ready(&posix);
     assert!(
-        t.contains("--in <FILE>") && t.contains("# FILE: a file holding the ms1 card"),
+        t.contains("--in <FILE>") && t.contains(": 'FILE: a file holding the ms1 card'"),
         "{t}"
     );
     assert!(
@@ -617,6 +617,10 @@ fn t6_shell_leg_printed_recipes_equal_argv_exact_in_bash_zsh_fish() {
             continue;
         };
         read_legs += 1;
+        let comment = comment
+            .strip_prefix(": '")
+            .and_then(|c| c.strip_suffix('\''))
+            .expect("a `: '…'` note");
         let posix_read = comment
             .split_once(": ")
             .unwrap()
@@ -760,4 +764,41 @@ fn t6_env_provenance_is_shown_and_a_refusal_disables_run() {
         "Run must be disabled while the plan is refused"
     );
     let _ = BTreeMap::<u8, u8>::new();
+}
+
+/// N9: the WHOLE copied text is pasted, notes and all. An interactive zsh (the
+/// shell of macOS) runs a `#` line as a command, so the notes are `: '…'`.
+#[cfg(target_os = "linux")]
+#[test]
+fn t6_the_whole_copy_text_pastes_into_interactive_zsh_without_an_error() {
+    use std::io::Write as _;
+    use std::os::unix::fs::PermissionsExt as _;
+    let (sc, sub) = restore();
+    let st = restore_state(&format!("phrase={P}"), PWSENT);
+    let (posix, _) = copy_commands(sc, sub, &st, &env_of(&[]));
+    let text = ready(&posix);
+    let dir = tempfile::tempdir().unwrap();
+    let program = dir.path().join("mnemonic");
+    std::fs::write(&program, "#!/bin/sh\necho RAN\n").unwrap();
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+    for shell in [&["zsh", "-f", "-i"][..], &["bash", "--norc", "-i"], &["sh"]] {
+        let mut child = std::process::Command::new(shell[0])
+            .args(&shell[1..])
+            .env("PATH", format!("{}:{}", dir.path().display(), std::env::var("PATH").unwrap()))
+            .env("HOME", dir.path())
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .unwrap_or_else(|e| panic!("{}: {e}", shell[0]));
+        let mut stdin = child.stdin.take().unwrap();
+        writeln!(stdin, "{text}").unwrap();
+        drop(stdin);
+        let out = child.wait_with_output().unwrap();
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(String::from_utf8_lossy(&out.stdout).contains("RAN"), "{shell:?}: {err}");
+        for bad in ["not found", "no matches", "invalid", "syntax error"] {
+            assert!(!err.contains(bad), "{shell:?}: {err}");
+        }
+    }
 }

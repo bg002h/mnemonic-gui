@@ -5,6 +5,19 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 
 ## Unreleased
 
+- A question that is open in the window goes when you leave its form.
+- "Edit as tree..." and Validate take only keys that are public in the fields for keys. They check the version of `mnemonic` as Run does, and use its answer only when it ended well. A verdict goes when the network or an allow box changes.
+- The tree builder says what a wait number means (blocks, time or a date), and says when a key alone can spend.
+- No form sends `--language` when you chose none.
+- The help texts of several fields now say what the programs do. `--dice-sides` is grey unless the application is dice.
+- A typed account 0 is sent.
+- Some number fields have the limits of the programs. A file name without a folder shows where the file goes. When "show stderr" is off, the window says that there are warnings or errors.
+- In "Copy command (POSIX)" the note lines paste into a shell without errors.
+- An exit code that the window does not know is shown in red.
+- The window logs less.
+- On Linux a program that is still running ends with the window.
+- The macOS Gatekeeper walkthrough gives the steps for macOS 15.
+
 ## mnemonic-gui [0.75.0] — 2026-12-26
 
 Upgrading the GUI alone is not enough: before every Run the GUI refuses a `mnemonic` older than 0.116.0, an `md` older than 0.28.0, an `ms` older than 0.28.0, an `mk` older than 0.24.0, an `mr` older than 0.1.0-alpha.7, an `mt` older than 0.6.0 or an `me` older than 0.18.0 (the floors of `mnemonic`, `md`, `mk` and `me` move). Install all seven pinned CLI versions: they are listed in the README's "Install" section. `mr` has no release archive, so the constellation installer does not install it: use the `cargo install` line in that section.

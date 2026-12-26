@@ -868,10 +868,10 @@ fn cell_v0_16_derive_child_dice_sides_required_when_application_dice() {
 }
 
 #[test]
-fn cell_v0_16_derive_child_dice_sides_visible_when_application_other() {
+fn cell_v0_16_derive_child_dice_sides_disabled_when_application_other() {
     let state = FormState::from_pairs(vec![("--application", FlagValue::Dropdown("nostr".into()))]);
     let vis = run_conditional("derive-child", &state);
-    assert_eq!(vis_of(&vis, "--dice-sides"), Visibility::Visible);
+    assert_eq!(vis_of(&vis, "--dice-sides"), Visibility::Disabled);
 }
 
 // ─── v0.7.0 SPEC §6.10.3 v4 disable_options Effect ──────────────────────

@@ -5,8 +5,8 @@
 //! `@env:MNEMONIC_GUI_S<i>` variable, the child's stdin (a `--X-stdin` toggle,
 //! `--X -`, a positional `-`, or `ms combine`'s one `-` for a share group), or
 //! an inherited pipe (`--X-file /dev/fd/N`, `--in /dev/fd/N`). On an OS outside
-//! `private_channels_on` it returns the INTERIM plan instead: the resolved
-//! bytes on argv with `--allow-argv-secret` (§A6).
+//! `private_channels_on` a plan that holds a secret is refused (§A6): no secret
+//! goes on a command line, and `--allow-argv-secret` is never added.
 //!
 //! `plan.py` (`design/measurements/secret-channels/`) is the executable
 //! specification. [`plan_sources`] mirrors its `plan()` branch for branch,
@@ -599,6 +599,9 @@ fn plan_private(
         .map(|(i, _)| i)
         .collect();
     if forced.len() > 1 {
+        let edged = forced
+            .iter()
+            .any(|&i| !sources[i].value.values().iter().all(|v| is_clean(v)));
         return Err(Refusal::new(
             "two-stdin",
             forced
@@ -606,7 +609,12 @@ fn plan_private(
                 .map(|&i| sources[i].key.as_str())
                 .collect::<Vec<_>>()
                 .join(" + "),
-            "each has stdin as its only channel",
+            if edged {
+                "each has stdin as its only channel, because a value has a space or a line end \
+                 at its start or end"
+            } else {
+                "each has stdin as its only channel"
+            },
         ));
     }
     if let Some(&i) = forced.first() {
@@ -720,7 +728,7 @@ pub struct SourceSite {
 pub struct Assembled {
     pub argv: Vec<String>,
     /// The assembler's display mask (`true` = masked in every display),
-    /// parallel to `argv`; empty = all false. Kept tokens keep their bit
+    /// parallel to `argv`; a token without an entry counts as secret. Kept tokens keep their bit
     /// (e.g. a pasted xprv in a public md field, DESIGN §B2–B4).
     pub mask: Vec<bool>,
     /// How many subcommand tokens follow `argv[0]` (1, or 2 when nested).
@@ -1017,7 +1025,7 @@ pub fn materialize(assembled: &Assembled, planned: &Planned) -> RunPlan {
         match &replace[k] {
             None => {
                 argv.push(assembled.argv[k].clone());
-                mask.push(assembled.mask.get(k).copied().unwrap_or(false));
+                mask.push(assembled.mask.get(k).copied().unwrap_or(true));
             }
             Some(toks) => {
                 for (t, m) in toks {
@@ -1135,6 +1143,26 @@ pub fn plan(
     os: &str,
 ) -> Result<RunPlan, ChannelRefusal> {
     plan_with(schema, sub, state, user_env, os, channel_table(), policy())
+}
+
+/// Why the public flags `names` of `form` may not go on a command line: the
+/// first of them that holds what the GUI treats as a secret.
+#[cfg(feature = "gui")]
+pub(crate) fn public_flags_refusal(
+    form: &str,
+    names: &[&str],
+    state: &FormState,
+) -> Option<Refusal> {
+    use crate::secrets::{flag_rows_refusal, judge_flag, PublicTextRefusal, Standing};
+    let mut rows = state.values.iter().filter(|(k, _)| names.contains(&k.as_str()));
+    rows.find_map(|(k, v)| {
+        let why = match judge_flag(form, k, v) {
+            Standing::Public => flag_rows_refusal(form, k, &state.values),
+            Standing::NamedSecret => Some(PublicTextRefusal::NotItsForm),
+            Standing::Refused(r) => Some(r),
+        };
+        why.map(|r| public_refusal(k, r))
+    })
 }
 
 /// The refusal for a public field that holds what the GUI treats as a secret.

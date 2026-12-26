@@ -602,7 +602,7 @@ const ADDRESS_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--count",
-        kind: FlagKind::Number { min: 1, max: NumberMax::Static(10_000) },
+        kind: FlagKind::Number { min: 1, max: NumberMax::Static(1_000) },
         required: false,
         repeating: false,
         help: "Number of consecutive addresses to derive starting at --index. Default 1.",
@@ -773,7 +773,9 @@ const COMPOSE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "One of the six named wallet schemes: `<name>[,<k>of<n>]*[,<param>=<value>]*`, \
-               e.g. `kofn-recovery,2of3,older=26280`. Mutually exclusive with --spend-path.",
+               e.g. `kofn-recovery,2of3,older=26280`. Mutually exclusive with --spend-path. \
+               For decaying-multisig, `older1` locks the FIRST (primary) tier and `older2` \
+               the second -- the primary tier does not spend immediately.",
         secret: false,
         default_value: None,
         global: false,

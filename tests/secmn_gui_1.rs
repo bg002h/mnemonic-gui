@@ -76,3 +76,22 @@ fn gui_mask_failopen_release_short_mask_masks_tail() {
         assert!(out.contains(SECRET_MASK), "tail must be masked: {out}");
     }
 }
+
+#[test]
+fn gui_channels_mask_short_mask_plans_masked() {
+    use mnemonic_gui::form::channels::{materialize, Assembled, Planned};
+    let argv: Vec<String> = ["mnemonic", "x", "SECRETVALUE"].iter().map(|s| s.to_string()).collect();
+    // One entry short: the planned mask must call the tail secret, so that
+    // no display shows it and `run_plan` refuses it.
+    let assembled = Assembled {
+        argv,
+        mask: vec![false, false],
+        sub_tokens: 1,
+        eoo_at: None,
+        sites: Vec::new(),
+        stdin_text: None,
+    };
+    let planned = Planned { bindings: Vec::new(), provenance: Vec::new(), resolved: Vec::new() };
+    let plan = materialize(&assembled, &planned);
+    assert_eq!(plan.mask, [false, false, true]);
+}

@@ -9,12 +9,17 @@ macOS Gatekeeper will refuse to open the binary with a message like:
 
 This is expected. Two ways to proceed:
 
-## Option A — Right-click → Open (recommended for casual users)
+## Option A — System Settings → Open Anyway
 
-1. Open Finder, navigate to the extracted `mnemonic-gui` binary.
-2. Right-click (or Control-click) `mnemonic-gui` → choose **Open**.
-3. The system dialog now includes an **Open** button. Click it.
-4. macOS remembers this exemption; subsequent launches open directly.
+1. Open `mnemonic-gui` once (double-click it in Finder). macOS refuses; close
+   that message.
+2. Open **System Settings → Privacy & Security**, scroll down to **Security**,
+   and click **Open Anyway** beside the line that names `mnemonic-gui`.
+3. Confirm with your password, then click **Open**.
+4. macOS remembers this exemption; later launches open directly.
+
+On macOS 14 and earlier you can also right-click (or Control-click)
+`mnemonic-gui` and choose **Open**. macOS 15 removed that shortcut.
 
 ## Option B — Strip the quarantine attribute (command-line)
 

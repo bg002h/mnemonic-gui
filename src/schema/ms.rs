@@ -30,6 +30,23 @@ pub const LANG_MS: &[&str] = &[
     "portuguese",
 ];
 
+/// [`LANG_MS`] for the forms: the list starts at "(none)" and sends nothing, so
+/// a wordlist is claimed only when chosen (on a card that names none `ms` then
+/// says that it took English because nobody chose).
+const LANG_MS_UNSET: &[&str] = &[
+    "",
+    "english",
+    "japanese",
+    "korean",
+    "spanish",
+    "chinese-simplified",
+    "chinese-traditional",
+    "french",
+    "italian",
+    "czech",
+    "portuguese",
+];
+
 // mstring display-grouping (ms-cli v0.8.0): `--separator` keyword values.
 // SPEC §I7 — keyword dropdown. Until ms 0.20.1 the CLI reported `--separator`
 // as kind `text` and the GUI narrowed it (a names-only gate).
@@ -44,8 +61,7 @@ use super::SEPARATORS;
 // F-679 (ms-cli v0.19.0): ms REFUSES secret material on argv unless
 // `--allow-argv-secret` is present, on the eight material verbs. GUI-managed,
 // exactly as `schema::mnemonic::ALLOW_ARGV_SECRET_FLAG`: mirrored for parity,
-// never rendered, added only by the Run path when the argv carries a
-// secret-masked token. ms declares it non-global (its gui-schema carries no
+// never rendered and never added by the GUI. ms declares it non-global (its gui-schema carries no
 // `global` key).
 const ALLOW_ARGV_SECRET_FLAG: FlagSchema = FlagSchema {
     global: false,
@@ -162,7 +178,7 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--language",
-        kind: FlagKind::Dropdown(LANG_MS),
+        kind: FlagKind::Dropdown(LANG_MS_UNSET),
         required: false,
         repeating: false,
         help: "BIP-39 wordlist (default english). Ignored when --hex is set.",
@@ -232,7 +248,7 @@ const ENCODE_POSITIONALS: &[PositionalArgSchema] = &[];
 const DECODE_FLAGS: &[FlagSchema] = &[
     FlagSchema {
         name: "--language",
-        kind: FlagKind::Dropdown(LANG_MS),
+        kind: FlagKind::Dropdown(LANG_MS_UNSET),
         required: false,
         repeating: false,
         help: "BIP-39 wordlist (default english) used to render the phrase.",
@@ -311,7 +327,7 @@ const VERIFY_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--language",
-        kind: FlagKind::Dropdown(LANG_MS),
+        kind: FlagKind::Dropdown(LANG_MS_UNSET),
         required: false,
         repeating: false,
         help: "BIP-39 wordlist (default english).",
@@ -484,7 +500,7 @@ const DERIVE_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--language",
-        kind: FlagKind::Dropdown(LANG_MS),
+        kind: FlagKind::Dropdown(LANG_MS_UNSET),
         required: false,
         repeating: false,
         help: "BIP-39 wordlist (load-bearing; default english).",
@@ -670,7 +686,7 @@ const SPLIT_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--language",
-        kind: FlagKind::Dropdown(LANG_MS),
+        kind: FlagKind::Dropdown(LANG_MS_UNSET),
         required: false,
         repeating: false,
         help: "BIP-39 wordlist for the input phrase; no language applies to --hex. \

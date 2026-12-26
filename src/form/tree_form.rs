@@ -204,6 +204,20 @@ fn push_network(argv: &mut Vec<String>, state: &FormState) {
     }
 }
 
+/// Why an answer that reads well is not taken: its program was killed, or
+/// ended with another code than 0. The program's own words follow, if any.
+fn ended_badly(result: &RunResult) -> String {
+    let how = match (result.signal, result.exit_code) {
+        (Some(signal), _) => format!("killed by signal {signal}"),
+        (None, Some(code)) => format!("exit {code}"),
+        (None, None) => "no exit code".to_string(),
+    };
+    let stderr = String::from_utf8_lossy(&result.stderr);
+    format!("mnemonic did not end well ({how}), so its answer is not used. {}", stderr.trim())
+        .trim_end()
+        .to_string()
+}
+
 /// v0.32.0 P3 (SPEC §3) — apply one `--emit-spec` subprocess result:
 /// stdout parses as a spec doc (`from_spec_json`, the full grammar +
 /// version/wrapper checks) → populate the tree via the import chokepoint
@@ -211,9 +225,9 @@ fn push_network(argv: &mut Vec<String>, state: &FormState) {
 /// invariant) and switch to tree mode (`enabled = true`); anything else →
 /// `Err(message)` and the state is UNTOUCHED (stay in archetype mode).
 /// NEVER re-implements lowering — the binary's emitted spec is installed
-/// verbatim. Parse-keyed, not exit-code-keyed (the §0 contract posture):
-/// a refusal emits EMPTY stdout + human stderr (probed), which fails the
-/// parse and routes the stderr into the message.
+/// verbatim. A refusal emits EMPTY stdout + human stderr (probed), which fails
+/// the parse and routes the stderr into the message. A spec from a program that
+/// did not end with 0 is not taken ([`ended_badly`]).
 pub fn apply_emit_spec_result(
     state: &mut FormState,
     result: &RunResult,
@@ -222,6 +236,7 @@ pub fn apply_emit_spec_result(
         .map_err(|e| e.to_string())
         .and_then(|doc| from_spec_json(&doc));
     match parsed {
+        Ok(_) if result.exit_code != Some(0) => Err(ended_badly(result)),
         Ok(root) => {
             let tree = state.tree.get_or_insert_with(TreeState::fresh);
             tree.import_root(root);
@@ -272,17 +287,90 @@ pub fn render_edit_as_tree(ui: &mut egui::Ui, state: &mut FormState, bin: &str) 
         )
         .clicked();
     if clicked {
+        // These rows go on the command line, so what Run refuses is refused here.
+        let flags: Vec<&str> = spec.params.iter().map(|p| p.flag).collect();
+        let form = "mnemonic build-descriptor";
         let mut argv = emit_spec_argv(state, spec);
         argv[0] = bin.to_string();
-        state.edit_as_tree_error = match runner::run(argv) {
-            Ok(result) => apply_emit_spec_result(state, &result).err(),
-            // OS spawn failure (binary missing): the label, not a crash.
-            Err(e) => Some(format!("could not spawn `{bin}`: {e}")),
-        };
+        state.edit_as_tree_error =
+            match crate::form::channels::public_flags_refusal(form, &flags, state) {
+                Some(refusal) => Some(refusal.to_string()),
+                None => match checked_program(bin) {
+                    Err(why) => Some(why),
+                    Ok(program) => {
+                        argv[0] = program;
+                        match runner::run(argv) {
+                            Ok(result) => apply_emit_spec_result(state, &result).err(),
+                            // OS spawn failure: the label, not a crash.
+                            Err(e) => Some(format!("could not spawn `{bin}`: {e}")),
+                        }
+                    }
+                },
+            };
     }
     if let Some(err) = &state.edit_as_tree_error {
         ui.colored_label(RED, format!("edit as tree failed: {err}"));
     }
+}
+
+/// What the number of an `older` or `after` node means on the chain
+/// (BIP-68/BIP-112, BIP-65). `now` is Unix seconds. `None` for other kinds and 0.
+pub fn wait_note(kind: &str, n: u64, now: u64) -> Option<String> {
+    let days = |seconds: u64| format!("about {:.1} days", seconds as f64 / 86_400.0);
+    match kind {
+        // BIP-68, BIP-112: bit 31 turns the lock off.
+        "older" if n >= 1 << 31 => Some(
+            "no wait at all: the chain does not enforce a number of 2147483648 or more".to_string(),
+        ),
+        "older" if n > 0 => {
+            let low = n & 0xffff;
+            let time = n & (1 << 22) != 0;
+            let mut note = if time {
+                let seconds = low * 512;
+                format!("waits {seconds} seconds ({})", days(seconds))
+            } else {
+                format!("waits {low} blocks ({} at 10 minutes a block)", days(low * 600))
+            };
+            if n != low + if time { 1 << 22 } else { 0 } {
+                note.push_str("; the chain ignores the other bits of this number");
+            }
+            Some(note)
+        }
+        "after" if (1..500_000_000).contains(&n) => Some(format!("not before block height {n}")),
+        "after" if n >= 500_000_000 => {
+            let (y, m, d) = civil(n / 86_400);
+            let past = if n < now { ": already past" } else { "" };
+            Some(format!("not before {y:04}-{m:02}-{d:02} (UTC){past}"))
+        }
+        _ => None,
+    }
+}
+
+/// The calendar date `days` after 1970-01-01 (proleptic Gregorian).
+fn civil(days: u64) -> (u64, u64, u64) {
+    let z = days + 719_468;
+    let (era, doe) = (z / 146_097, z % 146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + u64::from(month <= 2);
+    (year, month, doy - (153 * mp + 2) / 5 + 1)
+}
+
+/// The `$PATH` program that Validate and "Edit as tree…" may start: the one
+/// that passes the version check Run makes.
+fn checked_program(bin: &str) -> Result<String, String> {
+    use crate::cli_version::{check_reported, pinned_version_for, probe, public_refusal_text};
+    let crate::path_detect::Detected::Found(path) = crate::path_detect::detect(bin) else {
+        return Err(format!("`{bin}` not found on $PATH"));
+    };
+    let path = path.to_string_lossy().into_owned();
+    let pinned = pinned_version_for("mnemonic").expect("mnemonic is pinned");
+    probe(&path)
+        .and_then(|reported| check_reported(pinned, &reported))
+        .map_err(|e| public_refusal_text(&e, pinned))?;
+    Ok(path)
 }
 
 /// The FIXED Validate argv (SPEC §2.2): `["mnemonic", "build-descriptor",
@@ -323,9 +411,14 @@ pub fn apply_validate_result(tree: &mut TreeState, result: &RunResult) {
         // (1) Success envelope: a "descriptor" string (probed: it ALSO
         // carries "diagnostics": [], so this arm must run first).
         if let Some(descriptor) = json.get("descriptor").and_then(|d| d.as_str()) {
+            if result.exit_code != Some(0) {
+                tree.strip.push(ended_badly(result));
+                return;
+            }
             tree.validate_ok = Some(ValidateOk {
                 descriptor: descriptor.to_string(),
                 cost: json.get("cost").cloned().unwrap_or(serde_json::Value::Null),
+                argv: result.argv.clone(),
             });
             // R0-r2 M3: with --allow, the override banner lands on stderr
             // → the strip shows the override note alongside the green
@@ -456,10 +549,16 @@ pub fn render_mode_selector(ui: &mut egui::Ui, state: &mut FormState) {
 /// argv CONTRACT keeps `argv[0] = "mnemonic"`, see [`validate_argv`];
 /// only the spawn target is substituted).
 pub fn render(ui: &mut egui::Ui, state: &mut FormState, bin: &str) {
-    let Some(tree) = state.tree.as_ref() else { return };
+    // A verdict given under another `--network` or `--allow` is none.
+    let asked = validate_argv(state);
+    let Some(tree) = state.tree.as_mut() else { return };
     if !tree.enabled {
         return;
     }
+    if tree.validate_ok.as_ref().is_some_and(|ok| ok.argv.get(1..) != asked.get(1..)) {
+        tree.mark_dirty();
+    }
+    let tree = &*tree;
 
     // Pre-walk (immutable): diagnostic id-map + the dirty-diff snapshot.
     // Key-row paths (root.multi.keys[i]) map to the OWNING node's id via
@@ -543,20 +642,24 @@ pub fn render(ui: &mut egui::Ui, state: &mut FormState, bin: &str) {
     });
     if validate_clicked {
         let mut argv = validate_argv(state);
-        argv[0] = bin.to_string();
         let stdin = state
             .tree
             .as_ref()
             .map(|t| to_spec_json(&t.root).to_string().into_bytes());
-        match runner::run_with_stdin(argv, stdin) {
-            Ok(result) => {
-                let tree = state.tree.as_mut().expect("checked Some above");
-                apply_validate_result(tree, &result);
-            }
-            Err(e) => {
-                // OS spawn failure (binary missing): the strip, not a crash.
-                let tree = state.tree.as_mut().expect("checked Some above");
-                tree.strip = vec![format!("validate could not spawn `{bin}`: {e}")];
+        let ran = checked_program(bin)
+            .map_err(|why| format!("validate refused: {why}"))
+            .and_then(|program| {
+                argv[0] = program;
+                runner::run_with_stdin(argv, stdin)
+                    // OS spawn failure: the strip, not a crash.
+                    .map_err(|e| format!("validate could not spawn `{bin}`: {e}"))
+            });
+        let tree = state.tree.as_mut().expect("checked Some above");
+        match ran {
+            Ok(result) => apply_validate_result(tree, &result),
+            Err(why) => {
+                tree.validate_ok = None;
+                tree.strip = vec![why];
             }
         }
     }
@@ -764,6 +867,12 @@ fn render_payload(
                 ui.label("n (blocks / locktime)");
                 ui.add(egui::DragValue::new(&mut node.n).range(0..=4_294_967_295_i64));
             });
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_secs());
+            if let Some(note) = wait_note(&node.kind, u64::try_from(node.n).unwrap_or(0), now) {
+                ui.weak(note);
+            }
         }
         PayloadShape::Hex64 | PayloadShape::Hex40 => {
             let want = if shape == PayloadShape::Hex64 { 64 } else { 40 };

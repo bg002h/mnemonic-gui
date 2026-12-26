@@ -160,24 +160,29 @@ pub fn gate_run(
 /// gives up on it (review M2): the probes run in the Run-click frame.
 pub const PROBE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 
-/// Run `<bin> <arg>` with no stdin and return its stdout if it exits 0 within
-/// `timeout`. A probe that runs over is killed and is an error; it never
-/// blocks longer than `timeout` (a grandchild that keeps the pipe open is left
-/// to its reader thread).
-pub fn run_probe(bin: &str, arg: &str, timeout: std::time::Duration) -> Result<String, String> {
-    use std::io::Read;
-    use std::process::{Command, Stdio};
-    // The probe takes no user input, including environment-backed secrets
-    // (codex-gui-child-argv-env): the child gets only what finding its own
-    // files needs (the search path; on Windows also the system root).
-    let mut cmd = Command::new(bin);
+/// The command of a probe. It takes no user input, including environment-backed
+/// secrets (codex-gui-child-argv-env): the program, not yet checked, gets only
+/// what finding its own files needs (the search path; on Windows also the
+/// system root).
+pub(crate) fn probe_command(bin: impl AsRef<std::ffi::OsStr>) -> std::process::Command {
+    let mut cmd = std::process::Command::new(bin);
     cmd.env_clear();
     for k in ["PATH", "SystemRoot", "PATHEXT"] {
         if let Some(v) = std::env::var_os(k) {
             cmd.env(k, v);
         }
     }
-    let mut child = cmd
+    cmd
+}
+
+/// Run `<bin> <arg>` with no stdin and return its stdout if it exits 0 within
+/// `timeout`. A probe that runs over is killed and is an error; it never
+/// blocks longer than `timeout` (a grandchild that keeps the pipe open is left
+/// to its reader thread).
+pub fn run_probe(bin: &str, arg: &str, timeout: std::time::Duration) -> Result<String, String> {
+    use std::io::Read;
+    use std::process::Stdio;
+    let mut child = probe_command(bin)
         .arg(arg)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())

@@ -42,6 +42,10 @@ use std::path::PathBuf;
 // `Zeroize + Drop` struct in the `runner` lib module (so the app-level holder
 // scrubs whole on drop). Imported below.
 
+/// Under the exit line when "show stderr" is off and the program wrote there.
+const HIDDEN_STDERR_NOTE: &str =
+    "The program also wrote warnings or errors: tick \"show stderr\" to read them.";
+
 /// Top-level egui app. Holds AppState (per-CLI detect results + active
 /// tab), per-(cli, subcommand) FormState, and the captured last-run
 /// stdout/stderr/argv. Output panel toggles per SPEC §B.10.
@@ -850,8 +854,12 @@ impl MnemonicGuiApp {
                     .argv
                     .iter()
                     .any(|t| crate::form::invocation::is_confirm_gated_flag(t));
-                if (self.show_stderr || unverified || override_run || secrecy.force_stderr)
-                    && !result.stderr.is_empty()
+                let stderr_shown =
+                    self.show_stderr || unverified || override_run || secrecy.force_stderr;
+                if !stderr_shown && !result.stderr.is_empty() {
+                    ui.label(HIDDEN_STDERR_NOTE);
+                }
+                if stderr_shown && !result.stderr.is_empty()
                 {
                     if secrecy.force_stderr {
                         ui.colored_label(
@@ -1056,8 +1064,8 @@ impl MnemonicGuiApp {
                     if flag.name == "--slot" && sub.allows_slots {
                         continue; // SlotEditor handles below.
                     }
-                    // F-679: GUI-managed (`--allow-argv-secret`) — the Run
-                    // path adds it; there is no widget for it.
+                    // F-679: GUI-managed (`--allow-argv-secret`) — the GUI
+                    // never adds it; there is no widget for it.
                     if crate::form::invocation::is_gui_managed_flag(flag.name) {
                         continue;
                     }
@@ -1205,9 +1213,10 @@ impl MnemonicGuiApp {
                     // Out-of-u32-range values → None → banner/hint
                     // suppressed.
                     // With no network chosen there is no coin type, so no
-                    // hint and no notice.
+                    // hint and no notice. `export-wallet` refuses a
+                    // descriptor with an `@N`, so neither there.
                     let account_opt: Option<u32> = match state.number_value("--account") {
-                        _ if network.is_empty() => None,
+                        _ if network.is_empty() || sub.name == "export-wallet" => None,
                         None => Some(0),
                         Some(n) => u32::try_from(n).ok(),
                     };
@@ -1218,11 +1227,12 @@ impl MnemonicGuiApp {
                                     &descriptor,
                                 ) == crate::form::conditional::Canonicity::NonCanonical =>
                         {
-                            let coin =
-                                crate::form::conditional::coin_type_for_network(
-                                    &network,
-                                );
-                            Some(format!("m/48'/{coin}'/{account}'/2'"))
+                            crate::form::conditional::default_origin_of(
+                                &descriptor,
+                                &network,
+                                account,
+                            )
+                            .map(|(path, _)| path)
                         }
                         _ => None,
                     };
@@ -2103,10 +2113,19 @@ impl MnemonicGuiApp {
         }
     }
 
-    /// Show `tab`; a result belongs to the form that made it.
+    /// Drop the open questions: what they would run belongs to the form that
+    /// asked, and its result would stand under the one now shown.
+    fn drop_questions(&mut self) {
+        self.pending_confirm_argv = None; // drops → scrub
+        self.pending_confirm_origin = None;
+        self.pending_replace = None;
+    }
+
+    /// Show `tab`; a result and a question belong to the form that made them.
     fn choose_tab(&mut self, tab: CliTab) {
         if self.app_state.active_tab != tab {
             self.clear_result();
+            self.drop_questions();
             self.app_state.active_tab = tab;
         }
     }
@@ -2115,6 +2134,7 @@ impl MnemonicGuiApp {
     fn choose_form(&mut self, tab: CliTab, sub: &str) {
         if self.active_subcommand.get(&tab).map(String::as_str) != Some(sub) {
             self.clear_result();
+            self.drop_questions();
             self.active_subcommand.insert(tab, sub.to_string());
         }
     }

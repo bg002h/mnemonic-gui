@@ -3,16 +3,16 @@
 //! Copy never contains a secret value and never synthesises an unmeasured
 //! spelling. It is generated from the PRIVATE-channel plan on every OS
 //! ([`super::data::Policy::for_copy`]), so a pasted command behaves like
-//! Linux's Run. Each binding gets one comment line:
+//! Linux's Run. Each binding gets one note line (POSIX `: '…'`, cmd.exe `REM`):
 //!
 //! | binding | provenance | POSIX |
 //! |---|---|---|
-//! | `EnvRef` | typed | `@env:MNEMONIC_GUI_S<i>` + `# IFS= read -rs …; export …` |
+//! | `EnvRef` | typed | `@env:MNEMONIC_GUI_S<i>` + `: 'IFS= read -rs …; export …'` |
 //! | `EnvRef` | `$VAR` | the user's own `@env:VAR` |
-//! | stdin | typed | the plan's spelling + `# stdin: type it, then Enter, then Ctrl-D` |
+//! | stdin | typed | the plan's spelling + `: 'stdin: type it, then Enter, then Ctrl-D'` |
 //! | stdin | `$VAR` | `printf '%s<T>' "$VAR" \| <command>` (T = the cell's terminator) |
-//! | pipe fd | any | `--in <FILE>` + `# FILE: a file holding …` |
-//! | `StdinMulti` | typed | `-- -` + `# stdin: paste each share on its own line, then Ctrl-D` |
+//! | pipe fd | any | `--in <FILE>` + `: 'FILE: a file holding …'` |
+//! | `StdinMulti` | typed | `-- -` + `: 'stdin: paste each share on its own line, then Ctrl-D'` |
 //! | `StdinMulti` | `$S1`… | `printf '%s\n' "$S1" "$S2" \| <command>` |
 //!
 //! A secret-bearing Copy starts with one more comment line: the command needs
@@ -357,6 +357,14 @@ fn render(plan: &RunPlan, table: &ChannelTable, flavor: ShellFlavor) -> CopyStat
         .and_then(|b| crate::cli_version::pinned_version_for(b))
     {
         comments.insert(0, copy_version_warning(c, pinned));
+    }
+    if posix {
+        // N9: an interactive zsh runs a `#` line as a command. `:` with one
+        // single-quoted word does nothing in every POSIX shell and in fish.
+        for line in &mut comments {
+            let note = line.trim_start_matches("# ").replace('\'', "\u{2019}");
+            *line = format!(": '{note}'");
+        }
     }
     let nl = if posix { "\n" } else { "\r\n" };
     let mut out = comments.join(nl);

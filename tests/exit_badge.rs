@@ -233,7 +233,7 @@ fn legacy_5_elsewhere_is_not_green() {
         argv(&["ms", "inspect", "ms1..."]),
     ] {
         let b = classify(&a, Some(5), None, &LEGACY);
-        assert_eq!(b.kind, BadgeKind::Plain, "{a:?}");
+        assert_eq!(b.kind, BadgeKind::Failed, "{a:?}");
         assert_eq!(b.text, "exit: 5", "{a:?}");
     }
 }
@@ -266,11 +266,11 @@ fn legacy_other_4_is_amber_verify_me() {
 }
 
 #[test]
-fn legacy_other_codes_are_plain_numbers() {
+fn legacy_other_codes_are_numbers_in_red() {
     let a = argv(&["md", "descriptor", "--verify-against", "x"]);
     assert_eq!(classify(&a, Some(0), None, &LEGACY).text, "exit: 0");
     assert_eq!(classify(&a, Some(1), None, &LEGACY).text, "exit: 1");
-    assert_eq!(classify(&a, Some(2), None, &LEGACY).kind, BadgeKind::Plain);
+    assert_eq!(classify(&a, Some(2), None, &LEGACY).kind, BadgeKind::Failed);
     assert_eq!(classify(&[], Some(64), None, &LEGACY).text, "exit: 64");
 }
 
@@ -281,7 +281,7 @@ fn an_unknown_scheme_is_not_decoded() {
     let why = CodeScheme::Undecoded("`md --help` did not finish within 5s".into());
     for code in [1, 4, 5, 16, 20, 64, 101] {
         let b = classify(&any(), Some(code), None, &why);
-        assert_eq!(b.kind, BadgeKind::Plain, "{code}");
+        assert_eq!(b.kind, BadgeKind::Failed, "{code}");
         assert_eq!(
             b.text,
             format!("exit: {code} (not decoded: `md --help` did not finish within 5s)")

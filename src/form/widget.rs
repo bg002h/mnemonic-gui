@@ -802,6 +802,11 @@ pub const ONE_KEY_SPENDS: &str = "Any one of these keys alone can spend.";
 /// The same beside `--recovery-threshold`.
 pub const ONE_RECOVERY_KEY_SPENDS: &str =
     "After the delay, any one of these keys alone can spend.";
+/// Shown beside a taproot internal key that is a cosigner's (BIP-341: the
+/// internal key spends by itself).
+pub fn internal_key_spends(n: u8) -> String {
+    format!("Key @{n} alone can spend, whatever the threshold. Choose nums to always need the threshold.")
+}
 
 /// At an empty passphrase, card or share field of a form that came back from
 /// the draft (promise hunt 2026-12-24 F2).
@@ -817,6 +822,18 @@ pub const KEY_EXAMPLE: &str = "@0=xpub... : the number is the key's place in the
 /// An md template box: the example in it, and room to read it.
 pub fn template_example<'t>(ui: &egui::Ui, edit: egui::TextEdit<'t>) -> egui::TextEdit<'t> {
     edit.hint_text(TEMPLATE_EXAMPLE).desired_width(ui.available_width().min(480.0))
+}
+
+/// For an output file typed without a folder: where it will be written.
+pub fn no_folder_note(value: &str) -> Option<String> {
+    let bare = std::path::Path::new(value)
+        .parent()
+        .is_some_and(|d| d.as_os_str().is_empty());
+    if value == "-" || !bare {
+        return None;
+    }
+    let cwd = std::env::current_dir().ok()?;
+    Some(format!("No folder given: the file goes to {}.", cwd.display()))
 }
 
 /// Per-row renderer behind [`render`] (v0.30.0 SPEC §3).
@@ -1163,6 +1180,9 @@ fn render_row(
                         TaggedOrIndexedValue::Tag(_) => 0,
                     };
                     ui.add(egui::DragValue::new(&mut n));
+                    if flag.name == "--taproot-internal-key" && ui.is_enabled() {
+                        ui.colored_label(ui.visuals().warn_fg_color, internal_key_spends(n));
+                    }
                     *tv = TaggedOrIndexedValue::Indexed(n);
                 }
                 if ui.small_button("✖").on_hover_text("clear (Unset)").clicked() {
@@ -1269,6 +1289,13 @@ fn render_row(
             ui.colored_label(egui::Color32::from_rgb(220, 60, 60), "*");
         }
     });
+    if let (FlagKind::Path { dialog: crate::schema::PathDialog::Save, .. }, FlagValue::Path(p)) =
+        (&flag.kind, &*value)
+    {
+        if let Some(note) = no_folder_note(p) {
+            ui.weak(note);
+        }
+    }
     if let Some((key, node, true)) = &composite_note {
         if let FlagValue::NodeValueComposite { value: v, .. } = &*value {
             secret_file::note(ui, key, node, v.as_bytes());

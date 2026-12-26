@@ -430,14 +430,18 @@ fn fm1_secret_copy_starts_with_the_version_warning() {
             panic!("precondition: ready {state:?}")
         };
         let first = t.lines().next().unwrap();
-        assert_eq!(first, copy_version_warning(c, pinned), "{t:?}");
+        let mut note = copy_version_warning(c, pinned);
+        if c == "#" {
+            note = format!(": '{}'", note.trim_start_matches("# "));
+        }
+        assert_eq!(first, note, "{t:?}");
         assert!(
             first.contains(&format!("Needs {pinned} or newer")),
             "{first}"
         );
         let last = t.lines().last().unwrap();
         assert!(
-            !last.starts_with(c),
+            !last.starts_with(c) && !last.starts_with(": "),
             "the command stays after the comments: {t:?}"
         );
     }

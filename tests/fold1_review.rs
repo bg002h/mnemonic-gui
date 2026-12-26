@@ -195,7 +195,7 @@ fn n1_binding_lines_drop_a_nested_subcommands_child_word() {
     let (posix, _) = copy_commands(m, sub(m, "slip39-combine"), &st, &none);
     let t = posix.text().unwrap();
     assert!(
-        t.contains("# --share: IFS= read -rs") && !t.contains("# combine --share"),
+        t.contains(": '--share: IFS= read -rs") && !t.contains("combine --share:"),
         "{t}"
     );
     // non-nested, positional and slot keys are unchanged

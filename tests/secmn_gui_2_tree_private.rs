@@ -91,3 +91,12 @@ fn gui_tree_spec_json_unmasked_public_tree_copies_stay_enabled() {
     let (posix, windows, spec) = tree_form::tree_copy_texts(&state, &argv);
     assert!(posix.is_some() && windows.is_some() && spec.is_some());
 }
+
+#[test]
+fn gui_tree_hexw_wif_nonascii_bypass_blanks() {
+    for (before, after) in [("", "\u{200b}"), ("\u{201c}", ""), ("\u{201c}", "\u{201d}")] {
+        let typed = format!("{before}{FWIF}{after}");
+        let r = persisted(TreeNode { hex: typed.clone(), w: typed.clone(), ..Default::default() });
+        assert_eq!((r.hex.as_str(), r.w.as_str()), ("", ""), "{typed:?}");
+    }
+}
