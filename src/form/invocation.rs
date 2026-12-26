@@ -376,8 +376,8 @@ pub fn assemble_argv_with_sources(
         // emitted — fixing a pre-v0.16.0 latent bug where the value would
         // emit and trigger clap's `conflicts_with` rejection downstream.
         //
-        // F-679: GUI-managed flags never emit from form state (the Run path
-        // adds `--allow-argv-secret` itself — `admit_argv_secret_for_run`).
+        // F-679: GUI-managed flags never emit from form state, and no other
+        // path adds `--allow-argv-secret`.
         if is_gui_managed_flag(flag.name) {
             continue;
         }

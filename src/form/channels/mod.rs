@@ -5,8 +5,8 @@
 //! `@env:MNEMONIC_GUI_S<i>` variable, the child's stdin (a `--X-stdin` toggle,
 //! `--X -`, a positional `-`, or `ms combine`'s one `-` for a share group), or
 //! an inherited pipe (`--X-file /dev/fd/N`, `--in /dev/fd/N`). On an OS outside
-//! `private_channels_on` it returns the INTERIM plan instead: the resolved
-//! bytes on argv with `--allow-argv-secret` (§A6).
+//! `private_channels_on` a plan that holds a secret is refused (§A6): no secret
+//! goes on a command line, and `--allow-argv-secret` is never added.
 //!
 //! `plan.py` (`design/measurements/secret-channels/`) is the executable
 //! specification. [`plan_sources`] mirrors its `plan()` branch for branch,
@@ -720,7 +720,7 @@ pub struct SourceSite {
 pub struct Assembled {
     pub argv: Vec<String>,
     /// The assembler's display mask (`true` = masked in every display),
-    /// parallel to `argv`; empty = all false. Kept tokens keep their bit
+    /// parallel to `argv`; a token without an entry counts as secret. Kept tokens keep their bit
     /// (e.g. a pasted xprv in a public md field, DESIGN §B2–B4).
     pub mask: Vec<bool>,
     /// How many subcommand tokens follow `argv[0]` (1, or 2 when nested).
@@ -1017,7 +1017,7 @@ pub fn materialize(assembled: &Assembled, planned: &Planned) -> RunPlan {
         match &replace[k] {
             None => {
                 argv.push(assembled.argv[k].clone());
-                mask.push(assembled.mask.get(k).copied().unwrap_or(false));
+                mask.push(assembled.mask.get(k).copied().unwrap_or(true));
             }
             Some(toks) => {
                 for (t, m) in toks {

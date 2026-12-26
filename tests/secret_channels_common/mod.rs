@@ -309,8 +309,8 @@ pub fn shape_assembled(sh: &Shape, values: &[Vec<String>]) -> Assembled {
         }
     }
     Assembled {
+        mask: vec![false; argv.len()],
         argv,
-        mask: Vec::new(),
         sub_tokens: sh.sub.len(),
         eoo_at,
         sites,

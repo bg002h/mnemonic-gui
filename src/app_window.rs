@@ -1056,8 +1056,8 @@ impl MnemonicGuiApp {
                     if flag.name == "--slot" && sub.allows_slots {
                         continue; // SlotEditor handles below.
                     }
-                    // F-679: GUI-managed (`--allow-argv-secret`) — the Run
-                    // path adds it; there is no widget for it.
+                    // F-679: GUI-managed (`--allow-argv-secret`) — the GUI
+                    // never adds it; there is no widget for it.
                     if crate::form::invocation::is_gui_managed_flag(flag.name) {
                         continue;
                     }

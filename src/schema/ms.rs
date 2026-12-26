@@ -61,8 +61,7 @@ use super::SEPARATORS;
 // F-679 (ms-cli v0.19.0): ms REFUSES secret material on argv unless
 // `--allow-argv-secret` is present, on the eight material verbs. GUI-managed,
 // exactly as `schema::mnemonic::ALLOW_ARGV_SECRET_FLAG`: mirrored for parity,
-// never rendered, added only by the Run path when the argv carries a
-// secret-masked token. ms declares it non-global (its gui-schema carries no
+// never rendered and never added by the GUI. ms declares it non-global (its gui-schema carries no
 // `global` key).
 const ALLOW_ARGV_SECRET_FLAG: FlagSchema = FlagSchema {
     global: false,

@@ -371,17 +371,17 @@ const NO_AUTO_REPAIR_FLAG: FlagSchema = FlagSchema {
 // before them) unless this flag is present. GUI decision:
 // mirrored here for schema parity, but GUI-MANAGED — never rendered as a
 // widget (see `form::invocation::is_gui_managed_flag`) and never emitted from
-// form state. Since the secret-channel design (Part A) the GUI's Run path
-// sends every secret over a private channel on an OS in `private_channels_on`
-// and never needs it; only the INTERIM path (`form::channels`, an OS not yet
-// in that list) puts the resolved bytes on argv and adds this flag, after the
-// run-confirm modal. The Copy command never carries it (§A7).
+// form state. The GUI never adds it: its Run path sends every secret over a
+// private channel on an OS in `private_channels_on`, and on any other OS a run
+// that holds a secret is refused (`form::channels`). Nor does the Copy command
+// carry it (§A7).
 pub(crate) const ALLOW_ARGV_SECRET_FLAG: FlagSchema = FlagSchema {
     name: "--allow-argv-secret",
     kind: FlagKind::Boolean,
     required: false,
     repeating: false,
-    help: "GUI-managed: added by the Run path when the command carries            secret material (after the run-confirm modal). Never shown as a            widget; never added to a copied command.",
+    help: "GUI-managed: the GUI never adds it, to a run or to a copied command. \
+           Never shown as a widget.",
     secret: false,
     default_value: None,
     global: true,
