@@ -1994,8 +1994,9 @@ const EXPORT_WALLET_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::TaggedOrIndexed(&["nums"]),
         required: false,
         repeating: false,
-        help: "Taproot internal-key designation for tr-multi-a / \
-               tr-sortedmulti-a. `nums` or `@N` (cosigner N's xpub).",
+        help: "Taproot internal key of tr-multi-a / tr-sortedmulti-a. `nums`: no key, so every \
+               spend needs the threshold. `@N`: cosigner N alone can spend, and only the other \
+               cosigners count towards the threshold.",
         secret: false,
         default_value: None,
         global: false,

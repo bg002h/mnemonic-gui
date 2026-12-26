@@ -119,6 +119,8 @@ pub struct TreeDiag {
 pub struct ValidateOk {
     pub descriptor: String,
     pub cost: serde_json::Value,
+    /// The command that gave the verdict.
+    pub argv: Vec<String>,
 }
 
 impl TreeState {
@@ -982,7 +984,7 @@ mod tests {
             message: "m".into(),
         });
         state.validate_ok =
-            Some(ValidateOk { descriptor: "wsh(...)".into(), cost: serde_json::json!({}) });
+            Some(ValidateOk { descriptor: "wsh(...)".into(), cost: serde_json::json!({}), argv: vec![] });
         state.strip.push("params: [param] stale".into());
         state.mark_dirty();
         assert!(state.diagnostics.is_empty());

@@ -272,13 +272,20 @@ pub fn render_edit_as_tree(ui: &mut egui::Ui, state: &mut FormState, bin: &str) 
         )
         .clicked();
     if clicked {
+        // These rows go on the command line, so what Run refuses is refused here.
+        let flags: Vec<&str> = spec.params.iter().map(|p| p.flag).collect();
+        let form = "mnemonic build-descriptor";
         let mut argv = emit_spec_argv(state, spec);
         argv[0] = bin.to_string();
-        state.edit_as_tree_error = match runner::run(argv) {
-            Ok(result) => apply_emit_spec_result(state, &result).err(),
-            // OS spawn failure (binary missing): the label, not a crash.
-            Err(e) => Some(format!("could not spawn `{bin}`: {e}")),
-        };
+        state.edit_as_tree_error =
+            match crate::form::channels::public_flags_refusal(form, &flags, state) {
+                Some(refusal) => Some(refusal.to_string()),
+                None => match runner::run(argv) {
+                    Ok(result) => apply_emit_spec_result(state, &result).err(),
+                    // OS spawn failure (binary missing): the label, not a crash.
+                    Err(e) => Some(format!("could not spawn `{bin}`: {e}")),
+                },
+            };
     }
     if let Some(err) = &state.edit_as_tree_error {
         ui.colored_label(RED, format!("edit as tree failed: {err}"));
@@ -326,6 +333,7 @@ pub fn apply_validate_result(tree: &mut TreeState, result: &RunResult) {
             tree.validate_ok = Some(ValidateOk {
                 descriptor: descriptor.to_string(),
                 cost: json.get("cost").cloned().unwrap_or(serde_json::Value::Null),
+                argv: result.argv.clone(),
             });
             // R0-r2 M3: with --allow, the override banner lands on stderr
             // → the strip shows the override note alongside the green
@@ -456,10 +464,16 @@ pub fn render_mode_selector(ui: &mut egui::Ui, state: &mut FormState) {
 /// argv CONTRACT keeps `argv[0] = "mnemonic"`, see [`validate_argv`];
 /// only the spawn target is substituted).
 pub fn render(ui: &mut egui::Ui, state: &mut FormState, bin: &str) {
-    let Some(tree) = state.tree.as_ref() else { return };
+    // A verdict given under another `--network` or `--allow` is none.
+    let asked = validate_argv(state);
+    let Some(tree) = state.tree.as_mut() else { return };
     if !tree.enabled {
         return;
     }
+    if tree.validate_ok.as_ref().is_some_and(|ok| ok.argv.get(1..) != asked.get(1..)) {
+        tree.mark_dirty();
+    }
+    let tree = &*tree;
 
     // Pre-walk (immutable): diagnostic id-map + the dirty-diff snapshot.
     // Key-row paths (root.multi.keys[i]) map to the OWNING node's id via

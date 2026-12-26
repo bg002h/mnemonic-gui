@@ -1137,6 +1137,26 @@ pub fn plan(
     plan_with(schema, sub, state, user_env, os, channel_table(), policy())
 }
 
+/// Why the public flags `names` of `form` may not go on a command line: the
+/// first of them that holds what the GUI treats as a secret.
+#[cfg(feature = "gui")]
+pub(crate) fn public_flags_refusal(
+    form: &str,
+    names: &[&str],
+    state: &FormState,
+) -> Option<Refusal> {
+    use crate::secrets::{flag_rows_refusal, judge_flag, PublicTextRefusal, Standing};
+    let mut rows = state.values.iter().filter(|(k, _)| names.contains(&k.as_str()));
+    rows.find_map(|(k, v)| {
+        let why = match judge_flag(form, k, v) {
+            Standing::Public => flag_rows_refusal(form, k, &state.values),
+            Standing::NamedSecret => Some(PublicTextRefusal::NotItsForm),
+            Standing::Refused(r) => Some(r),
+        };
+        why.map(|r| public_refusal(k, r))
+    })
+}
+
 /// The refusal for a public field that holds what the GUI treats as a secret.
 /// It names the field, never its text.
 fn public_refusal(field: &str, r: crate::secrets::PublicTextRefusal) -> Refusal {

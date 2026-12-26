@@ -15,6 +15,10 @@ use std::process::ExitCode;
 
 use clap::Parser;
 use eframe::egui;
+use tracing_subscriber::filter::LevelFilter;
+use tracing_subscriber::fmt::MakeWriter;
+use tracing_subscriber::layer::SubscriberExt;
+use tracing_subscriber::util::SubscriberInitExt;
 use tracing_subscriber::EnvFilter;
 
 use mnemonic_gui::app_window::MnemonicGuiApp;
@@ -124,10 +128,47 @@ fn init_tracing(debug_flag: bool) {
     };
     let filter = EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| EnvFilter::new(default_filter));
-    let _ = tracing_subscriber::fmt()
+    let _ = log_to(std::io::stderr, filter).try_init();
+}
+
+/// The log, never at trace level, whatever `RUST_LOG` says: there `egui_winit`
+/// writes every key typed, those of a passphrase too.
+fn log_to<W>(out: W, filter: EnvFilter) -> impl SubscriberInitExt + tracing::Subscriber
+where
+    W: for<'a> MakeWriter<'a> + Send + Sync + 'static,
+{
+    tracing_subscriber::fmt()
         .with_env_filter(filter)
-        .with_writer(std::io::stderr)
-        .try_init();
+        .with_writer(out)
+        .finish()
+        .with(LevelFilter::DEBUG)
+}
+
+#[test]
+fn no_setting_writes_the_keys_typed_to_the_log() {
+    use std::sync::{Arc, Mutex};
+    #[derive(Clone, Default)]
+    struct Out(Arc<Mutex<Vec<u8>>>);
+    impl std::io::Write for Out {
+        fn write(&mut self, b: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().unwrap().extend_from_slice(b);
+            Ok(b.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+    for setting in ["trace", "egui_winit=trace"] {
+        let out = Out::default();
+        let to = out.clone();
+        tracing::subscriber::with_default(log_to(move || to.clone(), EnvFilter::new(setting)), || {
+            tracing::trace!(target: "egui_winit", "logical Character(\"c\")");
+            tracing::warn!(target: "egui_winit", "a warning");
+        });
+        let log = String::from_utf8(out.0.lock().unwrap().clone()).unwrap();
+        assert!(log.contains("a warning"), "{setting}: {log}");
+        assert!(!log.contains("logical"), "{setting}: {log}");
+    }
 }
 
 #[test]

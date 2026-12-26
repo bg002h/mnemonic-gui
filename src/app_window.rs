@@ -2105,10 +2105,19 @@ impl MnemonicGuiApp {
         }
     }
 
-    /// Show `tab`; a result belongs to the form that made it.
+    /// Drop the open questions: what they would run belongs to the form that
+    /// asked, and its result would stand under the one now shown.
+    fn drop_questions(&mut self) {
+        self.pending_confirm_argv = None; // drops → scrub
+        self.pending_confirm_origin = None;
+        self.pending_replace = None;
+    }
+
+    /// Show `tab`; a result and a question belong to the form that made them.
     fn choose_tab(&mut self, tab: CliTab) {
         if self.app_state.active_tab != tab {
             self.clear_result();
+            self.drop_questions();
             self.app_state.active_tab = tab;
         }
     }
@@ -2117,6 +2126,7 @@ impl MnemonicGuiApp {
     fn choose_form(&mut self, tab: CliTab, sub: &str) {
         if self.active_subcommand.get(&tab).map(String::as_str) != Some(sub) {
             self.clear_result();
+            self.drop_questions();
             self.active_subcommand.insert(tab, sub.to_string());
         }
     }

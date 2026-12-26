@@ -205,6 +205,7 @@ fn tree_state_serde_persistence_round_trip() {
     state.validate_ok = Some(mnemonic_gui::form::tree_model::ValidateOk {
         descriptor: "wsh(...)".into(),
         cost: serde_json::json!({}),
+        argv: vec![],
     });
     state.strip.push("error: transient strip notice".into());
 

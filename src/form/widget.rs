@@ -802,6 +802,11 @@ pub const ONE_KEY_SPENDS: &str = "Any one of these keys alone can spend.";
 /// The same beside `--recovery-threshold`.
 pub const ONE_RECOVERY_KEY_SPENDS: &str =
     "After the delay, any one of these keys alone can spend.";
+/// Shown beside a taproot internal key that is a cosigner's (BIP-341: the
+/// internal key spends by itself).
+pub fn internal_key_spends(n: u8) -> String {
+    format!("Key @{n} alone can spend, whatever the threshold. Choose nums to always need the threshold.")
+}
 
 /// At an empty passphrase, card or share field of a form that came back from
 /// the draft (promise hunt 2026-12-24 F2).
@@ -1163,6 +1168,9 @@ fn render_row(
                         TaggedOrIndexedValue::Tag(_) => 0,
                     };
                     ui.add(egui::DragValue::new(&mut n));
+                    if flag.name == "--taproot-internal-key" && ui.is_enabled() {
+                        ui.colored_label(ui.visuals().warn_fg_color, internal_key_spends(n));
+                    }
                     *tv = TaggedOrIndexedValue::Indexed(n);
                 }
                 if ui.small_button("✖").on_hover_text("clear (Unset)").clicked() {
