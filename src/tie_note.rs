@@ -220,7 +220,10 @@ struct Row {
 /// The row `name` in text: `mk1_wallet_tie[0]: ok ...`, `✓ mk1_wallet_tie: ...`.
 fn row_of(line: &str, name: &str) -> Option<Row> {
     let line = line.trim_start();
-    let marked = ["✓ ", "✗ "].iter().find_map(|m| line.strip_prefix(m));
+    // Escapes: these marks are read from the tools' text, never drawn.
+    let marked = ["\u{2713} ", "\u{2717} "]
+        .iter()
+        .find_map(|m| line.strip_prefix(m));
     let row = marked
         .or_else(|| line.strip_prefix("- "))
         .unwrap_or(line)
