@@ -49,7 +49,22 @@ fn protect_or_warn(protect: impl FnOnce() -> std::io::Result<()>, mut log: impl 
     }
 }
 
+/// `WAYLAND_DEBUG` makes libwayland write every message to stderr, each key
+/// pressed among them, so it is taken away before the window connects.
+fn silence_wayland_log() {
+    std::env::remove_var("WAYLAND_DEBUG");
+}
+
+#[test]
+fn wayland_debug_writes_no_typed_key() {
+    std::env::set_var("WAYLAND_DEBUG", "1");
+    silence_wayland_log();
+    assert_eq!(std::env::var_os("WAYLAND_DEBUG"), None);
+}
+
 fn main() -> ExitCode {
+    // First of all: no thread and no Wayland connection exists yet.
+    silence_wayland_log();
     // Exit-code spec R12: a bad command line is 64 (clap's own 2 is a bit
     // under the constellation's scheme); `--help` / `--version` stay 0.
     let cli = match Cli::try_parse() {
