@@ -40,3 +40,24 @@
 - **GUI-R73-W9** (gui README install paragraph; gui#107; status: DECIDED, builder): > "It does not install `mr`, which has no release archive: install it with the `cargo install` line below."
 - **GUI-R73-W10** (gui CHANGELOG; gui#107 and gui#108; status: DECIDED, builder): the section under "## mnemonic-gui [0.73.0] — 2026-12-23"
 - **GUI-R73-W11** (gui window when a form's command never replaces the named file, src/form/replace_question.rs, button "Go back"; gui#107; status: DECIDED, builder): > "A file already exists at PATH. This command never replaces a file. Choose another file name."
+
+### gui second batch 2026-12-26 (GUIB2-W1..W19; Claude Sonnet 5.6 claude-sonnet-5-6 and Claude Opus 5.6 claude-opus-5-6; merge 7864a631; source: C:agent-reports/build-gui-batch-1226.md and review-gui-batch-1226.md)
+- **GUIB2-W1** (tree, internal key; also the export-wallet row beside `--taproot-internal-key`; status: APPROVED): > "Key @{n} alone can spend, whatever the threshold. Choose nums to always need the threshold."
+- **GUIB2-W2** (tree, strip; status: APPROVED): > "validate refused: {why}"
+- **GUIB2-W3** (tree, wait note; status: APPROVED): > "waits N blocks (about D.d days at 10 minutes a block)" · "waits S seconds (about D.d days)" · "; the chain ignores the other bits of this number" · "not before block height N" · "not before YYYY-MM-DD (UTC)" plus ": already past"
+- **GUIB2-W4** (run result with "show stderr" off; status: APPROVED): > "The program also wrote warnings or errors: tick \"show stderr\" to read them."
+- **GUIB2-W5** (under an output file field; status: APPROVED): > "No folder given: the file goes to <folder>."
+- **GUIB2-W6** (Copy command (POSIX) notes; status: APPROVED): > ": '<note>'" (an apostrophe becomes a typographic one)
+- **GUIB2-W7** (two-stdin refusal, appended; status: APPROVED): > ", because a value has a space or a line end at its start or end"
+- **GUIB2-W8** (`nostr --pubkey` help; status: APPROVED): > "Nostr public key: `npub1...` (NIP-19) or 64 hex characters. Never an `nsec` here: that is the secret key; it goes in --secret."
+- **GUIB2-W9** (`nostr --secret` and `--secret-file` help; status: APPROVED): > "Nostr secret key: `nsec1...` (NIP-19) or 64 hex characters." (`--secret` adds "Mutually exclusive with --pubkey.")
+- **GUIB2-W10** (`nostr` title; status: APPROVED): > "Nostr (addresses for an npub/nsec key)"
+- **GUIB2-W11** (`restore --md1` help; status: APPROVED): now names wsh, sh(wsh) and taproot policies
+- **GUIB2-W12** (`word-card --raid` help; status: APPROVED): > "Recovery plates for a set of 2 or more mk1 cards: 1 = any one lost plate, 2 = any two (default 0 = none)."
+- **GUIB2-W13** (`md compose --scheme` help, added; status: APPROVED): > "For decaying-multisig, `older1` locks the FIRST (primary) tier and `older2` the second -- the primary tier does not spend immediately."
+- **GUIB2-W14** (`compare-cost --descriptor`, `import-wallet --network`, `mr export --child`, xpub-search and import-wallet secret flag helps; status: APPROVED): as in `git diff 8eb19418..7864a631 -- src`
+- **GUIB2-W15** (macOS Gatekeeper walkthrough; status: APPROVED): Option A is System Settings, Privacy & Security, Open Anyway
+- **GUIB2-W16** (export-wallet `--taproot-internal-key` help and the notice for a descriptor without origins, patch 3; status: APPROVED): > "Taproot internal key of tr-multi-a / tr-sortedmulti-a. `nums`: no key, so every spend needs the threshold. `@N`: cosigner N alone can spend, and only the other cosigners count towards the threshold." · "ℹ non-canonical descriptor with one key; the program takes no default path for it. Give a missing one with [fp/path]@N or --slot @N.path=m/..." · "ℹ non-canonical descriptor; missing-origin @N placeholders default to {path} ({label}). Override per-placeholder with [fp/path]@N or --slot @N.path=m/..."
+- **GUIB2-W17** (tree, a program that did not end well, review patch; status: APPROVED): > "mnemonic did not end well (killed by signal N), so its answer is not used." (or "(exit N)", "(no exit code)"; the program's stderr follows)
+- **GUIB2-W18** (tree, wait note, review patch; status: APPROVED): > "no wait at all: the chain does not enforce a number of 2147483648 or more"
+- **GUIB2-W19** (CHANGELOG.md Unreleased; status: APPROVED): the twelve bullets of this batch
