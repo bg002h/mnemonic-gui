@@ -7,7 +7,7 @@
 
 use std::io::Read;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -38,7 +38,7 @@ pub fn check_identity(
 }
 
 fn run_capped(path: &Path, arg: &str) -> Result<String, String> {
-    let mut child = Command::new(path)
+    let mut child = crate::cli_version::probe_command(path)
         .arg(arg)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())

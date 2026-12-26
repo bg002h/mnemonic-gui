@@ -11,7 +11,6 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
-use std::process::Command;
 
 use serde::{Deserialize, Deserializer};
 
@@ -351,7 +350,7 @@ pub fn json_flag_names(
     let bin_env = format!("{}_BIN", cli_name.to_uppercase());
     let bin = std::env::var(&bin_env).unwrap_or_else(|_| entry.bin.clone());
 
-    let output = Command::new(&bin).arg("gui-schema").output().ok()?;
+    let output = crate::cli_version::probe_command(&bin).arg("gui-schema").output().ok()?;
     if !output.status.success() {
         tracing::warn!(
             "{} gui-schema exited non-zero ({})",
@@ -377,7 +376,7 @@ fn run_gui_schema_json(cli_name: &str) -> Option<String> {
     let entry = pinned.entry(cli_name)?;
     let bin_env = format!("{}_BIN", cli_name.to_uppercase());
     let bin = std::env::var(&bin_env).unwrap_or_else(|_| entry.bin.clone());
-    let output = Command::new(&bin).arg("gui-schema").output().ok()?;
+    let output = crate::cli_version::probe_command(&bin).arg("gui-schema").output().ok()?;
     if !output.status.success() {
         return None;
     }
