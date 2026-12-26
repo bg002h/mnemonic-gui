@@ -824,6 +824,18 @@ pub fn template_example<'t>(ui: &egui::Ui, edit: egui::TextEdit<'t>) -> egui::Te
     edit.hint_text(TEMPLATE_EXAMPLE).desired_width(ui.available_width().min(480.0))
 }
 
+/// For an output file typed without a folder: where it will be written.
+pub fn no_folder_note(value: &str) -> Option<String> {
+    let bare = std::path::Path::new(value)
+        .parent()
+        .is_some_and(|d| d.as_os_str().is_empty());
+    if value == "-" || !bare {
+        return None;
+    }
+    let cwd = std::env::current_dir().ok()?;
+    Some(format!("No folder given: the file goes to {}.", cwd.display()))
+}
+
 /// Per-row renderer behind [`render`] (v0.30.0 SPEC §3).
 ///
 /// `row` semantics:
@@ -838,18 +850,6 @@ pub fn template_example<'t>(ui: &egui::Ui, edit: egui::TextEdit<'t>) -> egui::Te
 ///     — R0-r1 I4: N same-name rows sharing an ID is the v0.1.1
 ///     popup-state-leak bug class).
 #[allow(clippy::too_many_arguments)]
-/// For an output file typed without a folder: where it will be written.
-pub fn no_folder_note(value: &str) -> Option<String> {
-    let bare = std::path::Path::new(value)
-        .parent()
-        .is_some_and(|d| d.as_os_str().is_empty());
-    if value == "-" || !bare {
-        return None;
-    }
-    let cwd = std::env::current_dir().ok()?;
-    Some(format!("No folder given: the file goes to {}.", cwd.display()))
-}
-
 fn render_row(
     ui: &mut egui::Ui,
     tab: CliTab,

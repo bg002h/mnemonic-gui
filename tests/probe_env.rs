@@ -27,6 +27,7 @@ fn no_probe_hands_its_environment_to_the_program() {
         }
         let env = std::fs::read_to_string(&seen).expect(probe);
         assert!(env.contains("PATH="), "{probe}");
-        assert!(!env.contains("canary"), "{probe}: {env}");
+        // The environment is never printed: a failing run would log it.
+        assert!(!env.contains("canary"), "{probe}: the environment reached the program");
     }
 }

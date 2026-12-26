@@ -71,7 +71,7 @@ fn dice_sides_is_sent_for_dice_only() {
         set(&mut st, "--application", FlagValue::Dropdown(application.into()));
         set(&mut st, "--dice-sides", FlagValue::Number(6));
         let argv = assemble_argv(schema_for(tab), sub, &st);
-        assert_eq!(argv.iter().any(|a| a.to_string() == "--dice-sides"), sent, "{application}");
+        assert_eq!(argv.iter().any(|a| a == "--dice-sides"), sent, "{application}");
     }
 }
 
