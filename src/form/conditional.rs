@@ -338,12 +338,45 @@ pub fn descriptor_non_canonical_default_path_notice(
     if classify_descriptor_canonicity(descriptor) != Canonicity::NonCanonical {
         return None;
     }
-    let coin = coin_type_for_network(network);
+    let Some((path, label)) = default_origin_of(descriptor, network, account) else {
+        return (!placeholders(descriptor).is_empty()).then(|| {
+            "ℹ non-canonical descriptor with one key; the program takes no default path \
+             for it. Give a missing one with [fp/path]@N or --slot @N.path=m/..."
+                .into()
+        });
+    };
     Some(format!(
         "ℹ non-canonical descriptor; missing-origin @N placeholders default to \
-         m/48'/{coin}'/{account}'/2' (BIP-48 cosigner path). Override per-placeholder \
-         with [fp/path]@N or --slot @N.path=m/..."
+         {path} ({label}). Override per-placeholder with [fp/path]@N or --slot @N.path=m/..."
     ))
+}
+
+/// The different `@N` of a descriptor. A wallet policy in JSON has none here:
+/// it lists its own keys, and the program refuses one without a path.
+fn placeholders(descriptor: &str) -> std::collections::BTreeSet<String> {
+    let digits = |s: &str| s.chars().take_while(char::is_ascii_digit).collect::<String>();
+    let parts = if descriptor.starts_with('{') { "" } else { descriptor }.split('@').skip(1);
+    parts.map(digits).filter(|n| !n.is_empty()).collect()
+}
+
+/// The path `mnemonic bundle` and `verify-bundle` give a key without one in
+/// this non-canonical descriptor, and whose rule it is (toolkit
+/// `template::DefaultOriginFamily`): BIP-48 where it names the script type,
+/// BIP-87 for every other. `None` for fewer than two different keys: the
+/// program then takes no default.
+pub fn default_origin_of(descriptor: &str, network: &str, account: u32) -> Option<(String, &'static str)> {
+    if placeholders(descriptor).len() < 2 {
+        return None;
+    }
+    let coin = coin_type_for_network(network);
+    let bip48 = |script: u8| (format!("m/48'/{coin}'/{account}'/{script}'"), "BIP-48 cosigner path");
+    Some(if descriptor.starts_with("sh(wsh(") {
+        bip48(1)
+    } else if descriptor.starts_with("sh(") || descriptor.starts_with("tr(") {
+        (format!("m/87'/{coin}'/{account}'"), "BIP-87")
+    } else {
+        bip48(2)
+    })
 }
 
 pub fn template_slot_count_warning(template: Option<&str>, slot_count: usize) -> Option<String> {

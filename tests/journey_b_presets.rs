@@ -406,7 +406,7 @@ fn a7_row6_the_presets_an_earlier_version_saved_are_dropped_once() {
 #[test]
 fn a7_row7_no_path_notice_without_a_network() {
     const DESC: &str = "wsh(andor(pkh(@0),after(12000000),pk(@1)))";
-    for sub in ["bundle", "verify-bundle", "export-wallet"] {
+    for sub in ["bundle", "verify-bundle"] {
         let mut h = open(CliTab::Mnemonic, sub, None);
         set(&mut h, CliTab::Mnemonic, sub, "--descriptor", FlagValue::Text(DESC.into()));
         assert!(!says(&h, "m/48'"), "{sub}: no network, no path");

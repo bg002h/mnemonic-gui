@@ -151,6 +151,13 @@ pub fn empty_row_is_a_value(cli: &str, sub: &str, flag: &str) -> bool {
     cli == "mnemonic" && matches!(sub, "verify-bundle" | "import-wallet") && flag == "--ms1"
 }
 
+/// Does the program hold a given value of this flag against the cards, and take
+/// the cards' own without one? Then a value the holder set is sent although it
+/// equals the default (`--account 0` with cards of account 5 is refused).
+fn typed_default_is_read(form: &str, flag: &str) -> bool {
+    matches!(form, "mnemonic restore" | "mnemonic verify-bundle") && flag == "--account"
+}
+
 /// v0.10.0 B.3 (D33) — compare the user-typed `value` against the flag's
 /// schema-declared `default_value` per the D33 per-FlagKind compare-predicate
 /// table. Returns `true` iff the value equals the schema default; in that
@@ -636,7 +643,7 @@ fn emit_one(
     // flag from argv entirely — the toolkit will pick up the same value
     // from its own defaults at parse time, so emitting it explicitly is
     // noise. See `is_at_default` doc for the per-FlagKind compare table.
-    if is_at_default(flag, value) {
+    if is_at_default(flag, value) && !typed_default_is_read(base, flag.name) {
         return;
     }
     // The one judge (journey 2026-12-23 c1): this value's token is masked

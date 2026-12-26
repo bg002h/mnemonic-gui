@@ -1205,9 +1205,10 @@ impl MnemonicGuiApp {
                     // Out-of-u32-range values → None → banner/hint
                     // suppressed.
                     // With no network chosen there is no coin type, so no
-                    // hint and no notice.
+                    // hint and no notice. `export-wallet` refuses a
+                    // descriptor with an `@N`, so neither there.
                     let account_opt: Option<u32> = match state.number_value("--account") {
-                        _ if network.is_empty() => None,
+                        _ if network.is_empty() || sub.name == "export-wallet" => None,
                         None => Some(0),
                         Some(n) => u32::try_from(n).ok(),
                     };
@@ -1218,11 +1219,12 @@ impl MnemonicGuiApp {
                                     &descriptor,
                                 ) == crate::form::conditional::Canonicity::NonCanonical =>
                         {
-                            let coin =
-                                crate::form::conditional::coin_type_for_network(
-                                    &network,
-                                );
-                            Some(format!("m/48'/{coin}'/{account}'/2'"))
+                            crate::form::conditional::default_origin_of(
+                                &descriptor,
+                                &network,
+                                account,
+                            )
+                            .map(|(path, _)| path)
                         }
                         _ => None,
                     };
