@@ -102,7 +102,7 @@ fn some_text(rng: &mut Rng, name: &str, n: usize) -> String {
         "mr1" | "mr1 strings" | "--card" | "--sibling" => card(rng, "mr"),
         "--xpub" | "--expect-xpub" => key,
         "--key" | "--keys" | "--cosigner" => format!("@{}={key}", rng.below(4)),
-        "--origin-fingerprint" | "--expect-fingerprint" | "--policy-id-stub" => {
+        "--origin-fingerprint" | "--expect-fingerprint" | "--tie" => {
             format!("{:08x}", rng.next() as u32)
         }
         "--fingerprint" => format!("@{}={:08x}", rng.below(4), rng.next() as u32),
@@ -169,7 +169,7 @@ fn fill(rng: &mut Rng, sub: &SubcommandSchema) -> (FormState, Vec<(String, Optio
         }
         // The choices Run waits for are mostly made.
         let choice = matches!(flag.name, "--network" | "--scheme" | "--threshold" | "--multisig-path-family")
-            || matches!(flag.name, "--context" | "--wrapper" | "--policy-id-stub")
+            || matches!(flag.name, "--context" | "--wrapper" | "--tie")
             || flag.required;
         if !rng.chance(if choice { 85 } else { busy }) {
             continue;
@@ -474,6 +474,10 @@ fn compare(
             && (f == "--slot" || shown.fields.get(f).is_some_and(|c| c.iter().any(|c| c.on)))
     };
     let default_of = |f: &str| sub.flags.iter().find(|x| x.name == f).and_then(|x| x.default_value);
+    // The one empty `@0.xpub` row that a fresh form has, where the keys come from a
+    // descriptor or an import envelope: it states no key.
+    let own_row = matches!(&st.slots.rows[..],
+        [r] if r.index == 0 && r.subkey == SlotSubkey::Xpub && r.value.is_empty());
 
     // Every value filled in is in the command or refused in words.
     for (f, token) in filled {
@@ -486,6 +490,7 @@ fn compare(
             && (token.as_deref() != Some("") || states_one(f))
             && token.as_deref() != default_of(f)
             && !token.as_deref().is_some_and(schema::dropdown_value_is_gui_only)
+            && !(f == "--slot" && own_row)
         {
             fail(format!("{f} {token:?} was filled in, is not in the command, and no word says so"));
         }

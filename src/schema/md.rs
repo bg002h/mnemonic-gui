@@ -696,6 +696,7 @@ const ADDRESS_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     crate::schema::ACCEPT_COIN_TYPE_MISMATCH_FLAG,
+    crate::schema::ACCEPT_TIE_MISMATCH_FLAG,
 ];
 
 const ADDRESS_POSITIONALS: &[PositionalArgSchema] = &[PositionalArgSchema {
@@ -1073,6 +1074,7 @@ const DESCRIPTOR_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     crate::schema::ACCEPT_COIN_TYPE_MISMATCH_FLAG,
+    crate::schema::ACCEPT_TIE_MISMATCH_FLAG,
 ];
 
 const DESCRIPTOR_POSITIONALS: &[PositionalArgSchema] = &[PositionalArgSchema {
@@ -1278,6 +1280,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 
 pub const SCHEMA: Schema = Schema {
     cli_name: "md",
-    pinned_version: "md 0.27.0",
+    pinned_version: "md 0.28.0",
     subcommands: SUBCOMMANDS,
 };

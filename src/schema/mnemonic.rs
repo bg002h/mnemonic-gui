@@ -593,6 +593,16 @@ const BUNDLE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
+        name: crate::form::invocation::UNTIED,
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Make shorter key cards (mk1) that name no wallet. Nothing on them will show if one is mixed up with a card of another wallet of the same kind. Without this every key card names the wallet, also beside a template. Never saved.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
         name: "--privacy-preserving",
         kind: FlagKind::Boolean,
         required: false,
@@ -904,6 +914,7 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    crate::schema::ACCEPT_TIE_MISMATCH_FLAG,
     // toolkit v0.60.0 (#28 phase 2): multisig / general-policy keyless
     // TEMPLATE completion (`bundle --md1-form=template`, n≥2). The own seed
     // (`--from`) + cosigner keys (`--cosigner`) plus a disambiguation input
@@ -5693,6 +5704,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 // run.
 pub const SCHEMA: Schema = Schema {
     cli_name: "mnemonic",
-    pinned_version: "mnemonic 0.115.0",
+    pinned_version: "mnemonic 0.116.0",
     subcommands: SUBCOMMANDS,
 };

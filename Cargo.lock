@@ -265,7 +265,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "parking_lot",
  "percent-encoding",
- "windows-sys 0.59.0",
+ "windows-sys 0.52.0",
  "x11rb",
 ]
 
@@ -935,7 +935,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "117725a109d387c937a1533ce01b450cbde6b88abceea8473c4d7a85853cda3c"
 dependencies = [
  "lazy_static",
- "windows-sys 0.59.0",
+ "windows-sys 0.48.0",
 ]
 
 [[package]]
@@ -1432,7 +1432,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.59.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -2281,8 +2281,8 @@ dependencies = [
 
 [[package]]
 name = "md-codec"
-version = "0.54.0"
-source = "git+https://github.com/bg002h/descriptor-mnemonic?rev=5be95b0443071c3e93a172de0874a53d12d98ec2#5be95b0443071c3e93a172de0874a53d12d98ec2"
+version = "0.55.0"
+source = "git+https://github.com/bg002h/descriptor-mnemonic?rev=cac1b41d7e904607e70e4c236f6bc24d9f83c30c#cac1b41d7e904607e70e4c236f6bc24d9f83c30c"
 dependencies = [
  "bip39",
  "bitcoin",
@@ -2351,20 +2351,8 @@ dependencies = [
 
 [[package]]
 name = "mk-codec"
-version = "0.4.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c4e95ed4dcb3dd443322f18e2fbc312a865ecb9638820a64513f896da2aeeaa5"
-dependencies = [
- "bech32",
- "bitcoin",
- "getrandom 0.2.17",
- "thiserror 2.0.18",
-]
-
-[[package]]
-name = "mk-codec"
-version = "0.8.0"
-source = "git+https://github.com/bg002h/mnemonic-key?rev=ff3bebe6fb10b084a176a34b38dd38ca680aac9d#ff3bebe6fb10b084a176a34b38dd38ca680aac9d"
+version = "0.9.0"
+source = "git+https://github.com/bg002h/mnemonic-key?rev=f91f77ecbe674a1fd39ccdc295d49d49d0559682#f91f77ecbe674a1fd39ccdc295d49d49d0559682"
 dependencies = [
  "bech32",
  "bitcoin",
@@ -2373,7 +2361,7 @@ dependencies = [
 
 [[package]]
 name = "mnemonic-gui"
-version = "0.74.0"
+version = "0.75.0"
 dependencies = [
  "bip39",
  "bitcoin",
@@ -2385,7 +2373,7 @@ dependencies = [
  "egui",
  "egui_kittest",
  "libc",
- "mk-codec 0.4.1",
+ "mk-codec",
  "mnemonic-gui",
  "mnemonic-toolkit",
  "objc2 0.5.2",
@@ -2420,8 +2408,8 @@ checksum = "d93b5b3b4ecffffba3073f0ab02cf89607ce1363ef6315fe28e45526f1d7cf72"
 
 [[package]]
 name = "mnemonic-toolkit"
-version = "0.115.0"
-source = "git+https://github.com/bg002h/mnemonic-toolkit?tag=mnemonic-toolkit-v0.115.0#e54af388ad35989137482d3207debcb2138f3aea"
+version = "0.116.0"
+source = "git+https://github.com/bg002h/mnemonic-toolkit?tag=mnemonic-toolkit-v0.116.0#7ea8fb28df285323432e6b977dfdad01270e3a72"
 dependencies = [
  "aes",
  "base64 0.22.1",
@@ -2440,7 +2428,7 @@ dependencies = [
  "libc",
  "md-codec",
  "miniscript",
- "mk-codec 0.8.0",
+ "mk-codec",
  "mnemonic-io-lib",
  "ms-codec",
  "mt-cli",
@@ -2601,7 +2589,7 @@ version = "0.50.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5"
 dependencies = [
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3483,7 +3471,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.4.15",
- "windows-sys 0.59.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -3496,7 +3484,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.59.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -3943,7 +3931,7 @@ dependencies = [
  "getrandom 0.4.2",
  "once_cell",
  "rustix 1.1.6",
- "windows-sys 0.59.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -4559,7 +4547,7 @@ dependencies = [
 [[package]]
 name = "wc-codec"
 version = "0.1.1"
-source = "git+https://github.com/bg002h/mnemonic-toolkit?tag=mnemonic-toolkit-v0.115.0#e54af388ad35989137482d3207debcb2138f3aea"
+source = "git+https://github.com/bg002h/mnemonic-toolkit?tag=mnemonic-toolkit-v0.116.0#7ea8fb28df285323432e6b977dfdad01270e3a72"
 dependencies = [
  "bip39",
  "sha2",

@@ -565,8 +565,8 @@ fn a9_row4_a_bip84_key_card_gives_its_bc1q_address() {
         .filter(|p| !p.trim().is_empty())
         .expect("set MK_BIN to the pinned binary for this journey");
     // The published BIP-84 account key, m/84'/0'/0'.
-    const CARD: &str = "mk1qpdw7hpqqsqsqqqqqqqqqqqqqvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qx7r9047ugax2kd0\n\
-                        mk1qpdw7hpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nd4m6u52cz30m6c494nnv\n";
+    const CARD: &str = "mk1ppcuyppqpsqqqqqqqvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8q7nzlkkvysg7ngehf8zkta3x\n\
+                        mk1ppcuypppd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6n0rssx00pznhu3txdl07w\n";
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("card.mk1");
     std::fs::write(&file, CARD).unwrap();

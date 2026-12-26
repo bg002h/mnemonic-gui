@@ -37,7 +37,7 @@ fn each_new_tab_default_subcommand() {
 fn pinned_version_for_returns_some_for_the_three_new_names() {
     assert_eq!(pinned_version_for("mr"), Some("mr 0.1.0-alpha.7"));
     assert_eq!(pinned_version_for("mt"), Some("mt 0.6.0"));
-    assert_eq!(pinned_version_for("me"), Some("me 0.17.0"));
+    assert_eq!(pinned_version_for("me"), Some("me 0.18.0"));
 }
 
 #[test]

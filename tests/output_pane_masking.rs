@@ -93,7 +93,7 @@ fn b15_explain_restore_before_trusting_a_different_key() {
     let mut h=pane(CliTab::Mnemonic,"restore",&["mnemonic","restore","--md1","card"],"descriptor","");
     h.run();
     assert!(h.query_by_label_contains("parent fingerprint").is_some());
-    assert!(h.query_by_label_contains("first receive address").is_some());
+    assert!(h.query_by_label_contains("first two receive addresses").is_some());
 }
 
 #[test]

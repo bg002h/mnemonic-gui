@@ -60,8 +60,8 @@ fn answered(sub: &SubcommandSchema, scheme: Option<&str>) -> FormState {
             st.values.push((f.name.into(), v));
         }
     }
-    if sub.flags.iter().any(|f| f.name == "--policy-id-stub") {
-        st.values.push(("--policy-id-stub".into(), text("5436d724")));
+    if sub.flags.iter().any(|f| f.name == "--tie") {
+        st.values.push(("--tie".into(), text("5436d724")));
     }
     if sub.allows_slots {
         st.values.push(("--threshold".into(), FlagValue::Number(2)));
@@ -314,6 +314,10 @@ fn hunt_f2_a_draft_keeps_the_number_of_rows() {
             for flag in sub.flags.iter().filter(|f| f.repeating) {
                 let secret_text = flag_is_secret(flag) && matches!(flag.kind, FlagKind::Text);
                 if secret_text || is_gui_managed_flag(flag.name) || (flag.name == "--slot" && sub.allows_slots) {
+                    continue;
+                }
+                // A consent goes whole, with its rows: the program asks for it again.
+                if mnemonic_gui::form::invocation::is_never_saved_flag(flag.name) {
                     continue;
                 }
                 let unsaved = match a_value(flag).unwrap().0 {

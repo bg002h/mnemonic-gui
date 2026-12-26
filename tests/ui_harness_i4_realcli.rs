@@ -64,9 +64,9 @@ const MS1_ALL_ZERO_ENTROPY_HEX: &str = "00000000000000000000000000000000";
 
 /// `mk vectors` V1 (`V1_bip48_mainnet_1_stub_with_fp`): a 2-string mainnet
 /// BIP-48 multisig recovery card. Watch-only (public xpub only).
-const MK1_V1_STRING_A: &str = "mk1qpzg69pqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kx98j76m4mjlwphf";
+const MK1_V1_STRING_A: &str = "mk1ppzg69pqpcq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3k5dvuamw3zatjhuw";
 const MK1_V1_STRING_B: &str =
-    "mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x";
+    "mk1ppzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83uwje5l4wv2xvcs55r3l5";
 const MK1_V1_XPUB: &str = "xpub6Den8YwXbKQvkwukmx7Uukicw4qDgMEPuuUkhMp3Rn557YSN2uVQnCMQNSfgDtennU9nES3Wbbmz1LAPBydhNpED8NU4mf1SFF41hM7vFrc";
 const MK1_V1_FINGERPRINT: &str = "aabbccdd";
 

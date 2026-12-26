@@ -166,7 +166,7 @@ fn public_rows_are_not_taken_for_a_secret() {
         ("mnemonic restore", "--cosigner", many(&format!("@1={XPUB}"), 15)),
         ("mr units", "<template|mr1>", [s(&MR1), s(&MR1), s(&MR1)].concat()),
         ("mr lost-or-stolen", "<mr1 strings and ITEMs>", [s(&MR1), s(&["root", "hot", "card", "journal", "@1", "ms1@2", "signer@3", "mk1@4", "ms1@B"])].concat()),
-        ("mk encode", "--policy-id-stub", s(&["7f7f7f7f", "abcdef01", "deadbeef", "5436d724", "01020304"])),
+        ("mk encode", "--tie", s(&["7f7f7f7f", "abcdef01", "deadbeef", "5436d724", "01020304"])),
         ("md encode", "--fingerprint", s(&["@0=7f7f7f7f", "@1=abcdef01", "@2=deadbeef", "@3=5436d724", "@4=01020304"])),
         ("mnemonic slip39-split", "--group", many("2,3", 16)),
         ("mt encode", "--input-value", many("2100000000000000", 8)),
@@ -175,7 +175,7 @@ fn public_rows_are_not_taken_for_a_secret() {
     ] {
         assert_eq!(rows_refusal(form, field, rows.iter().map(String::as_str)), None, "{form} {field}");
     }
-    let printed = "# mk1 (key card)\nmk1qpft0fpqqsq54h5uq6ux3r03zvzrtp70n877gye8lq205rc35qkd495j5c98p93w6vvwdjm78tt0dfnq0c57kstcjqp56yr736z9vwly7f04\nmk1qpft0fppsshdlmqzugt7p9w28s8q6sdhclmxn4vkm0wk2g278nqdf56cqm25h22vy7y7kpudgmpgy\nchunk-set-id: 2bd2d\n\n# md1\nmd1f2yz9pqpqpm6j8pqqxqqksts6yd7y25zp8lq205rc35qkd495j5xlq5qnsvhm029\nmd1f2yz9pqfs2wztza5ccum9huwkk76nxql3fadqh3yqrfkzzahlvqawdy7rpq0wejw\nmd1f2yz9pqshzzlsftj3upcx5rd787e5at9kmm4jjzh3ucr2dxkqxq4rerh7mvddscp";
+    let printed = "# mk1 (key card)\nmk1ppuyx5pqpcqnkmnzh2ux3r03zvzrtp70n877gye8lq205rc35qkd495j5c98p93w6vvwdjm78tt0dfnq0c57kstcjqp56sqsn5nsw0g5wk49\nmk1ppuyx5ppsshdlmqzugt7p9w28s8q6sdhclmxn4vkm0wk2g278nqdf56cqmss6j34dhevkgmgtgaa3\nchunk-set-id: e10d4\n\n# md1\nmd1f2yz9pqpqpm6j8pqqxqqksts6yd7y25zp8lq205rc35qkd495j5xlq5qnsvhm029\nmd1f2yz9pqfs2wztza5ccum9huwkk76nxql3fadqh3yqrfkzzahlvqawdy7rpq0wejw\nmd1f2yz9pqshzzlsftj3upcx5rd787e5at9kmm4jjzh3ucr2dxkqxq4rerh7mvddscp";
     assert!(!mnemonic_gui::secrets::text_has_secret_shape(printed), "printed cards");
     assert!(!mnemonic_gui::secrets::text_has_secret_shape(&[XPUB; 15].join("\n")), "15 keys");
     let mut h = window(CliTab::Mr, "units", FormState::default());

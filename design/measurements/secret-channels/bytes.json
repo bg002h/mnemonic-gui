@@ -3238,7 +3238,15 @@
     },
     "naive_no_terminator": [
      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT"
+     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
     ]
    },
    {
@@ -3247,15 +3255,39 @@
     "mismatches": {
      "''": [
       "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
+      "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
+      "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
+      "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
+      "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
+      "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
+      "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
+      "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
+      "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
      ],
      "'\\n'": [
       "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
+      "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
+      "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
+      "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
+      "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
+      "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
+      "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
+      "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
+      "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
      ],
      "'\\r\\n'": [
       "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
+      "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
+      "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
+      "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
+      "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
+      "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
+      "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
+      "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
+      "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
      ]
     },
     "naive_no_terminator": null
@@ -3269,7 +3301,15 @@
     },
     "naive_no_terminator": [
      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT"
+     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
     ]
    }
   ],

@@ -83,7 +83,7 @@ pub fn value_form(form: &str, field: &str) -> Option<ValueForm> {
 
         (
             _,
-            "--fingerprint" | "--expect-fingerprint" | "--origin-fingerprint" | "--policy-id-stub"
+            "--fingerprint" | "--expect-fingerprint" | "--origin-fingerprint" | "--tie"
             | "--chunk-set-id" | "--expect-wallet-id" | "--hash",
         ) => Hex,
 

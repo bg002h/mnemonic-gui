@@ -19,7 +19,7 @@ use mnemonic_gui::schema::{self, FormState, SubcommandSchema};
 
 const MS_A: &str = "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f";
 const MK_B: &str =
-    "mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x";
+    "mk1ppzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83uwje5l4wv2xvcs55r3l5";
 
 fn sub(name: &str) -> &'static SubcommandSchema {
     schema::mnemonic::SCHEMA

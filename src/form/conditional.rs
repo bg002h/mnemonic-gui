@@ -10,7 +10,7 @@
 //! `tests/conditional_visibility.rs` enumerates EVERY active constraint
 //! as a discrete test cell — drift surfaces as a test failure.
 
-use crate::form::invocation::{is_at_default, is_gui_managed_flag};
+use crate::form::invocation::{is_at_default, is_gui_managed_flag, ACCEPT_TIE_MISMATCH, UNTIED};
 use crate::schema::{
     FlagSchema, FlagValue, FlagVisibility, FormState, SubcommandSchema, Visibility,
 };
@@ -819,24 +819,64 @@ pub fn mk_encode(state: &FormState) -> FlagVisibility {
     if SINGLE_CARD.iter().any(|f| state.has_value(f)) {
         vis.push(("--in", Visibility::Disabled));
     }
-    // gui-journey-no-guidance-order: mk refuses a card bound to no wallet
-    // policy (with `--in` too); any one of the three binds it.
-    if !has_policy_binding(state) {
-        for flag in POLICY_BINDING {
+    // gui-journey-no-guidance-order: mk refuses a card that does not say which
+    // wallet it names (with `--in` too); any one of the three says it, or
+    // `--untied` that it names none.
+    if !names_a_wallet(state) && !state.has_value(UNTIED) {
+        for flag in NAMES_A_WALLET {
             vis.push((flag, Visibility::Required));
         }
     }
     vis
 }
 
-const POLICY_BINDING: [&str; 3] = ["--policy-id-stub", "--from-md1", "--from-md1-set"];
+const NAMES_A_WALLET: [&str; 3] = ["--tie", "--from-md1", "--from-md1-set"];
 
-fn has_policy_binding(state: &FormState) -> bool {
-    POLICY_BINDING.iter().any(|f| state.has_value(f))
+fn names_a_wallet(state: &FormState) -> bool {
+    NAMES_A_WALLET.iter().any(|f| state.has_value(f))
 }
 
-const FILL_ONE_POLICY_BINDING: &str =
-    "Fill one of --policy-id-stub, --from-md1 or --from-md1-set first.";
+/// The stops of the `mk` forms on the wallet that a card names, in the words
+/// `mk` refuses the same command with (SPEC_mk1_optional_wallet_tie v0.4, M2, M3,
+/// M5 and 5.5). `--untied` and the tie fields are not greyed by each other: the
+/// holder reads which of the two to leave out.
+fn tie_blocker(sub: &str, state: &FormState) -> Option<&'static str> {
+    let untied = state.has_value(UNTIED);
+    if sub == "encode" {
+        if untied && names_a_wallet(state) {
+            return Some("--untied makes a card that names no wallet; leave out --tie, --from-md1 and --from-md1-set");
+        }
+        if !untied && !names_a_wallet(state) {
+            return Some("say which wallet the card names: --from-md1 or --from-md1-set with the policy card that holds every key, or --tie as mr create printed it for this plate; or --untied for a shorter card that names none");
+        }
+    } else if untied && state.has_value("--tie") {
+        return Some("--untied asks that the card names no wallet, and --tie that it names one; give one of them");
+    }
+    let ties = state.values.iter().filter_map(|(k, v)| match v {
+        FlagValue::Text(t) if k == "--tie" && !t.is_empty() => Some(t.as_str()),
+        _ => None,
+    });
+    for tie in ties {
+        if tie.len() != 8 || !tie.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Some("--tie takes 8 hex characters.");
+        }
+        if sub == "encode" && tie == "00000000" {
+            return Some("--tie 00000000 names no wallet; use --untied");
+        }
+    }
+    None
+}
+
+/// The line under a box on the wallet that key cards name: what the holder gives
+/// up, or accepts, in the spec's words. It stands there before the box is ticked.
+pub fn tie_box_line(cli: &str, sub: &str, flag: &str) -> Option<&'static str> {
+    Some(match (cli, sub, flag) {
+        ("mk", "encode", UNTIED) => "The card names no wallet. Nothing on it will show if it is mixed up with a card of another wallet of the same kind.",
+        ("mnemonic", "bundle", UNTIED) => "The key cards name no wallet. Nothing on them will show if one is mixed up with a card of another wallet of the same kind.",
+        (_, _, ACCEPT_TIE_MISMATCH) => "Goes on when no key card names the wallet that these keys make. A card of another wallet may be among them. Compare the first two addresses with ones you know before you trust it.",
+        _ => return None,
+    })
+}
 
 /// v0.2 D.3: `md encode` conditionals.
 ///
@@ -924,6 +964,10 @@ pub fn md_address(state: &FormState) -> FlagVisibility {
         vis.push(("--from-mk1", Visibility::Disabled));
         vis.push(("--from-mk1-file", Visibility::Disabled));
         vis.push(("--seat", Visibility::Disabled));
+    }
+    // Without a key card there is no tie to accept.
+    if !has_mk1 || has_template {
+        vis.push((ACCEPT_TIE_MISMATCH, Visibility::Disabled));
     }
     // F-679 fold 1 (review M2): key cards need the KEYLESS policy card's
     // phrases on the positional — mark it Required when only mk1 is given.
@@ -1236,6 +1280,9 @@ pub fn md_descriptor(state: &FormState) -> FlagVisibility {
     if !has_mk1 {
         vis.push(("--seat", Visibility::Disabled));
     }
+    if !has_mk1 || has_template {
+        vis.push((ACCEPT_TIE_MISMATCH, Visibility::Disabled));
+    }
     if has_mk1 && !has_phrases {
         vis.push(("positional:phrases", Visibility::Required));
     }
@@ -1362,8 +1409,10 @@ fn choice_blocker(cli: &str, sub: &str, state: &FormState) -> Option<&'static st
             );
         }
     }
-    if cli == "mk" && sub == "encode" && !has_policy_binding(state) {
-        return Some(FILL_ONE_POLICY_BINDING);
+    if cli == "mk" && matches!(sub, "encode" | "verify") {
+        if let Some(b) = tie_blocker(sub, state) {
+            return Some(b);
+        }
     }
     // Journey 2026-12-23 i11: without a network mr takes main, and a signet
     // card reads as another wallet with exit 0. Measured on the pinned mr:

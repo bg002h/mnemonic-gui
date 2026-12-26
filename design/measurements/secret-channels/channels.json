@@ -492,7 +492,7 @@
    "`--hex @env:VAR`": "no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)",
    "`--hex-stdin`": "no (exit 64: error: unexpected argument at position 2 (not echoed))",
    "`--hex-file F`": "no (exit 64: error: unexpected argument at position 2 (not echoed))",
-   "`--in F`": "no (exit 2: ms encode --hex - < '/tmp/tmpibr12l1n/tmptuxlcntt.txt')"
+   "`--in F`": "no (exit 2: ms encode --hex - < '/tmp/tmpj77bs7r8/tmput91pjw9.txt')"
   }
  },
  {
@@ -943,7 +943,7 @@
    "`--hex @env:VAR`": "no (exit 8: ms: argument 7 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)",
    "`--hex-stdin`": "no (exit 64: error: unexpected argument at position 6 (not echoed))",
    "`--hex-file F`": "no (exit 64: error: unexpected argument at position 6 (not echoed))",
-   "`--in F`": "no (exit 2: ms split -k 2 -n 2 --hex - < '/tmp/tmpibr12l1n/tmpeb9e_s2o.txt')"
+   "`--in F`": "no (exit 2: ms split -k 2 -n 2 --hex - < '/tmp/tmpj77bs7r8/tmpt9y3c0wx.txt')"
   }
  },
  {

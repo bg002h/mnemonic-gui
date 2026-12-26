@@ -131,6 +131,8 @@ pub struct MnemonicGuiApp {
     /// SPEC_gui_secret_from_file §3.1: every pending "Load from file…",
     /// shared through the ctx each frame; `on_exit` drains it.
     load_registry: crate::form::secret_file::LoadRegistry,
+    /// The cards that each tick on the wallet was given for (never saved).
+    wallet_ticks: crate::form::wallet_tick::WalletTicks,
 }
 
 impl MnemonicGuiApp {
@@ -372,6 +374,7 @@ impl MnemonicGuiApp {
             window_size: loaded.window_size,
             window_position: loaded.window_position,
             load_registry: crate::form::secret_file::LoadRegistry::new(),
+            wallet_ticks: Default::default(),
         }
     }
 
@@ -737,7 +740,14 @@ impl MnemonicGuiApp {
             }
             if let Some(ref result) = self.last_run {
                 // Keep the outcome above a possibly very long command preview.
-                render_exit_badge(ui, result);
+                let on_ties = crate::tie_note::read(
+                    &result.argv,
+                    result.exit_code,
+                    &result.stdout,
+                    &result.stderr,
+                );
+                render_exit_badge(ui, result, &on_ties);
+                render_tie_lines(ui, result, &on_ties, self.show_stdout, self.show_stderr);
                 let args = &result.argv;
                 let verb = |bin, sub| args.first().map(String::as_str) == Some(bin)
                     && args.get(1).map(String::as_str) == Some(sub);
@@ -746,7 +756,7 @@ impl MnemonicGuiApp {
                         ui.label("Check the --out destination for the saved data. Verify the backup before relying on it.");
                     }
                     if verb("mnemonic", "restore") && args.iter().any(|a| a == "--md1" || a == "--md1-file") {
-                        ui.label("An md1 card omits the parent fingerprint. A restored xpub or tpub can have a zero parent fingerprint and look different. Compare the full policy, key origins and first receive address with your original wallet. Stop if they disagree.");
+                        ui.label("An md1 card omits the parent fingerprint. A restored xpub or tpub can have a zero parent fingerprint and look different. Compare the full policy, key origins and the first two receive addresses with your original wallet (--count 2 shows both). Stop if they disagree.");
                     }
                 }
                 if self.show_cmdline {
@@ -779,7 +789,9 @@ impl MnemonicGuiApp {
                 if secrecy.mask_stdout && !result.stdout.is_empty() {
                     ui.label("Keep this result private. Verify your backup, then choose Clear result. If you need a file, use --out where offered and keep the file private.");
                 }
-                if self.show_stdout && !result.stdout.is_empty() {
+                // A warning on the key cards asks for the first two addresses: the
+                // one in stdout is shown with it, whatever the toggle says.
+                if (self.show_stdout || on_ties.asks_for_addresses()) && !result.stdout.is_empty() {
                     let text = String::from_utf8_lossy(&result.stdout);
                     let masked = secrecy.mask_stdout && !self.reveal_output;
                     ui.horizontal(|ui| {
@@ -1108,6 +1120,17 @@ impl MnemonicGuiApp {
                             );
                         },
                     );
+                    // What a tick on the wallet that key cards name costs.
+                    if let Some(line) = crate::form::conditional::tie_box_line(
+                        sch.cli_name,
+                        sub.name,
+                        flag.name,
+                    ) {
+                        ui.weak(line);
+                    }
+                    if let Some(line) = self.wallet_ticks.line(&key, flag.name) {
+                        ui.colored_label(egui::Color32::from_rgb(220, 165, 0), line);
+                    }
                     // v0.31.0: the archetype param form (summary line +
                     // schema-ordered params) renders directly under the
                     // --scheme dropdown's generic widget (SPEC §3).
@@ -1314,6 +1337,11 @@ impl MnemonicGuiApp {
             });
             if active_tab == CliTab::Mr {
                 self.mr_network = state.dropdown_value("--network").unwrap_or("").to_string();
+            }
+            // Before the command is read from the fields: a tick on the wallet
+            // that was given for other cards goes off.
+            if self.wallet_ticks.check(&key, sch, sub, state) {
+                ctx.request_repaint();
             }
             let bar_top = ui.cursor().top();
 
@@ -2119,8 +2147,16 @@ impl MnemonicGuiApp {
 /// Amber (220, 165, 0) is the warning colour of archetype_form.rs /
 /// slot_editor.rs; red (220, 60, 60) the error red of the subprocess-error
 /// line; green (60, 180, 75) sits in the same chroma band.
-fn render_exit_badge(ui: &mut egui::Ui, result: &runner::RunResult) {
-    use crate::exit_badge::{classify_run, BadgeKind};
+///
+/// A run that ended with 0 and said something against a key card is amber too
+/// ([`crate::tie_note`]); a line `UNVERIFIED:` comes first.
+fn render_exit_badge(ui: &mut egui::Ui, result: &runner::RunResult, on_ties: &crate::tie_note::TieNote) {
+    use crate::exit_badge::{classify_run, unverified_pass, BadgeKind};
+    let unverified = unverified_pass(result.exit_code, &result.exit_scheme, &result.stderr);
+    if let Some(line) = on_ties.exit_line().filter(|_| result.exit_code == Some(0) && !unverified) {
+        ui.colored_label(egui::Color32::from_rgb(220, 165, 0), line);
+        return;
+    }
     let badge = classify_run(
         &result.argv,
         result.exit_code,
@@ -2141,6 +2177,33 @@ fn render_exit_badge(ui: &mut egui::Ui, result: &runner::RunResult) {
         BadgeKind::Failed => {
             ui.colored_label(egui::Color32::from_rgb(220, 60, 60), badge.text);
         }
+    }
+}
+
+/// What the run says of key cards and the wallet they name, above the output:
+/// whole, whatever is switched off, and never below a long list of addresses.
+/// Left out only where the same lines are the first of the output anyway.
+fn render_tie_lines(
+    ui: &mut egui::Ui,
+    result: &runner::RunResult,
+    on_ties: &crate::tie_note::TieNote,
+    show_stdout: bool,
+    show_stderr: bool,
+) {
+    let secrecy = crate::output_secrecy::classify(&result.argv);
+    let stderr_first = show_stderr
+        && !secrecy.mask_stderr
+        && (result.stdout.is_empty() || !show_stdout)
+        && result.exit_code != Some(0);
+    if on_ties.lines.is_empty() || stderr_first {
+        return;
+    }
+    let text = on_ties.lines.join("\n");
+    let label = egui::RichText::new(text).monospace();
+    if on_ties.warns || on_ties.not_compared || result.exit_code != Some(0) {
+        ui.label(label.color(egui::Color32::from_rgb(220, 165, 0)));
+    } else {
+        ui.label(label);
     }
 }
 

@@ -3,6 +3,19 @@
 All notable changes to `mnemonic-gui` are recorded here. Follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## Unreleased
+
+## mnemonic-gui [0.75.0] — 2026-12-26
+
+Upgrading the GUI alone is not enough: before every Run the GUI refuses a `mnemonic` older than 0.116.0, an `md` older than 0.28.0, an `ms` older than 0.28.0, an `mk` older than 0.24.0, an `mr` older than 0.1.0-alpha.7, an `mt` older than 0.6.0 or an `me` older than 0.18.0 (the floors of `mnemonic`, `md`, `mk` and `me` move). Install all seven pinned CLI versions: they are listed in the README's "Install" section. `mr` has no release archive, so the constellation installer does not install it: use the `cargo install` line in that section.
+
+- **Key cards (`mk1`) made by earlier releases are not read any more.** Every key card now names the wallet that it belongs to, so a card of another wallet shows. Make your key cards again from the seeds or the public keys; keep the old cards and the old programs until the new ones are made and checked. The `mr` forms still take the old cards.
+- `mk encode` asks which wallet the card names: `--tie` with the 8 characters that a program printed, or the policy card that holds every key in `--from-md1` or `--from-md1-set`. `--untied` makes a shorter card that names none. `--policy-id-stub` is gone, and an old draft's value of it is not sent. `mk verify` takes `--tie`, `--untied` and `--from-md1-set` too, and Bundle takes `--untied`.
+- When no key card names the wallet that the keys make, Restore, `md address` and `md descriptor` refuse. `--accept-tie-mismatch` goes on with a warning. Compare the first two addresses with ones you know: two wallets of the same keys can share one. None of these boxes is saved.
+- Boxes and fields by which you accept a risk or a refusal (`--accept-...`, `--allow-...`, `--experimental`, `--open-slot`, `--no-passphrase` and others) are no longer saved: after a restart you set them again.
+- A run that ends with 0 but warns about a key card, or could not compare the wallet it names, no longer reads "done" alone. The line is amber, and what the program said stands under it, also with "show stdout" and "show stderr" off.
+- A box by which you accept key cards of another wallet, or cards that name none, goes off when a card, key, seed, slot, network or file changes, and a line under it says so.
+
 ## mnemonic-gui [0.74.0] — 2026-12-25
 
 What a form shows is now what its command says, and the program is made for the newest releases of the seven tools.
