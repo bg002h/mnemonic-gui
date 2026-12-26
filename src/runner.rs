@@ -288,7 +288,7 @@ fn die_with_the_window(cmd: &mut Command) {
         use std::os::unix::process::CommandExt;
         let window = std::process::id();
         // SAFETY: between fork and exec only prctl and getppid are called,
-        // both async-signal-safe.
+        // both async-signal-safe, and nothing is allocated.
         unsafe {
             cmd.pre_exec(move || {
                 if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL) != 0 {
@@ -296,7 +296,7 @@ fn die_with_the_window(cmd: &mut Command) {
                 }
                 // The window went before the line above: do not start.
                 if libc::getppid() as u32 != window {
-                    return Err(io::Error::other("the window is gone"));
+                    return Err(io::Error::from_raw_os_error(libc::ESRCH));
                 }
                 Ok(())
             });

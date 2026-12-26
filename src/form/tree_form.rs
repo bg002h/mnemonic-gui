@@ -204,6 +204,20 @@ fn push_network(argv: &mut Vec<String>, state: &FormState) {
     }
 }
 
+/// Why an answer that reads well is not taken: its program was killed, or
+/// ended with another code than 0. The program's own words follow, if any.
+fn ended_badly(result: &RunResult) -> String {
+    let how = match (result.signal, result.exit_code) {
+        (Some(signal), _) => format!("killed by signal {signal}"),
+        (None, Some(code)) => format!("exit {code}"),
+        (None, None) => "no exit code".to_string(),
+    };
+    let stderr = String::from_utf8_lossy(&result.stderr);
+    format!("mnemonic did not end well ({how}), so its answer is not used. {}", stderr.trim())
+        .trim_end()
+        .to_string()
+}
+
 /// v0.32.0 P3 (SPEC §3) — apply one `--emit-spec` subprocess result:
 /// stdout parses as a spec doc (`from_spec_json`, the full grammar +
 /// version/wrapper checks) → populate the tree via the import chokepoint
@@ -211,9 +225,9 @@ fn push_network(argv: &mut Vec<String>, state: &FormState) {
 /// invariant) and switch to tree mode (`enabled = true`); anything else →
 /// `Err(message)` and the state is UNTOUCHED (stay in archetype mode).
 /// NEVER re-implements lowering — the binary's emitted spec is installed
-/// verbatim. Parse-keyed, not exit-code-keyed (the §0 contract posture):
-/// a refusal emits EMPTY stdout + human stderr (probed), which fails the
-/// parse and routes the stderr into the message.
+/// verbatim. A refusal emits EMPTY stdout + human stderr (probed), which fails
+/// the parse and routes the stderr into the message. A spec from a program that
+/// did not end with 0 is not taken ([`ended_badly`]).
 pub fn apply_emit_spec_result(
     state: &mut FormState,
     result: &RunResult,
@@ -222,6 +236,7 @@ pub fn apply_emit_spec_result(
         .map_err(|e| e.to_string())
         .and_then(|doc| from_spec_json(&doc));
     match parsed {
+        Ok(_) if result.exit_code != Some(0) => Err(ended_badly(result)),
         Ok(root) => {
             let tree = state.tree.get_or_insert_with(TreeState::fresh);
             tree.import_root(root);
@@ -303,6 +318,10 @@ pub fn render_edit_as_tree(ui: &mut egui::Ui, state: &mut FormState, bin: &str) 
 pub fn wait_note(kind: &str, n: u64, now: u64) -> Option<String> {
     let days = |seconds: u64| format!("about {:.1} days", seconds as f64 / 86_400.0);
     match kind {
+        // BIP-68, BIP-112: bit 31 turns the lock off.
+        "older" if n >= 1 << 31 => Some(
+            "no wait at all: the chain does not enforce a number of 2147483648 or more".to_string(),
+        ),
         "older" if n > 0 => {
             let low = n & 0xffff;
             let time = n & (1 << 22) != 0;
@@ -392,6 +411,10 @@ pub fn apply_validate_result(tree: &mut TreeState, result: &RunResult) {
         // (1) Success envelope: a "descriptor" string (probed: it ALSO
         // carries "diagnostics": [], so this arm must run first).
         if let Some(descriptor) = json.get("descriptor").and_then(|d| d.as_str()) {
+            if result.exit_code != Some(0) {
+                tree.strip.push(ended_badly(result));
+                return;
+            }
             tree.validate_ok = Some(ValidateOk {
                 descriptor: descriptor.to_string(),
                 cost: json.get("cost").cloned().unwrap_or(serde_json::Value::Null),
