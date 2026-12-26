@@ -298,6 +298,47 @@ pub fn render_edit_as_tree(ui: &mut egui::Ui, state: &mut FormState, bin: &str) 
     }
 }
 
+/// What the number of an `older` or `after` node means on the chain
+/// (BIP-68/BIP-112, BIP-65). `now` is Unix seconds. `None` for other kinds and 0.
+pub fn wait_note(kind: &str, n: u64, now: u64) -> Option<String> {
+    let days = |seconds: u64| format!("about {:.1} days", seconds as f64 / 86_400.0);
+    match kind {
+        "older" if n > 0 => {
+            let low = n & 0xffff;
+            let time = n & (1 << 22) != 0;
+            let mut note = if time {
+                let seconds = low * 512;
+                format!("waits {seconds} seconds ({})", days(seconds))
+            } else {
+                format!("waits {low} blocks ({} at 10 minutes a block)", days(low * 600))
+            };
+            if n != low + if time { 1 << 22 } else { 0 } {
+                note.push_str("; the chain ignores the other bits of this number");
+            }
+            Some(note)
+        }
+        "after" if (1..500_000_000).contains(&n) => Some(format!("not before block height {n}")),
+        "after" if n >= 500_000_000 => {
+            let (y, m, d) = civil(n / 86_400);
+            let past = if n < now { ": already past" } else { "" };
+            Some(format!("not before {y:04}-{m:02}-{d:02} (UTC){past}"))
+        }
+        _ => None,
+    }
+}
+
+/// The calendar date `days` after 1970-01-01 (proleptic Gregorian).
+fn civil(days: u64) -> (u64, u64, u64) {
+    let z = days + 719_468;
+    let (era, doe) = (z / 146_097, z % 146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + u64::from(month <= 2);
+    (year, month, doy - (153 * mp + 2) / 5 + 1)
+}
+
 /// The `$PATH` program that Validate and "Edit as tree…" may start: the one
 /// that passes the version check Run makes.
 fn checked_program(bin: &str) -> Result<String, String> {
@@ -803,6 +844,12 @@ fn render_payload(
                 ui.label("n (blocks / locktime)");
                 ui.add(egui::DragValue::new(&mut node.n).range(0..=4_294_967_295_i64));
             });
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_secs());
+            if let Some(note) = wait_note(&node.kind, u64::try_from(node.n).unwrap_or(0), now) {
+                ui.weak(note);
+            }
         }
         PayloadShape::Hex64 | PayloadShape::Hex40 => {
             let want = if shape == PayloadShape::Hex64 { 64 } else { 40 };

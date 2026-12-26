@@ -226,3 +226,20 @@ fn an_older_mnemonic_is_not_started_by_the_tree_buttons() {
     assert_eq!(args(&d), "");
     assert!(h.query_by_label_contains("made for mnemonic").is_some());
 }
+
+/// R5: a wait is not a bare number (BIP-68: bit 22 counts units of 512
+/// seconds; BIP-65: 500000000 and above is a date).
+#[test]
+fn the_tree_says_what_a_wait_means() {
+    use mnemonic_gui::form::tree_form::wait_note;
+    let now = 1_800_000_000;
+    let says = |kind, n| wait_note(kind, n, now).unwrap();
+    assert_eq!(says("older", 144), "waits 144 blocks (about 1.0 days at 10 minutes a block)");
+    assert_eq!(says("older", 4_194_305), "waits 512 seconds (about 0.0 days)");
+    assert!(says("older", 65_537).contains("waits 1 blocks"));
+    assert!(says("older", 65_537).contains("ignores the other bits"));
+    assert_eq!(says("after", 800_000), "not before block height 800000");
+    assert_eq!(says("after", 500_000_000), "not before 1985-11-05 (UTC): already past");
+    assert_eq!(says("after", 1_893_456_000), "not before 2030-01-01 (UTC)");
+    assert_eq!(wait_note("pk_k", 5, now), None);
+}
