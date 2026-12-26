@@ -182,6 +182,22 @@ const LANGUAGES: &[&str] = &[
     "spanish",
 ];
 
+/// [`LANGUAGES`] for a list with no default in the form: it starts at
+/// "(none)" and sends nothing, so a wordlist is claimed only when chosen.
+const LANGUAGES_UNSET: &[&str] = &[
+    "",
+    "english",
+    "simplifiedchinese",
+    "traditionalchinese",
+    "czech",
+    "french",
+    "italian",
+    "japanese",
+    "korean",
+    "portuguese",
+    "spanish",
+];
+
 // `""` first, shown "(choose)": the two give different wallets, so none is
 // preset.
 pub(crate) const MULTISIG_PATH_FAMILIES: &[&str] = &["", "bip48", "bip87"];
@@ -495,7 +511,7 @@ const BUNDLE_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--language",
-        kind: FlagKind::Dropdown(LANGUAGES),
+        kind: FlagKind::Dropdown(LANGUAGES_UNSET),
         required: false,
         repeating: false,
         help: "BIP-39 wordlist (default english).",
@@ -728,7 +744,7 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--language",
-        kind: FlagKind::Dropdown(LANGUAGES),
+        kind: FlagKind::Dropdown(LANGUAGES_UNSET),
         required: false,
         repeating: false,
         help: "BIP-39 wordlist language for phrase / seedqr sources \
@@ -1088,7 +1104,7 @@ const VERIFY_NONCE_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--language",
-        kind: FlagKind::Dropdown(LANGUAGES),
+        kind: FlagKind::Dropdown(LANGUAGES_UNSET),
         required: false,
         repeating: false,
         help: "BIP-39 wordlist language of the dummy phrase (default english).",
@@ -1248,7 +1264,7 @@ const VERIFY_BUNDLE_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--language",
-        kind: FlagKind::Dropdown(LANGUAGES),
+        kind: FlagKind::Dropdown(LANGUAGES_UNSET),
         required: false,
         repeating: false,
         help: "BIP-39 wordlist (default english).",
@@ -1656,7 +1672,7 @@ const CONVERT_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--language",
-        kind: FlagKind::Dropdown(LANGUAGES),
+        kind: FlagKind::Dropdown(LANGUAGES_UNSET),
         required: false,
         repeating: false,
         help: "BIP-39 wordlist (default english).",
@@ -2116,7 +2132,7 @@ const DERIVE_CHILD_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--language",
-        kind: FlagKind::Dropdown(LANGUAGES),
+        kind: FlagKind::Dropdown(LANGUAGES_UNSET),
         required: false,
         repeating: false,
         help: "BIP-39 wordlist for --application bip39 (default english).",
@@ -4888,7 +4904,7 @@ const ADDRESSES_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--language",
-        kind: FlagKind::Dropdown(LANGUAGES),
+        kind: FlagKind::Dropdown(LANGUAGES_UNSET),
         required: false,
         repeating: false,
         help: "BIP-39 wordlist language for phrase= (default english). seedqr= takes english only.",

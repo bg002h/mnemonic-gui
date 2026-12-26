@@ -30,9 +30,9 @@ pub const LANG_MS: &[&str] = &[
     "portuguese",
 ];
 
-/// [`LANG_MS`] for a card that may name no wordlist (`decode`, `derive`): it
-/// starts at "(none)" and sends nothing, so `ms` still warns that English was
-/// taken because nobody chose.
+/// [`LANG_MS`] for the forms: the list starts at "(none)" and sends nothing, so
+/// a wordlist is claimed only when chosen (on a card that names none `ms` then
+/// says that it took English because nobody chose).
 const LANG_MS_UNSET: &[&str] = &[
     "",
     "english",
@@ -179,7 +179,7 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--language",
-        kind: FlagKind::Dropdown(LANG_MS),
+        kind: FlagKind::Dropdown(LANG_MS_UNSET),
         required: false,
         repeating: false,
         help: "BIP-39 wordlist (default english). Ignored when --hex is set.",
@@ -328,7 +328,7 @@ const VERIFY_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--language",
-        kind: FlagKind::Dropdown(LANG_MS),
+        kind: FlagKind::Dropdown(LANG_MS_UNSET),
         required: false,
         repeating: false,
         help: "BIP-39 wordlist (default english).",
@@ -687,7 +687,7 @@ const SPLIT_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--language",
-        kind: FlagKind::Dropdown(LANG_MS),
+        kind: FlagKind::Dropdown(LANG_MS_UNSET),
         required: false,
         repeating: false,
         help: "BIP-39 wordlist for the input phrase; no language applies to --hex. \
