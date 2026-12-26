@@ -1384,8 +1384,7 @@ const EXPORT_FLAGS: &[FlagSchema] = &[
         repeating: false,
         help: "Declare given seed n to be the child `<letter>/<len>/<i>` a \
                bundle entry names (e.g. `2=A/24/0`), as a `hot` kit's child \
-               plate reads --try-seatings [<K>] Export every seating of the \
-               undecided seats, up to K! of them (default K = 4, i.e. 24)",
+               plate reads.",
         secret: false,
         default_value: None,
         global: false,

@@ -426,9 +426,8 @@ fn i1_derive_child() {
     let h = form(CliTab::Mnemonic, "derive-child", s_noop);
     assert_eq!(
         eff(CliTab::Mnemonic, "derive-child", &h, "--dice-sides"),
-        Visibility::Visible
+        Visibility::Disabled
     );
-    assert_enabled(&h, "--dice-sides");
 }
 
 #[test]

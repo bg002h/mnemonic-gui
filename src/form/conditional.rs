@@ -778,6 +778,8 @@ pub fn derive_child(state: &FormState) -> FlagVisibility {
     // set to "dice" (mirrors cmd/derive_child.rs clap-derive required_if_eq).
     if application_is_dice {
         vis.push(("--dice-sides", Visibility::Required));
+    } else {
+        vis.push(("--dice-sides", Visibility::Disabled));
     }
     vis
 }

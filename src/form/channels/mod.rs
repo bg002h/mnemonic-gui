@@ -599,6 +599,9 @@ fn plan_private(
         .map(|(i, _)| i)
         .collect();
     if forced.len() > 1 {
+        let edged = forced
+            .iter()
+            .any(|&i| !sources[i].value.values().iter().all(|v| is_clean(v)));
         return Err(Refusal::new(
             "two-stdin",
             forced
@@ -606,7 +609,12 @@ fn plan_private(
                 .map(|&i| sources[i].key.as_str())
                 .collect::<Vec<_>>()
                 .join(" + "),
-            "each has stdin as its only channel",
+            if edged {
+                "each has stdin as its only channel, because a value has a space or a line end \
+                 at its start or end"
+            } else {
+                "each has stdin as its only channel"
+            },
         ));
     }
     if let Some(&i) = forced.first() {

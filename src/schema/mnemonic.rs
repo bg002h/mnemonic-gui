@@ -910,7 +910,7 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
         repeating: true,
         help: "Multisig-cosigner restore: the shared wallet-policy `md1` \
                card chunk(s). Reconstructs the watch-only multisig \
-               descriptor from the md1 alone; wsh / sh(wsh) only. Repeat \
+               descriptor from the md1 alone; wsh, sh(wsh) and taproot policies. Repeat \
                for chunked cards.",
         secret: false,
         default_value: None,
@@ -2798,8 +2798,9 @@ const COMPARE_COST_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "Full descriptor — `wsh(M)` or `sh(wsh(M))`. The wrapper is stripped to recover M, \
-               then wsh(M) is compared against tr(NUMS, {M}). tr() input deferred to v0.27 FOLLOWUP.",
+        help: "Full descriptor — `wsh(M)`, `sh(wsh(M))`, or single-leaf `tr(IK, {M})`. The wrapper \
+               is stripped to recover M, then wsh(M) is compared against tr(NUMS, {M}). \
+               Multi-leaf and keypath-only tr() inputs are refused.",
         secret: false,
         default_value: None,
         global: false,
@@ -3303,9 +3304,7 @@ const IMPORT_WALLET_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "Password for an Electrum BIE1 storage-encrypted wallet (inline). \
-               Emits an argv-leakage advisory; prefer --decrypt-password-file \
-               or --decrypt-password-stdin.",
+        help: "Password for an Electrum BIE1 storage-encrypted wallet (inline).",
         secret: true,
         default_value: None,
         global: false,
@@ -3342,9 +3341,9 @@ const IMPORT_WALLET_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Dropdown(NETWORKS),
         required: false,
         repeating: false,
-        help: "Re-bind the imported network to disambiguate signet/regtest from \
-               the coin-type-1→testnet collapse; honored only within the parsed \
-               coin-type class (testnet ↔ testnet/signet/regtest; mainnet ↔ mainnet).",
+        help: "The network of the run (default mainnet). The blob's keys, their \
+               origin paths' coin types and a network the blob states are checked \
+               against it: a contradiction is refused (exit 8).",
         secret: false,
         default_value: None,
         global: false,
@@ -3432,8 +3431,7 @@ const XPUB_SEARCH_PATH_OF_XPUB_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "Master BIP-39 phrase (inline). Emits an argv-leakage advisory; \
-               prefer --phrase-stdin for sensitive input.",
+        help: "Master BIP-39 phrase (inline).",
         secret: true,
         default_value: None,
         global: false,
@@ -3453,8 +3451,7 @@ const XPUB_SEARCH_PATH_OF_XPUB_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "ms1 card carrying BIP-39 entropy (inline). Emits an \
-               argv-leakage advisory; prefer --ms1-stdin for sensitive input.",
+        help: "ms1 card carrying BIP-39 entropy (inline).",
         secret: true,
         default_value: None,
         global: false,
@@ -3474,7 +3471,7 @@ const XPUB_SEARCH_PATH_OF_XPUB_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "BIP-39 passphrase (inline). Emits an argv-leakage advisory.",
+        help: "BIP-39 passphrase (inline).",
         secret: true,
         default_value: None,
         global: false,
@@ -3595,8 +3592,7 @@ const XPUB_SEARCH_ACCOUNT_OF_DESCRIPTOR_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "Master BIP-39 phrase (inline). Emits an argv-leakage advisory; \
-               prefer --phrase-stdin for sensitive input.",
+        help: "Master BIP-39 phrase (inline).",
         secret: true,
         default_value: None,
         global: false,
@@ -3616,8 +3612,7 @@ const XPUB_SEARCH_ACCOUNT_OF_DESCRIPTOR_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "ms1 card carrying BIP-39 entropy (inline). Emits an \
-               argv-leakage advisory; prefer --ms1-stdin for sensitive input.",
+        help: "ms1 card carrying BIP-39 entropy (inline).",
         secret: true,
         default_value: None,
         global: false,
@@ -3637,7 +3632,7 @@ const XPUB_SEARCH_ACCOUNT_OF_DESCRIPTOR_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "BIP-39 passphrase (inline). Emits an argv-leakage advisory.",
+        help: "BIP-39 passphrase (inline).",
         secret: true,
         default_value: None,
         global: false,
@@ -3873,8 +3868,7 @@ const XPUB_SEARCH_PASSPHRASE_OF_XPUB_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "Master BIP-39 phrase (inline). Emits an argv-leakage advisory; \
-               prefer --phrase-stdin for sensitive input.",
+        help: "Master BIP-39 phrase (inline).",
         secret: true,
         default_value: None,
         global: false,
@@ -3894,8 +3888,7 @@ const XPUB_SEARCH_PASSPHRASE_OF_XPUB_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "ms1 card carrying BIP-39 entropy (inline). Emits an \
-               argv-leakage advisory; prefer --ms1-stdin for sensitive input.",
+        help: "ms1 card carrying BIP-39 entropy (inline).",
         secret: true,
         default_value: None,
         global: false,
@@ -3916,8 +3909,7 @@ const XPUB_SEARCH_PASSPHRASE_OF_XPUB_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "BIP-39 passphrase candidate (inline). Repeatable via wordlist; \
-               this flag carries a single candidate. Emits argv-leakage \
-               advisory.",
+               this flag carries a single candidate.",
         secret: true,
         default_value: None,
         global: false,
@@ -4364,8 +4356,7 @@ const ELECTRUM_DECRYPT_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "Decryption password (inline). Leaks via argv/process table; \
-               prefer --decrypt-password-file or --decrypt-password-stdin.",
+        help: "Decryption password (inline).",
         secret: true,
         default_value: None,
         global: false,
@@ -4474,8 +4465,8 @@ const NOSTR_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "Nostr public key (nsec or npub NIP-19). For address/descriptor \
-               derivation; mutually exclusive with --secret.",
+        help: "Nostr public key: `npub1...` (NIP-19) or 64 hex characters. Never an \
+               `nsec` here: that is the secret key; it goes in --secret.",
         secret: false,
         default_value: None,
         global: false,
@@ -4496,7 +4487,7 @@ const NOSTR_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Text,
         required: false,
         repeating: false,
-        help: "Secret input (BIP-39 phrase, ms1, xprv, WIF, BIP-38, etc.). \
+        help: "Nostr secret key: `nsec1...` (NIP-19) or 64 hex characters. \
                Mutually exclusive with --pubkey.",
         secret: true,
         default_value: None,
@@ -4510,7 +4501,7 @@ const NOSTR_FLAGS: &[FlagSchema] = &[
         },
         required: false,
         repeating: false,
-        help: "Read secret input from a file.",
+        help: "Nostr secret key: `nsec1...` (NIP-19) or 64 hex characters.",
         secret: false,
         default_value: None,
         global: false,
@@ -5304,8 +5295,8 @@ const WORD_CARD_FLAGS: &[FlagSchema] = &[
         },
         required: false,
         repeating: false,
-        help: "RAID redundancy level — split the card across N plates for \
-               loss tolerance (default 0 = single card).",
+        help: "Recovery plates for a set of 2 or more mk1 cards: 1 = any one lost \
+               plate, 2 = any two (default 0 = none).",
         secret: false,
         default_value: Some("0"),
         global: false,
@@ -5438,10 +5429,10 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
         secret_output: crate::schema::SecretOutput::Stdout,
         conditional: None,
     },
-    // toolkit v0.34.0: Nostr key derivation from a BIP-39 seed / secret.
+    // toolkit v0.34.0: addresses and descriptors for an existing nostr npub/nsec.
     SubcommandSchema {
         name: "nostr",
-        human_name: "Nostr (derive Nostr nsec/npub from seed)",
+        human_name: "Nostr (addresses for an npub/nsec key)",
         flags: NOSTR_FLAGS,
         positional_args: NO_POSITIONALS,
         allows_slots: false,
