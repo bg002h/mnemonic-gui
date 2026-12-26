@@ -30,6 +30,23 @@ pub const LANG_MS: &[&str] = &[
     "portuguese",
 ];
 
+/// [`LANG_MS`] for a card that may name no wordlist (`decode`, `derive`): it
+/// starts at "(none)" and sends nothing, so `ms` still warns that English was
+/// taken because nobody chose.
+const LANG_MS_UNSET: &[&str] = &[
+    "",
+    "english",
+    "japanese",
+    "korean",
+    "spanish",
+    "chinese-simplified",
+    "chinese-traditional",
+    "french",
+    "italian",
+    "czech",
+    "portuguese",
+];
+
 // mstring display-grouping (ms-cli v0.8.0): `--separator` keyword values.
 // SPEC §I7 — keyword dropdown. Until ms 0.20.1 the CLI reported `--separator`
 // as kind `text` and the GUI narrowed it (a names-only gate).
@@ -232,7 +249,7 @@ const ENCODE_POSITIONALS: &[PositionalArgSchema] = &[];
 const DECODE_FLAGS: &[FlagSchema] = &[
     FlagSchema {
         name: "--language",
-        kind: FlagKind::Dropdown(LANG_MS),
+        kind: FlagKind::Dropdown(LANG_MS_UNSET),
         required: false,
         repeating: false,
         help: "BIP-39 wordlist (default english) used to render the phrase.",
@@ -484,7 +501,7 @@ const DERIVE_FLAGS: &[FlagSchema] = &[
     },
     FlagSchema {
         name: "--language",
-        kind: FlagKind::Dropdown(LANG_MS),
+        kind: FlagKind::Dropdown(LANG_MS_UNSET),
         required: false,
         repeating: false,
         help: "BIP-39 wordlist (load-bearing; default english).",
