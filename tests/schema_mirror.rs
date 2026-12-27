@@ -74,8 +74,8 @@ fn mk_schema_flag_names_match_gui_schema() {
 }
 
 // gui#90 review fold (s2 I5, s1 I2): the mr flag-name mirror. Skips visibly
-// when MR_BIN is unset (CI does not install mr); runs under the
-// local gate, which sets MR_BIN.
+// when MR_BIN is unset; CI (which installs mr and sets MR_BIN, checked by
+// `ci_workflow_snapshot`) and the local gate both set it.
 #[test]
 fn mr_schema_flag_names_match_gui_schema() {
     if skip_mr_without_mr_bin("mr") {
@@ -114,10 +114,10 @@ const DEFAULT_EXCEPTIONS: &[(&str, &str, &str)] = &[
     ("mt", "inspect", "--bitcoin-cli"),
 ];
 
-/// The toolkit installer has no mr line, so CI does not install it and
-/// leaves `MR_BIN` unset; the local gate sets it. For mr only: when `MR_BIN` is
-/// unset (or empty) print a visible SKIP line naming it and report true so the
-/// caller returns. Never a silent pass.
+/// The toolkit installer has no mr line, so a run that does not set `MR_BIN`
+/// (CI and the local gate both do) has no mr to check. For mr only: when
+/// `MR_BIN` is unset (or empty) print a visible SKIP line naming it and report
+/// true so the caller returns. Never a silent pass.
 fn skip_mr_without_mr_bin(cli: &str) -> bool {
     if cli != "mr" {
         return false;
@@ -126,8 +126,8 @@ fn skip_mr_without_mr_bin(cli: &str) -> bool {
         return false;
     }
     eprintln!(
-        "SKIP mr schema mirror: MR_BIN is unset (CI does not install mr); the local gate \
-         sets MR_BIN and runs this check"
+        "SKIP mr schema mirror: MR_BIN is unset; CI and the local gate set MR_BIN and run \
+         this check"
     );
     true
 }
@@ -290,6 +290,7 @@ fn ci_workflow_snapshot() {
         "install-mk-cli",
         "install-mt-cli",
         "install-me-cli",
+        "install-mr-cli",
         "cargo-test-schema-mirror",
         // Phase C.3 v0.2: per-CLI gui-schema smoke steps assert that
         // each installed binary exposes a SPEC §7 `gui-schema` subcommand
@@ -303,6 +304,7 @@ fn ci_workflow_snapshot() {
         "smoke-gui-schema-mk",
         "smoke-gui-schema-mt",
         "smoke-gui-schema-me",
+        "smoke-gui-schema-mr",
     ];
     for step in &required_steps {
         assert!(
@@ -312,19 +314,19 @@ fn ci_workflow_snapshot() {
         );
     }
 
-    // gui#90 review fold (s1 I3, coordinator ruling): mr is NOT installed in
-    // CI. The toolkit installer has no mr line, and the job does not build mr
-    // from source.
-    // The mr real-binary tests skip visibly when MR_BIN is unset; the local
-    // gate sets MR_BIN. Restore the install, smoke step and MR_BIN when the
-    // installer or a release archive has mr (then move these asserts).
-    for gone in ["install-mr-cli", "smoke-gui-schema-mr", "MR_BIN"] {
-        assert!(
-            !body.lines().any(|l| !l.trim_start().starts_with('#') && l.contains(gone.trim_end())),
-            "schema-mirror.yml must not run `{}` (CI does not install mr)",
-            gone.trim_end()
-        );
-    }
+    // gui90-ci-mr-mirror-skips: mr is built from source at its pinned tag
+    // (mnemonic-refugium is public), and `MR_BIN: mr` is set on both the
+    // schema-mirror step and the full-suite step. Without it the mr real-binary
+    // tests skip visibly and pass, so a workflow that drops the variable would
+    // go green while checking nothing.
+    let mr_bin_lines = body
+        .lines()
+        .filter(|l| !l.trim_start().starts_with('#') && l.trim() == "MR_BIN: mr")
+        .count();
+    assert_eq!(
+        mr_bin_lines, 2,
+        "schema-mirror.yml must set `MR_BIN: mr` on cargo-test-schema-mirror and cargo-test-full-suite"
+    );
     // gui#90 review fold (s1 I4): the installer's release mt and me are the
     // binaries `measured_with.json` records; copying the cargo-built ones over
     // them in PINNED_BIN_DIR fails regen_check's sha256 identity check.
