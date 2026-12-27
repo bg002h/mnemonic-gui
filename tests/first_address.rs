@@ -426,7 +426,7 @@ fn one_round(rng: &mut Rng, ran: &mut usize, bad: &mut Vec<String>) {
     check(&format!("export-wallet, {title}"), run, &|o| after(o, "addr(").into(), &want);
 
     // An address of an `mr` card's member. `mr` has no release archive, so CI
-    // has none.
+    // builds it from source and sets MR_BIN.
     if std::env::var_os("MR_BIN").is_none() {
         eprintln!("first_address: SKIP the mr form: MR_BIN unset");
         return;
