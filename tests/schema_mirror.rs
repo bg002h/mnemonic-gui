@@ -362,6 +362,7 @@ fn ci_workflow_snapshot() {
         "steps.pins.outputs.mk_tag",
         "steps.pins.outputs.mt_tag",
         "steps.pins.outputs.me_tag",
+        "steps.pins.outputs.mr_tag",
     ];
     for r in &required_pinned_upstream_refs {
         assert!(
