@@ -8,6 +8,7 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use egui::accesskit::Role;
 use egui_kittest::kittest::Queryable;
@@ -20,9 +21,11 @@ use mnemonic_gui::help::seed_in_ram::{Part, PARTS};
 use mnemonic_gui::path_detect::Detected;
 use mnemonic_gui::persistence::PersistedState;
 use mnemonic_gui::runner::RunResult;
-use mnemonic_gui::schema::PathDialog;
+use mnemonic_gui::schema::{FlagValue, FormState, PathDialog};
+use mnemonic_gui::seed_place::{look, SeedStatus};
 
 mod one_click_common;
+use mnemonic_gui::form::slot_editor::{SlotRow, SlotState, SlotSubkey};
 use one_click_common::*;
 
 const BUTTON: &str = "Make the wallet";
@@ -32,6 +35,10 @@ const PASSPHRASE: &str =
     "If your seed has a passphrase, don't use this button: it would make a different wallet.";
 const DONE: &str = "Done. The cards are made and checked, and the wallet files are written.";
 const LINUX_ONLY: &str = "This button works on Linux only for now.";
+const NO_SEED: &str = "There is no seed file yet. The ? button says how to make one.";
+const SEED_IN_RAM: &str = "The seed file is there, in RAM only.";
+const SWAP_NOTICE: &str = "This program could not switch swap off for itself. When memory runs short, the seed could reach the disk from its memory. To prevent that, run: sudo swapoff -a";
+const CONFIRM: &str = "Confirm secret-bearing run";
 const COPY_WARNING: &str = mnemonic_gui::output_secrecy::COPY_BEARER_WARNING;
 
 type Window = Harness<'static, MnemonicGuiApp>;
@@ -131,6 +138,45 @@ fn the_group_stands_on_the_bundle_form_only() {
         h.state_mut().app_state.active_tab = *tab;
         h.run();
         assert!(!has(&h, BUTTON), "on the {} tab", tab.bin_name());
+    }
+}
+
+#[test]
+fn each_status_of_the_seed_file_has_its_line() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("seed.txt");
+    let h = window(dir.path());
+    assert!(has(&h, NO_SEED));
+
+    fs::write(&file, format!("{ABANDON}\n")).unwrap();
+    fs::set_permissions(&file, fs::Permissions::from_mode(0o600)).unwrap();
+    let SeedStatus::Ready(place) = look(&file) else {
+        panic!("{:?}", look(&file));
+    };
+    let warning = place.warning().expect("a temporary folder is not an encrypted RAM folder");
+    let h = window(dir.path());
+    assert!(has(&h, warning), "{warning}");
+    assert!(!has(&h, SEED_IN_RAM) && !has(&h, NO_SEED));
+
+    fs::set_permissions(&file, fs::Permissions::from_mode(0o644)).unwrap();
+    let SeedStatus::Refused(why) = look(&file) else {
+        panic!("{:?}", look(&file));
+    };
+    let h = window(dir.path());
+    assert!(has(&h, &why), "{why}");
+    assert!(!has(&h, SEED_IN_RAM) && !has(&h, NO_SEED));
+}
+
+#[test]
+fn the_swap_notice_shows_when_it_should() {
+    let dir = tempfile::tempdir().unwrap();
+    let notices: [(fn() -> bool, bool); 2] = [(|| true, true), (|| false, false)];
+    for (notice, shown) in notices {
+        let mut app = app(None);
+        app.one_click.check_swap = true;
+        app.one_click.notice = notice;
+        let h = window_of(app, dir.path());
+        assert_eq!(has(&h, SWAP_NOTICE), shown);
     }
 }
 
@@ -250,10 +296,65 @@ fn fake(dir: &Path) {
     std::env::set_var("PATH", std::env::join_paths(all).unwrap());
 }
 
-/// Take the files of the last run away, and click.
-fn make(h: &mut Window, dir: &Path) {
+/// Longer than the button stays deaf after a run.
+fn wait() {
+    std::thread::sleep(Duration::from_millis(1100));
+}
+
+fn take_files_away(dir: &Path) {
     let _ = fs::remove_file(dir.join("out/one-click-wallet-bitcoin-core.json"));
     let _ = fs::remove_file(dir.join("out/one-click-wallet-sparrow.json"));
+}
+
+/// How many runs reached the tool.
+fn runs(dir: &Path) -> usize {
+    let calls = fs::read_to_string(dir.join("calls")).unwrap_or_default();
+    calls.lines().filter(|l| *l == "bundle").count()
+}
+
+/// The second click of a double-click comes a frame after the run.
+fn a_double_click_runs_once(dir: &Path) {
+    take_files_away(dir);
+    let mut h = window(dir);
+    let before = runs(dir);
+    for _ in 0..2 {
+        h.get_by_label(BUTTON).click();
+        h.step();
+    }
+    h.run();
+    assert!(has(&h, DONE), "{:?}", h.state().one_click.outcome.as_ref().and_then(|o| o.error.as_deref()));
+    assert_eq!(runs(dir), before + 1);
+    make(&mut h, dir);
+    assert_eq!(runs(dir), before + 2);
+}
+
+/// A click while the question of Run is open: the question goes with it.
+fn the_button_closes_the_run_question(dir: &Path) {
+    take_files_away(dir);
+    let mut app = app(None);
+    let slots = SlotState {
+        rows: vec![SlotRow { index: 0, subkey: SlotSubkey::Phrase, value: ABANDON.into() }],
+    };
+    let form = FormState::from_pairs(vec![
+        ("--network", FlagValue::Dropdown("mainnet".into())),
+        ("--scheme", FlagValue::Dropdown("bip84".into())),
+    ]);
+    app.form_state.insert("mnemonic:bundle".into(), form.with_slots(slots));
+    let mut h = window_of(app, dir);
+    let before = runs(dir);
+    click(&mut h, "Run");
+    assert!(has(&h, CONFIRM), "no question");
+    click(&mut h, BUTTON);
+    h.run_steps(5);
+    assert!(!has(&h, CONFIRM));
+    assert!(has(&h, DONE) && h.state().last_run.is_none());
+    assert_eq!(runs(dir), before + 1);
+}
+
+/// Take the files of the last run away, and click.
+fn make(h: &mut Window, dir: &Path) {
+    take_files_away(dir);
+    wait();
     click(h, BUTTON);
     assert!(has(h, DONE), "{:?}", h.state().one_click.outcome.as_ref().and_then(|o| o.error.as_deref()));
 }
@@ -292,6 +393,8 @@ fn one_click_makes_the_wallet() {
         format!("First address: {ADDRESS}"),
         format!("Wallet file for Bitcoin Core: {}", core.display()),
         format!("Wallet file for Sparrow: {}", sparrow.display()),
+        "To use it, make a new wallet in Bitcoin Core with private keys disabled, then give it the text of this file with the command importdescriptors.".into(),
+        "To use it, choose File > Import Wallet in Sparrow.".into(),
         "Neither file holds the seed. Whoever has one can see all your addresses and amounts, but cannot spend.".into(),
         "Key card (mk1)".into(),
         "mk1first".into(),
@@ -347,6 +450,7 @@ fn one_click_makes_the_wallet() {
 
     // A run that fails says so in the same place.
     make(&mut h, dir);
+    wait();
     click(&mut h, BUTTON);
     let error = format!("{} already exists, and this button never replaces a file. Choose another folder. Nothing was run.", core.display());
     assert!(has(&h, &error));
@@ -362,4 +466,7 @@ fn one_click_makes_the_wallet() {
     for secret in ["abandon", MS1, "mk1first", "seed.txt", "one-click", folder.as_str()] {
         assert!(!saved.contains(secret), "saved state holds {secret}");
     }
+
+    a_double_click_runs_once(dir);
+    the_button_closes_the_run_question(dir);
 }

@@ -22,8 +22,10 @@ sudo chown "$USER": /run/seed
 sudo chmod 700 /run/seed"#),
     Part::Text("2. Check it. The source should read /dev/mapper/seedbox. If nothing shows, stop and do not write the seed."),
     Part::Commands("findmnt /run/seed"),
-    Part::Text("3. Write the seed file. Run this, type the words on one line, press Enter, then Ctrl+D. The words do not go into your shell's history."),
-    Part::Commands("(umask 077; cat > /run/seed/seed.txt)"),
+    Part::Text("3. Write the seed file. First switch swap off, so that the words cannot reach the disk from the memory of the terminal. Swap comes back at the next start."),
+    Part::Commands("sudo swapoff -a"),
+    Part::Text("Then run this, type the words on one line, press Enter, then Ctrl+D. The words do not show while you type, and they do not go into your shell's history. If a word is misspelled, the button says which one, and you do this step again."),
+    Part::Commands(r#"sh -c 'umask 077; trap "stty echo" EXIT INT; stty -echo; cat > /run/seed/seed.txt'"#),
     Part::Text("4. Press \"Make the wallet\". Save anything that holds the seed, such as the ms1 seed card, only in /run/seed. The wallet files hold no seed, so they can go to a folder that lasts."),
     Part::Text("5. Close the folder. Everything in it is gone for good. If a command says the folder is busy, close the programs that use it and run all three again."),
     Part::Commands(r#"sudo umount /run/seed

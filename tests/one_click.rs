@@ -116,7 +116,7 @@ fn assert_no_words(text: &str) {
 }
 
 const NO_CARDS: &str = " No wallet file was written, and no card is shown.";
-const WITH_CARDS: &str = " No wallet file was written. The cards above are made and checked.";
+const WITH_CARDS: &str = " No wallet file was written. The cards below are made and checked.";
 const HIDDEN: &str = "(the program's message is hidden, because it may hold the seed)";
 
 fn step(n: u8, why: &str) -> String {

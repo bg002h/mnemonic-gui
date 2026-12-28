@@ -28,6 +28,8 @@ const NO_SEED: &str = "There is no seed file yet. The ? button says how to make 
 const SEED_IN_RAM: &str = "The seed file is there, in RAM only.";
 const SWAP_NOTICE: &str = "This program could not switch swap off for itself. When memory runs short, the seed could reach the disk from its memory. To prevent that, run: sudo swapoff -a";
 const DONE: &str = "Done. The cards are made and checked, and the wallet files are written.";
+const USE_CORE: &str = "To use it, make a new wallet in Bitcoin Core with private keys disabled, then give it the text of this file with the command importdescriptors.";
+const USE_SPARROW: &str = "To use it, choose File > Import Wallet in Sparrow.";
 const WATCH_ONLY: &str = "Neither file holds the seed. Whoever has one can see all your addresses and amounts, but cannot spend.";
 const SEED_CARD: &str = "Seed card (ms1): whoever has it can spend everything";
 
@@ -37,6 +39,9 @@ const GREEN: egui::Color32 = egui::Color32::from_rgb(60, 180, 75);
 
 /// The status and the swap notice are looked at again after this.
 const LOOK_AGAIN: Duration = Duration::from_secs(1);
+/// The button takes no click this long after a run: the second click of a
+/// double-click must not wipe the result.
+const DEAF: Duration = Duration::from_secs(1);
 
 /// The button's state. None of it is saved.
 pub struct OneClick {
@@ -45,11 +50,15 @@ pub struct OneClick {
     pub folder: Option<PathBuf>,
     /// Whether to say that swap stayed on: the real program only.
     pub check_swap: bool,
+    /// What `check_swap` asks; tests set another.
+    pub notice: fn() -> bool,
     pub outcome: Option<Outcome>,
     pub help_open: bool,
     status: SeedStatus,
     swap_notice: bool,
     looked: Option<Instant>,
+    /// When the last run ended.
+    ended: Option<Instant>,
     /// The folder dialog's answer, not yet taken.
     answer: Arc<Mutex<Option<Option<PathBuf>>>>,
     folder_waiting: bool,
@@ -65,14 +74,21 @@ impl OneClick {
             seed_file: PathBuf::from(SEED_FILE),
             folder: default_folder(),
             check_swap: false,
+            notice: crate::no_swap::needs_notice,
             outcome: None,
             help_open: false,
             status: SeedStatus::Missing,
             swap_notice: false,
             looked: None,
+            ended: None,
             answer: Arc::default(),
             folder_waiting: false,
         }
+    }
+
+    /// Call after each run of the button.
+    pub fn run_ended(&mut self) {
+        self.ended = Some(Instant::now());
     }
 }
 
@@ -101,7 +117,7 @@ pub fn show(ui: &mut egui::Ui, one: &mut OneClick) -> Option<Asked> {
     let linux = secrets_enabled(ui.ctx());
     if linux && one.looked.is_none_or(|t| t.elapsed() > LOOK_AGAIN) {
         one.status = look(&one.seed_file);
-        one.swap_notice = one.check_swap && crate::no_swap::needs_notice();
+        one.swap_notice = one.check_swap && (one.notice)();
         one.looked = Some(Instant::now());
     }
     let mut asked = None;
@@ -111,7 +127,8 @@ pub fn show(ui: &mut egui::Ui, one: &mut OneClick) -> Option<Asked> {
             let make = ui
                 .add_enabled(linux && one.folder.is_some(), egui::Button::new(MAKE));
             let make = if linux { make } else { make.on_disabled_hover_text(LINUX_ONLY) };
-            if make.clicked() {
+            let deaf = one.ended.is_some_and(|t| t.elapsed() <= DEAF);
+            if make.clicked() && !deaf {
                 if let Some(folder) = one.folder.clone() {
                     asked = Some(Asked::Run(Job {
                         seed_file: one.seed_file.clone(),
@@ -244,7 +261,9 @@ pub fn show_outcome(
     }
     if let Some(files) = &outcome.files {
         ui.label(format!("Wallet file for Bitcoin Core: {}", files.core.display()));
+        ui.label(USE_CORE);
         ui.label(format!("Wallet file for Sparrow: {}", files.sparrow.display()));
+        ui.label(USE_SPARROW);
         ui.label(WATCH_ONLY);
     }
     if let Some(cards) = &outcome.cards {

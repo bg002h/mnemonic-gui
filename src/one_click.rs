@@ -24,7 +24,7 @@ const SEED_ROOM: usize = 4096;
 /// The most bytes of step 1's answer: step 2 reads it through a pipe.
 const BUNDLE_MAX: usize = 4096;
 const NOTHING_RUN: &str = " Nothing was run.";
-const CARDS_MADE: &str = " No wallet file was written. The cards above are made and checked.";
+const CARDS_MADE: &str = " No wallet file was written. The cards below are made and checked.";
 
 /// The seed words, joined by one space, in locked pages, wiped when dropped.
 pub struct Seed {

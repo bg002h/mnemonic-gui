@@ -1893,6 +1893,7 @@ impl MnemonicGuiApp {
                 ),
             };
             self.one_click.outcome = Some(crate::one_click::run(&job, program));
+            self.one_click.run_ended();
             self.result_no += 1;
             ctx.request_repaint();
         }
