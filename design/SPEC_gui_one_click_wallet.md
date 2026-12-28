@@ -1,6 +1,6 @@
 # SPEC and build plan: the one-click wallet
 
-Status: r2 (2026-12-28), the first review (0 Critical, 3 Important, 6 Minor, 2 Nit) folded. Tree: mnemonic-gui `7a12883`. Tool: `mnemonic` 0.116.0, the version
+Status: r3 (2026-12-28), two reviews folded (0 Critical, 3 Important, 6 Minor, 2 Nit; then 0, 1, 3, 1). Tree: mnemonic-gui `7a12883`. Tool: `mnemonic` 0.116.0, the version
 that `pinned-upstream.toml` already names. No pin moves.
 
 **For the implementer.** Every name, text and edge case is decided here. Where something is undecided or
@@ -99,7 +99,7 @@ pub fn run(job: &Job, program: Result<PathBuf, String>) -> Outcome
 4. **Step 1.** Exit 0 and JSON, else fail. Required: `network` = `mainnet`, `template` = `bip84`, `account` = 0, `mode` = `full`, `multisig` = null, `origin_path` = `m/84'/0'/0'`, `master_fingerprint` 8 lower-case hex digits, `ms1` exactly one string that starts with `ms1`, `mk1` and `md1` not empty and every string with its prefix. The stdout is at most 4096 bytes (it goes through a pipe).
 5. **Step 2.** Exit 0, JSON, `result` = `ok`, `checks` holds each of `ms1_entropy_match`, `mk1_xpub_match`, `mk1_fingerprint_match`, `mk1_path_match`, `md1_xpub_match`, `md1_origin_match`, and every entry of `checks` has `status` = `ok`. Only now is `cards` set.
 6. **Step 3a, 3b.** Exit 0 and JSON. Required in both: `network` = `mainnet`, `master_fingerprint` = the one of step 1, `passphrase_applied` = false, `verification.status` = `verified`, `wallets` has one entry with `wallet_type` = `bip84` and one `first_addresses` that starts with `bc1q`. The `descriptor` and the first address of 3a and 3b are equal. The descriptor starts with `wpkh([<fp>/84'/0'/0']xpub`; the xpub in it (to the next `/`) stands in both `import_payload` strings. Also: the
-   Core payload is a JSON array of two entries: `desc` starts with `wpkh([<fp>/84'/0'/0']<xpub>/0/*)#` with `internal` false, and the same with `/1/*)#` and `internal` true. The Sparrow payload has `network` `mainnet`, `policyType` `SINGLE`, `scriptType` `P2WPKH`, and one keystore with `keyDerivation.masterFingerprint` = `<fp>`, `keyDerivation.derivationPath` = `m/84'/0'/0'` and `extendedPublicKey` = the xpub. Neither payload holds `xprv`, `ms1` or three seed words in a row (`what` = `import_payload` for all of these). Set `first_address`.
+   Core payload is a JSON array of two entries: `desc` starts with `wpkh([<fp>/84'/0'/0']<xpub>/0/*)#` with `internal` false, and the same with `/1/*)#` and `internal` true. The Sparrow payload has `network` `mainnet`, `policyType` `SINGLE`, `scriptType` `P2WPKH`, and one keystore with `keyDerivation.masterFingerprint` = `<fp>`, `keyDerivation.derivationPath` = `m/84'/0'/0'` and `extendedPublicKey` = the xpub. With every occurrence of the xpub removed (a good xpub can hold `ms1` by chance), neither payload holds `xprv9`, `ms1` or three seed words in a row (`what` = `import_payload` for all of these). Set `first_address`.
 7. **Write.** Only after both 3a and 3b are good. Content: `import_payload` plus one `\n` unless it ends in one. `OpenOptions::new().write(true).create_new(true)`, on Unix mode `0o600`, `write_all`, `sync_all`. If the second file or a write fails, remove only the files that this run created. `AlreadyExists`: `"{path} appeared during the run and was left as it is."`, else `"{path} could not be written ({kind})."`; then `" No wallet file was written. The cards above are made and checked."` Set `files` when both stand.
 
 A failed step gives `"Step {n} of 3 failed ({name}): {why}"`, then `"."` unless it already ends in one, then the ending.
@@ -114,7 +114,7 @@ The names are `make the cards`, `check the cards`, `write the wallet files`. The
 2. It was ended by a signal: `"the program was stopped"`.
 3. Step 2 with a readable `result` other than `ok`, whatever the exit code, and without stderr: `"the check says {result}"` (`result` cut to its letters and at most 20 characters), then, when there are any, `": "` and the names of the rows that are not `ok`, joined by `", "`; a name that is not `[a-z0-9_]+` is left out.
 4. Not exit 0: `"exit {code}"`, then `": "` and the stderr as below, when there is any.
-5. Not as required: `"its answer is not as expected ({what})"`, with `what` = the fixed name of the first field that is wrong, such as `network`, or the row name of `checks`.
+5. Not as required: `"its answer is not as expected ({what})"`. `what` is `length` when the stdout of step 1 is over 4096 bytes, and `JSON` when the stdout does not parse. Otherwise it is the JSON key of the first wrong or missing field, in the order of the list above (nested keys with a dot, such as `verification.status`), or the row name of `checks`. In the struct of step 1 every field is an `Option`, so that a missing one is named.
 
 **Stderr.** `fn speakable(stderr: &[u8], seed: &Seed) -> Option<String>`: lossy text, control characters except
 `\n` removed, trimmed, at most 2000 characters. `None` when it holds `ms1`, or any three seed words in their order
@@ -207,6 +207,7 @@ pub struct OneClick {
 }
 pub enum Asked { Run(Job) }
 impl OneClick { pub fn new() -> Self }
+impl Default for OneClick   // calls new()
 pub fn show(ui: &mut egui::Ui, one: &mut OneClick) -> Option<Asked>
 pub fn show_help(ctx: &egui::Context, one: &mut OneClick)
 pub fn show_outcome(ui: &mut egui::Ui, outcome: &Outcome, reveal: &mut bool) -> Option<Zeroizing<String>>
@@ -232,7 +233,7 @@ than one second has passed. All lines wrap.
 **Not Linux** (`!secret_file::secrets_enabled(ctx)`): the button is off, its disabled hover text and a weak line in
 place of 5 and 6 are `"This button works on Linux only for now."`; `"Change folder…"` is off too.
 
-**Change folder.** `path_picker::picker_for(ctx).pick(PickRequest { dialog: PathDialog::Directory, flag: "wallet files", start_dir: folder.clone(), file_name: None, purpose: PickPurpose::Browse }, ..)`. The answer goes into an `Arc<Mutex<Option<Option<PathBuf>>>>` and asks for a repaint; the next frame takes it. A private `folder_waiting: bool` keeps the button off until any answer came, a cancel too. A cancelled dialog changes nothing.
+**Change folder.** `path_picker::picker_for(ctx).pick(PickRequest { dialog: PathDialog::Directory, flag: "wallet files", start_dir: folder.clone(), file_name: None, purpose: PickPurpose::Browse }, ..)`. The answer goes into an `Arc<Mutex<Option<Option<PathBuf>>>>` and asks for a repaint; the next frame takes it. A private `folder_waiting: bool` keeps `"Change folder…"` off until any answer came, a cancel too. A cancelled dialog changes nothing.
 
 **The click.** One click runs; no confirm window (lines 2 and 3 take its place, for this button only). In
 `app_window.rs`, after the central panel: `drop_questions()`, `self.stopped_run = None`, `clear_result()`, then
@@ -305,7 +306,7 @@ Only the published test words (`abandon` eleven times, `about`; for "other words
 
 1. Good run: 4 calls in order with exactly the argv of section 2; both files with the exact payloads, mode 0600; cards, address and fingerprint set; no error.
 2. Step 2 says `mismatch` with exit 1; says `mismatch` with exit 0; says `ok` without `mk1_xpub_match`; says `ok` with one row `fail`: each names step 2, no file is written, `cards` is `None`, step 3 is not called.
-3. Step 1, 3a and 3b end with exit 2; step 3b gives another first address, another descriptor, `passphrase_applied` true: the step is named, no file; for step 3 the cards are there.
+3. Step 1, 3a and 3b end with exit 2; step 3b gives another first address, another descriptor, `passphrase_applied` true: the step is named, no file; for step 3 the cards are there. The same for a Core payload with `pkh(`, a Sparrow payload with `scriptType` `P2PKH`, and a payload with an added `xprv9` text. A made-up xpub text that holds `ms1`, the same in all answers: the run succeeds.
 4. The Core file exists; the Sparrow file exists; it is a dangling link: refused, no call at all, its bytes unchanged.
 5. The Sparrow file appears during step 3b (the script makes it): it is left, and the Core file of this run is gone.
 6. Refused before step 1, each with its exact message: no file, empty file, two lines, a misspelled word, a wrong last word, 11 words, a link, a directory, mode 0644, mode 0640. The misspelled word is not in the message.
@@ -324,7 +325,9 @@ Only the published test words (`abandon` eleven times, `about`; for "other words
 
 **`tests/one_click_vm.rs`**, all `#[ignore]`, run by hand in a virtual machine as an ordinary user with a systemd session: `vm_places` (the four places from the environment variables `VM_ENCRYPTED`, `VM_NOSWAP`, `VM_PLAIN`, `VM_DISK`), `vm_no_swap` (`start_without_swap` then `guarded()`), `vm_run` (the whole run with `MNEMONIC_BIN`), and `vm_swap_scan`: needs `VM_SWAP_DEVICE`, readable by the user. It is
 started twice by hand, with `VM_GUARD=1` (it calls `start_without_swap`) and `VM_GUARD=0` (it does not, as the
-control). It holds a `Seed` and does one whole run; then a child process outside the scope (`systemd-run --user
+control). The seed file lies in
+`VM_ENCRYPTED`, copied there with `install -m 600` so that no shell or editor holds the words. It holds a `Seed` and
+does one whole run; then a child process outside the scope (`systemd-run --user
 --scope --quiet` of `python3`, holding pages that each start with the marker `one-click-filler-`) fills memory until
 `/proc/swaps` shows at least 200 MB used; then it reads the whole device and prints how often it finds the filler
 marker, three seed words in a row, and the `ms1` string. Guarded: marker found, the other two never. The control run
