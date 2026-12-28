@@ -7,6 +7,7 @@
 pub mod app;
 pub mod cli_version;
 pub mod identity;
+pub mod no_swap;
 pub mod output_secrecy;
 pub mod run_note;
 // P0 spike (gui_example_tutorial SPEC §3.1(a)): the real application shell,
@@ -25,5 +26,6 @@ pub mod runner;
 pub mod schema;
 pub mod schema_check;
 pub mod secrets;
+pub mod seed_place;
 pub mod tie_note;
 pub mod value_forms;
