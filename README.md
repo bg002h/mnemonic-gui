@@ -14,8 +14,8 @@ beyond display. The CLI remains the byte-exact source of truth.
 
 ## Status
 
-Latest release: `mnemonic-gui-v0.75.0` (2026-12-26), tracking
-`mnemonic-toolkit-v0.116.0`. The GUI is a mature cross-platform overlay for
+Latest release: `mnemonic-gui-v0.76.0` (DATE), tracking
+`mnemonic-toolkit-v0.117.0`. The GUI is a mature cross-platform overlay for
 all seven constellation CLIs (`mnemonic` / `md` / `ms` / `mk` / `mr` / `mt` / `me`): every
 subcommand is form-driven from a hand-maintained `gui-schema` mirror, guarded
 by a schema flag-name/defaults/choices drift gate plus `egui_kittest`
@@ -26,6 +26,12 @@ workflow runs, so the other gates run after a merge.
 
 Recent releases:
 
+- **v0.76.0** — pins `mnemonic` 0.117.0. On Linux, **"Make the wallet"** on the
+  Bundle form makes a single-signature wallet from a seed file in one click.
+  **Earlier versions let `--taproot-internal-key @N` give one person the whole
+  wallet without saying so, and could put a private key on a command line:
+  read the top of the CHANGELOG if you used Export wallet with a taproot
+  multisig, "Edit as tree…", `ms decode` or `ms derive`.** See CHANGELOG.
 - **v0.75.0** — pins 2026-12-26's releases of `mnemonic`, `md`, `mk` and `me`.
   **Key cards (`mk1`) made by earlier releases are not read any more**: every
   key card now names the wallet that it belongs to, so make your key cards again
@@ -176,7 +182,7 @@ rather than failing the whole install.
 To install just the GUI from source at the latest release:
 
 ```sh
-cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.75.0 mnemonic-gui
+cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.76.0 mnemonic-gui
 ```
 
 The GUI subprocess-runs the seven CLIs (`mnemonic`, `md`, `ms`, `mk`, `mr`, `mt`, `me`). If you skip the
@@ -184,7 +190,7 @@ constellation installer, install each one separately, at the tags that
 release pins (its `pinned-upstream.toml`):
 
 ```sh
-cargo install --locked --git https://github.com/bg002h/mnemonic-toolkit     --tag mnemonic-toolkit-v0.116.0                           mnemonic-toolkit
+cargo install --locked --git https://github.com/bg002h/mnemonic-toolkit     --tag mnemonic-toolkit-v0.117.0                           mnemonic-toolkit
 cargo install --locked --git https://github.com/bg002h/descriptor-mnemonic  --tag descriptor-mnemonic-md-cli-v0.28.0  --features cli-compiler md-cli
 cargo install --locked --git https://github.com/bg002h/mnemonic-secret      --tag ms-cli-v0.28.0                                      ms-cli
 cargo install --locked --git https://github.com/bg002h/mnemonic-key         --tag mk-cli-v0.24.0                                      mk-cli
@@ -200,7 +206,7 @@ CLI for `--version` and refuses the run unless it is the pinned version above
 or newer: an older CLI can make cards that the current releases do not read,
 and can read the GUI's `@env:`/stdin reference as the secret itself and derive
 the wrong wallet. The copied command has the same requirement. Validate and
-Edit as tree in the descriptor builder do not check the version.
+"Edit as tree…" in the descriptor builder, and "Make the wallet", check it too.
 
 **Exit codes.** The output panel decodes each CLI's exit status by the
 constellation's exit codes: 0 done, 64 bad command line, 101 internal error,
