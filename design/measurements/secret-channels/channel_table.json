@@ -447,10 +447,14 @@
    {
     "kind": "DashValue",
     "terminator": "\r\n"
+   },
+   {
+    "kind": "EnvRef",
+    "terminator": ""
    }
   ],
   "measured_in": "single-input harness",
-  "cli_env_rule": null,
+  "cli_env_rule": "verbatim",
   "argv_eq_exact": null
  },
  "mnemonic import-wallet --decrypt-password": {
@@ -563,6 +567,10 @@
  "mnemonic nostr --secret": {
   "channels": [
    {
+    "kind": "EnvRef",
+    "terminator": ""
+   },
+   {
     "kind": "StdinToggle",
     "flag": "--secret-stdin",
     "terminator": "\r\n"
@@ -574,7 +582,7 @@
    }
   ],
   "measured_in": "single-input harness",
-  "cli_env_rule": null,
+  "cli_env_rule": "verbatim",
   "argv_eq_exact": true
  },
  "mnemonic repair --ms1": {
@@ -712,10 +720,14 @@
    {
     "kind": "DashValue",
     "terminator": "\r\n"
+   },
+   {
+    "kind": "EnvRef",
+    "terminator": ""
    }
   ],
   "measured_in": "single-input harness",
-  "cli_env_rule": null,
+  "cli_env_rule": "verbatim",
   "argv_eq_exact": true
  },
  "mnemonic seedqr decode --from seedqr=": {
@@ -723,10 +735,14 @@
    {
     "kind": "DashValue",
     "terminator": "\r\n"
+   },
+   {
+    "kind": "EnvRef",
+    "terminator": ""
    }
   ],
   "measured_in": "single-input harness",
-  "cli_env_rule": null,
+  "cli_env_rule": "verbatim",
   "argv_eq_exact": null
  },
  "mnemonic seedqr encode --from phrase=": {
@@ -734,10 +750,14 @@
    {
     "kind": "DashValue",
     "terminator": "\r\n"
+   },
+   {
+    "kind": "EnvRef",
+    "terminator": ""
    }
   ],
   "measured_in": "single-input harness",
-  "cli_env_rule": null,
+  "cli_env_rule": "verbatim",
   "argv_eq_exact": null
  },
  "mnemonic silent-payment --passphrase": {
@@ -763,6 +783,10 @@
  "mnemonic silent-payment --secret": {
   "channels": [
    {
+    "kind": "EnvRef",
+    "terminator": ""
+   },
+   {
     "kind": "StdinToggle",
     "flag": "--secret-stdin",
     "terminator": "\r\n"
@@ -774,7 +798,7 @@
    }
   ],
   "measured_in": "single-input harness",
-  "cli_env_rule": null,
+  "cli_env_rule": "verbatim",
   "argv_eq_exact": true
  },
  "mnemonic slip39 combine --passphrase": {

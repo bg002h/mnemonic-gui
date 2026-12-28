@@ -28,15 +28,15 @@
 | `mnemonic verify-nonce --passphrase` | refused | OK | OK | OK | — | yes |
 | `mnemonic derive-child --from phrase=` | refused | OK | OK | n/a | n/a | yes |
 | `mnemonic derive-child --passphrase` | refused | OK | OK | OK | — | yes |
-| `mnemonic nostr --secret` | refused | fails closed | fails closed | OK | OK (`-file`) | yes |
-| `mnemonic silent-payment --secret` | refused | fails closed | fails closed | OK | OK (`-file`) | yes |
+| `mnemonic nostr --secret` | refused | fails closed | OK | OK | OK (`-file`) | yes |
+| `mnemonic silent-payment --secret` | refused | fails closed | OK | OK | OK (`-file`) | yes |
 | `mnemonic silent-payment --passphrase` | refused | OK | OK | OK | — | yes |
-| `mnemonic final-word --from phrase=` | refused | OK | fails closed | n/a | n/a | yes |
+| `mnemonic final-word --from phrase=` | refused | OK | OK | n/a | n/a | yes |
 | `mnemonic seed-xor split --from phrase=` | refused | OK | OK | n/a | n/a | yes |
 | `mnemonic seed-xor combine --share phrase=` | refused | OK | OK | n/a | n/a | yes |
-| `mnemonic seedqr encode --from phrase=` | refused | OK | fails closed | n/a | n/a | yes |
-| `mnemonic seedqr decode --from seedqr=` | refused | OK | fails closed | n/a | n/a | yes |
-| `mnemonic seedqr decode --digits` | refused | OK | fails closed | — | — | yes |
+| `mnemonic seedqr encode --from phrase=` | refused | OK | OK | n/a | n/a | yes |
+| `mnemonic seedqr decode --from seedqr=` | refused | OK | OK | n/a | n/a | yes |
+| `mnemonic seedqr decode --digits` | refused | OK | OK | — | — | yes |
 | `mnemonic repair --ms1` | NOT refused (exit 0) | OK | OK | — | OK (`--in`) | yes |
 | `mnemonic inspect --ms1` | NOT refused (exit 0) | OK | OK | — | — | yes |
 | `ms encode --phrase` | refused | OK | fails closed | — | OK (`--in`) | yes |

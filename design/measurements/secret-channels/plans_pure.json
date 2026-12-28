@@ -2445,16 +2445,16 @@
      {
       "source": 0,
       "key": "mnemonic silent-payment --passphrase",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "StdinToggle",
+      "terminator": "\r\n",
+      "flag": "--passphrase-stdin"
      },
      {
       "source": 1,
       "key": "mnemonic silent-payment --secret",
-      "kind": "StdinToggle",
-      "terminator": "\r\n",
-      "flag": "--secret-stdin"
+      "kind": "EnvRef",
+      "terminator": "",
+      "env": "MNEMONIC_GUI_S1"
      }
     ]
    }
