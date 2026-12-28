@@ -63,7 +63,7 @@ user. The file is opened once. The order:
 
 1. `std::fs::symlink_metadata(path)`. `NotFound` gives `"There is no file {path}. The ? button beside this one says how to make it."`. Another error gives `"The seed file cannot be read ({kind})."` with the `io::ErrorKind`. A symlink or a non-regular file gives `refused(LoadError::Symlink)` or `refused(LoadError::NotRegular)`, where `refused(e)` is `"The seed file was refused: {e}."` with the existing `Display` of `LoadError`.
 2. `secret_file_read::open_regular_nofollow(path)`; an error goes through `refused`.
-3. On the open handle: `mode & 0o077 != 0` gives `"Other users of this computer can read or change {path}. Run: chmod 600 {path}"`. A `uid` that is not `libc::geteuid()` gives `"{path} belongs to another user. Make it again as yourself."`.
+3. On the open handle: `mode & 0o077 != 0` gives `"Other users of this computer can read or change {path}. To mend that, run \"chmod 600 {path}\"."`. A `uid` that is not `libc::geteuid()` gives `"{path} belongs to another user. Make it again as yourself."`.
 4. `seed_place::of_file(&file)`.
 5. `read_capped(file)`, then `validate_loaded`; errors go through `refused`.
 6. The words: split at ASCII whitespace.

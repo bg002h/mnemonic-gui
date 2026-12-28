@@ -363,7 +363,7 @@ fn a_seed_file_that_is_refused() {
     let wrong = "These words do not belong together: at least one is wrong or in the wrong place. Compare every word with your paper or steel copy. Do not just change the last word: that would make another seed.";
     let misspelled = ABANDON.replacen("abandon abandon abandon", "abandon abandon abandn", 1);
     let eleven = ABANDON.strip_prefix("abandon ").unwrap().to_string();
-    let others = |f: &Fake| format!("Other users of this computer can read or change {0}. Run: chmod 600 {0}", f.seed_file().display());
+    let others = |f: &Fake| format!("Other users of this computer can read or change {0}. To mend that, run \"chmod 600 {0}\".", f.seed_file().display());
     let write = |f: &Fake, text: &str| fs::write(f.seed_file(), text).unwrap();
     let mode = |f: &Fake, m| fs::set_permissions(f.seed_file(), fs::Permissions::from_mode(m)).unwrap();
     type Case<'a> = (Box<dyn Fn(&Fake) -> String + 'a>, &'a str);

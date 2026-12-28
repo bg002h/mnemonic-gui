@@ -64,7 +64,7 @@ pub(crate) fn owner_refusal(meta: &std::fs::Metadata, path: &Path) -> Option<Str
     // SAFETY: geteuid has no arguments and cannot fail.
     let me = unsafe { libc::geteuid() };
     if meta.mode() & 0o077 != 0 {
-        Some(format!("Other users of this computer can read or change {path}. Run: chmod 600 {path}"))
+        Some(format!("Other users of this computer can read or change {path}. To mend that, run \"chmod 600 {path}\"."))
     } else if meta.uid() != me {
         Some(format!("{path} belongs to another user. Make it again as yourself."))
     } else {

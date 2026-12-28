@@ -108,7 +108,7 @@ fn look_at_a_path() {
     std::fs::write(&file, "words\n").unwrap();
     mode(0o644);
     let others = format!(
-        "Other users of this computer can read or change {0}. Run: chmod 600 {0}",
+        "Other users of this computer can read or change {0}. To mend that, run \"chmod 600 {0}\".",
         file.display()
     );
     assert_eq!(look(&file), SeedStatus::Refused(others));
