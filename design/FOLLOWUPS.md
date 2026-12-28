@@ -451,3 +451,4 @@
 - [gui-tutorial-pictures-unpacked] status=open grade=N kind=docs owner=none filed=2026-12-26 src=coordinator/agent-reports/review-gui-batch-1226.md repo=gui :: The tutorial pictures made again in the second batch are about twice as big as the ones db3b069f had packed without loss.
 - [gui-one-click-manual] status=open grade=M kind=docs owner=none filed=2026-12-28 src=design/SPEC_gui_one_click_wallet.md repo=gui :: the toolkit's GUI manual has no page on the "Make the wallet" button yet.
   Companion: `gui-one-click-manual` (mnemonic-toolkit `design/FOLLOWUPS.md`).
+- [gui-one-click-browser-scope] status=open grade=N kind=ux owner=none filed=2026-12-28 src=design/SPEC_gui_one_click_wallet.md repo=gui :: a browser that the GUI's ? links start first runs in the GUI's control group, so it too runs without swap until it is closed.

@@ -1,6 +1,6 @@
 # SPEC and build plan: the one-click wallet
 
-Status: r3 (2026-12-28), two reviews folded (0 Critical, 3 Important, 6 Minor, 2 Nit; then 0, 1, 3, 1). Tree: mnemonic-gui `7a12883`. Tool: `mnemonic` 0.116.0, the version
+Status: r4 (2026-12-28), two reviews of this text folded (0 Critical, 3 Important, 6 Minor, 2 Nit; then 0, 1, 3, 1) and one of the build (0, 2, 4, 3). Tree: mnemonic-gui `7a12883`. Tool: `mnemonic` 0.116.0, the version
 that `pinned-upstream.toml` already names. No pin moves.
 
 **For the implementer.** Every name, text and edge case is decided here. Where something is undecided or
@@ -100,13 +100,13 @@ pub fn run(job: &Job, program: Result<PathBuf, String>) -> Outcome
 5. **Step 2.** Exit 0, JSON, `result` = `ok`, `checks` holds each of `ms1_entropy_match`, `mk1_xpub_match`, `mk1_fingerprint_match`, `mk1_path_match`, `md1_xpub_match`, `md1_origin_match`, and every entry of `checks` has `status` = `ok`. Only now is `cards` set.
 6. **Step 3a, 3b.** Exit 0 and JSON. Required in both: `network` = `mainnet`, `master_fingerprint` = the one of step 1, `passphrase_applied` = false, `verification.status` = `verified`, `wallets` has one entry with `wallet_type` = `bip84` and one `first_addresses` that starts with `bc1q`. The `descriptor` and the first address of 3a and 3b are equal. The descriptor starts with `wpkh([<fp>/84'/0'/0']xpub`; the xpub in it (to the next `/`) stands in both `import_payload` strings. Also: the
    Core payload is a JSON array of two entries: `desc` starts with `wpkh([<fp>/84'/0'/0']<xpub>/0/*)#` with `internal` false, and the same with `/1/*)#` and `internal` true. The Sparrow payload has `network` `mainnet`, `policyType` `SINGLE`, `scriptType` `P2WPKH`, and one keystore with `keyDerivation.masterFingerprint` = `<fp>`, `keyDerivation.derivationPath` = `m/84'/0'/0'` and `extendedPublicKey` = the xpub. With every occurrence of the xpub removed (a good xpub can hold `ms1` by chance), neither payload holds `xprv9`, `ms1` or three seed words in a row (`what` = `import_payload` for all of these). Set `first_address`.
-7. **Write.** Only after both 3a and 3b are good. Content: `import_payload` plus one `\n` unless it ends in one. `OpenOptions::new().write(true).create_new(true)`, on Unix mode `0o600`, `write_all`, `sync_all`. If the second file or a write fails, remove only the files that this run created. `AlreadyExists`: `"{path} appeared during the run and was left as it is."`, else `"{path} could not be written ({kind})."`; then `" No wallet file was written. The cards above are made and checked."` Set `files` when both stand.
+7. **Write.** Only after both 3a and 3b are good. Content: `import_payload` plus one `\n` unless it ends in one. `OpenOptions::new().write(true).create_new(true)`, on Unix mode `0o600`, `write_all`, `sync_all`. If the second file or a write fails, remove only the files that this run created. `AlreadyExists`: `"{path} appeared during the run and was left as it is."`, else `"{path} could not be written ({kind})."`; then `" No wallet file was written. The cards below are made and checked."` Set `files` when both stand.
 
 A failed step gives `"Step {n} of 3 failed ({name}): {why}"`, then `"."` unless it already ends in one, then the ending.
 The names are `make the cards`, `check the cards`, `write the wallet files`. The endings:
 
 - steps 1 and 2: `" No wallet file was written, and no card is shown."`
-- step 3: `" No wallet file was written. The cards above are made and checked."`
+- step 3: `" No wallet file was written. The cards below are made and checked."`
 
 `why`, the first case that holds:
 
@@ -182,12 +182,12 @@ pub fn needs_notice() -> bool
 - `swap_is_on`: `/proc/swaps` has a line after its heading.
 - `needs_notice`: `!guarded()` and `/proc/swaps` says that swap is on (or cannot be read).
 - `start_without_swap`, on Linux only, called in `main` right after `silence_wayland_log()` and the parsing of the command line, before any thread, window or saved form:
-  1. Return when `guarded()`, or when the variable `MNEMONIC_GUI_SWAP_TRIED` is set.
+  1. Return when `guarded()`, or when the variable `MNEMONIC_GUI_SWAP_TRIED` is set. Return too when it cannot work, so that no start waits for nothing: `/sys/fs/cgroup/cgroup.controllers` cannot be read or does not hold the word `memory` (`fn can_forbid_swap(controllers: &str) -> bool`, words split at whitespace), or the line `NSpid:` of `/proc/self/status` holds more than one number (`fn own_pid_space(status: &str) -> bool`; in such a container the number of this process names another one outside). No `NSpid:` line counts as one number. Both functions are `pub` for the tests.
   2. Run, with stdin, stdout and stderr null, killed after 3 seconds:
      `busctl --user --timeout=2 call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager StartTransientUnit ssa(sv)a(sa(sv)) mnemonic-gui-<pid>.scope fail 2 PIDs au 1 <pid> MemorySwapMax t 0 0`
      (each word one argument). This moves the running program into a scope of its own; a failure changes nothing.
-  3. If it ended with 0, look at `guarded()` every 20 ms for at most 2 seconds.
-  4. If guarded, set `MNEMONIC_GUI_SWAP_TRIED=1` and `exec` `std::env::current_exe()` with the same arguments, so that no memory from before the move is used. If `exec` returns, go on.
+  3. If it ended with 0, look at `guarded()` every 20 ms for at most 2 seconds. Stop at once when the program is in the new scope (the `0::` line of `/proc/self/cgroup` ends in `/mnemonic-gui-<pid>.scope`) and that group has no file `memory.swap.max`.
+  4. If guarded, set `MNEMONIC_GUI_SWAP_TRIED=1` and `exec` `std::env::current_exe()` with the same arguments, so that no memory from before the move is used. If `exec` returns, set SIGPIPE to `SIG_IGN` again (`Command::exec` has set it to the default) and go on.
 
 Nothing is printed. The notice of section 8 says when it did not work.
 
@@ -239,6 +239,10 @@ place of 5 and 6 are `"This button works on Linux only for now."`; `"Change fold
 `app_window.rs`, after the central panel: `drop_questions()`, `self.stopped_run = None`, `clear_result()`, then
 `form_now = None` (so that `result_of` stays empty), `one_click::run` in the same frame, `outcome = Some(..)`, `result_no += 1`, and `ctx.request_repaint()`.
 `secret_widget::clear_revealed_field(ctx)` as in Run.
+**A second click of a double-click** comes in the frame after the run and must not wipe the result: after the run
+`app_window.rs` calls `self.one_click.run_ended()`, which stores `Instant::now()` in a private
+`ended: Option<Instant>`. In `show`, a click on `Make the wallet` counts only when `ended` is `None` or more than
+`const DEAF: Duration = Duration::from_secs(1)` ago. The button does not change its look.
 
 **The result** stands in the result area, in place of `last_run`. `clear_result()` also sets
 `one_click.outcome = None`. `has_result`, the `Clear result` button, and the copy question also count the outcome;
@@ -251,7 +255,7 @@ change it. `on_exit` wipes it through `clear_result()`. Nothing of `OneClick` is
 1. `error`: red (220, 60, 60). Without an error: green (60, 180, 75), `"Done. The cards are made and checked, and the wallet files are written."`
 2. Each of `warnings`: amber.
 3. When there are cards: the line 2 of the group again, then `"Fingerprint: {fp}"`, and with an address `"First address: {address}"`.
-4. With files: `"Wallet file for Bitcoin Core: {core}"`, `"Wallet file for Sparrow: {sparrow}"`, `"Neither file holds the seed. Whoever has one can see all your addresses and amounts, but cannot spend."`
+4. With files: `"Wallet file for Bitcoin Core: {core}"`, `"To use it, make a new wallet in Bitcoin Core with private keys disabled, then give it the text of this file with the command importdescriptors."`, `"Wallet file for Sparrow: {sparrow}"`, `"To use it, choose File > Import Wallet in Sparrow."`, `"Neither file holds the seed. Whoever has one can see all your addresses and amounts, but cannot spend."`
 5. When there are cards: `"Key card (mk1)"` with the button `"Copy mk1"` and the strings, one per line, monospace, selectable; `"Wallet card (md1)"` with `"Copy md1"` in the same way; then `"Seed card (ms1): whoever has it can spend everything"` with the check box `"reveal"` and the button `"Copy ms1"`. Masked it is `output_secrecy::mask_text`; revealed it is monospace and not selectable.
 6. When a seed was read or not, always last: `"This program did not change or delete the seed file {seed_file}."`
 
@@ -284,8 +288,10 @@ sudo chmod 700 /run/seed
 ```
 T: `2. Check it. The source should read /dev/mapper/seedbox. If nothing shows, stop and do not write the seed.`
 C: `findmnt /run/seed`
-T: `3. Write the seed file. Run this, type the words on one line, press Enter, then Ctrl+D. The words do not go into your shell's history.`
-C: `(umask 077; cat > /run/seed/seed.txt)`
+T: `3. Write the seed file. First switch swap off, so that the words cannot reach the disk from the memory of the terminal. Swap comes back at the next start.`
+C: `sudo swapoff -a`
+T: `Then run this, type the words on one line, press Enter, then Ctrl+D. The words do not show while you type, and they do not go into your shell's history. If a word is misspelled, the button says which one, and you do this step again.`
+C: `sh -c 'umask 077; trap "stty echo" EXIT INT; stty -echo; cat > /run/seed/seed.txt'`
 T: `4. Press "Make the wallet". Save anything that holds the seed, such as the ms1 seed card, only in /run/seed. The wallet files hold no seed, so they can go to a folder that lasts.`
 T: `5. Close the folder. Everything in it is gone for good. If a command says the folder is busy, close the programs that use it and run all three again.`
 C:
@@ -322,6 +328,10 @@ Only the published test words (`abandon` eleven times, `about`; for "other words
 **`tests/one_click_realcli.rs`** (needs `MNEMONIC_BIN`; it panics with a clear message when it is unset, as `tests/secret_file_realcli.rs` does; no `#[ignore]`, since CI's schema-mirror job runs every test with it set): the whole run with the real tool. Fingerprint `73c5da0a`, first address `bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu`. With the `bitcoin` crate only, and without the tool: the xpub from the Core file, from the Sparrow file and derived from the seed (`Seed` for the test words is the constant hex from BIP-39's vectors with an empty passphrase, `5eb00bbddcf069084889a8ab9155568165f5c453ccb85e70811aaed6f6da5fc19a5ac40b389cd370d086206dec8aa6c43daea6690f20ad3d8d48b2d2ce9e38e4`) at `m/84'/0'/0'` are equal, and `0/0` as P2WPKH on mainnet is the address. The `mk1` card is decoded with the `mk_codec` crate and holds the same xpub.
 
 **`tests/one_click_window.rs`** (kittest, the pattern of `tests/hunt_common`): the group stands on `mnemonic bundle` and on no other form; lines 2 and 3 show before and after a run; one click on `Make the wallet` runs without `Confirm secret-bearing run` (fake tool on a `PATH` set for that test process only, all such cases in one test function); `mk1` and `md1` show, `ms1` does not until `reveal`; `Copy ms1` asks first; `Clear result`, another form and another tab remove the result; the help window opens and holds every part; with the OS override `windows` the button is off and says why; the saved state (`build_persisted_state` through a save) holds no word of the seed, no `ms1`, no path of this button; without a folder the button is off; existing `journey_i1_run_bar` stays green.
+
+Also (from the review of the build): (a) two clicks on `Make the wallet` in frames that follow each other: the good result stands and the tool got one run of calls; after 1.1 s a click runs again; (b) the line of each status: a 0600 seed file in a temporary folder on a disk or tmpfs shows the exact warning that `look` of that file gives (never `"The seed file is there, in RAM only."`), mode 0644 the exact refusal, no file the `Missing` line; (c) the swap notice shows when it should: `pub notice: fn() -> bool` in `OneClick`, `no_swap::needs_notice` in `new()`, is what `show` calls when `check_swap` is set, and the test puts in a function that gives true, then one that gives false; (d) a click while a `Confirm secret-bearing run` window is open closes that window, and nothing of it runs later.
+
+**`tests/no_swap.rs`** also holds `can_forbid_swap` and `own_pid_space`, each true and false, and a process test: the program (`env!("CARGO_BIN_EXE_mnemonic-gui")`) with `--version` and a fake `busctl` first on `PATH` that writes a file: the file is not there afterwards. That a normal start calls it is seen in the virtual machine only, since a normal start opens a window.
 
 **`tests/one_click_vm.rs`**, all `#[ignore]`, run by hand in a virtual machine as an ordinary user with a systemd session: `vm_places` (the four places from the environment variables `VM_ENCRYPTED`, `VM_NOSWAP`, `VM_PLAIN`, `VM_DISK`), `vm_no_swap` (`start_without_swap` then `guarded()`), `vm_run` (the whole run with `MNEMONIC_BIN`), and `vm_swap_scan`: needs `VM_SWAP_DEVICE`, readable by the user. It is
 started twice by hand, with `VM_GUARD=1` (it calls `start_without_swap`) and `VM_GUARD=0` (it does not, as the
