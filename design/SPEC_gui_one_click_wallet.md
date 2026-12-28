@@ -1,6 +1,6 @@
 # SPEC and build plan: the one-click wallet
 
-Status: r4 (2026-12-28), two reviews of this text folded (0 Critical, 3 Important, 6 Minor, 2 Nit; then 0, 1, 3, 1) and one of the build (0, 2, 4, 3). Tree: mnemonic-gui `7a12883`. Tool: `mnemonic` 0.116.0, the version
+Status: r5 (2026-12-28), two reviews of this text folded (0 Critical, 3 Important, 6 Minor, 2 Nit; then 0, 1, 3, 1) and two of the build (0, 2, 4, 3; then 0, 1, 0, 3). Tree: mnemonic-gui `7a12883`. Tool: `mnemonic` 0.116.0, the version
 that `pinned-upstream.toml` already names. No pin moves.
 
 **For the implementer.** Every name, text and edge case is decided here. Where something is undecided or
@@ -182,7 +182,7 @@ pub fn needs_notice() -> bool
 - `swap_is_on`: `/proc/swaps` has a line after its heading.
 - `needs_notice`: `!guarded()` and `/proc/swaps` says that swap is on (or cannot be read).
 - `start_without_swap`, on Linux only, called in `main` right after `silence_wayland_log()` and the parsing of the command line, before any thread, window or saved form:
-  1. Return when `guarded()`, or when the variable `MNEMONIC_GUI_SWAP_TRIED` is set. Return too when it cannot work, so that no start waits for nothing: `/sys/fs/cgroup/cgroup.controllers` cannot be read or does not hold the word `memory` (`fn can_forbid_swap(controllers: &str) -> bool`, words split at whitespace), or the line `NSpid:` of `/proc/self/status` holds more than one number (`fn own_pid_space(status: &str) -> bool`; in such a container the number of this process names another one outside). No `NSpid:` line counts as one number. Both functions are `pub` for the tests.
+  1. Return when `guarded()`, or when the variable `MNEMONIC_GUI_SWAP_TRIED` is set. Return too when it cannot work, so that no start waits for nothing: `/sys/fs/cgroup/cgroup.controllers` cannot be read or does not hold the word `memory` (`fn can_forbid_swap(controllers: &str) -> bool`, words split at whitespace), or the link `/proc/self/ns/pid` cannot be read or is not `pid:[4026531836]`, the kernel's fixed number of the first process-number space (`fn first_pid_space(link: &str) -> bool`; in a container the number of this process names another one outside). Both functions are `pub` for the tests. `NSpid:` in `/proc/self/status` does not do: a container with its own `/proc` shows one number.
   2. Run, with stdin, stdout and stderr null, killed after 3 seconds:
      `busctl --user --timeout=2 call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager StartTransientUnit ssa(sv)a(sa(sv)) mnemonic-gui-<pid>.scope fail 2 PIDs au 1 <pid> MemorySwapMax t 0 0`
      (each word one argument). This moves the running program into a scope of its own; a failure changes nothing.
@@ -290,8 +290,16 @@ T: `2. Check it. The source should read /dev/mapper/seedbox. If nothing shows, s
 C: `findmnt /run/seed`
 T: `3. Write the seed file. First switch swap off, so that the words cannot reach the disk from the memory of the terminal. Swap comes back at the next start.`
 C: `sudo swapoff -a`
-T: `Then run this, type the words on one line, press Enter, then Ctrl+D. The words do not show while you type, and they do not go into your shell's history. If a word is misspelled, the button says which one, and you do this step again.`
-C: `sh -c 'umask 077; trap "stty echo" EXIT INT; stty -echo; cat > /run/seed/seed.txt'`
+T: `If it reports an error, close other programs and run it again before you type the words. Then run this and type the words twice, each time on one line with Enter at the end. They do not show while you type, and they do not go into your shell's history.`
+C:
+```
+sh -c 'umask 077; trap "stty echo" EXIT; trap "exit 1" INT; stty -echo
+echo "Type the words on one line:"; read -r a
+echo "Type them again:"; read -r b
+if [ "$a" = "$b" ]; then printf "%s\n" "$a" > /run/seed/seed.txt; echo "Written."
+else echo "The two lines differ. Nothing was written."; fi'
+```
+T: `The button finds most mistakes in the words, but not every one. If you know the fingerprint or the first address of this wallet, compare it with the result.`
 T: `4. Press "Make the wallet". Save anything that holds the seed, such as the ms1 seed card, only in /run/seed. The wallet files hold no seed, so they can go to a folder that lasts.`
 T: `5. Close the folder. Everything in it is gone for good. If a command says the folder is busy, close the programs that use it and run all three again.`
 C:
@@ -331,7 +339,7 @@ Only the published test words (`abandon` eleven times, `about`; for "other words
 
 Also (from the review of the build): (a) two clicks on `Make the wallet` in frames that follow each other: the good result stands and the tool got one run of calls; after 1.1 s a click runs again; (b) the line of each status: a 0600 seed file in a temporary folder on a disk or tmpfs shows the exact warning that `look` of that file gives (never `"The seed file is there, in RAM only."`), mode 0644 the exact refusal, no file the `Missing` line; (c) the swap notice shows when it should: `pub notice: fn() -> bool` in `OneClick`, `no_swap::needs_notice` in `new()`, is what `show` calls when `check_swap` is set, and the test puts in a function that gives true, then one that gives false; (d) a click while a `Confirm secret-bearing run` window is open closes that window, and nothing of it runs later.
 
-**`tests/no_swap.rs`** also holds `can_forbid_swap` and `own_pid_space`, each true and false, and a process test: the program (`env!("CARGO_BIN_EXE_mnemonic-gui")`) with `--version` and a fake `busctl` first on `PATH` that writes a file: the file is not there afterwards. That a normal start calls it is seen in the virtual machine only, since a normal start opens a window.
+**`tests/no_swap.rs`** also holds `can_forbid_swap` and `first_pid_space`, each true and false (`first_pid_space` also for `pid:[4026532302]` and an empty text), and two process tests. The first: the program (`env!("CARGO_BIN_EXE_mnemonic-gui")`) with `--version` and a fake `busctl` first on `PATH` that writes a file: the file is not there afterwards. The second: the program without arguments, with the same fake `busctl` (it ends with 1), with `HOME` and the `XDG_*` folders in a temporary folder and without `DISPLAY`, `WAYLAND_DISPLAY`, `WAYLAND_SOCKET` and `MNEMONIC_GUI_SWAP_TRIED`, so that it opens no window and ends by itself: the file is there. Where `guarded()` holds or one of the two functions says no for this system, the second test prints why and returns. A child that has not ended after 30 seconds is killed and the test fails.
 
 **`tests/one_click_vm.rs`**, all `#[ignore]`, run by hand in a virtual machine as an ordinary user with a systemd session: `vm_places` (the four places from the environment variables `VM_ENCRYPTED`, `VM_NOSWAP`, `VM_PLAIN`, `VM_DISK`), `vm_no_swap` (`start_without_swap` then `guarded()`), `vm_run` (the whole run with `MNEMONIC_BIN`), and `vm_swap_scan`: needs `VM_SWAP_DEVICE`, readable by the user. It is
 started twice by hand, with `VM_GUARD=1` (it calls `start_without_swap`) and `VM_GUARD=0` (it does not, as the
