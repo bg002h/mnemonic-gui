@@ -549,7 +549,7 @@ pub fn convert(state: &FormState) -> FlagVisibility {
     // Gap 1 + 2: `--electrum-version` is read only by `--to electrum-phrase`;
     // `--electrum-language` by that and by `--from electrum-phrase=` with
     // `--to entropy` (`warn_unused_flags` in the toolkit's cmd/convert.rs,
-    // which prints a note when one is sent for another conversion).
+    // which prints a warning when one is sent for another conversion).
     if !to_has_electrum {
         vis.push(("--electrum-version", Visibility::Disabled));
         if !(from_is_electrum && to_contains(state, "entropy")) {
