@@ -452,3 +452,5 @@
 - [gui-one-click-manual] status=open grade=M kind=docs owner=none filed=2026-12-28 src=design/SPEC_gui_one_click_wallet.md repo=gui :: the toolkit's GUI manual has no page on the "Make the wallet" button yet. Its tutorial also needs the new pictures of the Bundle form, two of them new (`tut-j1-01-bundle-single-sig-form2`, `tut-j2-07-bundle-all-seeds-form2`).
   Companion: `gui-one-click-manual` (mnemonic-toolkit `design/FOLLOWUPS.md`).
 - [gui-one-click-browser-scope] status=open grade=N kind=ux owner=none filed=2026-12-28 src=design/SPEC_gui_one_click_wallet.md repo=gui :: a browser that the GUI's ? links start first runs in the GUI's control group, so it too runs without swap until it is closed.
+- [gui-next-pin-electrum-version-dice-sides] status=closed@cfe8b5e grade=N kind=ux owner=none filed=2026-12-28 repo=gui :: The form sent --electrum-version with every conversion from an Electrum phrase, for which toolkit 0.117.0 prints a note; it is grey now unless an Electrum phrase is made. --dice-sides was mended before (7864a63).
+  Companion: `gui-next-pin-electrum-version-dice-sides` (mnemonic-toolkit `design/FOLLOWUPS.md`).
