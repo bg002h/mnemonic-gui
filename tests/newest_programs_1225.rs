@@ -20,12 +20,13 @@ fn sub(schema: &'static Schema, name: &str) -> &'static SubcommandSchema {
 
 /// Every form with a box that takes a passphrase or a path the program
 /// refuses otherwise.
-const EXACT: [(&Schema, &str, &str); 11] = [
+const EXACT: [(&Schema, &str, &str); 12] = [
     (&schema::mnemonic::SCHEMA, "addresses", "--passphrase-exact"),
     (&schema::mnemonic::SCHEMA, "bundle", "--passphrase-exact"),
     (&schema::mnemonic::SCHEMA, "bundle", "--path-exact"),
     (&schema::mnemonic::SCHEMA, "convert", "--passphrase-exact"),
     (&schema::mnemonic::SCHEMA, "convert", "--path-exact"),
+    (&schema::mnemonic::SCHEMA, "export-wallet", "--path-exact"),
     (&schema::mnemonic::SCHEMA, "derive-child", "--passphrase-exact"),
     (&schema::mnemonic::SCHEMA, "silent-payment", "--passphrase-exact"),
     (&schema::mnemonic::SCHEMA, "slip39-split", "--passphrase-exact"),

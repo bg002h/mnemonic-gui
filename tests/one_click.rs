@@ -26,7 +26,7 @@ impl Fake {
         std::os::unix::fs::symlink(script, fake.program()).unwrap();
         fs::create_dir(fake.folder()).unwrap();
         fake.seed(ABANDON);
-        fake.set("version.out", "mnemonic 0.116.0\n");
+        fake.set("version.out", &format!("{}\n", pinned()));
         fake.good(XPUB);
         fake
     }
@@ -417,15 +417,29 @@ fn the_seed_is_read_once() {
 
 #[test]
 fn an_old_or_another_program_reads_no_seed() {
+    let pinned = pinned();
     for (version, why) in [
-        ("mnemonic 0.115.0\n", "the `mnemonic` this GUI runs is version 0.115.0, older than the pinned mnemonic 0.116.0"),
-        ("md 0.116.0\n", "the `mnemonic` this GUI runs reports itself as `md`, not `mnemonic`"),
+        (
+            "mnemonic 0.1.0\n",
+            format!(
+                "the `mnemonic` this GUI runs is version 0.1.0, older than the pinned {pinned}"
+            ),
+        ),
+        (
+            "md 9.9.9\n",
+            "the `mnemonic` this GUI runs reports itself as `md`, not `mnemonic`".to_string(),
+        ),
     ] {
         let fake = Fake::new();
         fake.set("version.out", version);
         fs::remove_file(fake.seed_file()).unwrap();
         let out = fake.run();
-        assert_eq!(out.error, Some(format!("{why}. Install mnemonic 0.116.0 or newer. Nothing was run.")));
+        assert_eq!(
+            out.error,
+            Some(format!(
+                "{why}. Install {pinned} or newer. Nothing was run."
+            ))
+        );
         assert_eq!(fake.calls(), ["version"]);
     }
     let fake = Fake::new();

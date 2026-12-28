@@ -118,6 +118,7 @@ fn exact_render_seeded_conditional_form_disables_multisig_only_flags() {
   --bsms-form               dropdown[2-line,4-line]  -> 4-line
   --from-import-json        path(stdio)  -> <empty> [browse:open]
   --from-import-json-index  number  -> <unset>
+  --path-exact              checkbox  -> [ ] off
   --no-auto-repair          checkbox  -> [ ] off
   [ slot editor: 0 rows ]
   [ Run ]

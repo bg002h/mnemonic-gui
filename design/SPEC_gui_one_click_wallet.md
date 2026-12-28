@@ -325,7 +325,7 @@ Only the published test words (`abandon` eleven times, `about`; for "other words
 5. The Sparrow file appears during step 3b (the script makes it): it is left, and the Core file of this run is gone.
 6. Refused before step 1, each with its exact message: no file, empty file, two lines, a misspelled word, a wrong last word, 11 words, a link, a directory, mode 0644, mode 0640. The misspelled word is not in the message.
 7. The seed file is replaced by the other words during step 1 (the script does it): all four stdins hold the first words.
-8. `mnemonic 0.115.0`, and a program that is not `mnemonic`: refused, only `--version` was called, and no seed is read (the seed file is missing and the message is still the version's).
+8. `mnemonic 0.1.0`, and a program that is not `mnemonic`: refused, only `--version` was called, and no seed is read (the seed file is missing and the message is still the version's).
 9. After a good run and after every failing one: no three seed words in a row are in any argv, environment, written file, `Outcome` message or `Debug` text. A fake that prints the seed, and one that prints an `ms1`, to stderr with exit 2: the message is hidden.
 10. A place that warns while `shown` said something else: refused before step 1.
 

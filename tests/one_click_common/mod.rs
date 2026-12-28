@@ -43,6 +43,11 @@ if [ -f "$d/$key.exit" ]; then exit "$(cat "$d/$key.exit")"; fi
 exit 0
 "#;
 
+/// The oldest `mnemonic` this GUI runs, as `--version` prints it.
+pub fn pinned() -> &'static str {
+    mnemonic_gui::cli_version::pinned_version_for("mnemonic").unwrap()
+}
+
 /// Written once, before any test spawns: a script still open for writing
 /// cannot be run. Each test links to it.
 pub fn script() -> &'static Path {
