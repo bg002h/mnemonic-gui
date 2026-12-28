@@ -28,8 +28,8 @@ sudo chmod 700 /run/seed"#),
     Part::Commands(r#"sh -c 'umask 077; trap "stty echo" EXIT; trap "exit 1" INT; stty -echo
 echo "Type the words on one line:"; read -r a
 echo "Type them again:"; read -r b
-if [ "$a" = "$b" ]; then printf "%s\n" "$a" > /run/seed/seed.txt; echo "Written."
-else echo "The two lines differ. Nothing was written."; fi'"#),
+if [ -z "$a" ] || [ "$a" != "$b" ]; then echo "The two lines are empty or differ. Nothing was written."
+else printf "%s\n" "$a" > /run/seed/seed.txt && echo "Written."; fi'"#),
     Part::Text("The button finds most mistakes in the words, but not every one. If you know the fingerprint or the first address of this wallet, compare it with the result."),
     Part::Text("4. Press \"Make the wallet\". Save anything that holds the seed, such as the ms1 seed card, only in /run/seed. The wallet files hold no seed, so they can go to a folder that lasts."),
     Part::Text("5. Close the folder. Everything in it is gone for good. If a command says the folder is busy, close the programs that use it and run all three again."),

@@ -1,6 +1,6 @@
 # SPEC and build plan: the one-click wallet
 
-Status: r5 (2026-12-28), two reviews of this text folded (0 Critical, 3 Important, 6 Minor, 2 Nit; then 0, 1, 3, 1) and two of the build (0, 2, 4, 3; then 0, 1, 0, 3). Tree: mnemonic-gui `7a12883`. Tool: `mnemonic` 0.116.0, the version
+Status: r5 (2026-12-28), two reviews of this text folded (0 Critical, 3 Important, 6 Minor, 2 Nit; then 0, 1, 3, 1) and three of the build (0, 2, 4, 3; then 0, 1, 0, 3; then 0, 0, 1, 0). Tree: mnemonic-gui `7a12883`. Tool: `mnemonic` 0.116.0, the version
 that `pinned-upstream.toml` already names. No pin moves.
 
 **For the implementer.** Every name, text and edge case is decided here. Where something is undecided or
@@ -296,8 +296,8 @@ C:
 sh -c 'umask 077; trap "stty echo" EXIT; trap "exit 1" INT; stty -echo
 echo "Type the words on one line:"; read -r a
 echo "Type them again:"; read -r b
-if [ "$a" = "$b" ]; then printf "%s\n" "$a" > /run/seed/seed.txt; echo "Written."
-else echo "The two lines differ. Nothing was written."; fi'
+if [ -z "$a" ] || [ "$a" != "$b" ]; then echo "The two lines are empty or differ. Nothing was written."
+else printf "%s\n" "$a" > /run/seed/seed.txt && echo "Written."; fi'
 ```
 T: `The button finds most mistakes in the words, but not every one. If you know the fingerprint or the first address of this wallet, compare it with the result.`
 T: `4. Press "Make the wallet". Save anything that holds the seed, such as the ms1 seed card, only in /run/seed. The wallet files hold no seed, so they can go to a folder that lasts.`
@@ -352,7 +352,7 @@ marker, three seed words in a row, and the `ms1` string. Guarded: marker found, 
 is only reported, since what Linux swaps out is its own choice. Before each run the swap device is overwritten with
 zeros and made again.
 
-Snapshots: the tutorial harness sets `app.one_click.folder = Some("/home/user/Documents".into())`. The pictures that show the `bundle` form change; regenerate only those, look at each.
+Snapshots: the tutorial harness sets `app.one_click.folder = Some("/home/user/Documents".into())`. The pictures that show the `bundle` form change; regenerate only those, look at each. The steps `tut-j1-01` and `tut-j2-07` get a scroll of -600, so that the slot rows, now lower, stand in a second picture.
 
 ## 11. Order of the build
 
