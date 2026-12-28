@@ -1,0 +1,365 @@
+//! The one-click wallet in the window (design/SPEC_gui_one_click_wallet.md
+//! §8, §9, §10). The stand-in `mnemonic` is on the `PATH` of this test
+//! process only, for one test function. Published test words only.
+
+#![cfg(target_os = "linux")]
+
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+
+use egui::accesskit::Role;
+use egui_kittest::kittest::Queryable;
+use egui_kittest::Harness;
+use mnemonic_gui::app::{AppState, CliTab};
+use mnemonic_gui::app_window::MnemonicGuiApp;
+use mnemonic_gui::form::path_picker::{install_path_picker, PathPicker, PickReply, PickRequest};
+use mnemonic_gui::form::secret_file::install_os_override;
+use mnemonic_gui::help::seed_in_ram::{Part, PARTS};
+use mnemonic_gui::path_detect::Detected;
+use mnemonic_gui::persistence::PersistedState;
+use mnemonic_gui::runner::RunResult;
+use mnemonic_gui::schema::PathDialog;
+
+mod one_click_common;
+use one_click_common::*;
+
+const BUTTON: &str = "Make the wallet";
+const HELP: &str = "How to keep the seed file in RAM";
+const CHANGE: &str = "Change folder…";
+const PASSPHRASE: &str =
+    "If your seed has a passphrase, don't use this button: it would make a different wallet.";
+const DONE: &str = "Done. The cards are made and checked, and the wallet files are written.";
+const LINUX_ONLY: &str = "This button works on Linux only for now.";
+const COPY_WARNING: &str = mnemonic_gui::output_secrecy::COPY_BEARER_WARNING;
+
+type Window = Harness<'static, MnemonicGuiApp>;
+
+fn app(state_path: Option<PathBuf>) -> MnemonicGuiApp {
+    let f = |p: &str| Detected::Found(PathBuf::from(p));
+    let found = AppState {
+        mnemonic_detect: f("/pinned/mnemonic"),
+        md_detect: f("/pinned/md"),
+        ms_detect: f("/pinned/ms"),
+        mk_detect: f("/pinned/mk"),
+        mr_detect: f("/pinned/mr"),
+        mt_detect: f("/pinned/mt"),
+        me_detect: f("/pinned/me"),
+        active_tab: CliTab::Mnemonic,
+    };
+    MnemonicGuiApp::new_headless(found, Some(PersistedState::default()), state_path)
+}
+
+/// The window on `bundle`, with its seed file and folder under `dir`.
+fn window_of(mut app: MnemonicGuiApp, dir: &Path) -> Window {
+    app.active_subcommand.insert(CliTab::Mnemonic, "bundle".into());
+    app.one_click.seed_file = dir.join("seed.txt");
+    app.one_click.folder = Some(dir.join("out"));
+    let mut h = Harness::builder()
+        .with_size(egui::Vec2::new(1000.0, 1600.0))
+        .with_max_steps(64)
+        .build_state(|ctx, app: &mut MnemonicGuiApp| app.ui(ctx), app);
+    h.run();
+    h
+}
+
+fn window(dir: &Path) -> Window {
+    window_of(app(None), dir)
+}
+
+fn has(h: &Window, label: &str) -> bool {
+    h.query_all_by_label(label).next().is_some()
+}
+
+fn click(h: &mut Window, label: &str) {
+    h.get_by_label(label).click();
+    h.run();
+}
+
+fn copied(h: &Window) -> Option<String> {
+    h.output().platform_output.commands.iter().find_map(|c| match c {
+        egui::OutputCommand::CopyText(t) => Some(t.clone()),
+        _ => None,
+    })
+}
+
+/// Click and look at the clipboard in the frame the click lands.
+fn click_copy(h: &mut Window, label: &str) -> Option<String> {
+    h.get_by_label(label).click();
+    h.step();
+    let text = copied(h);
+    h.run();
+    text
+}
+
+fn enabled(h: &Window, label: &str) -> bool {
+    !h.get_by_label(label).is_disabled()
+}
+
+fn line_2(dir: &Path) -> String {
+    format!(
+        "Mainnet, native segwit, one signature, account 0, no passphrase. Seed from {}.",
+        dir.join("seed.txt").display()
+    )
+}
+
+fn line_4(dir: &Path) -> String {
+    format!(
+        "The two wallet files go to {}. They hold no seed. An existing file is never replaced. The form below is not used.",
+        dir.join("out").display()
+    )
+}
+
+#[test]
+fn the_group_stands_on_the_bundle_form_only() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut h = window(dir.path());
+    for text in ["One-click wallet", BUTTON, HELP, CHANGE, &line_2(dir.path()), PASSPHRASE, &line_4(dir.path())] {
+        assert!(has(&h, text), "{text}");
+    }
+    assert!(has(&h, "There is no seed file yet. The ? button says how to make one."));
+    for sub in mnemonic_gui::schema::mnemonic::SCHEMA.subcommands {
+        if sub.name != "bundle" {
+            h.state_mut().active_subcommand.insert(CliTab::Mnemonic, sub.name.into());
+            h.run();
+            assert!(!has(&h, BUTTON), "on {}", sub.name);
+        }
+    }
+    h.state_mut().active_subcommand.insert(CliTab::Mnemonic, "bundle".into());
+    for tab in CliTab::ALL.iter().filter(|t| **t != CliTab::Mnemonic) {
+        h.state_mut().app_state.active_tab = *tab;
+        h.run();
+        assert!(!has(&h, BUTTON), "on the {} tab", tab.bin_name());
+    }
+}
+
+#[test]
+fn without_a_folder_the_button_is_off() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = app(None);
+    app.one_click.folder = None;
+    let mut h = window_of(app, dir.path());
+    h.state_mut().one_click.folder = None;
+    h.run();
+    assert!(has(&h, "Choose a folder for the two wallet files first."));
+    assert!(!enabled(&h, BUTTON));
+    assert!(enabled(&h, CHANGE));
+}
+
+#[test]
+fn off_linux_the_button_is_off_and_says_why() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut h = window(dir.path());
+    assert!(enabled(&h, BUTTON));
+    assert!(!has(&h, LINUX_ONLY));
+    install_os_override(&h.ctx, "windows");
+    h.run();
+    assert!(!enabled(&h, BUTTON));
+    assert!(!enabled(&h, CHANGE));
+    assert!(has(&h, LINUX_ONLY));
+    assert!(!has(&h, "There is no seed file yet. The ? button says how to make one."));
+}
+
+struct Stub {
+    asked: Mutex<Vec<PickRequest>>,
+    held: Mutex<Option<PickReply>>,
+}
+
+impl PathPicker for Stub {
+    fn pick(&self, req: PickRequest, reply: PickReply) {
+        self.asked.lock().unwrap().push(req);
+        *self.held.lock().unwrap() = Some(reply);
+    }
+}
+
+#[test]
+fn change_folder_asks_for_a_directory() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut h = window(dir.path());
+    let stub = Arc::new(Stub { asked: Mutex::default(), held: Mutex::default() });
+    install_path_picker(&h.ctx, stub.clone());
+    let answer = |h: &mut Window, a: Option<PathBuf>| {
+        let reply = stub.held.lock().unwrap().take().expect("a question is open");
+        reply(a);
+        h.run();
+    };
+    click(&mut h, CHANGE);
+    let asked = stub.asked.lock().unwrap()[0].clone();
+    assert_eq!(asked.dialog, PathDialog::Directory);
+    assert_eq!(asked.flag, "wallet files");
+    assert_eq!(asked.start_dir, Some(dir.path().join("out")));
+    assert!(!enabled(&h, CHANGE), "one question at a time");
+    answer(&mut h, None);
+    assert!(enabled(&h, CHANGE));
+    assert_eq!(h.state().one_click.folder, Some(dir.path().join("out")));
+    click(&mut h, CHANGE);
+    answer(&mut h, Some(dir.path().to_path_buf()));
+    assert_eq!(h.state().one_click.folder.as_deref(), Some(dir.path()));
+}
+
+#[test]
+fn the_help_window_holds_every_part() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut h = window(dir.path());
+    assert!(!has(&h, "Keep the seed file in RAM"));
+    click(&mut h, HELP);
+    assert!(has(&h, "Keep the seed file in RAM"));
+    let mut blocks = 0;
+    for part in PARTS {
+        match part {
+            Part::Text(t) => assert!(has(&h, t), "{t}"),
+            Part::Commands(c) => {
+                assert!(has(&h, c), "{c}");
+                blocks += 1;
+            }
+        }
+    }
+    let copies: Vec<_> = h.query_all_by_label("Copy").collect();
+    assert_eq!(copies.len(), blocks);
+    copies[0].click();
+    h.step();
+    let first = PARTS.iter().find_map(|p| match p {
+        Part::Commands(c) => Some(c.to_string()),
+        Part::Text(_) => None,
+    });
+    assert_eq!(copied(&h), first);
+    // It goes when the form is left.
+    h.state_mut().active_subcommand.insert(CliTab::Mnemonic, "restore".into());
+    h.run();
+    assert!(!h.state().one_click.help_open);
+    assert!(!has(&h, "Keep the seed file in RAM"));
+}
+
+/// A good stand-in in `dir`, first on this process's `PATH`.
+fn fake(dir: &Path) {
+    std::os::unix::fs::symlink(script(), dir.join("mnemonic")).unwrap();
+    fs::create_dir(dir.join("out")).unwrap();
+    fs::write(dir.join("seed.txt"), format!("{ABANDON}\n")).unwrap();
+    fs::set_permissions(dir.join("seed.txt"), fs::Permissions::from_mode(0o600)).unwrap();
+    let put = |name: &str, text: String| fs::write(dir.join(name), text).unwrap();
+    put("version.out", "mnemonic 0.116.0\n".into());
+    put("bundle.out", bundle().to_string());
+    put("verify.out", checks().to_string());
+    put("core.out", restore(XPUB, core_payload(XPUB)).to_string());
+    put("sparrow.out", restore(XPUB, sparrow_payload(XPUB)).to_string());
+    put("verify.err", "warning: look at this\n".into());
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let mut all = vec![dir.to_path_buf()];
+    all.extend(std::env::split_paths(&path));
+    std::env::set_var("PATH", std::env::join_paths(all).unwrap());
+}
+
+/// Take the files of the last run away, and click.
+fn make(h: &mut Window, dir: &Path) {
+    let _ = fs::remove_file(dir.join("out/one-click-wallet-bitcoin-core.json"));
+    let _ = fs::remove_file(dir.join("out/one-click-wallet-sparrow.json"));
+    click(h, BUTTON);
+    assert!(has(h, DONE), "{:?}", h.state().one_click.outcome.as_ref().and_then(|o| o.error.as_deref()));
+}
+
+#[test]
+fn one_click_makes_the_wallet() {
+    let dir = tempfile::tempdir().unwrap();
+    let dir = dir.path();
+    fake(dir);
+    let state_file = dir.join("state.json");
+    let mut h = window_of(app(Some(state_file.clone())), dir);
+    assert!(!has(&h, "Clear result"));
+
+    // An earlier result of Run is replaced.
+    h.state_mut().set_last_run(RunResult {
+        argv: vec!["md".into(), "inspect".into()],
+        mask: vec![false; 2],
+        exit_code: Some(0),
+        signal: None,
+        exit_scheme: mnemonic_gui::exit_badge::CodeScheme::Bits,
+        stdout: b"earlier".to_vec(),
+        stderr: Vec::new(),
+    });
+    h.run();
+    make(&mut h, dir);
+    assert!(h.state().last_run.is_none());
+    assert!(!has(&h, "earlier"));
+    assert!(!has(&h, "Confirm secret-bearing run"));
+    assert_eq!(fs::read_to_string(dir.join("calls")).unwrap().matches("bundle").count(), 1);
+
+    let core = dir.join("out/one-click-wallet-bitcoin-core.json");
+    let sparrow = dir.join("out/one-click-wallet-sparrow.json");
+    for text in [
+        "warning: look at this".to_string(),
+        format!("Fingerprint: {FP}"),
+        format!("First address: {ADDRESS}"),
+        format!("Wallet file for Bitcoin Core: {}", core.display()),
+        format!("Wallet file for Sparrow: {}", sparrow.display()),
+        "Neither file holds the seed. Whoever has one can see all your addresses and amounts, but cannot spend.".into(),
+        "Key card (mk1)".into(),
+        "mk1first".into(),
+        "mk1second".into(),
+        "Wallet card (md1)".into(),
+        "md1only".into(),
+        "Seed card (ms1): whoever has it can spend everything".into(),
+        format!("This program did not change or delete the seed file {}.", dir.join("seed.txt").display()),
+        PASSPHRASE.into(),
+    ] {
+        assert!(has(&h, &text), "{text}");
+    }
+    // Line 2 stands in the group and in the result.
+    assert_eq!(h.query_all_by_label(&line_2(dir)).count(), 2);
+    assert!(!has(&h, MS1), "ms1 shows before reveal");
+    assert!(!has(&h, "(no run yet)"));
+
+    assert_eq!(click_copy(&mut h, "Copy mk1").as_deref(), Some("mk1first\nmk1second"));
+    assert_eq!(click_copy(&mut h, "Copy md1").as_deref(), Some("md1only"));
+    assert_eq!(click_copy(&mut h, "Copy ms1"), None, "ms1 is copied without a question");
+    assert!(has(&h, COPY_WARNING));
+    assert_eq!(click_copy(&mut h, "Copy anyway").as_deref(), Some(MS1));
+
+    click(&mut h, "reveal");
+    assert!(h.state().output_revealed());
+    assert!(has(&h, MS1));
+    // The output switches do not change the result.
+    for switch in ["show command-line", "show stdout", "show stderr"] {
+        click(&mut h, switch);
+    }
+    assert!(has(&h, DONE) && has(&h, "mk1first"));
+
+    click(&mut h, "Clear result");
+    assert!(h.state().one_click.outcome.is_none());
+    assert!(!h.state().output_revealed());
+    assert!(!has(&h, DONE) && !has(&h, MS1));
+    assert!(has(&h, "(no run yet)"));
+    assert!(has(&h, PASSPHRASE) && has(&h, &line_2(dir)));
+
+    // Another form, and another tab.
+    make(&mut h, dir);
+    assert!(!has(&h, MS1), "reveal stays for the next run");
+    click(&mut h, "md");
+    assert!(h.state().one_click.outcome.is_none() && !has(&h, DONE));
+    click(&mut h, "mnemonic");
+    make(&mut h, dir);
+    h.get_by_role_and_label(Role::ComboBox, "subcommand").click();
+    h.run();
+    click(&mut h, "Restore (re-derive a wallet export from a source)");
+    assert!(h.state().one_click.outcome.is_none() && !has(&h, DONE));
+    h.state_mut().active_subcommand.insert(CliTab::Mnemonic, "bundle".into());
+    h.run();
+
+    // A run that fails says so in the same place.
+    make(&mut h, dir);
+    click(&mut h, BUTTON);
+    let error = format!("{} already exists, and this button never replaces a file. Choose another folder. Nothing was run.", core.display());
+    assert!(has(&h, &error));
+    assert!(!has(&h, DONE) && has(&h, "Clear result"));
+    assert!(has(&h, &format!("This program did not change or delete the seed file {}.", dir.join("seed.txt").display())));
+
+    // Nothing of the button is saved, and closing wipes the result.
+    make(&mut h, dir);
+    eframe::App::on_exit(h.state_mut());
+    assert!(h.state().one_click.outcome.is_none());
+    let saved = fs::read_to_string(&state_file).unwrap();
+    let folder = dir.display().to_string();
+    for secret in ["abandon", MS1, "mk1first", "seed.txt", "one-click", folder.as_str()] {
+        assert!(!saved.contains(secret), "saved state holds {secret}");
+    }
+}

@@ -85,6 +85,8 @@ fn main() -> ExitCode {
             });
         }
     };
+    // Before any thread, window or saved form: it may start the program again.
+    mnemonic_gui::no_swap::start_without_swap();
     // Before any saved form or secret input is read. A failure only warns:
     // the GUI is still usable, so it never exits for this (the ruling).
     protect_or_warn(mnemonic_gui::platform::protect_process_memory, std::io::stderr());
