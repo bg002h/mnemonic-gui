@@ -8,6 +8,7 @@ pub mod app;
 pub mod cli_version;
 pub mod identity;
 pub mod no_swap;
+pub mod one_click;
 pub mod output_secrecy;
 pub mod run_note;
 // P0 spike (gui_example_tutorial SPEC §3.1(a)): the real application shell,
