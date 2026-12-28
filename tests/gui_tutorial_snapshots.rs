@@ -1201,7 +1201,9 @@ fn fixed_appstate_all_found() -> AppState {
 /// `with_max_steps(64)` — the default 4 is too tight for the smooth-scroll
 /// animation (ruling 2); `run()` still settles deterministically.
 fn app_harness() -> Harness<'static, MnemonicGuiApp> {
-    let app = MnemonicGuiApp::new_headless(fixed_appstate_all_found(), None, None);
+    let mut app = MnemonicGuiApp::new_headless(fixed_appstate_all_found(), None, None);
+    // The same folder on every machine: it stands in the pictures.
+    app.one_click.folder = Some("/home/user/Documents".into());
     let h = Harness::builder()
         .with_size(egui::Vec2::new(WINDOW_SIZE[0], WINDOW_SIZE[1]))
         .with_pixels_per_point(PPP)
