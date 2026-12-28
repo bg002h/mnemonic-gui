@@ -1,5 +1,8 @@
 # mnemonic-gui automated UI-functionality harness
 
+> **Not version 1 yet.** This software has not reached v1 and has not been
+> formally released. Backward compatibility and availability are not guaranteed.
+
 Schema-enumerated `egui_kittest` tests that exercise UI element functionality without
 manual clicking. Design: `design/SPEC_gui_automated_ui_test_harness.md` +
 `design/IMPLEMENTATION_PLAN_gui_ui_test_harness.md` (+ `design/agent-reports/gui-ui-test-harness-*`).
