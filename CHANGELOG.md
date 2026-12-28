@@ -5,6 +5,8 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 
 ## Unreleased
 
+- **New on Linux: "Make the wallet" on the Bundle form.** One click reads a seed from /run/seed/seed.txt and makes a mainnet, native segwit, single-signature wallet (account 0, no passphrase): the three kinds of card strings, checked, and a wallet file each for Bitcoin Core and Sparrow. The ? button beside it says how to keep the seed file in an encrypted folder in RAM.
+- On Linux the program asks systemd to run it without swap, so that a seed in its memory does not reach the disk. It says so beside the button when that did not work.
 - A question that is open in the window goes when you leave its form.
 - "Edit as tree..." and Validate take only keys that are public in the fields for keys. They check the version of `mnemonic` as Run does, and use its answer only when it ended well. A verdict goes when the network or an allow box changes.
 - The tree builder says what a wait number means (blocks, time or a date), and says when a key alone can spend.
