@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use serde::de::IgnoredAny;
 use serde::{Deserialize, Deserializer};
 use serde_json::{json, Value};
-use zeroize::{Zeroize, Zeroizing};
+use zeroize::Zeroizing;
 
 use crate::form::channels::RunPlan;
 use crate::runner::{self, RunResult};
@@ -19,6 +19,7 @@ pub const CORE_FILE: &str = "one-click-wallet-bitcoin-core.json";
 pub const SPARROW_FILE: &str = "one-click-wallet-sparrow.json";
 
 /// Room for the words, taken once, so that the string never moves.
+#[cfg(target_os = "linux")]
 const SEED_ROOM: usize = 4096;
 /// The most bytes of step 1's answer: step 2 reads it through a pipe.
 const BUNDLE_MAX: usize = 4096;
@@ -55,6 +56,7 @@ impl Seed {
 #[cfg(target_os = "linux")]
 impl Drop for Seed {
     fn drop(&mut self) {
+        use zeroize::Zeroize;
         let (start, len) = (self.words.as_ptr(), self.words.len());
         self.words.zeroize();
         // SAFETY: the same range as in `new`; the string still owns it.
