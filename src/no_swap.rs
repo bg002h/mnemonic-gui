@@ -49,13 +49,10 @@ pub fn can_forbid_swap(controllers: &str) -> bool {
     controllers.split_whitespace().any(|w| w == "memory")
 }
 
-/// Whether the text of `/proc/self/status` gives the process one number. In a
-/// container with its own numbers, ours names another process outside.
-pub fn own_pid_space(status: &str) -> bool {
-    status
-        .lines()
-        .find_map(|l| l.strip_prefix("NSpid:"))
-        .is_none_or(|n| n.split_whitespace().count() <= 1)
+/// Whether the link `/proc/self/ns/pid` names the first process-number space,
+/// which has a fixed number. In a container, ours names another process outside.
+pub fn first_pid_space(link: &str) -> bool {
+    link == "pid:[4026531836]"
 }
 
 /// Whether this program is in `scope` and the group has no `memory.swap.max`:
@@ -91,8 +88,10 @@ pub fn start_without_swap() {
     }
     // Where it cannot work, no start waits for nothing.
     let controllers = std::fs::read_to_string("/sys/fs/cgroup/cgroup.controllers");
-    let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
-    if !controllers.is_ok_and(|c| can_forbid_swap(&c)) || !own_pid_space(&status) {
+    let link = std::fs::read_link("/proc/self/ns/pid");
+    if !controllers.is_ok_and(|c| can_forbid_swap(&c))
+        || !link.is_ok_and(|l| l.to_str().is_some_and(first_pid_space))
+    {
         return;
     }
     let pid = std::process::id().to_string();

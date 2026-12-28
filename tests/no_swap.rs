@@ -1,7 +1,7 @@
 //! Whether the program runs without swap (design/SPEC_gui_one_click_wallet.md
 //! §7), on a made-up control group tree.
 
-use mnemonic_gui::no_swap::{can_forbid_swap, guarded_in, own_pid_space, swap_is_on};
+use mnemonic_gui::no_swap::{can_forbid_swap, first_pid_space, guarded_in, swap_is_on};
 
 const OWN: &str = "0::/user.slice/app.scope\n";
 
@@ -70,27 +70,84 @@ fn the_memory_controller_is_needed() {
 
 #[test]
 fn a_process_number_of_a_container() {
-    assert!(own_pid_space("Name:\tx\nNSpid:\t4711\n"));
-    assert!(own_pid_space("Name:\tx\n"));
-    assert!(!own_pid_space("Name:\tx\nNSpid:\t4711\t12\n"));
+    assert!(first_pid_space("pid:[4026531836]"));
+    assert!(!first_pid_space("pid:[4026532302]"));
+    assert!(!first_pid_space(""));
+}
+
+/// The program, with a `busctl` of ours first on `PATH` that notes in `dir`
+/// that it was asked, and fails. `MNEMONIC_GUI_BIN` is for a copy of this test
+/// run where the build folder is not.
+#[cfg(target_os = "linux")]
+fn program(dir: &std::path::Path) -> std::process::Command {
+    use std::os::unix::fs::PermissionsExt;
+    let busctl = dir.join("busctl");
+    std::fs::write(&busctl, "#!/bin/sh\n: > \"$(dirname \"$0\")/asked\"\nexit 1\n").unwrap();
+    std::fs::set_permissions(&busctl, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let mut all = vec![dir.to_path_buf()];
+    all.extend(std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()));
+    let program = std::env::var_os("MNEMONIC_GUI_BIN")
+        .unwrap_or_else(|| env!("CARGO_BIN_EXE_mnemonic-gui").into());
+    let mut command = std::process::Command::new(program);
+    command
+        .env("PATH", std::env::join_paths(all).unwrap())
+        .env_remove("MNEMONIC_GUI_SWAP_TRIED");
+    command
 }
 
 #[cfg(target_os = "linux")]
 #[test]
 fn version_does_not_ask_systemd() {
-    use std::os::unix::fs::PermissionsExt;
     let dir = tempfile::tempdir().unwrap();
-    let busctl = dir.path().join("busctl");
-    std::fs::write(&busctl, "#!/bin/sh\n: > \"$(dirname \"$0\")/asked\"\n").unwrap();
-    std::fs::set_permissions(&busctl, std::fs::Permissions::from_mode(0o700)).unwrap();
-    let mut all = vec![dir.path().to_path_buf()];
-    all.extend(std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()));
-    let done = std::process::Command::new(env!("CARGO_BIN_EXE_mnemonic-gui"))
-        .arg("--version")
-        .env("PATH", std::env::join_paths(all).unwrap())
-        .env_remove("MNEMONIC_GUI_SWAP_TRIED")
-        .output()
-        .unwrap();
+    let done = program(dir.path()).arg("--version").output().unwrap();
     assert!(done.status.success());
     assert!(!dir.path().join("asked").exists());
+}
+
+/// Without a display the program opens no window and ends by itself.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_normal_start_asks_systemd() {
+    use std::process::Stdio;
+    use std::time::{Duration, Instant};
+
+    let controllers = std::fs::read_to_string("/sys/fs/cgroup/cgroup.controllers");
+    let link = std::fs::read_link("/proc/self/ns/pid");
+    let why = if mnemonic_gui::no_swap::guarded() {
+        Some("this test already runs without swap")
+    } else if !controllers.is_ok_and(|c| can_forbid_swap(&c)) {
+        Some("no memory controller")
+    } else if !link.is_ok_and(|l| l.to_str().is_some_and(first_pid_space)) {
+        Some("not in the first process-number space")
+    } else {
+        None
+    };
+    if let Some(why) = why {
+        eprintln!("not run: {why}");
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let mut command = program(dir.path());
+    for name in ["HOME", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME"] {
+        command.env(name, dir.path());
+    }
+    for name in ["DISPLAY", "WAYLAND_DISPLAY", "WAYLAND_SOCKET"] {
+        command.env_remove(name);
+    }
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let until = Instant::now() + Duration::from_secs(30);
+    while child.try_wait().unwrap().is_none() {
+        if Instant::now() >= until {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("the program did not end");
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert!(dir.path().join("asked").exists());
 }

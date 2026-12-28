@@ -24,8 +24,13 @@ sudo chmod 700 /run/seed"#),
     Part::Commands("findmnt /run/seed"),
     Part::Text("3. Write the seed file. First switch swap off, so that the words cannot reach the disk from the memory of the terminal. Swap comes back at the next start."),
     Part::Commands("sudo swapoff -a"),
-    Part::Text("Then run this, type the words on one line, press Enter, then Ctrl+D. The words do not show while you type, and they do not go into your shell's history. If a word is misspelled, the button says which one, and you do this step again."),
-    Part::Commands(r#"sh -c 'umask 077; trap "stty echo" EXIT INT; stty -echo; cat > /run/seed/seed.txt'"#),
+    Part::Text("If it reports an error, close other programs and run it again before you type the words. Then run this and type the words twice, each time on one line with Enter at the end. They do not show while you type, and they do not go into your shell's history."),
+    Part::Commands(r#"sh -c 'umask 077; trap "stty echo" EXIT; trap "exit 1" INT; stty -echo
+echo "Type the words on one line:"; read -r a
+echo "Type them again:"; read -r b
+if [ "$a" = "$b" ]; then printf "%s\n" "$a" > /run/seed/seed.txt; echo "Written."
+else echo "The two lines differ. Nothing was written."; fi'"#),
+    Part::Text("The button finds most mistakes in the words, but not every one. If you know the fingerprint or the first address of this wallet, compare it with the result."),
     Part::Text("4. Press \"Make the wallet\". Save anything that holds the seed, such as the ms1 seed card, only in /run/seed. The wallet files hold no seed, so they can go to a folder that lasts."),
     Part::Text("5. Close the folder. Everything in it is gone for good. If a command says the folder is busy, close the programs that use it and run all three again."),
     Part::Commands(r#"sudo umount /run/seed
