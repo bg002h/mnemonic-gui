@@ -43,6 +43,40 @@ pub fn swap_is_on(swaps: &str) -> bool {
     swaps.lines().skip(1).any(|l| !l.trim().is_empty())
 }
 
+/// Whether the text of `cgroup.controllers` names the memory controller,
+/// without which no group can forbid swap.
+pub fn can_forbid_swap(controllers: &str) -> bool {
+    controllers.split_whitespace().any(|w| w == "memory")
+}
+
+/// Whether the text of `/proc/self/status` gives the process one number. In a
+/// container with its own numbers, ours names another process outside.
+pub fn own_pid_space(status: &str) -> bool {
+    status
+        .lines()
+        .find_map(|l| l.strip_prefix("NSpid:"))
+        .is_none_or(|n| n.split_whitespace().count() <= 1)
+}
+
+/// Whether this program is in `scope` and the group has no `memory.swap.max`:
+/// then waiting longer gives none.
+#[cfg(target_os = "linux")]
+fn in_scope_without_swap_file(scope: &str) -> bool {
+    let Ok(cgroup) = std::fs::read_to_string("/proc/self/cgroup") else {
+        return false;
+    };
+    cgroup
+        .lines()
+        .find_map(|l| l.strip_prefix("0::/"))
+        .filter(|path| path.rsplit('/').next() == Some(scope))
+        .is_some_and(|path| {
+            !Path::new("/sys/fs/cgroup")
+                .join(path)
+                .join("memory.swap.max")
+                .exists()
+        })
+}
+
 /// Ask systemd to move this program into a scope of its own without swap,
 /// then start it again there. Call before any thread, window or saved form.
 /// A failure changes nothing and says nothing.
@@ -53,6 +87,12 @@ pub fn start_without_swap() {
     use std::time::{Duration, Instant};
 
     if guarded() || std::env::var_os(TRIED).is_some() {
+        return;
+    }
+    // Where it cannot work, no start waits for nothing.
+    let controllers = std::fs::read_to_string("/sys/fs/cgroup/cgroup.controllers");
+    let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
+    if !controllers.is_ok_and(|c| can_forbid_swap(&c)) || !own_pid_space(&status) {
         return;
     }
     let pid = std::process::id().to_string();
@@ -86,7 +126,7 @@ pub fn start_without_swap() {
     }
     let until = Instant::now() + Duration::from_secs(2);
     while !guarded() {
-        if Instant::now() >= until {
+        if Instant::now() >= until || in_scope_without_swap_file(&scope) {
             return;
         }
         std::thread::sleep(Duration::from_millis(20));
@@ -102,6 +142,8 @@ pub fn start_without_swap() {
     }
     // `exec` returns only when it failed: go on as we are.
     let _ = again.args(args).env(TRIED, "1").exec();
+    // It had set SIGPIPE to the default, which would end us on a closed pipe.
+    unsafe { libc::signal(libc::SIGPIPE, libc::SIG_IGN) };
 }
 
 #[cfg(not(target_os = "linux"))]
