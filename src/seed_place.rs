@@ -77,10 +77,18 @@ pub(crate) fn owner_refusal(meta: &std::fs::Metadata, path: &Path) -> Option<Str
 fn mount_id(file: &File) -> Option<u64> {
     use std::os::fd::AsRawFd;
     let fd = file.as_raw_fd();
+    // The system call itself: releases link an old glibc that has no `statx`.
     // SAFETY: statx writes into `st` only; the path is an empty C string.
     let st = unsafe {
         let mut st: libc::statx = std::mem::zeroed();
-        let done = libc::statx(fd, c"".as_ptr(), libc::AT_EMPTY_PATH, libc::STATX_MNT_ID, &mut st);
+        let done = libc::syscall(
+            libc::SYS_statx,
+            fd,
+            c"".as_ptr(),
+            libc::AT_EMPTY_PATH,
+            libc::STATX_MNT_ID,
+            &mut st,
+        );
         (done == 0 && st.stx_mask & libc::STATX_MNT_ID != 0).then_some(st)
     };
     if let Some(st) = st {

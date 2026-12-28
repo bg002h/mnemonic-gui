@@ -144,7 +144,7 @@ pub fn look(path: &Path) -> SeedStatus
 pub fn classify(mountinfo: &str, mount_id: u64, sys: &Path) -> SeedPlace
 ```
 
-`of_file`: the mount id from `libc::statx(fd, c"".as_ptr(), AT_EMPTY_PATH, STATX_MNT_ID, ..)`, `stx_mnt_id` when
+`of_file`: the mount id from `libc::syscall(SYS_statx, fd, c"".as_ptr(), AT_EMPTY_PATH, STATX_MNT_ID, ..)` (not `libc::statx`: the releases link an old glibc without it), `stx_mnt_id` when
 `stx_mask` has that bit, otherwise `mnt_id:` from `/proc/self/fdinfo/<fd>` (closed to the program on kernels before
 5.14, since it is not dumpable); `/proc/self/mountinfo`, and `classify(.., Path::new("/sys"))`.
 Anything that cannot be read is `Elsewhere`.
