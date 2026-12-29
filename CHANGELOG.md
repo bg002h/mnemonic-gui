@@ -5,6 +5,12 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 
 ## Unreleased
 
+### New and changed
+
+- When Run uses a program newer than the one this window was made for, a line under the exit code says so. The forms leave out values that equal a default, and a newer program can have another one.
+- Build descriptor's named schemes say how long a wait is, or which day or block it means, as the tree builder does. More than 65535 blocks, or an `--after` above 2147483647, gets a warning, because the program refuses it.
+- When the window cannot hand everything over to a program, a line under the exit code says so. "Make the wallet" then stops.
+
 ## mnemonic-gui [0.76.0] — DATE
 
 **Check these if you used 0.75.0 or an earlier version:**

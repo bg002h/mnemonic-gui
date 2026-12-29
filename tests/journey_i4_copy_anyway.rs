@@ -64,6 +64,7 @@ fn i4_copy_anyway_drops_the_final_line_break() {
             exit_scheme: mnemonic_gui::exit_badge::CodeScheme::Bits,
             stdout: b"out\n".to_vec(),
             stderr: b"err\n".to_vec(),
+            notes: Vec::new(),
         });
         h.run();
         h.get_by_label("reveal").click();

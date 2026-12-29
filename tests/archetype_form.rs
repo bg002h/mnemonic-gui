@@ -14,8 +14,9 @@
 //!     the hex-digest hint, and a threshold above the key rows
 //!     (kept and named, never lowered).
 
+use eframe::egui::accesskit::Role;
 use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{By, Queryable};
 
 use mnemonic_gui::app::CliTab;
 use mnemonic_gui::form::archetype_form;
@@ -562,4 +563,71 @@ fn every_archetype_declaring_a_threshold_declares_the_paired_key() {
             );
         }
     }
+}
+
+// ─── how long a wait is ─────────────────────────────────────────────────
+
+fn decaying(pairs: Vec<(&'static str, i64)>) -> Harness<'static, FormState> {
+    let mut all = vec![("--scheme", FlagValue::Dropdown("decaying-multisig".into()))];
+    all.extend(pairs.into_iter().map(|(k, n)| (k, FlagValue::Number(n))));
+    let mut harness = dispatch_form_harness(FormState::from_pairs(all));
+    harness.run();
+    harness.run();
+    harness
+}
+
+/// How many labels on the screen begin with `start`. (The text run inside a
+/// label is a node of its own, so only the labels are counted.)
+fn beginning(harness: &Harness<'static, FormState>, start: &'static str) -> usize {
+    let by = By::new().predicate(move |n| {
+        n.role() == Role::Label && n.value().is_some_and(|t| t.starts_with(start))
+    });
+    harness.query_all(by).count()
+}
+
+#[test]
+fn a_wait_in_blocks_says_how_long() {
+    let harness = decaying(vec![("--older", 4320)]);
+    assert!(harness
+        .query_by_label("waits 4320 blocks (about 30.0 days at 10 minutes a block)")
+        .is_some());
+    // --older has the only such line; the unset --recovery-older has none.
+    assert_eq!(beginning(&harness, "waits "), 1);
+}
+
+#[test]
+fn more_than_65535_blocks_is_named_and_kept() {
+    let harness = decaying(vec![("--older", 105_120)]);
+    assert!(harness.query_by_label(archetype_form::TOO_MANY_BLOCKS).is_some());
+    assert_eq!(beginning(&harness, "waits "), 0);
+    let older = harness.state().values.iter().find(|(k, _)| k == "--older");
+    assert!(
+        matches!(older, Some((_, FlagValue::Number(105_120)))),
+        "the number stays as typed: {older:?}"
+    );
+
+    let harness = decaying(vec![("--older", 65_535)]);
+    assert!(harness
+        .query_by_label("waits 65535 blocks (about 455.1 days at 10 minutes a block)")
+        .is_some());
+    assert!(harness.query_by_label(archetype_form::TOO_MANY_BLOCKS).is_none());
+
+    let harness = decaying(vec![("--older", 65_536)]);
+    assert!(harness.query_by_label(archetype_form::TOO_MANY_BLOCKS).is_some());
+}
+
+#[test]
+fn after_says_height_or_date() {
+    let harness = decaying(vec![("--after", 1_000_000)]);
+    assert!(harness.query_by_label("not before block height 1000000").is_some());
+
+    let harness = decaying(vec![("--after", 2_000_000_000)]);
+    assert_eq!(beginning(&harness, "not before 2033-05-18 (UTC)"), 1);
+
+    let harness = decaying(vec![("--after", 2_147_483_647)]);
+    assert_eq!(beginning(&harness, "not before 2038-01-19 (UTC)"), 1);
+
+    let harness = decaying(vec![("--after", 2_147_483_648)]);
+    assert!(harness.query_by_label(archetype_form::TOO_LATE).is_some());
+    assert_eq!(beginning(&harness, "not before"), 0);
 }

@@ -41,6 +41,7 @@ fn result(argv: &[&str], out: &str, err: &str) -> RunResult {
         exit_scheme: mnemonic_gui::exit_badge::CodeScheme::Bits,
         stdout: out.as_bytes().to_vec(),
         stderr: err.as_bytes().to_vec(),
+        notes: Vec::new(),
     }
 }
 

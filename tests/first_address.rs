@@ -591,6 +591,7 @@ fn screen(argv: &[String], (code, out, err): &(i32, String, String), streams: bo
         exit_scheme: mnemonic_gui::exit_badge::CodeScheme::Bits,
         stdout: out.as_bytes().to_vec(),
         stderr: err.as_bytes().to_vec(),
+        notes: Vec::new(),
     });
     let mut h = egui_kittest::Harness::builder()
         .with_size(egui::Vec2::new(2400.0, 5000.0))

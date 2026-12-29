@@ -37,6 +37,10 @@ pub struct RunResult {
     pub exit_scheme: crate::exit_badge::CodeScheme,
     pub stdout: Vec<u8>,
     pub stderr: Vec<u8>,
+    /// What the window itself has to say about this run, shown under the
+    /// exit line. It never holds a secret. No note is no proof that the
+    /// program read all of its input: a short text fits in the pipe.
+    pub notes: Vec<String>,
 }
 
 /// The capture holds argv, stdout and stderr, any of which may carry a
@@ -268,6 +272,7 @@ where
         exit_scheme: unchecked_scheme(),
         stdout: output.stdout,
         stderr: output.stderr,
+        notes: Vec::new(),
     };
 
     match exit_code {
@@ -431,6 +436,7 @@ fn run_plan_program(
     // The mappings' read ends were moved into `cmd`; drop it so the parent
     // holds no copy of any pipe while the child runs.
     drop(cmd);
+    let mut notes = Vec::new();
     if let Some(bytes) = &plan.stdin {
         let mut handle = child.stdin.take().expect("stdin was requested piped");
         if let Err(e) = std::io::Write::write_all(&mut handle, bytes) {
@@ -439,6 +445,11 @@ fn run_plan_program(
                 error = %e,
                 "stdin write failed; degrading to collect-output"
             );
+            notes.push(format!(
+                "`{}` stopped reading before this window had sent everything ({e}). \
+                 If it gave a result, do not use it.",
+                argv[0]
+            ));
         }
         drop(handle);
     }
@@ -457,6 +468,7 @@ fn run_plan_program(
         exit_scheme: unchecked_scheme(),
         stdout: output.stdout,
         stderr: output.stderr,
+        notes,
     })
 }
 

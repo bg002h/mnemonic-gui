@@ -426,6 +426,7 @@ fn ran(exit: i32, stderr: &str, scheme: CodeScheme, show_stderr: bool) -> Window
         exit_scheme: scheme,
         stdout: Vec::new(),
         stderr: stderr.as_bytes().to_vec(),
+        notes: Vec::new(),
     });
     h.run();
     h
