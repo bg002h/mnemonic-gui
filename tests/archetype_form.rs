@@ -611,6 +611,9 @@ fn more_than_65535_blocks_is_named_and_kept() {
         .query_by_label("waits 65535 blocks (about 455.1 days at 10 minutes a block)")
         .is_some());
     assert!(harness.query_by_label(archetype_form::TOO_MANY_BLOCKS).is_none());
+
+    let harness = decaying(vec![("--older", 65_536)]);
+    assert!(harness.query_by_label(archetype_form::TOO_MANY_BLOCKS).is_some());
 }
 
 #[test]
@@ -620,6 +623,9 @@ fn after_says_height_or_date() {
 
     let harness = decaying(vec![("--after", 2_000_000_000)]);
     assert_eq!(beginning(&harness, "not before 2033-05-18 (UTC)"), 1);
+
+    let harness = decaying(vec![("--after", 2_147_483_647)]);
+    assert_eq!(beginning(&harness, "not before 2038-01-19 (UTC)"), 1);
 
     let harness = decaying(vec![("--after", 2_147_483_648)]);
     assert!(harness.query_by_label(archetype_form::TOO_LATE).is_some());

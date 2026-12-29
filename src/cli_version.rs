@@ -98,11 +98,15 @@ pub fn check_reported(pinned: &str, reported: &str) -> Result<(), String> {
 }
 
 /// What stands under the result of a program newer than the pinned one: the
-/// forms leave out a value that equals the pinned program's default.
+/// forms leave out a value that equals the pinned program's default. None for a
+/// `-dev` build of the pinned number: it sorts after `-alpha`, but was before it.
 pub fn newer_note(pinned: &str, reported: &str) -> Option<String> {
     let (name, want) = parsed_line(pinned)?;
     let (got_name, got) = parsed_line(reported)?;
-    (got_name == name && got.version.cmp_precedence(&want.version).is_gt()).then(|| {
+    let early = got.version.pre.as_str() == "dev"
+        && numeric_core(&got.version) == numeric_core(&want.version);
+    let newer = got.version.cmp_precedence(&want.version).is_gt() && !early;
+    (got_name == name && newer).then(|| {
         format!(
             "This `{name}` is version {}, newer than the {} that this window was made for. \
              Where the two differ, the result can be another one than the form shows. \
