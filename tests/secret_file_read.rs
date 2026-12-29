@@ -80,6 +80,7 @@ fn refuses_channel_lookalikes() {
     assert_eq!(refusal(b"-"), LoadError::LooksLikeChannel);
     assert_eq!(refusal(b"-\n"), LoadError::LooksLikeChannel);
     assert_eq!(refusal(b"@env:HOME"), LoadError::LooksLikeChannel);
+    assert_eq!(refusal(b"@fd:3"), LoadError::LooksLikeChannel);
     // From the lookalike corpus: case folding and NFKC (fullwidth commercial
     // at) still read as `@env`.
     assert_eq!(refusal(b"@ENV:HOME"), LoadError::LooksLikeChannel);

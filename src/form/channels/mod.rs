@@ -4,7 +4,7 @@
 //! which channel delivers its bytes to the CLI: a planner-owned
 //! `@env:MNEMONIC_GUI_S<i>` variable, the child's stdin (a `--X-stdin` toggle,
 //! `--X -`, a positional `-`, or `ms combine`'s one `-` for a share group), or
-//! an inherited pipe (`--X-file /dev/fd/N`, `--in /dev/fd/N`). On an OS outside
+//! an inherited descriptor (`--X @fd:N`, `--X-file /dev/fd/N`, `--in /dev/fd/N`). On an OS outside
 //! `private_channels_on` a plan that holds a secret is refused (§A6): no secret
 //! goes on a command line, and `--allow-argv-secret` is never added.
 //!
@@ -199,7 +199,7 @@ pub struct Binding {
     pub flag: Option<String>,
     /// `MNEMONIC_GUI_S<i>` for `EnvRef`.
     pub env: Option<String>,
-    /// The child fd number for a pipe channel.
+    /// The child fd number for an fd channel.
     pub fd: Option<i32>,
 }
 
@@ -238,6 +238,7 @@ impl Binding {
                 format!("pipe fd via {}", self.flag.as_deref().unwrap_or("?"))
             }
             ChannelKind::InFile => "pipe fd via --in".to_string(),
+            ChannelKind::FdRef => format!("socket fd via `@fd:{}`", self.fd.unwrap_or(-1)),
         };
         if !self.terminator.is_empty() && self.kind != ChannelKind::StdinMulti {
             w.push_str(&format!(" + {}", py_repr(&self.terminator)));
@@ -407,7 +408,8 @@ pub fn resolve(
 }
 
 /// `plan.guard_passthrough` (R1 Nm1): no user-typed token in ANY field may
-/// name the GUI's reserved variables.
+/// name the GUI's reserved variables, or a descriptor (`@fd:N`): the only ones
+/// the CLI has are the GUI's.
 pub fn guard_passthrough<'a, I: IntoIterator<Item = &'a str>>(
     tokens: I,
     policy: &Policy,
@@ -425,6 +427,15 @@ pub fn guard_passthrough<'a, I: IntoIterator<Item = &'a str>>(
                 field,
                 "reserved @env: name in a pass-through field",
             ));
+        }
+        for (at, look) in t.match_indices("@fd:") {
+            if t[at + look.len()..].starts_with(|c: char| c.is_ascii_digit()) {
+                return Err(Refusal::new(
+                    "C1-reserved-name",
+                    if at == 0 { "field" } else { &t[..at] },
+                    "@fd: numbers are the GUI's own",
+                ));
+            }
         }
     }
     Ok(())
@@ -477,8 +488,8 @@ pub fn plan_sources(
                 return Err(Refusal::new(
                     "value-looks-like-a-channel",
                     &s.key,
-                    "after trimming and case-folding this value reads like `-` or `@env…`, which a \
-                     CLI may treat as a channel; nobody wants that as a secret",
+                    "after trimming and case-folding this value reads like `-`, `@env…` or `@fd:…`, \
+                     which a CLI may treat as a channel; nobody wants that as a secret",
                 ));
             }
             if policy.refuse_trailing_cr_lf && (v.ends_with('\r') || v.ends_with('\n')) {
@@ -561,6 +572,9 @@ fn plan_private(
         if !fd_on {
             chans.retain(|c| !c.kind.is_fd());
         }
+        if policy.no_fd_ref {
+            chans.retain(|c| c.kind != ChannelKind::FdRef);
+        }
         if chans.is_empty() {
             return Err(Refusal::new("no-channel-on-platform", &s.key, os));
         }
@@ -632,7 +646,7 @@ fn plan_private(
             }
         }
     }
-    // Step 3 — the rest, argv order (policy P2): stdin if free, else a pipe fd,
+    // Step 3 — the rest, argv order (policy P2): stdin if free, else an fd,
     // else the child-only environment entry (a measured, documented fallback),
     // else refuse.
     for (i, ch) in avail.iter().enumerate() {
@@ -838,7 +852,7 @@ pub struct RunPlan {
     pub stdin: Option<Zeroizing<Vec<u8>>>,
     /// `MNEMONIC_GUI_S<i>` → target.
     pub env: Vec<(String, Zeroizing<String>)>,
-    /// Linux: child fd N ← a pipe holding these bytes; argv says `/dev/fd/N`.
+    /// Linux: child fd N ← these bytes; argv says `@fd:N` or `/dev/fd/N`.
     pub fds: Vec<(i32, Zeroizing<Vec<u8>>)>,
     pub bindings: Vec<BindingView>,
 }
@@ -937,6 +951,12 @@ pub fn materialize(assembled: &Assembled, planned: &Planned) -> RunPlan {
                 );
                 names[first] = Some(i);
                 env.push((name, data));
+            }
+            ChannelKind::FdRef => {
+                let fd = b.fd.expect("fd binding has an fd");
+                set(&mut replace, first, vec![(format!("{prefix}@fd:{fd}"), false)]);
+                names[first] = Some(i);
+                fds.push((fd, Zeroizing::new(data.as_bytes().to_vec())));
             }
             ChannelKind::DashValue => {
                 set(&mut replace, first, vec![(format!("{prefix}-"), false)]);

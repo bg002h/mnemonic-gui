@@ -29,7 +29,7 @@ use mnemonic_gui::form::channels::copy::{
     copy_commands, CopyState, MULTILINE_TOOLTIP, WINDOWS_STDIN_TOOLTIP,
 };
 use mnemonic_gui::form::channels::{
-    self, channel_table, plan_sources, policy, EnvRule, PlanOptions, SourceValue,
+    self, channel_table, plan_sources, policy, ChannelKind, EnvRule, PlanOptions, SourceValue,
 };
 use mnemonic_gui::form::secret_widget::SecretLineEdit;
 use mnemonic_gui::form::slot_editor::{SlotRow, SlotState, SlotSubkey};
@@ -700,14 +700,18 @@ fn t6_preview_and_confirm_show_bindings_with_provenance_and_no_secret() {
         .iter()
         .find(|l| l.starts_with("Preview: "))
         .unwrap_or_else(|| panic!("{joined}"));
-    assert!(
-        preview.contains("phrase=@env:MNEMONIC_GUI_S0") && preview.contains("--passphrase-stdin"),
-        "{preview}"
-    );
-    assert!(
-        joined.contains("--from phrase= ← env MNEMONIC_GUI_S0 (typed)"),
-        "{joined}"
-    );
+    // `@fd:N` where the pinned mnemonic takes it, else the environment.
+    let fd = channel_table()["mnemonic restore --from phrase="]
+        .channels
+        .iter()
+        .any(|c| c.kind == ChannelKind::FdRef);
+    let (token, line) = if fd {
+        ("phrase=@fd:3", "--from phrase= ← socket fd via `@fd:3` + '\\r\\n' (typed)")
+    } else {
+        ("phrase=@env:MNEMONIC_GUI_S0", "--from phrase= ← env MNEMONIC_GUI_S0 (typed)")
+    };
+    assert!(preview.contains(token) && preview.contains("--passphrase-stdin"), "{preview}");
+    assert!(joined.contains(line), "{joined}");
     assert!(
         joined.contains("--passphrase ← stdin via --passphrase-stdin + '\\r\\n' (typed)"),
         "{joined}"

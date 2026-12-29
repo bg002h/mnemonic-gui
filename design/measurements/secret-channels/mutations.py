@@ -32,6 +32,8 @@ M = [
      '"strip-one-trailing-newline": lambda raw: raw.rstrip("\\r\\n"),', False, False),
     ("NI7: per-input rule ignored (always verbatim)", 'target = env_value_rule(user_env[name], r_)', 'target = env_value_rule(user_env[name], "verbatim")', False, False),
     ("Nm1: pass-through guard off", 'if "@env:" + POLICY["reserved_env_prefix"] in t:', 'if False:', False, False),
+    ("Nm1: pass-through guard off for @fd:N", 'if re.search("@fd:[0-9]", t):', 'if False:', False, False),
+    ("FdRef after the paths", 'FD_KINDS = ("FdRef", "FileFlag", "InFile")', 'FD_KINDS = ("FileFlag", "InFile", "FdRef")', False, False),
     ("P3: off-Linux refusal off", 'if platform not in POLICY["private_channels_on"]:', 'if False:', False, False),
     ("P2: step 3 prefers the environment entry over stdin and fd",
      '        c = None\n        if stdin_owner is None:\n            c = pick(ch, STDIN_KINDS)',

@@ -65,7 +65,7 @@ impl fmt::Display for LoadError {
             }
             LoadError::Empty => f.write_str("that file is empty"),
             LoadError::LooksLikeChannel => f.write_str(
-                "that file's text reads as a channel (`-` or `@env:`), so it is not loaded",
+                "that file's text reads as a channel (`-`, `@env` or `@fd:`), so it is not loaded",
             ),
             LoadError::ReadFailed(kind) => write!(f, "the file could not be read ({kind})"),
         }

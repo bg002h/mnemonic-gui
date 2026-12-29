@@ -70,6 +70,23 @@ check("no input's CLI @env: rule measured UNKNOWN (an unmodelled rule must stop 
 check("guard refuses", refusal(lambda: P.guard_passthrough(["xpub=@env:MNEMONIC_GUI_S0"])) == "C1-reserved-name")
 check("guard passes", refusal(lambda: P.guard_passthrough(["xpub=@env:MY_XPUB", "bip84"])) is None)
 
+check("guard refuses @fd:N", refusal(lambda: P.guard_passthrough(["xpub=@fd:3"])) == "C1-reserved-name")
+check("guard passes @fd: with no number", refusal(lambda: P.guard_passthrough(["@fd:x"])) is None)
+
+# `@fd:N`: the pinned mnemonic may not have it yet, so the cells are put in here. It comes after
+# stdin, before the paths and the environment; its fd number is its place among the fd channels.
+FT = {k: dict(v, channels=v["channels"] + [{"kind": "FdRef", "terminator": "\r\n"}]) for k, v in TABLE.items()
+      if k.startswith("mnemonic ") and any(c["kind"] == "EnvRef" for c in v["channels"])}
+def kinds(sources, table):
+    return [(b["kind"], b.get("fd"), b["terminator"]) for b in P.plan(sources, table, "linux")[0]]
+two = [{"key": "mnemonic restore --from phrase=", "form": "node", "flag": "--from", "prefix": "phrase=", "value": "a b"},
+       {"key": "mnemonic restore --passphrase", "form": "value", "flag": "--passphrase", "prefix": "", "value": " pw "}]
+got = refusal(lambda: kinds(two, FT)) or kinds(two, FT)
+check(f"FdRef: phrase and passphrase, got {got}", got == [("FdRef", 3, "\r\n"), ("StdinToggle", None, "\r\n")])
+rep = [{"key": "mnemonic repair --ms1", "form": "value", "flag": "--ms1", "prefix": "", "value": v} for v in ("a", "b", "c")]
+got = refusal(lambda: kinds(rep, FT)) or [k[:2] for k in kinds(rep, FT)]
+check(f"FdRef before a path, numbers in order, got {got}", got == [("DashValue", None), ("FdRef", 3), ("FdRef", 4)])
+
 # no-table-entry refuses on every platform (no unmeasured source reaches argv on any OS).
 fake = [{"key": "mnemonic verify-bundle --from phrase=", "form": "node", "flag": "--from", "prefix": "phrase=", "value": "x y"}]
 for p in PLATFORMS:

@@ -170,7 +170,13 @@ fn t1_plan_property_with_distinct_sentinels() {
                         "{} src{i}: fd bytes",
                         sh.name
                     );
-                    assert_eq!(rp.argv[bv.argv_index.unwrap() + 1], format!("/dev/fd/{fd}"));
+                    let at = bv.argv_index.unwrap();
+                    if b.kind == ChannelKind::FdRef {
+                        assert_eq!(rp.argv[at], format!("{}@fd:{fd}", s.prefix));
+                        assert_eq!(Some(&rp.argv[at - 1]), s.flag.as_ref(), "{} src{i}", sh.name);
+                    } else {
+                        assert_eq!(rp.argv[at + 1], format!("/dev/fd/{fd}"));
+                    }
                 }
                 other => panic!("{}: unexpected {other:?} on linux", sh.name),
             }
@@ -316,6 +322,14 @@ fn t1_passthrough_guard() {
         code(guard_passthrough(["xpub=@env:MY_XPUB", "bip84"], policy())),
         None
     );
+    for token in ["xpub=@fd:3", "@fd:3", "@fd:x@fd:3"] {
+        assert_eq!(
+            code(guard_passthrough([token], policy())),
+            Some("C1-reserved-name"),
+            "{token}"
+        );
+    }
+    assert_eq!(code(guard_passthrough(["@fd:x"], policy())), None);
 }
 
 #[test]
@@ -526,7 +540,7 @@ fn t1_ni8_every_lookalike_refused_on_every_path() {
             }
         }
     }
-    assert_eq!(n, 4347, "the design pins 4347 NI8 legs");
+    assert_eq!(n, 5796, "the design pins 5796 NI8 legs");
     // consistency with the MEASUREMENT: every re-read spelling is refused
     for (cli, row) in mnemonic_gui::form::channels::data::reinterpret() {
         for sp in row.spellings {

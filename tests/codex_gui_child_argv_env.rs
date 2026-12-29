@@ -2,7 +2,7 @@
 //!
 //! P1: the GUI never puts a secret value on a child's argv, on any OS; the
 //!     interim path (resolved bytes plus `--allow-argv-secret`) is deleted.
-//! P2: on Linux a secret source takes stdin, then a pipe fd, and only then the
+//! P2: on Linux a secret source takes stdin, then an fd, and only then the
 //!     child-only `MNEMONIC_GUI_S<i>` entry (a measured fallback).
 //! P3: off Linux a plan with any secret source refuses (the form disables the
 //!     field, Decision B1, on every tab); public-only forms still run.
@@ -303,8 +303,9 @@ fn codex_gui_child_argv_env_linux_single_secret_takes_stdin_before_the_environme
 #[test]
 fn codex_gui_child_argv_env_linux_pipe_fd_before_the_environment() {
     // gui-planner-fd-before-env: `repair --ms1` measures stdin (`-`), an
-    // environment reference and a pipe fd (`--in`). Two of them: the first
-    // takes the free stdin, the second takes the pipe fd, not the environment.
+    // environment reference and an fd (`--in`, or `@fd:N` where the pinned CLI
+    // has it). Two of them: the first takes the free stdin, the second takes
+    // the fd, not the environment.
     let one = |v: &str| channels::PlanSource {
         key: "mnemonic repair --ms1".into(),
         form: channels::SourceForm::Value,
@@ -320,9 +321,6 @@ fn codex_gui_child_argv_env_linux_pipe_fd_before_the_environment() {
     )
     .expect("plans");
     let kinds: Vec<_> = planned.bindings.iter().map(|b| b.kind).collect();
-    assert_eq!(
-        kinds,
-        [channels::ChannelKind::DashValue, channels::ChannelKind::InFile],
-        "{kinds:?}"
-    );
+    assert_eq!(kinds[0], channels::ChannelKind::DashValue, "{kinds:?}");
+    assert!(kinds[1].is_fd(), "{kinds:?}");
 }
