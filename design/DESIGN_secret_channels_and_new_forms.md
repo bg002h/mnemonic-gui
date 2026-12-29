@@ -79,13 +79,13 @@ exit 1
 
 **The answer is to stop depending on that behaviour, not to probe more.** Two decisions live in `channel_policy.json`, independent of any measurement:
 
-1. **Channel lookalikes are refused (R4 NI8).** Normalize a resolved or typed secret: NFKC, drop Unicode categories Cc and Cf (controls, NUL, zero-width), strip Unicode whitespace, case-fold. If it then equals `-` or starts with `@env`, it is refused on **every path**, private and interim, on every OS: `value-looks-like-a-channel`, naming the field. The operator ruled that nobody wants those as secrets. Examples refused: `" @env:X"`, `"@ENV:X"`, `"\u200b@env:X"`, `"\uff20env:X"`, `"- "`, `"\u00a0-"`, `"@envelope"`. Examples not refused: `"--"`, `"-leading"`, `"pass@env:X"`. This is safe whatever F-691 (ms and the toolkit disagree on `"- "`) decides.
+1. **Channel lookalikes are refused (R4 NI8).** Normalize a resolved or typed secret: NFKC, drop Unicode categories Cc and Cf (controls, NUL, zero-width), strip Unicode whitespace, case-fold. If it then equals `-` or starts with `@env` or `@fd:`, it is refused on **every path**, private and interim, on every OS: `value-looks-like-a-channel`, naming the field. The operator ruled that nobody wants those as secrets. Examples refused: `" @env:X"`, `"@ENV:X"`, `"\u200b@env:X"`, `"\uff20env:X"`, `"- "`, `"\u00a0-"`, `"@envelope"`. Examples not refused: `"--"`, `"-leading"`, `"pass@env:X"`. This is safe whatever F-691 (ms and the toolkit disagree on `"- "`) decides.
 2. **A target ending in CR or LF is refused (R4 NI9).** Its last byte being `\r` or `\n` means `value-ends-in-newline`, on every path. Delivery then **never depends on how many trailing newlines a CLI strips**: strip-one, strip-all and verbatim deliver the same bytes for every target the GUI sends. Nobody's passphrase ends in a newline.
 
    **This is the more robust option and the one chosen.** The shared corpus and single rule implementation below are kept as *detection*: they turn an unmodelled rule red (`UNKNOWN`). Safety does not rest on them.
 
 **Still measured, but no longer load-bearing:**
-- `reinterpret.json` now probes the whole lookalike corpus (`corpus.CHANNEL_VARIANTS`, 21 spellings). It feeds the oracle legs and a **consistency** test: every spelling a pinned CLI re-reads must be inside the broad predicate. If a CLI starts re-reading something odd, that test goes red.
+- `reinterpret.json` now probes the whole lookalike corpus (`corpus.CHANNEL_VARIANTS`, 28 spellings). It feeds the oracle legs and a **consistency** test: every spelling a pinned CLI re-reads must be inside the broad predicate. If a CLI starts re-reading something odd, that test goes red.
 - **One corpus and one rule (R4 NI9).** `corpus.py` is shared by `run_bytes.py`, `run_plans.py` and `measure_reinterpret.py`. It has 17 suffixes (every `\r`/`\n` tail up to `\r\n\r\n` and `\n\n\n`, whitespace before a newline, a tab, an interior newline) and 4 prefixes (leading `\n`, `\r\n`, space, tab). The rule functions exist **once**, as `plan.RULES`, which `run_bytes.py` imports.
 
 **R4's wrappers, through a full correct re-derivation and the CI gate** (`demo_r4_wrappers.sh`):
@@ -152,7 +152,7 @@ python3 probe_missing.py                   # -> missing_sources.md (§A2b)
 bash combos.sh > combos.out; python3 refusals.py > refusals.txt   # fold-0 combos and refusal probe
 python3 copy_evidence.py                   # Copy recipes in bash, zsh, fish -> copy_evidence.md (§A7)
 python3 test_plan.py                       # PURE: refusal, off-Linux refusal, NC1, per-input rule, per-OS, pin, OS-gate legs
-python3 mutations.py                       # 20 planner mutations killed BY ASSERTION + a no-op control that must survive
+python3 mutations.py                       # 22 planner mutations killed BY ASSERTION + a no-op control that must survive
 python3 regen_check.py [--plans]           # T4 (CI): identity by sha256, every derived file re-derived and diffed, schema coverage
 F687_BIN_DIR=... ./demo_ni5.sh             # §A0: the NI5 scenario against the F-687 master builds -> ni5_demo.out
 F687_BIN_DIR=... ./demo_r4_wrappers.sh     # §A0.1: R4's out-of-probe wrappers -> r4_wrappers_demo.out
@@ -520,7 +520,7 @@ RunPlan { argv:  Vec<String>,                       // no secret byte (private p
           mask:  Vec<bool>,
           stdin: Option<Zeroizing<Vec<u8>>>,        // target + terminator
           env:   Vec<(String, Zeroizing<String>)>,  // MNEMONIC_GUI_S<i>
-          fds:   Vec<(RawFd, Zeroizing<Vec<u8>>)>,  // Linux: inherited pipe, argv says /dev/fd/<n>
+          fds:   Vec<(RawFd, Zeroizing<Vec<u8>>)>,  // Linux: inherited fd, argv says @fd:<n> or /dev/fd/<n>
           bindings: Vec<Binding> }                  // (source, channel, argv index, terminator, provenance)
 ```
 
@@ -536,9 +536,9 @@ RunPlan { argv:  Vec<String>,                       // no secret byte (private p
    - otherwise drop the channels this source cannot use exactly: fd outside `fd_channel_on`; lenient channels for a non-clean value (§A3c).
 1. **Forced stdin.** Sources whose every remaining channel is a stdin channel: two or more → refuse `two-stdin`; exactly one → it takes stdin.
 2. **Stdin toggle.** If stdin is free, the first source in argv order that has a `--X-stdin` toggle takes it.
-3. **The rest,** in argv order (policy P2): stdin, if free; else a pipe fd (payload ≤ `pipe_payload_max`, or refuse `payload-too-large`); else `EnvRef` (a unique `MNEMONIC_GUI_S<i>`, set in the child's environment only: a measured fallback); else refuse `no-channel-left`. An environment entry can be read by another process of the same user (`/proc/<pid>/environ`) and by a crash collector, so it is the last choice. The Windows Copy keeps the environment first (`Policy::for_windows_copy`): cmd.exe has no pipe fd, and Run has no path off Linux.
+3. **The rest,** in argv order (policy P2): stdin, if free; else an fd (payload ≤ `pipe_payload_max`, or refuse `payload-too-large`); else `EnvRef` (a unique `MNEMONIC_GUI_S<i>`, set in the child's environment only: a measured fallback); else refuse `no-channel-left`. An environment entry can be read by another process of the same user (`/proc/<pid>/environ`) and by a crash collector, so it is the last choice. The Windows Copy keeps the environment first (`Policy::for_windows_copy`): cmd.exe has no pipe fd, and Run has no path off Linux.
 
-Within a class the order is `StdinMulti > StdinToggle > DashValue > PosDash` and `FileFlag > InFile`. Every binding carries its channel's terminator. Step 1 runs regardless of source order: `test_plan.py` permutes every shape (M5).
+Within a class the order is `StdinMulti > StdinToggle > DashValue > PosDash` and `FdRef > FileFlag > InFile` (`@fd:N` first: it can be a socket, §A6; the Copy plan leaves it out). Every binding carries its channel's terminator. Step 1 runs regardless of source order: `test_plan.py` permutes every shape (M5).
 
 #### A4.4. Env hygiene
 
@@ -625,6 +625,8 @@ It is pinned against `fixtures/ci/`:
 
 **`fd_channel_on`** (today `["linux"]`) is separate. Even after macOS's flip, the three fd shapes refuse there (`fd-not-on-platform`) until a macOS measurement adds it. Windows has no `/dev/fd`, and there are **no temp files** (Q3).
 
+**Sockets.** stdin and every `@fd:N` are a `UnixStream::pair()`, written and closed as below. A descriptor that argv names by its path (`/dev/fd/N`) stays a pipe, because the CLI has to open it.
+
 **Pipe mechanics** (R0 M4):
 - create the pipe with `pipe2(O_CLOEXEC)`;
 - write the whole payload (target + terminator) and close the write end **before spawn**;
@@ -644,7 +646,7 @@ It is pinned against `fixtures/ci/`:
 | `EnvRef` | `$MY_PW` | the user's own `--passphrase @env:MY_PW`. The cell's `EnvRef` is measured exact, so the CLI's own rule yields the target by definition. |
 | stdin | typed | the plan's spelling (`--passphrase-stdin`) + `# stdin: type it, then Enter, then Ctrl-D`. The CLI strips the Enter. |
 | stdin | `$MY_PW` | `printf '%s<T>' "$MY_PW" \| <command>`, where `<T>` is the cell's terminator as a printf escape (`\r\n`). Measured equal to argv-exact in bash, zsh and fish with a value ending in `\n` (§A3a block). |
-| pipe fd | any | `--in <FILE>` + `# FILE: a file holding the ms1 card` |
+| pipe fd (the Copy plan never has `@fd:N`) | any | `--in <FILE>` + `# FILE: a file holding the ms1 card` |
 | `StdinMulti` (`ms combine` shares) | typed | `ms combine -- -` + `# stdin: paste each share on its own line, then Ctrl-D` (R2 Nm9) |
 | `StdinMulti` | `$S1`, `$S2`, … | `printf '%s\n' "$S1" "$S2" \| ms combine -- -` (R2 Nm9) |
 
@@ -679,7 +681,7 @@ Multi-line typed values (R3 Nm11): `'mid\nline'`: argv-exact 74db797b, `read` re
 |---|---|
 | `C1-dash`, `C1-env-unset`, `C1-env-empty`, `C1-bad-name`, `C1-reserved-name` | §A3a (reserved: any field; empty: judged on the target) |
 | `nul-in-value` | any value holding NUL, on every OS |
-| `value-looks-like-a-channel` | every path: under NFKC, Cc/Cf removal, whitespace strip and case-fold, the value equals `-` or starts with `@env` (R4 NI8; replaces fold 3's `value-is-a-channel-spelling`) |
+| `value-looks-like-a-channel` | every path: under NFKC, Cc/Cf removal, whitespace strip and case-fold, the value equals `-` or starts with `@env` or `@fd:` (R4 NI8; replaces fold 3's `value-is-a-channel-spelling`) |
 | `value-ends-in-newline` | every path: the target's last byte is CR or LF (R4 NI9) |
 | `secret-field-linux-only` | an OS outside `private_channels_on`, any secret source (policy P1/P3; replaces the deleted interim path and its `value-starts-with-dash`) |
 | `stdin-field-linux-only` | the same, for a `stdin_secret` verb's field (Decision B1) |
@@ -689,7 +691,7 @@ Multi-line typed values (R3 Nm11): `'mid\nline'`: argv-exact 74db797b, `read` re
 | `value-not-byte-exact` | a non-clean value on an input whose channels are all lenient (§A3c) |
 | `no-channel-on-platform` / `fd-not-on-platform` | §A6 |
 | `two-stdin`, `no-channel-left` | §A4.3 |
-| `pipe-failed`, `payload-too-large` | pipe creation fails; a pipe payload over 4096 bytes |
+| `pipe-failed`, `payload-too-large` | the pipe or socket cannot be made; an fd payload over 4096 bytes |
 | `invalid-public-input` | a public node field (`--from xpub=`, `fingerprint`, `path`, `mk1`, `address`) or a public slot row whose text does not parse as its declared type, on Run and on Copy. The text of a public field goes on argv, so a private phrase left under a public label must never reach it; the refusal names the field, never its text, and the Copy preview reads "Hidden until the public field is valid". The same test decides what `state.json` keeps (`secrets::public_composite_value`, `SlotRow::valid_public_value`): an unparsed public value is not saved, and a draft saved before this check is rewritten when it is opened. Accepted spellings follow the pinned toolkit's `convert --from` (SLIP-0132 `ypub`/`zpub`/`upub`/`vpub` and their capitals, `-` and `,` grouping in an mk1 card), pinned by `tests/codex_gui_public_composite_differential.rs`. `refusals.json`/`refusals.txt` record the CLIs' own measured refusals and carry no GUI planner code, so they do not change. |
 
 ### A9. Testing: every secret reaches exactly the flag the user filled, as the exact bytes
@@ -707,9 +709,9 @@ Multi-line typed values (R3 Nm11): `'mid\nline'`: argv-exact 74db797b, `read` re
     - env names are unique, with at most one stdin.
   - **C1 legs:** all seven refusal spellings on every source on **all three OSes** (1470 legs). A crash under a mutation is an assertion failure here (`refusal()` catches it), never an uncaught exception.
   - **Resolution:** under both rules, and **per input** with the derived `cli_env_rule` (R3 NI7). No input may be `UNKNOWN`.
-  - **Pass-through guard.**
+  - **Pass-through guard,** for the reserved names and for `@fd:N`.
   - **Off Linux:** no plan exists for any shape on macOS or Windows (`secret-field-linux-only`), and no Linux plan carries `--allow-argv-secret` (policy P1/P3).
-  - **NI8 (R4):** every one of the 21 lookalike spellings, held by the user's variable, is refused on every path and every OS (4347 legs). Every re-read spelling in the measured `reinterpret.json` must be inside the predicate (consistency). Ordinary secrets (`--`, `-leading`, `pass@env:X`, …) are not refused.
+  - **NI8 (R4):** every one of the 28 lookalike spellings, held by the user's variable, is refused on every path and every OS (5796 legs). Every re-read spelling in the measured `reinterpret.json` must be inside the predicate (consistency). Ordinary secrets (`--`, `-leading`, `pass@env:X`, …) are not refused.
   - **NI9 (R4):** a target ending in CR or LF is refused on every path under both rules. `pw\n` under strip-one plans.
   - **Refusals:** empty-after-rule, and `nul-in-value` on every OS.
   - **Identity:** `measured_with.json`'s pinned tags equal `pinned-upstream.toml`, with a sha256 recorded (checked against the binaries in T4).
@@ -723,7 +725,7 @@ Multi-line typed values (R3 Nm11): `'mid\nline'`: argv-exact 74db797b, `read` re
   - **Baseline:** every plannable shape through the real runner equals the argv baseline, with its effect line. A shape's `expect` field is informational; a plan must pass, and a refusal is always safe.
   - **Swap leg:** every source pair swapped must differ from the baseline, except the 4 symmetric pairs.
   - **NI1 leg:** each source typed as `@env:USER_SECRET`, run through the **whole shared corpus** (21 variants), must equal the oracle. Variants the decisions refuse are counted as refused, and a refusal is always safe.
-  - **NC1 leg (R2, R3 NI5, R4 NI8):** the variable holds each of the 21 lookalike spellings. The Linux plan is executed whenever it plans. Each must equal the oracle, must **never** be `$OTHER`'s wallet, and must be refused by the lookalike predicate; any other outcome is red.
+  - **NC1 leg (R2, R3 NI5, R4 NI8):** the variable holds each of the 28 lookalike spellings. The Linux plan is executed whenever it plans. Each must equal the oracle, must **never** be `$OTHER`'s wallet, and must be refused by the lookalike predicate; any other outcome is red.
   - **Nm13 leg:** typed `-leading`, `--help` and `-lead  ` must equal the oracle. Where there is no oracle, the run must **fail closed or equal the `--flag=VALUE` argv run** (R4 N5).
 - **T4: derived-data gate** (`regen_check.py`, CI; R3 shape change):
   - the installed binaries for the pinned tags must match `measured_with.json` by **sha256**;

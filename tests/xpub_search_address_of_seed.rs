@@ -720,8 +720,6 @@ fn mnemonic_bin() -> Option<String> {
 /// private channel. Skipped when no `mnemonic` binary is reachable.
 #[test]
 fn aos_form_built_plans_run_against_the_binary() {
-    use std::io::Write;
-    use std::process::{Command, Stdio};
     let Some(bin) = mnemonic_bin() else {
         eprintln!("skip: no mnemonic binary");
         return;
@@ -771,7 +769,7 @@ fn aos_form_built_plans_run_against_the_binary() {
         vec!["seed 0 (73c5da0a)", "seed 1 (3f635a63)"],
     ));
     for (label, state, expect) in &cases {
-        let p = plan(
+        let mut p = plan(
             &schema::mnemonic::SCHEMA,
             sub(),
             state,
@@ -779,29 +777,11 @@ fn aos_form_built_plans_run_against_the_binary() {
             "linux",
         )
         .unwrap_or_else(|e| panic!("{label}: refused {}", e.code));
-        assert!(
-            p.fds.is_empty(),
-            "{label}: stdin/env plan expected"
-        );
-        let mut cmd = Command::new(&bin);
-        cmd.args(&p.argv[1..])
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped());
-        for (k, v) in &p.env {
-            cmd.env(k, v.as_str());
-        }
-        let mut child = cmd.spawn().expect("spawn mnemonic");
-        {
-            let mut stdin = child.stdin.take().unwrap();
-            if let Some(b) = &p.stdin {
-                stdin.write_all(b).unwrap();
-            }
-        }
-        let out = child.wait_with_output().unwrap();
+        p.argv[0] = bin.clone();
+        let out = mnemonic_gui::runner::run_plan(&p).expect("spawn mnemonic");
         let stdout = String::from_utf8_lossy(&out.stdout);
         let stderr = String::from_utf8_lossy(&out.stderr);
-        assert_eq!(out.status.code(), Some(0), "{label}: {stderr}");
+        assert_eq!(out.exit_code, Some(0), "{label}: {stderr}");
         for e in expect {
             assert!(stdout.contains(e), "{label}: expected {e:?} in\n{stdout}");
         }

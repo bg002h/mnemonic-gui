@@ -302,6 +302,10 @@ fn render(plan: &RunPlan, table: &ChannelTable, flavor: ShellFlavor) -> CopyStat
                         .push("# stdin: paste each share on its own line, then Ctrl-D".to_string()),
                 }
             }
+            ChannelKind::FdRef => {
+                // `Policy::for_copy` plans without it.
+                return CopyState::Disabled("no Copy spelling for this input".into());
+            }
             ChannelKind::FileFlag | ChannelKind::InFile => {
                 files += 1;
                 let ph = if files == 1 {
