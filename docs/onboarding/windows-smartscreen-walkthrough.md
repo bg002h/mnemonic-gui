@@ -37,6 +37,12 @@ checksum file's signature:
 minisign -Vm SHA256SUMS -P RWRUl0DYNI0r72HYC0ou+T/7pHEf0km3a8RWHwqGwZmIEMWtiSd4k0B5
 ```
 
+**Look at the version too.** `minisign` prints a line
+`Trusted comment: mnemonic-gui mnemonic-gui-v<ver> SHA256SUMS`. Check
+that `<ver>` is the release you meant to download. Every signed release uses the
+same key, so an older one offered in its place passes this command. If the line
+names another version, or none, do not use the files.
+
 Then compare the archive's hash with its line in `SHA256SUMS`:
 
 ```powershell

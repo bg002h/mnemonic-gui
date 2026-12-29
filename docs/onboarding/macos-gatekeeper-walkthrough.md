@@ -53,6 +53,12 @@ minisign -Vm SHA256SUMS -P RWRUl0DYNI0r72HYC0ou+T/7pHEf0km3a8RWHwqGwZmIEMWtiSd4k
 shasum -a 256 -c SHA256SUMS --ignore-missing
 ```
 
+**Look at the version too.** `minisign` prints a line
+`Trusted comment: mnemonic-gui mnemonic-gui-v<ver> SHA256SUMS`. Check
+that `<ver>` is the release you meant to download. Every signed release uses the
+same key, so an older one offered in its place passes both commands. If the line
+names another version, or none, do not use the files.
+
 The first command proves who published the checksums; the second that your
 archive (for example `mnemonic-gui-v0.63.1-aarch64-macos.tar.gz`) matches
 them. Verify before the first launch: the Gatekeeper steps above only tell
