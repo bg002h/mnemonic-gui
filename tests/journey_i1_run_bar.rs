@@ -53,6 +53,7 @@ fn result(out: String) -> RunResult {
         exit_scheme: mnemonic_gui::exit_badge::CodeScheme::Bits,
         stdout: out.into_bytes(),
         stderr: Vec::new(),
+        notes: Vec::new(),
     }
 }
 

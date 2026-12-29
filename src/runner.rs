@@ -37,6 +37,10 @@ pub struct RunResult {
     pub exit_scheme: crate::exit_badge::CodeScheme,
     pub stdout: Vec<u8>,
     pub stderr: Vec<u8>,
+    /// What the window itself has to say about this run, shown under the
+    /// exit line. It never holds a secret. No note is no proof that the
+    /// program read all of its input: a short text fits in the pipe.
+    pub notes: Vec<String>,
 }
 
 /// The capture holds argv, stdout and stderr, any of which may carry a
@@ -268,6 +272,7 @@ where
         exit_scheme: unchecked_scheme(),
         stdout: output.stdout,
         stderr: output.stderr,
+        notes: Vec::new(),
     };
 
     match exit_code {
@@ -457,6 +462,7 @@ fn run_plan_program(
         exit_scheme: unchecked_scheme(),
         stdout: output.stdout,
         stderr: output.stderr,
+        notes: Vec::new(),
     })
 }
 

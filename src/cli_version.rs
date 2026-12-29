@@ -97,6 +97,21 @@ pub fn check_reported(pinned: &str, reported: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// What stands under the result of a program newer than the pinned one: the
+/// forms leave out a value that equals the pinned program's default.
+pub fn newer_note(pinned: &str, reported: &str) -> Option<String> {
+    let (name, want) = parsed_line(pinned)?;
+    let (got_name, got) = parsed_line(reported)?;
+    (got_name == name && got.version.cmp_precedence(&want.version).is_gt()).then(|| {
+        format!(
+            "This `{name}` is version {}, newer than the {} that this window was made for. \
+             Where the two differ, the result can be another one than the form shows. \
+             Check it. If there is a newer mnemonic-gui, install it.",
+            got.token, want.token
+        )
+    })
+}
+
 /// The user-facing refusal: `reason` plus how this GUI sends a secret (the
 /// private channels of Linux, the only OS that runs a secret, policy P1/P3), a
 /// warning that the Copy command is not safe with this binary either (it

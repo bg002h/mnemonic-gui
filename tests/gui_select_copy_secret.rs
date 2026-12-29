@@ -45,6 +45,7 @@ fn window_with(argv: &[&str], stdout: &str, stderr: &str) -> Window {
         exit_scheme: mnemonic_gui::exit_badge::CodeScheme::Bits,
         stdout: stdout.as_bytes().to_vec(),
         stderr: stderr.as_bytes().to_vec(),
+        notes: Vec::new(),
     });
     let mut h = Harness::builder()
         .with_size(egui::Vec2::new(1600.0, 2400.0))
