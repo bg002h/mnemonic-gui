@@ -625,7 +625,7 @@ It is pinned against `fixtures/ci/`:
 
 **`fd_channel_on`** (today `["linux"]`) is separate. Even after macOS's flip, the three fd shapes refuse there (`fd-not-on-platform`) until a macOS measurement adds it. Windows has no `/dev/fd`, and there are **no temp files** (Q3).
 
-**Sockets.** stdin and every `@fd:N` are a `UnixStream::pair()`, written and closed as below. A descriptor that argv names by its path (`/dev/fd/N`) stays a pipe, because the CLI has to open it.
+**Sockets.** stdin and every `@fd:N` are a `UnixStream::pair()`. An `@fd:N` is written and closed as below; stdin is written after the start and then closed. A descriptor that argv names by its path (`/dev/fd/N`) stays a pipe, because the CLI has to open it.
 
 **Pipe mechanics** (R0 M4):
 - create the pipe with `pipe2(O_CLOEXEC)`;
