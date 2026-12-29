@@ -9,8 +9,10 @@ use egui_kittest::Harness;
 use mnemonic_gui::app::{AppState, CliTab};
 use mnemonic_gui::app_window::MnemonicGuiApp;
 use mnemonic_gui::cli_version::{newer_note, pinned_version_for};
+use mnemonic_gui::form::channels::RunPlan;
 use mnemonic_gui::path_detect::Detected;
 use mnemonic_gui::persistence::PersistedState;
+use mnemonic_gui::runner::{run_plan, RunResult};
 use mnemonic_gui::schema::FormState;
 
 const CARD: [&str; 2] = [
@@ -104,4 +106,34 @@ fn a_newer_program_is_named_under_the_result() {
 fn the_pinned_program_gets_no_note() {
     let h = md_decode(pinned_version_for("md").unwrap(), true);
     assert_eq!(notes(&h), Vec::<String>::new());
+}
+
+/// Run `argv` with 1 MiB, far more than a pipe holds, on stdin.
+fn fed(argv: &[&str]) -> RunResult {
+    let mut plan = RunPlan::plain(argv.iter().map(|a| a.to_string()).collect());
+    plan.stdin = Some(zeroize::Zeroizing::new(vec![b'x'; 1024 * 1024]));
+    run_plan(&plan).expect("a failed write is not an error")
+}
+
+#[test]
+fn an_unread_secret_is_said() {
+    if !std::path::Path::new("/bin/true").exists() {
+        return;
+    }
+    let r = fed(&["/bin/true"]);
+    assert_eq!(r.exit_code, Some(0));
+    assert_eq!(r.notes.len(), 1, "{:?}", r.notes);
+    let note = &r.notes[0];
+    assert!(
+        note.starts_with("`/bin/true` stopped reading before this window had sent everything ("),
+        "{note}"
+    );
+    assert!(!note.contains("xxx"), "the note holds the input");
+}
+
+#[test]
+fn a_secret_that_was_read_gives_no_note() {
+    let r = fed(&["/bin/sh", "-c", "/bin/cat >/dev/null"]);
+    assert_eq!(r.exit_code, Some(0));
+    assert_eq!(r.notes, Vec::<String>::new());
 }
