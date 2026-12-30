@@ -2,7 +2,7 @@
  "mnemonic": {
   "pinned_tag": "mnemonic-toolkit-v0.117.0",
   "version": "0.117.0",
-  "sha256": "28ce132fd0d67b0032a4f3ecf6b8c9b840120e9f5dd17292f26c4c8a357e3f1f"
+  "sha256": "5191191fedfb8113cf13f9acc49e4895bb28064a4dfc4957f92c262a0880f677"
  },
  "md": {
   "pinned_tag": "descriptor-mnemonic-md-cli-v0.28.0",

@@ -153,7 +153,7 @@ jobs:
       # binary's sha256 against the cache.
       - name: install-pinned-release-binaries
         env:
-          INSTALLER_SHA: d49f7dc5eb8afa533e250f6058d66b13ccfa5b53
+          INSTALLER_SHA: dbce42bf29840162905cfafc67db2dd6a2f051e6
         run: |
           curl -fsSL --proto '=https' --tlsv1.2 \
             "https://raw.githubusercontent.com/bg002h/mnemonic-toolkit/$INSTALLER_SHA/scripts/install.sh" \

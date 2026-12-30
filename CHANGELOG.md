@@ -5,7 +5,7 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 
 ## Unreleased
 
-## mnemonic-gui [0.76.0] — DATE
+## mnemonic-gui [0.76.0] — 2026-12-31
 
 **Check these if you used 0.75.0 or an earlier version:**
 
