@@ -28,7 +28,7 @@ const NO_SEED: &str = "There is no seed file yet. The ? button says how to make 
 const SEED_IN_RAM: &str = "The seed file is there, in RAM only.";
 const SWAP_NOTICE: &str = "This program could not switch swap off for itself. When memory runs short, the seed could reach the disk from its memory. To prevent that, run: sudo swapoff -a";
 const DONE: &str = "Done. The cards are made and checked, and the wallet files are written.";
-const USE_CORE: &str = "To use it, make a new wallet in Bitcoin Core with private keys disabled, then give it the text of this file with the command importdescriptors.";
+const COPY_CORE: &str = "Copy the command for Bitcoin Core's console";
 const USE_SPARROW: &str = "To use it, choose File > Import Wallet in Sparrow.";
 const WATCH_ONLY: &str = "Neither file holds the seed. Whoever has one can see all your addresses and amounts, but cannot spend.";
 const SEED_CARD: &str = "Seed card (ms1): whoever has it can spend everything";
@@ -103,6 +103,30 @@ fn what_it_makes(seed_file: &Path) -> String {
         "Mainnet, native segwit, one signature, account 0, no passphrase. Seed from {}.",
         seed_file.display()
     )
+}
+
+/// The line under the wallet file for Bitcoin Core. The terminal command is
+/// for bash, zsh and fish; the button runs on Linux only.
+fn use_core(file: &Path) -> String {
+    format!(
+        "To use it, make a new wallet in Bitcoin Core with private keys disabled. Then paste the copied command in Window > Console, with that wallet chosen. In a terminal it is: bitcoin-cli -rpcwallet=NAME importdescriptors \"$(cat {})\"",
+        shell_word(file)
+    )
+}
+
+/// `path` as one word in bash, zsh and fish. A `'` and a `\` stand outside the
+/// quotes, since fish reads a `\` inside them as an escape.
+fn shell_word(path: &Path) -> String {
+    let mut word = String::from("'");
+    for c in path.display().to_string().chars() {
+        if c == '\'' || c == '\\' {
+            word.extend(['\'', '\\', c, '\'']);
+        } else {
+            word.push(c);
+        }
+    }
+    word.push('\'');
+    word
 }
 
 /// The group above the `bundle` form.
@@ -260,8 +284,13 @@ pub fn show_outcome(
         }
     }
     if let Some(files) = &outcome.files {
-        ui.label(format!("Wallet file for Bitcoin Core: {}", files.core.display()));
-        ui.label(USE_CORE);
+        ui.horizontal_wrapped(|ui| {
+            ui.label(format!("Wallet file for Bitcoin Core: {}", files.core.display()));
+            if ui.button(COPY_CORE).clicked() {
+                ui.ctx().copy_text(files.console.clone());
+            }
+        });
+        ui.label(use_core(&files.core));
         ui.label(format!("Wallet file for Sparrow: {}", files.sparrow.display()));
         ui.label(USE_SPARROW);
         ui.label(WATCH_ONLY);
