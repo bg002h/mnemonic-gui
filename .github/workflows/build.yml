@@ -7,9 +7,10 @@ on:
   schedule:
     - cron: '30 8 * * *'
   # A NON-PUBLISHING release rehearsal: every target builds and packages, the
-  # `release` job writes SHA256SUMS and minisign-signs + verifies it, and only
-  # the `github-release` step (tag-only) is skipped, so a dispatch proves the
-  # signing secret works without creating a release.
+  # `release` job writes SHA256SUMS, then minisign-signs + verifies a short note
+  # that names no program, and the `github-release` step (tag-only) is skipped.
+  # So a dispatch from a branch proves the signing secret works without creating a
+  # release. One started from a release tag publishes to that release.
   workflow_dispatch:
     inputs:
       full:
@@ -24,6 +25,15 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
   cancel-in-progress: false
 
+# Read-only unless a job says otherwise; only `release` writes.
+permissions:
+  contents: read
+
+env:
+  # The Rust version of every job but `msrv`, so a release is built with a
+  # version chosen here and not with whatever is newest that day.
+  RUST_TOOLCHAIN: '1.101.0'
+
 jobs:
   clippy:
     # v0.10.0 cycle (FOLLOWUP `clippy-test-target-cleanup`): dedicated
@@ -34,15 +44,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: release workflow names outside software by commit or version
+        run: |
+          bash ci/release-pins.test.sh
+          bash ci/release-pins.sh Cross.toml .github/workflows/build.yml
+
+      - name: a trial of the release signs no program
+        run: |
+          sudo apt-get update && sudo apt-get install -y minisign python3-yaml
+          python3 -I ci/release-signing.test.py mnemonic-gui mnemonic-gui-v .github/workflows/build.yml
 
       - name: install-rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-09
         with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
           components: clippy
 
       - name: cargo-cache
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: cargo clippy --all-targets -- -D warnings
         run: cargo clippy --all-targets -- -D warnings
@@ -62,15 +83,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: install-rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-09
         with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
           components: clippy
 
       - name: cargo-cache
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: cargo build --no-default-features
         run: cargo build -p mnemonic-gui --no-default-features
@@ -81,25 +103,27 @@ jobs:
   msrv:
     # gui-msrv-ci-tested-invariant: compile-at-MSRV gate. Cargo.toml declares
     # `rust-version = "1.88"` (the binding floor is `image@0.25.10`, whose
-    # rust_version is 1.88.0); the @stable clippy/build jobs never prove the
+    # rust_version is 1.88.0); the clippy/build jobs (RUST_TOOLCHAIN) never prove the
     # crate actually builds at that floor. This job pins the toolchain to
     # 1.88.0 and runs `cargo check --locked` so the declared MSRV is an
     # ENFORCED invariant, not an un-tested assertion. `--locked` is required:
     # it checks the committed lockfile's graph, so an unlocked re-resolve
     # cannot pull a newer-MSRV dep and mask drift.
     # NOTE: bumping the MSRV is a 2-site edit — Cargo.toml `rust-version`
-    # AND the `@1.88.0` pin below must move together.
+    # AND the `toolchain: '1.88.0'` line below must move together.
     name: msrv (1.88.0)
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: install-rust-1.88.0
-        uses: dtolnay/rust-toolchain@1.88.0
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-09
+        with:
+          toolchain: '1.88.0'
 
       - name: cargo-cache
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: cargo check --locked
         run: cargo check --locked
@@ -132,7 +156,7 @@ jobs:
       GUI_SNAPSHOTS: "1"
       WGPU_BACKEND: vulkan
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: install-lavapipe
         # mesa-vulkan-drivers on noble ships the lavapipe software Vulkan
@@ -145,10 +169,12 @@ jobs:
           sudo apt-get install -y mesa-vulkan-drivers
 
       - name: install-rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-09
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
 
       - name: cargo-cache
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: snapshot-suite
         run: GUI_SNAPSHOTS=1 cargo test --test gui_form_snapshots -- --nocapture
@@ -163,7 +189,7 @@ jobs:
 
       - name: upload-diffs
         if: failure()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
           name: snapshot-diffs-${{ github.run_id }}-${{ github.run_attempt }}
           path: tests/snapshots/**/*.diff.png
@@ -208,7 +234,7 @@ jobs:
       GUI_TUTORIAL_SNAPSHOTS: "1"
       WGPU_BACKEND: vulkan
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: install-lavapipe
         # Same software-Vulkan driver the `snapshots` job pins — the CPU adapter
@@ -219,10 +245,12 @@ jobs:
           sudo apt-get install -y mesa-vulkan-drivers
 
       - name: install-rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-09
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
 
       - name: cargo-cache
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: parse-pinned-upstream
         # Single source of truth for the pinned toolkit tag: pinned-upstream.toml
@@ -279,7 +307,7 @@ jobs:
 
       - name: upload-diffs
         if: failure()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
           name: tutorial-snapshot-diffs-${{ github.run_id }}-${{ github.run_attempt }}
           path: tests/snapshots/tutorial/**/*.diff.png
@@ -313,7 +341,7 @@ jobs:
         # Linux build that cannot open a window.
         include: [{"target": "x86_64-unknown-linux-gnu", "runner": "ubuntu-latest", "artifact_suffix": "x86_64-linux.tar.gz", "cross": true}, {"target": "aarch64-unknown-linux-gnu", "runner": "ubuntu-latest", "artifact_suffix": "aarch64-linux.tar.gz", "cross": true}]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: compute-version
         shell: bash
@@ -330,20 +358,24 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: install-rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-09
         with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
           targets: ${{ matrix.target }}
 
+      # What a tag or a dispatch builds is released or signed: compile it from
+      # source, not from another run's cache.
       - name: cargo-cache
-        uses: Swatinem/rust-cache@v2
+        if: ${{ !startsWith(github.ref, 'refs/tags/') && github.event_name != 'workflow_dispatch' }}
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: install-cross
         if: ${{ matrix.cross }}
-        run: cargo install --locked cross
+        run: cargo install cross --locked --version 0.2.5
 
       - name: build-cross
         if: ${{ matrix.cross }}
-        run: cross build --release --target ${{ matrix.target }}
+        run: cross build --locked --release --target ${{ matrix.target }}
 
       - name: glibc-floor
         # F-679: the gnu assets must start on RHEL 9 (glibc 2.34), Ubuntu 22.04
@@ -396,7 +428,7 @@ jobs:
 
       - name: upload-artifact
         if: startsWith(github.ref, 'refs/tags/mnemonic-gui-v') || github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
           name: mnemonic-gui-${{ env.VERSION }}-${{ matrix.artifact_suffix }}
           path: dist/mnemonic-gui-${{ env.VERSION }}-${{ matrix.artifact_suffix }}
@@ -430,7 +462,7 @@ jobs:
         # fails a Linux build that cannot open a window.
         include: [{"target": "x86_64-pc-windows-msvc", "runner": "windows-latest", "artifact_suffix": "x86_64-windows.zip", "cross": false}, {"target": "x86_64-apple-darwin", "runner": "macos-latest", "artifact_suffix": "x86_64-macos.tar.gz", "cross": false}, {"target": "aarch64-apple-darwin", "runner": "macos-latest", "artifact_suffix": "aarch64-macos.tar.gz", "cross": false}]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: compute-version
         shell: bash
@@ -447,24 +479,28 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: install-rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-09
         with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
           targets: ${{ matrix.target }}
 
+      # What a tag or a dispatch builds is released or signed: compile it from
+      # source, not from another run's cache.
       - name: cargo-cache
-        uses: Swatinem/rust-cache@v2
+        if: ${{ !startsWith(github.ref, 'refs/tags/') && github.event_name != 'workflow_dispatch' }}
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: install-cross
         if: ${{ matrix.cross }}
-        run: cargo install --locked cross
+        run: cargo install cross --locked --version 0.2.5
 
       - name: build-native
         if: ${{ !matrix.cross }}
-        run: cargo build --release --target ${{ matrix.target }}
+        run: cargo build --locked --release --target ${{ matrix.target }}
 
       - name: build-cross
         if: ${{ matrix.cross }}
-        run: cross build --release --target ${{ matrix.target }}
+        run: cross build --locked --release --target ${{ matrix.target }}
 
       - name: Check Windows secret file handling
         if: startsWith(matrix.runner, 'windows')
@@ -505,7 +541,7 @@ jobs:
 
       - name: upload-artifact
         if: startsWith(github.ref, 'refs/tags/mnemonic-gui-v') || github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
           name: mnemonic-gui-${{ env.VERSION }}-${{ matrix.artifact_suffix }}
           path: dist/mnemonic-gui-${{ env.VERSION }}-${{ matrix.artifact_suffix }}
@@ -519,50 +555,57 @@ jobs:
       contents: write
     steps:
       - name: download-artifacts
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
         with:
+          pattern: mnemonic-gui-*
           path: artifacts
+          merge-multiple: true
       - name: sha256sums
-        # Emit ONE combined SHA256SUMS over every release tarball (gnu + darwin +
+        # Emit ONE combined SHA256SUMS over every release archive (linux + macos +
         # windows), so an air-gapped user can verify a downloaded blob
-        # out-of-band — the integrity material the static custody binaries need.
-        # `actions/download-artifact@v5` nests each artifact under
-        # `artifacts/<artifact-name>/`, and the GUI artifact name ENDS in
-        # `.tar.gz` / `.zip`, so a naive `find . -name "*.tar.gz" | xargs
-        # sha256sum` would hit the WRAPPER DIRECTORIES (`Is a directory` hard
-        # fail under set -e) and emit nested `dir/file` paths. The find filter
-        # matches BOTH `*.tar.gz` (gnu + darwin) AND `*.zip` (windows) so
-        # EVERY published release asset is checksummed. `-type f` plus a
-        # per-file `cd` into the asset's directory makes each line carry the
-        # published BASENAME, so `sha256sum -c SHA256SUMS` passes against the
-        # flat downloaded asset. Written under `artifacts/` so the existing
-        # `files: artifacts/**/*` glob uploads it. *static + checksummed* — not
+        # out-of-band. The five names are written out: a missing archive, or a
+        # file that is not one of them, stops the job before anything is signed.
+        # Each line carries the published BASENAME, so `sha256sum -c SHA256SUMS`
+        # passes against the flat downloaded asset. *checksummed*, not
         # bit-for-bit reproducible.
         shell: bash
+        env:
+          REF_NAME: ${{ github.ref_name }}
         run: |
           set -euo pipefail
+          # As in the `compute-version` step of the build jobs.
+          VERSION="${REF_NAME#mnemonic-gui-}"
+          VERSION="${VERSION//\//-}"
           cd artifacts
-          find . -type f \( -name "*.tar.gz" -o -name "*.zip" \) | while read -r f; do
-            ( cd "$(dirname "$f")" && sha256sum "$(basename "$f")" )
-          done | sort -k2 > SHA256SUMS
+          want="$(for s in aarch64-linux.tar.gz aarch64-macos.tar.gz x86_64-linux.tar.gz x86_64-macos.tar.gz x86_64-windows.zip; do
+            echo "mnemonic-gui-${VERSION}-${s}"
+          done)"
+          have="$(find . -mindepth 1 -printf '%P\n' | LC_ALL=C sort)"
+          if [ "$have" != "$want" ]; then
+            echo "::error::the build jobs did not hand over exactly the five archives; nothing is signed or published"
+            printf 'expected:\n%s\nfound:\n%s\n' "$want" "$have"
+            exit 1
+          fi
+          printf '%s\n' "$want" | xargs sha256sum > SHA256SUMS
           cat SHA256SUMS
       # minisign SHA256SUMS with the constellation release key (the one every
       # m-format repo signs with) and VERIFY it against the pinned public key
-      # before anything is published. Written as artifacts/SHA256SUMS.minisig,
-      # so the `files: artifacts/**/*` glob below publishes it.
+      # before anything is published. Written as artifacts/SHA256SUMS.minisig;
+      # `github-release` below publishes it.
       #   release tag : secret missing, or sign/verify failing -> job FAILS
       #                 before github-release, so nothing is published
-      #   dispatch    : secret present -> sign + verify, publish nothing
+      #   dispatch    : secret present -> sign + verify REHEARSAL.txt, publish nothing
       #                 secret missing -> warning, unsigned, publish nothing
       - name: install-minisign
         run: sudo apt-get update -qq && sudo apt-get install -y -qq minisign
-      - name: sign-sha256sums
+      - name: sign-with-minisign
         id: sign
         env:
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
           MINISIGN_PASSWORD: ${{ secrets.MINISIGN_SECRET_KEY_PASSWORD }}
           IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/mnemonic-gui-v') }}
           REF_NAME: ${{ github.ref_name }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
           cd artifacts
@@ -576,46 +619,79 @@ jobs:
             echo "signed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          # Only a tag's checksums are signed. A rehearsal signs a note that names no
+          # program: it proves the key, the password and the pinned public key, and no
+          # program that was not released gets a signature.
+          if [ "$IS_RELEASE" = "true" ]; then
+            FILE="SHA256SUMS"
+            COMMENT="mnemonic-gui ${REF_NAME} SHA256SUMS"
+          else
+            FILE="REHEARSAL.txt"
+            COMMENT="mnemonic-gui REHEARSAL, not a release"
+            {
+              echo "This is a rehearsal of the signing step. It is not a release, and it"
+              echo "vouches for no program."
+              echo "commit ${GITHUB_SHA}"
+              echo "run ${RUN}"
+            } > "$FILE"
+          fi
           before="$(sha256sum SHA256SUMS)"
           KEYFILE="$(mktemp)"
           trap 'rm -f "$KEYFILE"' EXIT
           printf '%s\n' "$MINISIGN_SECRET_KEY" > "$KEYFILE"
           if ! printf '%s\n' "$MINISIGN_PASSWORD" | \
-               minisign -S -s "$KEYFILE" -m SHA256SUMS -t "mnemonic-gui ${REF_NAME} SHA256SUMS"; then
+               minisign -S -s "$KEYFILE" -m "$FILE" -t "$COMMENT"; then
             [ -n "$MINISIGN_PASSWORD" ] || echo "::error::MINISIGN_SECRET_KEY_PASSWORD is empty; the key is password-protected, so it cannot sign until that secret is set."
-            echo "::error::minisign could not sign SHA256SUMS"
+            echo "::error::minisign could not sign $FILE"
             exit 1
           fi
           rm -f "$KEYFILE"
           [ "$before" = "$(sha256sum SHA256SUMS)" ] || { echo "::error::signing changed SHA256SUMS"; exit 1; }
+          echo "file=$FILE" >> "$GITHUB_OUTPUT"
           echo "signed=true" >> "$GITHUB_OUTPUT"
       - name: verify-signature
         if: steps.sign.outputs.signed == 'true'
         env:
           MINISIGN_PUBKEY: 'RWRUl0DYNI0r72HYC0ou+T/7pHEf0km3a8RWHwqGwZmIEMWtiSd4k0B5'
+          FILE: ${{ steps.sign.outputs.file }}
         run: |
           set -euo pipefail
-          minisign -Vm artifacts/SHA256SUMS -P "$MINISIGN_PUBKEY"
+          minisign -Vm "artifacts/$FILE" -P "$MINISIGN_PUBKEY"
           echo "signature verified against pinned key $MINISIGN_PUBKEY"
       - name: dry-run-summary
         if: ${{ !startsWith(github.ref, 'refs/tags/mnemonic-gui-v') }}
         run: |
-          find artifacts -maxdepth 1 -type f -name 'SHA256SUMS*' -exec ls -l {} +
+          find artifacts -maxdepth 1 -type f \( -name 'SHA256SUMS*' -o -name 'REHEARSAL*' \) -exec ls -l {} +
           echo "dispatch rehearsal: signed=${{ steps.sign.outputs.signed }}; no release created, nothing published."
-      # A dispatch publishes nothing, but keeps the signed SHA256SUMS +
+      # A dispatch publishes nothing, but keeps the signed note and its
       # .minisig as a workflow artifact so a reviewer can verify a real
       # signature offline. (A tag runs the workflow AT THE TAGGED COMMIT: tag
       # only commits containing this signing step, or the old unsigned one runs.)
-      - name: dry-run-signed-sums-artifact
+      - name: dry-run-signed-note-artifact
         if: ${{ !startsWith(github.ref, 'refs/tags/mnemonic-gui-v') && steps.sign.outputs.signed == 'true' }}
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
-          name: signed-sums-dry-run
-          path: artifacts/SHA256SUMS*
+          name: signed-rehearsal
+          path: artifacts/REHEARSAL.txt*
           if-no-files-found: error
       - name: github-release
         if: startsWith(github.ref, 'refs/tags/mnemonic-gui-v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: artifacts/**/*
-          generate_release_notes: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        # Published with the runner's own gh. It makes a draft, uploads, then
+        # publishes. A release that is there already (the job run again) gets the
+        # files anew.
+        run: |
+          set -euo pipefail
+          files=(artifacts/mnemonic-gui-* artifacts/SHA256SUMS artifacts/SHA256SUMS.minisig)
+          for f in "${files[@]}"; do
+            [ -s "$f" ] || { echo "::error::$f is missing or empty; nothing is published"; exit 1; }
+          done
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" --clobber "${files[@]}"
+            gh release edit "$TAG" --draft=false
+          else
+            gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes "${files[@]}"
+          fi

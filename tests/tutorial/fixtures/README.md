@@ -1,5 +1,8 @@
 # Tutorial fixtures (`gui_example_tutorial` cycle)
 
+> **Not version 1 yet.** This software has not reached v1 and has not been
+> formally released. Backward compatibility and availability are not guaranteed.
+
 Byte-copies of the four tracked `.examples-build/` primitives from
 **mnemonic-toolkit `master@80c65ac9`** (the v0.75.0 tier), under their
 Examples-display names, per `SPEC_gui_example_tutorial.md` §3.1(c). These are
