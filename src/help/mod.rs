@@ -6,4 +6,5 @@
 //! P1.4 kittest cell both reach a single source of truth for the
 //! anchor scheme.
 
+pub mod seed_in_ram;
 pub mod url;

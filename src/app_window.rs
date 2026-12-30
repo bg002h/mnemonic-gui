@@ -30,6 +30,7 @@ use crate::form::invocation::{
 use crate::form::slot_editor::{SlotState, SlotSubkey};
 use crate::form::widget;
 use crate::help::url as help_url;
+use crate::one_click_view::{self, OneClick};
 use crate::path_detect::Detected;
 use crate::persistence::{self, PersistedState};
 use crate::runner::{self, PendingConfirm};
@@ -137,6 +138,8 @@ pub struct MnemonicGuiApp {
     load_registry: crate::form::secret_file::LoadRegistry,
     /// The cards that each tick on the wallet was given for (never saved).
     wallet_ticks: crate::form::wallet_tick::WalletTicks,
+    /// The one-click wallet and its result (never saved).
+    pub one_click: OneClick,
 }
 
 impl MnemonicGuiApp {
@@ -250,7 +253,9 @@ impl MnemonicGuiApp {
 
         install_signs(&cc.egui_ctx);
         let app_state = AppState::detect_all();
-        Self::new_headless(app_state, loaded, state_path)
+        let mut app = Self::new_headless(app_state, loaded, state_path);
+        app.one_click.check_swap = true;
+        app
     }
 
     /// Headless constructor. A supplied draft path is checked once (the pre-extraction
@@ -379,6 +384,7 @@ impl MnemonicGuiApp {
             window_position: loaded.window_position,
             load_registry: crate::form::secret_file::LoadRegistry::new(),
             wallet_ticks: Default::default(),
+            one_click: OneClick::new(),
         }
     }
 
@@ -663,7 +669,9 @@ impl MnemonicGuiApp {
         // ── Output panel (bottom) ────────────────────────────────────────
         let heights_before = self.heights;
         let room = ctx.available_rect().height();
-        let has_result = self.last_run.is_some() || self.last_run_error.is_some();
+        let has_result = self.last_run.is_some()
+            || self.last_run_error.is_some()
+            || self.one_click.outcome.is_some();
         let result_height = self.heights.result(room, has_result, self.result_height);
         egui::TopBottomPanel::bottom("output").exact_height(result_height).show(ctx, |ui| {
             // The divider: drag it, or double-click to give the height back
@@ -700,7 +708,9 @@ impl MnemonicGuiApp {
                 // codex-gui-output-private: drop the captured result on
                 // demand (RunResult's Drop zeroizes both streams); the reveal
                 // box and any pending Copy buffer reset with it.
-                if self.last_run.is_some() && ui.button("Clear result").clicked() {
+                if (self.last_run.is_some() || self.one_click.outcome.is_some())
+                    && ui.button("Clear result").clicked()
+                {
                     self.clear_result();
                 }
                 // v0.10.0 B.3 (D33): the v0.9.0 R7 action-bar
@@ -713,7 +723,9 @@ impl MnemonicGuiApp {
                 // deleted) and the related v0.10.0 cycle close.
             });
             // The bearer warning stays above the scrolling result.
-            if self.copy_warn.is_some() && self.last_run.is_some() {
+            if self.copy_warn.is_some()
+                && (self.last_run.is_some() || self.one_click.outcome.is_some())
+            {
                 let mut copy_now = false;
                 let mut cancel_copy = false;
                 ui.colored_label(
@@ -739,6 +751,13 @@ impl MnemonicGuiApp {
                 .id_salt(("result", self.result_no))
                 .auto_shrink([false, true])
                 .show(ui, |ui| {
+            if let Some(outcome) = &self.one_click.outcome {
+                let copy = one_click_view::show_outcome(ui, outcome, &mut self.reveal_output);
+                if copy.is_some() {
+                    self.copy_warn = copy;
+                    ctx.request_repaint();
+                }
+            }
             if let Some(ref err) = self.last_run_error {
                 ui.colored_label(egui::Color32::from_rgb(220, 60, 60), format!("subprocess error: {}", err));
             }
@@ -909,7 +928,7 @@ impl MnemonicGuiApp {
                 }
             } else if self.result_removed {
                 ui.colored_label(ui.visuals().warn_fg_color, RESULT_REMOVED);
-            } else {
+            } else if self.one_click.outcome.is_none() {
                 ui.label("(no run yet)");
             }
                 });
@@ -918,6 +937,9 @@ impl MnemonicGuiApp {
             self.heights.result_empty =
                 above + if has_result { line } else { shown.content_size.y } + 6.0;
         });
+
+        // A click on the one-click wallet's button in this frame.
+        let mut asked = None;
 
         // ── Central form ────────────────────────────────────────────────
         egui::CentralPanel::default().show(ctx, |ui| {
@@ -971,6 +993,12 @@ impl MnemonicGuiApp {
                 .get(&active_tab)
                 .cloned()
                 .unwrap_or_default();
+            // The one-click wallet stands on `mnemonic bundle` only, and its
+            // help window goes with it.
+            let one_click_here = active_tab == CliTab::Mnemonic && active_sub_name == "bundle";
+            if !one_click_here {
+                self.one_click.help_open = false;
+            }
             let sub = match sch
                 .subcommands
                 .iter()
@@ -1030,6 +1058,9 @@ impl MnemonicGuiApp {
                 .min_scrolled_height(0.0)
                 .max_height(form_most)
                 .show(ui, |ui| {
+                if one_click_here {
+                    asked = one_click_view::show(ui, &mut self.one_click);
+                }
                 // v0.32.0 (node-tree SPEC §2.2): the three-way mode
                 // selector at the top of the build-descriptor form
                 // (Generic / spec file · Archetype · Tree builder). The
@@ -1847,6 +1878,27 @@ impl MnemonicGuiApp {
             self.pending_paste_warn = true;
         }
 
+        // ── The one-click wallet ─────────────────────────────────────────
+        // One click runs, with no confirm window, on this thread.
+        if let Some(one_click_view::Asked::Run(job)) = asked {
+            crate::form::secret_widget::clear_revealed_field(ctx);
+            self.drop_questions();
+            self.stopped_run = None;
+            self.clear_result();
+            form_now = None; // the result belongs to no form
+            let program = match crate::path_detect::detect("mnemonic") {
+                Detected::Found(path) => Ok(path),
+                Detected::NotFound | Detected::Rejected(_) => Err(
+                    "`mnemonic` was not found on the search path. Nothing was run.".to_string(),
+                ),
+            };
+            self.one_click.outcome = Some(crate::one_click::run(&job, program));
+            self.one_click.run_ended();
+            self.result_no += 1;
+            ctx.request_repaint();
+        }
+        one_click_view::show_help(ctx, &mut self.one_click);
+
         // ── "Replace?" questions (Brian 2026-11-23 Q4) ───────────────────
         // One window per question, in form order. Replace goes on to the next
         // question, then to the Run; Go back drops the Run.
@@ -2100,6 +2152,7 @@ impl MnemonicGuiApp {
         self.last_run = None;
         self.last_run_error = None;
         self.result_of = None; // drops → scrub
+        self.one_click.outcome = None; // the ms1 is wiped on drop
         self.result_removed = false;
         self.reveal_output = false;
         self.copy_warn = None;

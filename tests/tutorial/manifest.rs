@@ -188,7 +188,8 @@ pub const MANIFEST: &[Step] = &[
             Drive::FlipSlotSubkey { anchor: "@", occ: 0, to: SlotSubkey::Phrase },
             Drive::TypeSlot { anchor: "@", occ: 0, subkey: SlotSubkey::Phrase, value: S0 },
         ],
-        scroll: &[],
+        // The one-click wallet's group stands above the form.
+        scroll: &[-600.0],
         runs: true,
         secret_modal: true,
         modal_shot: true,
@@ -268,7 +269,8 @@ pub const MANIFEST: &[Step] = &[
             Drive::FlipSlotSubkey { anchor: "@", occ: 2, to: SlotSubkey::Phrase },
             Drive::TypeSlot { anchor: "@", occ: 2, subkey: SlotSubkey::Phrase, value: S2 },
         ],
-        scroll: &[],
+        // The one-click wallet's group stands above the form.
+        scroll: &[-600.0],
         runs: true,
         secret_modal: true,
         // Pre-committed budget trim (ruling 4): keep ONE representative modal
