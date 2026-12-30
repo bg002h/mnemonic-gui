@@ -18,11 +18,13 @@ use mnemonic_gui::app_window::MnemonicGuiApp;
 use mnemonic_gui::form::path_picker::{install_path_picker, PathPicker, PickReply, PickRequest};
 use mnemonic_gui::form::secret_file::install_os_override;
 use mnemonic_gui::help::seed_in_ram::{Part, PARTS};
+use mnemonic_gui::one_click::{run, Job, Outcome};
 use mnemonic_gui::path_detect::Detected;
 use mnemonic_gui::persistence::PersistedState;
 use mnemonic_gui::runner::RunResult;
 use mnemonic_gui::schema::{FlagValue, FormState, PathDialog};
 use mnemonic_gui::seed_place::{look, SeedStatus};
+use serde_json::Value;
 
 mod one_click_common;
 use mnemonic_gui::form::slot_editor::{SlotRow, SlotState, SlotSubkey};
@@ -393,7 +395,7 @@ fn one_click_makes_the_wallet() {
         format!("First address: {ADDRESS}"),
         format!("Wallet file for Bitcoin Core: {}", core.display()),
         format!("Wallet file for Sparrow: {}", sparrow.display()),
-        "To use it, make a new wallet in Bitcoin Core with private keys disabled, then give it the text of this file with the command importdescriptors.".into(),
+        format!("To use it, make a new wallet in Bitcoin Core with private keys disabled. Then paste the copied command in Window > Console, with that wallet chosen. In a terminal it is: bitcoin-cli -rpcwallet=NAME importdescriptors \"$(cat '{}')\"", core.display()),
         "To use it, choose File > Import Wallet in Sparrow.".into(),
         "Neither file holds the seed. Whoever has one can see all your addresses and amounts, but cannot spend.".into(),
         "Key card (mk1)".into(),
@@ -469,4 +471,190 @@ fn one_click_makes_the_wallet() {
 
     a_double_click_runs_once(dir);
     the_button_closes_the_run_question(dir);
+}
+
+const COPY_CORE: &str = "Copy the command for Bitcoin Core's console";
+
+/// A good run of a stand-in under `dir`, its wallet files in `dir/<folder>`.
+/// No `PATH` is changed.
+fn good_run(dir: &Path, folder: &str) -> Outcome {
+    let program = dir.join("mnemonic");
+    std::os::unix::fs::symlink(script(), &program).unwrap();
+    fs::create_dir(dir.join(folder)).unwrap();
+    let seed_file = dir.join("seed.txt");
+    fs::write(&seed_file, format!("{ABANDON}\n")).unwrap();
+    fs::set_permissions(&seed_file, fs::Permissions::from_mode(0o600)).unwrap();
+    let put = |name: &str, text: String| fs::write(dir.join(name), text).unwrap();
+    let pinned = mnemonic_gui::schema::mnemonic::SCHEMA.pinned_version;
+    put("version.out", format!("{pinned}\n"));
+    put("bundle.out", bundle().to_string());
+    put("verify.out", checks().to_string());
+    put("core.out", restore(XPUB, core_payload(XPUB)).to_string());
+    put("sparrow.out", restore(XPUB, sparrow_payload(XPUB)).to_string());
+    let job = Job {
+        shown: look(&seed_file),
+        seed_file,
+        folder: dir.join(folder),
+    };
+    let out = run(&job, Ok(program));
+    assert_eq!(out.error, None);
+    out
+}
+
+/// The window on `bundle`, showing that result.
+fn window_with(dir: &Path, outcome: Outcome) -> Window {
+    let mut h = window(dir);
+    h.state_mut().one_click.outcome = Some(outcome);
+    h.run();
+    h
+}
+
+/// The argument of `importdescriptors` as Bitcoin Core's console reads it
+/// (`RPCConsole::RPCParseCommandLine`): in double quotes `\"` is `"`, `\\` is
+/// `\`, and a backslash before anything else stays.
+fn console_argument(command: &str) -> String {
+    let quoted = command
+        .strip_prefix("importdescriptors \"")
+        .unwrap_or_else(|| panic!("not the command: {command}"));
+    let mut argument = String::new();
+    let mut chars = quoted.chars();
+    loop {
+        match chars.next().expect("the quote is not closed") {
+            '"' => break,
+            '\\' => {
+                let next = chars.next().expect("a backslash at the end");
+                if next != '"' && next != '\\' {
+                    argument.push('\\');
+                }
+                argument.push(next);
+            }
+            c => argument.push(c),
+        }
+    }
+    assert_eq!(chars.as_str(), "", "text after the argument");
+    argument
+}
+
+#[test]
+fn the_console_button_copies_the_payload_of_the_wallet_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let outcome = good_run(dir.path(), "out");
+    let mut h = window_with(dir.path(), outcome);
+    let text = click_copy(&mut h, COPY_CORE).expect("nothing was copied");
+    assert!(!text.contains(['\n', '\r']), "more than one line: {text}");
+    let file =
+        fs::read_to_string(dir.path().join("out/one-click-wallet-bitcoin-core.json")).unwrap();
+    assert!(file.trim_end().contains('\n'), "the file should be of many lines");
+    let pasted: Value = serde_json::from_str(&console_argument(&text)).unwrap();
+    assert_eq!(pasted, serde_json::from_str::<Value>(&file).unwrap());
+    for private in ["prv", "ms1", "abandon"] {
+        assert!(!text.contains(private), "{private} in {text}");
+    }
+}
+
+#[test]
+fn the_console_button_is_there_only_with_wallet_files() {
+    let dir = tempfile::tempdir().unwrap();
+    let h = window(dir.path());
+    assert!(!has(&h, COPY_CORE), "before a run");
+    drop(h);
+    let outcome = good_run(dir.path(), "out");
+    let mut h = window_with(dir.path(), outcome);
+    assert!(has(&h, COPY_CORE), "after a good run");
+    click(&mut h, "Clear result");
+    assert!(!has(&h, COPY_CORE), "after the result is gone");
+    // A run that writes no file: the two files are there already.
+    let failed = run(
+        &Job {
+            seed_file: dir.path().join("seed.txt"),
+            folder: dir.path().join("out"),
+            shown: look(&dir.path().join("seed.txt")),
+        },
+        Ok(dir.path().join("mnemonic")),
+    );
+    assert!(failed.files.is_none() && failed.error.is_some());
+    let h = window_with(dir.path(), failed);
+    assert!(!has(&h, COPY_CORE), "after a run without files");
+}
+
+/// The line about Bitcoin Core under a result.
+fn core_line(h: &Window) -> String {
+    let node = h.get_by_label_contains("In a terminal it is: ");
+    node.label().or_else(|| node.value()).expect("a text")
+}
+
+#[test]
+fn the_core_line_names_the_button_and_the_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let outcome = good_run(dir.path(), "out");
+    let h = window_with(dir.path(), outcome);
+    let file = dir.path().join("out/one-click-wallet-bitcoin-core.json");
+    assert_eq!(
+        core_line(&h),
+        format!(
+            "To use it, make a new wallet in Bitcoin Core with private keys disabled. Then paste the copied command in Window > Console, with that wallet chosen. In a terminal it is: bitcoin-cli -rpcwallet=NAME importdescriptors \"$(cat '{}')\"",
+            file.display()
+        )
+    );
+}
+
+/// The terminal line, run as shown in each shell, with a `bitcoin-cli` that
+/// writes down what it got.
+#[test]
+fn the_terminal_line_works_in_bash_zsh_and_fish() {
+    let mut bad = Vec::new();
+    for folder in ["plain", "My wallets", "Ann's wallets", "a\\b 'c' $HOME `id` !x"] {
+        let dir = tempfile::tempdir().unwrap();
+        let dir = dir.path();
+        let outcome = good_run(dir, folder);
+        let h = window_with(dir, outcome);
+        let shown = core_line(&h);
+        let (_, line) = shown.split_once("In a terminal it is: ").unwrap();
+        let file = fs::read_to_string(
+            dir.join(folder).join("one-click-wallet-bitcoin-core.json"),
+        )
+        .unwrap();
+        let cli = dir.join("bitcoin-cli");
+        fs::write(&cli, "#!/bin/sh\nprintf '%s\\0' \"$@\" > \"$GOT\"\n").unwrap();
+        fs::set_permissions(&cli, fs::Permissions::from_mode(0o700)).unwrap();
+        for (shell, alone) in [("bash", "--norc"), ("zsh", "-f"), ("fish", "--no-config")] {
+            let got = dir.join(format!("got-{shell}"));
+            let status = std::process::Command::new(shell)
+                .args([alone, "-c", line])
+                .env_clear()
+                .env("PATH", format!("{}:{}", dir.display(), std::env::var("PATH").unwrap()))
+                .env("HOME", dir)
+                .env("XDG_CONFIG_HOME", dir)
+                .env("XDG_DATA_HOME", dir)
+                .env("GOT", &got)
+                .status()
+                .unwrap_or_else(|e| panic!("{shell} is required for this test: {e}"));
+            let got = fs::read_to_string(&got).unwrap_or_default();
+            let want = format!(
+                "-rpcwallet=NAME\0importdescriptors\0{}\0",
+                file.trim_end_matches('\n')
+            );
+            if !status.success() || got != want {
+                bad.push(format!("{shell} in {folder:?}: {line} gave {got:?}"));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+#[test]
+fn help_step_5_clears_the_result_before_the_folder_is_closed() {
+    let texts: Vec<&str> = PARTS
+        .iter()
+        .map(|p| match p {
+            Part::Text(t) => *t,
+            Part::Commands(c) => *c,
+        })
+        .collect();
+    let step = texts.iter().position(|t| t.starts_with("5. ")).unwrap();
+    assert_eq!(
+        texts[step],
+        "5. Press \"Clear result\". If you copied the ms1 seed card, copy something else. Then close the folder. Everything in it is gone for good. If a command says the folder is busy, close the programs that use it and run all three again."
+    );
+    assert!(texts[step + 1].starts_with("sudo umount /run/seed"));
 }

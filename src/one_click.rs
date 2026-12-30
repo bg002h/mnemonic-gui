@@ -144,6 +144,17 @@ impl std::fmt::Debug for Cards {
 pub struct Files {
     pub core: PathBuf,
     pub sparrow: PathBuf,
+    /// The command for Bitcoin Core's console that imports `core`'s text.
+    pub console: String,
+}
+
+/// `importdescriptors` and the payload as one line that Bitcoin Core's console
+/// takes: the line breaks and leading blanks go, and the whole is one
+/// double-quoted argument.
+fn console_command(payload: &str) -> String {
+    let line: String = payload.lines().map(str::trim_start).collect();
+    let quoted = line.replace('\\', "\\\\").replace('"', "\\\"");
+    format!("importdescriptors \"{quoted}\"")
 }
 
 /// What a run leaves for the window.
@@ -653,6 +664,7 @@ fn write_files(folder: &Path, core: &str, sparrow: &str) -> Result<Files, String
     let files = Files {
         core: folder.join(CORE_FILE),
         sparrow: folder.join(SPARROW_FILE),
+        console: console_command(core),
     };
     let mut made: Vec<&Path> = Vec::new();
     for (path, payload) in [(&files.core, core), (&files.sparrow, sparrow)] {

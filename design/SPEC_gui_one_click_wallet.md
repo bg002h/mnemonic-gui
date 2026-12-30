@@ -255,10 +255,11 @@ change it. `on_exit` wipes it through `clear_result()`. Nothing of `OneClick` is
 1. `error`: red (220, 60, 60). Without an error: green (60, 180, 75), `"Done. The cards are made and checked, and the wallet files are written."`
 2. Each of `warnings`: amber.
 3. When there are cards: the line 2 of the group again, then `"Fingerprint: {fp}"`, and with an address `"First address: {address}"`.
-4. With files: `"Wallet file for Bitcoin Core: {core}"`, `"To use it, make a new wallet in Bitcoin Core with private keys disabled, then give it the text of this file with the command importdescriptors."`, `"Wallet file for Sparrow: {sparrow}"`, `"To use it, choose File > Import Wallet in Sparrow."`, `"Neither file holds the seed. Whoever has one can see all your addresses and amounts, but cannot spend."`
+4. With files: `"Wallet file for Bitcoin Core: {core}"` with the button `"Copy the command for Bitcoin Core's console"` beside it, `"To use it, make a new wallet in Bitcoin Core with private keys disabled. Then paste the copied command in Window > Console, with that wallet chosen. In a terminal it is: bitcoin-cli -rpcwallet=NAME importdescriptors \"$(cat 'FILE')\""` (`NAME` stays as written; `FILE` is the path of `{core}`, with each `'` written `'\''` and each `\` written `'\\'`, so that bash, zsh and fish read one word), `"Wallet file for Sparrow: {sparrow}"`, `"To use it, choose File > Import Wallet in Sparrow."`, `"Neither file holds the seed. Whoever has one can see all your addresses and amounts, but cannot spend."`
 5. When there are cards: `"Key card (mk1)"` with the button `"Copy mk1"` and the strings, one per line, monospace, selectable; `"Wallet card (md1)"` with `"Copy md1"` in the same way; then `"Seed card (ms1): whoever has it can spend everything"` with the check box `"reveal"` and the button `"Copy ms1"`. Masked it is `output_secrecy::mask_text`; revealed it is monospace and not selectable.
 6. When a seed was read or not, always last: `"This program did not change or delete the seed file {seed_file}."`
 
+`Copy the command for Bitcoin Core's console` copies at once `importdescriptors "`, then the payload without its line breaks and leading blanks, with a `\` before each `"` and each `\`, then `"`.
 `Copy mk1` and `Copy md1` copy at once, lines joined by `\n`. `Copy ms1` returns the text; the caller puts it into
 `copy_warn`, so that the existing question is asked first. `reveal` is the app's `reveal_output`.
 
@@ -301,7 +302,7 @@ else printf "%s\n" "$a" > /run/seed/seed.txt && echo "Written."; fi'
 ```
 T: `The button finds most mistakes in the words, but not every one. If you know the fingerprint or the first address of this wallet, compare it with the result.`
 T: `4. Press "Make the wallet". Save anything that holds the seed, such as the ms1 seed card, only in /run/seed. The wallet files hold no seed, so they can go to a folder that lasts.`
-T: `5. Close the folder. Everything in it is gone for good. If a command says the folder is busy, close the programs that use it and run all three again.`
+T: `5. Press "Clear result". If you copied the ms1 seed card, copy something else. Then close the folder. Everything in it is gone for good. If a command says the folder is busy, close the programs that use it and run all three again.`
 C:
 ```
 sudo umount /run/seed
