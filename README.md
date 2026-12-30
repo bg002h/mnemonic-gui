@@ -166,13 +166,19 @@ minisign -Vm SHA256SUMS -P RWRUl0DYNI0r72HYC0ou+T/7pHEf0km3a8RWHwqGwZmIEMWtiSd4k
 sha256sum -c SHA256SUMS --ignore-missing
 ```
 
+**Look at the version too.** `minisign` prints a line
+`Trusted comment: mnemonic-gui mnemonic-gui-v<ver> SHA256SUMS`. Check
+that `<ver>` is the release you meant to download. Every signed release uses the
+same key, so an older one offered in its place passes both commands. If the line
+names another version, or none, do not use the files.
+
 On macOS, where `sha256sum` is usually absent, use
 `shasum -a 256 -c SHA256SUMS --ignore-missing`; on Windows, compare
 `Get-FileHash <archive>` with the matching line of `SHA256SUMS`.
 
 The signature proves who published the checksums; the checksum alone proves
 only that the download is intact. Releases from before signing began have no
-`SHA256SUMS.minisig`. The constellation installer runs this check for you when
+`SHA256SUMS.minisig`. The constellation installer runs these two commands for you when
 `minisign` is installed.
 
 **Requirements:** the GUI needs **rustc ≥ 1.88** (its locked dependency MSRV
