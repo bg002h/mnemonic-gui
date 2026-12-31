@@ -501,10 +501,11 @@ pub fn render_one_positional(
     idx: usize,
     state: &mut FormState,
     required: bool,
+    display_name: &str,
 ) {
     let label = format!(
         "{} {}{}",
-        pos.name,
+        display_name,
         if required { "*" } else { "" },
         if pos.repeating { "..." } else { "" }
     );
@@ -533,6 +534,7 @@ pub fn render_one_positional(
 
 /// Render every positional (extends `render_whole_form`, which renders none).
 pub fn render_positionals(
+    tab: CliTab,
     ui: &mut egui::Ui,
     sub: &'static SubcommandSchema,
     state: &mut FormState,
@@ -548,7 +550,8 @@ pub fn render_positionals(
     };
     for (i, pos) in sub.positional_args.iter().enumerate() {
         let required = mnemonic_gui::form::render_emit::positional_required(pos, &visibility_of);
-        render_one_positional(ui, pos, i, state, required);
+        let name = mnemonic_gui::form::widget::positional_label(tab.bin_name(), sub.name, pos.name);
+        render_one_positional(ui, pos, i, state, required, name);
     }
 }
 
@@ -569,7 +572,7 @@ pub fn render_extended_form_harness(
         move |ui, state: &mut FormState| {
             render_whole_form(ui, tab, sub, state);
             render_card_intake(ui, tab, sub, state);
-            render_positionals(ui, sub, state);
+            render_positionals(tab, ui, sub, state);
             render_action_bar(ui);
         },
         base,
