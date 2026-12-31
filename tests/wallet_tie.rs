@@ -146,14 +146,15 @@ fn gui_key_cards_of_version_1_are_public() {
     assert!(!public_composite_value("mk1", old));
 }
 
-/// Until step 8 `mr` takes the old name (O2).
+/// `mr member` and `mr address` take `--accept-tie-mismatch`, and no form has
+/// the old name.
 #[test]
-fn gui_mr_keeps_accept_stub_mismatch() {
+fn gui_mr_has_accept_tie_mismatch() {
     let with = |name: &str| {
         let has = |s: &&SubcommandSchema| s.flags.iter().any(|f| f.name == name);
         schema::mr::SCHEMA.subcommands.iter().filter(has).count()
     };
-    assert_eq!((with("--accept-stub-mismatch"), with("--accept-tie-mismatch")), (2, 0));
+    assert_eq!((with("--accept-tie-mismatch"), with("--accept-stub-mismatch")), (2, 0));
 }
 
 const NO_WALLET: &str = "The card names no wallet. Nothing on it will show if it is mixed up with a card of another wallet of the same kind.";
@@ -227,7 +228,7 @@ fn gui_tie_box_goes_off_when_the_cards_change() {
         was(CliTab::Mnemonic, "restore", "--allow-mismatch", vec![("--expect-fingerprint", text("73c5da0a"))]),
         was(CliTab::Mnemonic, "bundle", "--untied", vec![("--scheme", FlagValue::Dropdown("bip84".into()))]),
         was(CliTab::Mk, "encode", "--untied", vec![("--xpub", text(TPUB))]),
-        was(CliTab::Mr, "address", "--accept-stub-mismatch", vec![("--keys", text("@0=mk1a"))]),
+        was(CliTab::Mr, "address", "--accept-tie-mismatch", vec![("--keys", text("@0=mk1a"))]),
     ];
     type Change = (&'static str, fn(&mut FormState));
     let change: [Change; 5] = [
@@ -477,8 +478,8 @@ fn gui_tie_tick_stays_only_beside_fields_of_the_answer() {
         (CliTab::Mk, "encode", "--untied", "--group-size --path-exact --out --json"),
         (CliTab::Md, "address", "--accept-tie-mismatch", "--chain --change --index --count --json --experimental --allow-invalid-miniscript"),
         (CliTab::Md, "descriptor", "--accept-tie-mismatch", "--chain --change --emit --json --experimental --allow-invalid-miniscript"),
-        (CliTab::Mr, "member", "--accept-stub-mismatch", "--accept-seed-language --accept-tip --open-slot --accept-clamped --reorder-slot --lockup-slot --lockup-no-window --accept-deadline --beyond-horizon --for-spend --accept-unconfirmed-seeds"),
-        (CliTab::Mr, "address", "--accept-stub-mismatch", "--index --accept-seed-language --accept-tip --change --open-slot --accept-clamped --reorder-slot --lockup-slot --lockup-no-window --accept-deadline --beyond-horizon --accept-unconfirmed-seeds"),
+        (CliTab::Mr, "member", "--accept-tie-mismatch", "--accept-seed-language --accept-tip --open-slot --accept-clamped --reorder-slot --lockup-slot --lockup-no-window --accept-deadline --beyond-horizon --for-spend --accept-unconfirmed-seeds"),
+        (CliTab::Mr, "address", "--accept-tie-mismatch", "--index --accept-seed-language --accept-tip --change --open-slot --accept-clamped --reorder-slot --lockup-slot --lockup-no-window --accept-deadline --beyond-horizon --accept-unconfirmed-seeds"),
         (CliTab::Mr, "export", "--accept-unconfirmed-seeds", "--accept-seed-language"),
     ];
     let mut wrong = Vec::new();

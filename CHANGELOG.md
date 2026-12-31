@@ -15,6 +15,7 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 - A secret field refuses a value that starts with `@fd:`, as it does one that starts with `@env`.
 - The `md1` card of a bundle can be a template with the master fingerprint of each key (`--md1-form`, `template-with-fingerprints`), for one wallet of two or more keys.
 - `md1` cards with keys hold the parent fingerprint of each key. The programs that this window names do not read such cards made by earlier releases, and earlier releases do not read the new ones.
+- The tab of `mr` needs the `mr` that this window pins. Its tick for cards of another wallet is now `--accept-tie-mismatch`.
 
 ## mnemonic-gui [0.76.0] — 2026-12-31
 

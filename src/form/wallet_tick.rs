@@ -14,11 +14,9 @@ use crate::form::invocation::{
 };
 use crate::schema::{FlagKind, FormState, Schema, SeatValue, SubcommandSchema};
 
-const ON_THE_WALLET: [&str; 5] = [
+const ON_THE_WALLET: [&str; 4] = [
     UNTIED,
     ACCEPT_TIE_MISMATCH,
-    // mr's name for it until it takes the new one.
-    "--accept-stub-mismatch",
     // mnemonic restore: goes on when a recorded value is another wallet's.
     "--allow-mismatch",
     // mr: seeds that nothing on the card confirms.
