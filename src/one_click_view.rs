@@ -30,6 +30,7 @@ const SWAP_NOTICE: &str = "This program could not switch swap off for itself. Wh
 const DONE: &str = "Done. The cards are made and checked, and the wallet files are written.";
 const COPY_CORE: &str = "Copy the command for Bitcoin Core's console";
 const USE_SPARROW: &str = "To use it, choose File > Import Wallet in Sparrow. Scroll down to \"Sparrow\" and press its \"Import File...\" button.";
+const EARLIER_BELOW: &str = "The result of the earlier run is still below.";
 const WATCH_ONLY: &str = "Neither file holds the seed. Whoever has one can see all your addresses and amounts, but cannot spend.";
 const SEED_CARD: &str = "Seed card (ms1): whoever has it can spend everything";
 
@@ -53,6 +54,8 @@ pub struct OneClick {
     /// What `check_swap` asks; tests set another.
     pub notice: fn() -> bool,
     pub outcome: Option<Outcome>,
+    /// Why the newest press made no cards, when `outcome` is of an earlier one.
+    pub refused: Option<String>,
     pub help_open: bool,
     status: SeedStatus,
     swap_notice: bool,
@@ -76,6 +79,7 @@ impl OneClick {
             check_swap: false,
             notice: crate::no_swap::needs_notice,
             outcome: None,
+            refused: None,
             help_open: false,
             status: SeedStatus::Missing,
             swap_notice: false,
@@ -89,6 +93,18 @@ impl OneClick {
     /// Call after each run of the button.
     pub fn run_ended(&mut self) {
         self.ended = Some(Instant::now());
+    }
+
+    /// Take a press's result. `earlier` is the result with cards that was on
+    /// the screen at the press: it stays when the new one has no cards.
+    pub fn take_result(&mut self, earlier: Option<Outcome>, new: Outcome) {
+        match earlier {
+            Some(earlier) if new.cards.is_none() => {
+                self.refused = new.error;
+                self.outcome = Some(earlier);
+            }
+            _ => self.outcome = Some(new),
+        }
     }
 }
 
@@ -259,6 +275,12 @@ pub fn show_help(ctx: &egui::Context, one: &mut OneClick) {
                 ui.add_space(6.0);
             }
         });
+}
+
+/// The error of a press that made no cards, above the result that stays.
+pub fn show_refused(ui: &mut egui::Ui, error: &str) {
+    ui.colored_label(RED, error);
+    ui.label(EARLIER_BELOW);
 }
 
 /// One run's result. Returns the text of a secret to copy, which the caller

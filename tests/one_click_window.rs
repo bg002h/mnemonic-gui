@@ -37,6 +37,7 @@ const PASSPHRASE: &str =
     "If your seed has a passphrase, don't use this button: it would make a different wallet.";
 const DONE: &str = "Done. The cards are made and checked, and the wallet files are written.";
 const USE_SPARROW: &str = "To use it, choose File > Import Wallet in Sparrow. Scroll down to \"Sparrow\" and press its \"Import File...\" button.";
+const KEPT: &str = "The result of the earlier run is still below.";
 const LINUX_ONLY: &str = "This button works on Linux only for now.";
 const NO_SEED: &str = "There is no seed file yet. The ? button says how to make one.";
 const SEED_IN_RAM: &str = "The seed file is there, in RAM only.";
@@ -357,10 +358,218 @@ fn the_button_closes_the_run_question(dir: &Path) {
 /// Take the files of the last run away, and click.
 fn make(h: &mut Window, dir: &Path) {
     take_files_away(dir);
+    press(h);
+    assert!(has(h, DONE), "{:?}", h.state().one_click.outcome.as_ref().and_then(|o| o.error.as_deref()));
+    assert!(!has(h, KEPT), "the result is of an earlier press");
+}
+
+/// A press after the button's deaf time.
+fn press(h: &mut Window) {
     wait();
     click(h, BUTTON);
-    assert!(has(h, DONE), "{:?}", h.state().one_click.outcome.as_ref().and_then(|o| o.error.as_deref()));
 }
+
+fn exists(dir: &Path, name: &str) -> String {
+    format!(
+        "{} already exists, and this button never replaces a file. Choose another folder. Nothing was run.",
+        dir.join("out").join(name).display()
+    )
+}
+
+/// Each of `labels` stands once, each above the next, and in that order in
+/// the tree that a screen reader reads.
+fn in_order(h: &Window, labels: &[&str]) {
+    let tops: Vec<f64> = labels
+        .iter()
+        .map(|l| h.get_by_label(l).raw_bounds().expect("bounds").y0)
+        .collect();
+    assert!(
+        tops.windows(2).all(|w| w[0] < w[1]),
+        "{labels:?} stand at {tops:?}"
+    );
+    let mut read: Vec<String> = h
+        .query_all(egui_kittest::kittest::By::new().predicate(|_| true))
+        .filter_map(|n| n.label().or_else(|| n.value()))
+        .filter(|t| labels.contains(&t.as_str()))
+        .collect();
+    read.dedup(); // the query gives a node more than once
+    assert_eq!(read, labels, "the order of the tree");
+}
+
+fn ms1_at(h: &Window) -> *const u8 {
+    let outcome = h.state().one_click.outcome.as_ref().expect("a result");
+    outcome.cards.as_ref().expect("cards").ms1.as_ptr()
+}
+
+/// Nothing of a result, kept or new, is on the screen.
+fn nothing_left(h: &Window, errors: &[&str]) {
+    for text in errors
+        .iter()
+        .copied()
+        .chain([KEPT, DONE, "mk1first", "md1only", MS1])
+    {
+        assert!(!has(h, text), "still there: {text}");
+    }
+}
+
+/// A press that makes no cards leaves an earlier result with cards on the
+/// screen, under its own error.
+fn a_refused_press_keeps_the_result(dir: &Path) {
+    let core = "one-click-wallet-bitcoin-core.json";
+    let sparrow = "one-click-wallet-sparrow.json";
+    let mut h = window(dir);
+    make(&mut h, dir);
+    click(&mut h, "reveal");
+    assert!(has(&h, MS1));
+    let ms1 = ms1_at(&h);
+    let calls = runs(dir);
+
+    // The files are there now.
+    press(&mut h);
+    let first = exists(dir, core);
+    assert_eq!(runs(dir), calls, "nothing was to be run");
+    in_order(&h, &[&first, KEPT, DONE, "mk1first", "md1only"]);
+    for text in [
+        "warning: look at this".to_string(),
+        format!("Fingerprint: {FP}"),
+        format!("First address: {ADDRESS}"),
+        format!(
+            "Wallet file for Bitcoin Core: {}",
+            dir.join("out").join(core).display()
+        ),
+        format!(
+            "Wallet file for Sparrow: {}",
+            dir.join("out").join(sparrow).display()
+        ),
+        USE_SPARROW.into(),
+        "mk1second".into(),
+        "Seed card (ms1): whoever has it can spend everything".into(),
+    ] {
+        assert!(has(&h, &text), "{text}");
+    }
+    assert!(
+        !h.state().output_revealed() && !has(&h, MS1),
+        "the seed card shows"
+    );
+    assert_eq!(ms1_at(&h), ms1, "the ms1 was copied, not moved");
+    assert_eq!(
+        click_copy(&mut h, "Copy mk1").as_deref(),
+        Some("mk1first\nmk1second")
+    );
+
+    // A third press: the newest error only.
+    fs::remove_file(dir.join("out").join(core)).unwrap();
+    press(&mut h);
+    let second = exists(dir, sparrow);
+    assert!(!has(&h, &first), "the older error stays");
+    in_order(&h, &[&second, KEPT, DONE, "mk1first"]);
+    assert_eq!(ms1_at(&h), ms1);
+
+    // Clear result takes both.
+    click(&mut h, "Clear result");
+    assert!(h.state().one_click.outcome.is_none());
+    nothing_left(&h, &[&first, &second]);
+    assert!(has(&h, "(no run yet)"));
+
+    // Without an earlier result with cards, an error stands alone.
+    press(&mut h);
+    assert!(has(&h, &second) && !has(&h, KEPT) && !has(&h, DONE));
+    fs::write(dir.join("out").join(core), "x").unwrap();
+    press(&mut h);
+    assert!(has(&h, &first) && !has(&h, &second) && !has(&h, KEPT));
+
+    // New cards replace the earlier result and the error.
+    make(&mut h, dir);
+    press(&mut h);
+    assert!(has(&h, KEPT));
+    let good = fs::read_to_string(dir.join("bundle.out")).unwrap();
+    fs::write(dir.join("bundle.out"), good.replace("mk1first", "mk1third")).unwrap();
+    take_files_away(dir);
+    press(&mut h);
+    assert!(
+        has(&h, "mk1third") && !has(&h, "mk1first"),
+        "the earlier cards stay"
+    );
+    assert!(has(&h, DONE) && !has(&h, KEPT) && !has(&h, &first));
+    fs::write(dir.join("bundle.out"), good).unwrap();
+
+    // New cards without wallet files replace it too.
+    fs::write(dir.join("core.exit"), "2").unwrap();
+    take_files_away(dir);
+    press(&mut h);
+    let own = h
+        .state()
+        .one_click
+        .outcome
+        .as_ref()
+        .unwrap()
+        .error
+        .clone()
+        .expect("an error");
+    assert!(own.starts_with("Step 3 of 3 failed"), "{own}");
+    assert!(has(&h, &own) && has(&h, "mk1first") && !has(&h, "mk1third"));
+    assert!(!has(&h, KEPT) && !has(&h, DONE));
+    fs::remove_file(dir.join("core.exit")).unwrap();
+
+    // Such a result stays, with its own error in its own block. Here the
+    // press stops at making the cards.
+    fs::write(dir.join("bundle.exit"), "2").unwrap();
+    press(&mut h);
+    let newer = h.state().one_click.outcome.as_ref().unwrap().error.clone();
+    assert_eq!(newer.as_ref(), Some(&own), "the earlier result is gone");
+    let step_1 = h
+        .get_by_label_contains("Step 1 of 3 failed")
+        .raw_bounds()
+        .unwrap()
+        .y0;
+    assert!(step_1 < h.get_by_label(KEPT).raw_bounds().unwrap().y0);
+    in_order(&h, &[KEPT, &own, "mk1first"]);
+    fs::remove_file(dir.join("bundle.exit")).unwrap();
+
+    // Every other place that drops a result drops both.
+    let refused = exists(dir, core);
+    let kept = |h: &mut Window| {
+        make(h, dir);
+        press(h);
+        assert!(has(h, KEPT) && has(h, &refused));
+    };
+    kept(&mut h);
+    click(&mut h, "md");
+    click(&mut h, "mnemonic");
+    nothing_left(&h, &[&refused]);
+
+    kept(&mut h);
+    h.get_by_role_and_label(Role::ComboBox, "subcommand")
+        .click();
+    h.run();
+    click(&mut h, "Restore (re-derive a wallet export from a source)");
+    nothing_left(&h, &[&refused]);
+    h.state_mut()
+        .active_subcommand
+        .insert(CliTab::Mnemonic, "bundle".into());
+    h.run();
+
+    kept(&mut h);
+    h.state_mut().set_last_run(RunResult {
+        argv: vec!["md".into(), "inspect".into()],
+        mask: vec![false; 2],
+        exit_code: Some(0),
+        signal: None,
+        exit_scheme: mnemonic_gui::exit_badge::CodeScheme::Bits,
+        stdout: b"later".to_vec(),
+        stderr: Vec::new(),
+        notes: Vec::new(),
+    });
+    h.run();
+    nothing_left(&h, &[&refused]);
+
+    kept(&mut h);
+    eframe::App::on_exit(h.state_mut());
+    h.run();
+    nothing_left(&h, &[&refused]);
+    take_files_away(dir);
+}
+
 
 #[test]
 fn one_click_makes_the_wallet() {
@@ -452,13 +661,13 @@ fn one_click_makes_the_wallet() {
     h.state_mut().active_subcommand.insert(CliTab::Mnemonic, "bundle".into());
     h.run();
 
-    // A run that fails says so in the same place.
+    // A run that fails says so in the same place, above the earlier result.
     make(&mut h, dir);
     wait();
     click(&mut h, BUTTON);
     let error = format!("{} already exists, and this button never replaces a file. Choose another folder. Nothing was run.", core.display());
     assert!(has(&h, &error));
-    assert!(!has(&h, DONE) && has(&h, "Clear result"));
+    assert!(has(&h, KEPT) && has(&h, DONE) && has(&h, "Clear result"));
     assert!(has(&h, &format!("This program did not change or delete the seed file {}.", dir.join("seed.txt").display())));
 
     // Nothing of the button is saved, and closing wipes the result.
@@ -471,6 +680,7 @@ fn one_click_makes_the_wallet() {
         assert!(!saved.contains(secret), "saved state holds {secret}");
     }
 
+    a_refused_press_keeps_the_result(dir);
     a_double_click_runs_once(dir);
     the_button_closes_the_run_question(dir);
 }

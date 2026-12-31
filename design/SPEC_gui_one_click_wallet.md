@@ -202,6 +202,7 @@ pub struct OneClick {
     pub folder: Option<PathBuf>,    // default_folder()
     pub check_swap: bool,           // false in new_headless, true in new
     pub outcome: Option<Outcome>,
+    pub refused: Option<String>,    // a newer press that made no cards (see "The result")
     pub help_open: bool,
     // private: the status, the swap notice, when they were taken, the folder answer
 }
@@ -244,7 +245,7 @@ place of 5 and 6 are `"This button works on Linux only for now."`; `"Change fold
 `ended: Option<Instant>`. In `show`, a click on `Make the wallet` counts only when `ended` is `None` or more than
 `const DEAF: Duration = Duration::from_secs(1)` ago. The button does not change its look.
 
-**The result** stands in the result area, in place of `last_run`. `clear_result()` also sets
+**The result** stands in the result area, in place of `last_run`. When a press makes no cards and an earlier outcome with cards is on the screen, the earlier one stays whole (moved, never copied; its seed card hidden again), and above it stand the new error in red (`refused`) and `"The result of the earlier run is still below."`; a further such press replaces that error. A new outcome with cards replaces both, and whatever drops the result drops both. `clear_result()` also sets
 `one_click.outcome = None`. `has_result`, the `Clear result` button, and the copy question also count the outcome;
 an outcome shows before the `last_run_error` and `last_run` branches and in place of `"(no run yet)"`. A normal run
 clears it, since it calls `clear_result()`. The switches `show command-line`, `show stdout` and `show stderr` do not
