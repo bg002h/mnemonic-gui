@@ -11,7 +11,7 @@ Upgrading the GUI alone is not enough: before every Run the GUI refuses a `mnemo
 
 - The form of `mk encode` has a new box, `--short-path`. It writes the path in its short form where it has one, so there are fewer characters to engrave. Read the card with each program you will use before you rely on it. The box is never saved.
 - The form of `mt verify` asks a node about the signatures, and has the fields `--bitcoin-cli` and `--offline`. The window says that it is waiting while the node is asked.
-- `mt encode` makes no strings when no node can check the signatures, unless `--offline` is ticked. Then nobody checks them. So in this form the `--offline` tick is never saved; in `mt verify`, `mt decode` and `mt inspect` it is saved as before.
+- `mt encode` makes no strings when no node can check the signatures, unless `--offline` is ticked. Then nobody checks them. So in this form the `--offline` tick is never saved; in `mt verify`, `mt decode` and `mt inspect` it is saved as before. While the tick of `mt encode` is off, a line at the box says that Run gives the whole signed transaction to your Bitcoin node.
 - The forms of `mt encode` and `me sysw-pack` have a new field, `--parent`: the file of a transaction that made a coin which the payment spends. It is needed for a payment that spends a pay-to-anchor output of a transaction that is not sent yet.
 - The form of `me sysw-pack` no longer has the box `--allow-unsigned-inputs`.
 

@@ -915,6 +915,15 @@ pub fn tie_box_line(cli: &str, sub: &str, flag: &str) -> Option<&'static str> {
     })
 }
 
+/// The line under the box `--offline` of `mt encode` while it is not ticked. The
+/// tick is never saved (`invocation::is_never_saved_flag`), so a restored form
+/// comes back without it.
+pub fn offline_box_line(cli: &str, sub: &str, flag: &str, state: &FormState) -> Option<&'static str> {
+    ((cli, sub, flag) == ("mt", "encode", "--offline") && !state.has_value(flag)).then_some(
+        "Not ticked: Run gives the whole signed transaction to your Bitcoin node to check it. The node does not send it on. This tick is never saved, so set it again each time you open the window.",
+    )
+}
+
 /// v0.2 D.3: `md encode` conditionals.
 ///
 /// Upstream constraints (md encode --help + md-cli source):

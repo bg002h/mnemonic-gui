@@ -1110,6 +1110,30 @@ fn gui_mt_encode_offline_is_never_kept() {
     }
 }
 
+/// The unticked box of `mt encode --offline` says what a Run then does: it is not
+/// kept, so it comes back unticked although the holder had ticked it.
+#[test]
+fn gui_mt_encode_says_when_offline_is_not_ticked() {
+    const LINE: &str = "Not ticked: Run gives the whole signed transaction to your Bitcoin node to check it. The node does not send it on. This tick is never saved, so set it again each time you open the window.";
+    let lines = |h: &Harness<'static, MnemonicGuiApp>| h.query_all_by_label(LINE).count();
+    let ticked = || FormState::from_pairs(vec![("--offline", TICK)]);
+    assert_eq!(lines(&form(CliTab::Mt, "encode", FormState::default())), 1, "unticked");
+    assert_eq!(lines(&form(CliTab::Mt, "encode", ticked())), 0, "ticked");
+
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("state.json");
+    let mut st = PersistedState { schema_version: persistence::SCHEMA_VERSION, ..Default::default() };
+    st.form_state_per_subcommand.insert("mt:encode".into(), ticked());
+    persistence::save(&st, &path).unwrap();
+    let mut back = persistence::load(&path).expect("load");
+    let restored = back.form_state_per_subcommand.remove("mt:encode").unwrap_or_default();
+    assert_eq!(lines(&harness(CliTab::Mt, "encode", back, restored, None)), 1, "after a save and a load");
+
+    for verb in ["verify", "decode", "inspect"] {
+        assert_eq!(lines(&form(CliTab::Mt, verb, FormState::default())), 0, "{verb}");
+    }
+}
+
 /// No consent is kept in a draft or comes back from one, in any form of any program.
 /// The flags are read from the schema, so a new one cannot be missed.
 #[test]
