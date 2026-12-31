@@ -171,7 +171,6 @@ fn flags_that_mt_dropped_are_not_sent() {
         ("decode", "--transaction", FlagValue::Path("/tmp/t".into())),
         ("encode", "--json", FlagValue::Boolean(true)),
         ("inspect", "--quiet", FlagValue::Boolean(true)),
-        ("verify", "--offline", FlagValue::Boolean(true)),
     ] {
         let s = sub(&schema::mt::SCHEMA, form);
         let argv = assemble_argv(&schema::mt::SCHEMA, s, &FormState::from_pairs(vec![(flag, value)]));

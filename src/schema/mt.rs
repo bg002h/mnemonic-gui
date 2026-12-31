@@ -1,14 +1,14 @@
-//! Pinned schema for the `mt` CLI (mt-cli-v0.6.0).
+//! Pinned schema for the `mt` CLI (mt-cli-v0.7.0).
 //!
 //! First written from the pinned binary's `gui-schema` JSON and `--help` text; hand edits
 //! are fine. `tests/schema_mirror.rs` is the drift gate (flag names), and
 //! `tests/tabs_schema.rs` pins the choices made here.
 
 /// NAMED EXCEPTION to "the mirror's default equals the CLI's": `mt`'s `--bitcoin-cli`
-/// is `default: bitcoin-cli` in its `gui-schema`, and the three verbs that take it
-/// (`encode`, `decode`, `inspect`) mirror it with `default_value: None`. Why: the CLI
+/// is `default: bitcoin-cli` in its `gui-schema`, and the four verbs that take it
+/// (`encode`, `decode`, `inspect`, `verify`) mirror it with `default_value: None`. Why: the CLI
 /// treats NAMING the flag, even as `bitcoin-cli`, as "the node is required" (a missing
-/// or silent node adds 32 to the exit status), while omitting it only warns. The GUI's
+/// or silent node adds 32 to the exit status), while omitting it does not. The GUI's
 /// default-suppression would drop an explicit `bitcoin-cli` from argv, silently turning
 /// "required" into "optional". With `None` the field is empty by default (flag not named)
 /// and any non-empty text, this value included, is emitted. `tests/tabs_bitcoin_cli.rs`
@@ -50,7 +50,7 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Path to `bitcoin-cli`, for a binary not on `PATH`. Leave it empty for the CLI's \
-               default (`bitcoin-cli`: used if it answers, a warning if not). Naming it, even \
+               default (`bitcoin-cli`: used if it answers; if not, no strings are made and the exit status is 8). Naming it, even \
                as `bitcoin-cli`, makes the node required: a path that is missing, fails or \
                does not answer adds 32 to the exit status. To run offline use --offline.",
         secret: false,
@@ -121,7 +121,9 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Never ask a node: no `bitcoin-cli` is run, not even one on \
-               `PATH`.",
+               `PATH`. \
+               Without it, the node is given the whole signed transaction to check the signatures; it does not broadcast it. \
+               Makes the strings though nobody checks the signatures.",
         secret: false,
         default_value: None,
         global: false,
@@ -136,6 +138,19 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         repeating: false,
         help: "Write the artifact to a FILE, **created owner-only (0600)**, \
                instead of stdout.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--parent",
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+            dialog: PathDialog::Open,
+        },
+        required: false,
+        repeating: true,
+        help: "The transaction that made a coin this payment spends: a file with its raw hex, signed or not. Repeatable. Needed for a payment that spends a pay-to-anchor output of a transaction that is not sent yet.",
         secret: false,
         default_value: None,
         global: false,
@@ -258,8 +273,7 @@ const DECODE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Never ask a node: no `bitcoin-cli` is run, not even one on \
-               `PATH` (`decode` and `inspect`; `verify` never asks a node and \
-               refuses it, 64).",
+               `PATH`.",
         secret: false,
         default_value: None,
         global: false,
@@ -321,6 +335,34 @@ const VERIFY_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    FlagSchema {
+        name: "--bitcoin-cli",
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+            dialog: PathDialog::Open,
+        },
+        required: false,
+        repeating: false,
+        help: "Path to `bitcoin-cli`, for a binary not on `PATH`. Leave it empty for the CLI's \
+               default (`bitcoin-cli`: used if it answers, a warning if not). Naming it, even \
+               as `bitcoin-cli`, makes the node required: a path that is missing, fails or \
+               does not answer adds 32 to the exit status. To run offline use --offline.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--offline",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Never ask a node: no `bitcoin-cli` is run, not even one on \
+               `PATH`. \
+               Without it, the node is given the whole signed transaction to check the signatures; it does not broadcast it.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
 ];
 
 const VERIFY_POSITIONALS: &[PositionalArgSchema] = &[
@@ -349,8 +391,7 @@ const INSPECT_FLAGS: &[FlagSchema] = &[
         },
         required: false,
         repeating: false,
-        help: "Path to `bitcoin-cli`, for a binary not on `PATH` (`decode` \
-               and `inspect`; `verify` never asks a node and refuses it, 64).",
+        help: "Path to `bitcoin-cli`, for a binary not on `PATH`.",
         secret: false,
         default_value: None,
         global: false,
@@ -384,8 +425,7 @@ const INSPECT_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Never ask a node: no `bitcoin-cli` is run, not even one on \
-               `PATH` (`decode` and `inspect`; `verify` never asks a node and \
-               refuses it, 64).",
+               `PATH`.",
         secret: false,
         default_value: None,
         global: false,
@@ -441,6 +481,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 
 pub const SCHEMA: Schema = Schema {
     cli_name: "mt",
-    pinned_version: "mt 0.6.0",
+    pinned_version: "mt 0.7.0",
     subcommands: SUBCOMMANDS,
 };

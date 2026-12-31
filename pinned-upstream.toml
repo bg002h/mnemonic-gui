@@ -109,7 +109,9 @@ url = "https://github.com/bg002h/mnemonic-key"
 # `--untied` in place of `--policy-id-stub`, and `verify` takes `--from-md1-set`.
 # v0.24.0 -> v0.25.0. Key cards with the path in the short form are read;
 # gui-schema is unchanged.
-tag = "mk-cli-v0.25.0"
+# v0.25.0 -> v0.26.0. `encode --short-path` is new: a card with the path in
+# the short form, which older programs refuse.
+tag = "mk-cli-v0.26.0"
 bin = "mk"
 workspace-member-path = "crates/mk-cli"
 
@@ -123,19 +125,21 @@ bin = "mr"
 workspace-member-path = "crates/mr-cli"
 
 [mt]
-# mt-cli v0.6.0 (mt 0.6.0). Flags that a verb only refused are gone from
-# gui-schema and from src/schema/mt.rs.
+# mt-cli v0.7.0 (mt 0.7.0). `encode` takes `--parent`; `verify` asks a node
+# and takes `--bitcoin-cli` and `--offline`.
 url = "https://github.com/bg002h/mnemonic-transaction"
-tag = "mt-cli-v0.6.0"
+tag = "mt-cli-v0.7.0"
 bin = "mt"
 workspace-member-path = "crates/mt-cli"
 
 [me]
-# mnemonic-engrave v0.18.0 (me 0.18.0; the release archive also carries the
+# mnemonic-engrave v0.19.0 (me 0.19.0; the release archive also carries the
 # me-preview sidecar). The tag has no `-v`: a bare `v<x.y.z>`.
 url = "https://github.com/bg002h/mnemonic-engrave"
 # 2026-12-26: v0.17.0 -> v0.18.0. It reads key cards of version 1; its forms
 # do not change.
-tag = "v0.18.0"
+# v0.18.0 -> v0.19.0. `sysw pack` takes `--parent` and no longer takes
+# `--allow-unsigned-inputs`.
+tag = "v0.19.0"
 bin = "me"
 workspace-member-path = "crates/me-cli"

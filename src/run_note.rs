@@ -11,7 +11,7 @@ pub const WAIT_NOTE: &str =
 pub fn waits_while_running(argv: &[String]) -> bool {
     let has = |f: &str| argv.iter().any(|a| a == f);
     match (argv.first().map(String::as_str), argv.get(1).map(String::as_str)) {
-        (Some("mt"), Some("encode" | "decode" | "inspect")) => !has("--offline"),
+        (Some("mt"), Some("encode" | "decode" | "inspect" | "verify")) => !has("--offline"),
         (Some("me"), Some("bundle")) => has("--preview"),
         _ => false,
     }

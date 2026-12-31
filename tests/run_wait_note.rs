@@ -9,10 +9,10 @@ fn argv(s: &str) -> Vec<String> {
 
 #[test]
 fn node_asking_mt_verbs_wait_unless_offline() {
-    for v in ["mt encode", "mt decode", "mt inspect", "mt decode --bitcoin-cli bitcoin-cli"] {
+    for v in ["mt encode", "mt decode", "mt inspect", "mt verify", "mt decode --bitcoin-cli bitcoin-cli"] {
         assert!(waits_while_running(&argv(v)), "{v}");
     }
-    for v in ["mt encode --offline", "mt decode --offline", "mt inspect --offline", "mt verify"] {
+    for v in ["mt encode --offline", "mt decode --offline", "mt inspect --offline", "mt verify --offline"] {
         assert!(!waits_while_running(&argv(v)), "{v}");
     }
 }

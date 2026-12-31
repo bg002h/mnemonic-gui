@@ -211,12 +211,12 @@ release pins (its `pinned-upstream.toml`):
 cargo install --locked --git https://github.com/bg002h/mnemonic-toolkit     --tag mnemonic-toolkit-v0.118.0                           mnemonic-toolkit
 cargo install --locked --git https://github.com/bg002h/descriptor-mnemonic  --tag descriptor-mnemonic-md-cli-v0.29.0  --features cli-compiler md-cli
 cargo install --locked --git https://github.com/bg002h/mnemonic-secret      --tag ms-cli-v0.28.0                                      ms-cli
-cargo install --locked --git https://github.com/bg002h/mnemonic-key         --tag mk-cli-v0.25.0                                      mk-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-key         --tag mk-cli-v0.26.0                                      mk-cli
 # mr: no release archive; cargo builds it from the source
 cargo install --locked --git https://github.com/bg002h/mnemonic-refugium    --tag mr-cli-v0.1.0-alpha.9                               mr-cli
-cargo install --locked --git https://github.com/bg002h/mnemonic-transaction --tag mt-cli-v0.6.0                                       mt-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-transaction --tag mt-cli-v0.7.0                                       mt-cli
 # me: prefer the release archive (it carries the me-preview sidecar that `me bundle --preview` needs)
-cargo install --locked --git https://github.com/bg002h/mnemonic-engrave     --tag v0.18.0                                             mnemonic-engrave
+cargo install --locked --git https://github.com/bg002h/mnemonic-engrave     --tag v0.19.0                                             mnemonic-engrave
 ```
 
 **Upgrading the GUI alone is not enough.** Before every Run, the GUI asks the

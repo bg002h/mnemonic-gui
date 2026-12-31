@@ -1924,10 +1924,11 @@ pub fn mt_inspect(state: &FormState) -> FlagVisibility {
     mt_decode(state)
 }
 
-/// `mt verify` never asks a node.
+/// `mt verify`: asks a node about the signatures.
 pub fn mt_verify(state: &FormState) -> FlagVisibility {
     let mut vis = vec![(NEVER_OFFERED, Visibility::Hidden)];
     stdin_vs_in(state, &mut vis);
+    node_pair(state, &mut vis);
     vis
 }
 

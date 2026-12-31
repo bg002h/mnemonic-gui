@@ -112,7 +112,7 @@ Two more things every new tab inherits and must not reuse blindly:
   PATH may not find `bitcoin-cli`, so a node-less run goes offline silently. Naming
   the flag makes the node required (a failure adds 32). `--offline` (in mt 0.3.0) is
   mirrored on `encode`, `decode` and `inspect`; it conflicts with `--bitcoin-cli`.
-  `verify` never asks a node and refuses both (64), so its form omits them.
+  `verify` asks a node too.
   `--transaction PATH` is mirrored on `verify` only (compare by full txid); `decode`
   and `inspect` refuse it (64). The form says all of this.
 

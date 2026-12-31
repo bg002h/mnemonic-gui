@@ -29,7 +29,7 @@ def tx_hex(sat):
 
 
 def mt1_of(sat):
-    r = run([B + "mt", "encode"], (tx_hex(sat) + "\n").encode())
+    r = run([B + "mt", "encode", "--offline"], (tx_hex(sat) + "\n").encode())
     assert r.returncode in (0, 4), r.stderr[:200]
     return r.stdout.decode()
 
@@ -67,9 +67,9 @@ A, Bv = mt1_of(100000), mt1_of(250000)
 SEED_A = " ".join(["abandon"] * 11 + ["about"])
 SEED_B = "\n".join([" ".join(["abandon"] * 23 + ["art"])] * 12)   # several records: more UF2 blocks
 cases = [
-    ("mt", ["encode"], [], tx_hex(100000), tx_hex(250000), False),
+    ("mt", ["encode"], ["--offline"], tx_hex(100000), tx_hex(250000), False),
     ("mt", ["decode"], ["--offline"], A, Bv, False),
-    ("mt", ["verify"], [], A, Bv, False, "stderr"),
+    ("mt", ["verify"], ["--offline"], A, Bv, False, "stderr"),
     ("mt", ["inspect"], ["--offline"], A, Bv, False),
     ("me", ["ndef"], ["--hex"], A.split("\n")[0], Bv.split("\n")[0], False),
     ("me", ["seal"], ["--iterations", "100000", "--seal-secret"], SEED_A, SEED_B, True),

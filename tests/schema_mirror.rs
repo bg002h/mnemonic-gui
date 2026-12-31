@@ -112,6 +112,7 @@ const DEFAULT_EXCEPTIONS: &[(&str, &str, &str)] = &[
     ("mt", "encode", "--bitcoin-cli"),
     ("mt", "decode", "--bitcoin-cli"),
     ("mt", "inspect", "--bitcoin-cli"),
+    ("mt", "verify", "--bitcoin-cli"),
 ];
 
 /// The toolkit installer has no mr line, so a run that does not set `MR_BIN`

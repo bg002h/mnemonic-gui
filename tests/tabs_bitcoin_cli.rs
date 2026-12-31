@@ -19,7 +19,7 @@ fn argv_with(verb: &str, v: &str) -> Vec<String> {
 
 #[test]
 fn bitcoin_cli_field_equal_to_the_cli_default_is_still_emitted() {
-    for verb in ["encode", "decode", "inspect"] {
+    for verb in ["encode", "decode", "inspect", "verify"] {
         let a = argv_with(verb, "bitcoin-cli");
         let at = a.iter().position(|t| t == "--bitcoin-cli").unwrap_or_else(|| panic!("{verb}: {a:?}"));
         assert_eq!(a[at + 1], "bitcoin-cli", "{verb}: {a:?}");
@@ -32,7 +32,7 @@ fn bitcoin_cli_field_equal_to_the_cli_default_is_still_emitted() {
 
 #[test]
 fn an_empty_bitcoin_cli_field_does_not_name_the_flag() {
-    for verb in ["encode", "decode", "inspect"] {
+    for verb in ["encode", "decode", "inspect", "verify"] {
         let a = argv_with(verb, "");
         assert!(!a.iter().any(|t| t == "--bitcoin-cli"), "{verb}: {a:?}");
     }
@@ -79,5 +79,5 @@ fn the_live_gui_schema_default_is_still_the_named_exception_value() {
             }
         }
     }
-    assert_eq!(seen, 3, "encode, decode, inspect");
+    assert_eq!(seen, 4, "encode, decode, inspect, verify");
 }
