@@ -704,3 +704,24 @@ fn write_new<'a>(path: &'a Path, payload: &str, made: &mut Vec<&'a Path>) -> io:
     }
     file.sync_all()
 }
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::*;
+
+    // `/bin/true` ends with 0 and reads nothing. The words are more than the
+    // socket on its standard input holds, so the write is still going when it
+    // ends, and fails.
+    #[test]
+    fn a_program_that_ends_well_without_reading_the_whole_seed_is_refused() {
+        let seed = Seed::new(&vec!["abandon"; 200_000]);
+        let why = match call(Path::new("/bin/true"), &["bundle"], &seed, Vec::new()) {
+            Err(why) => why,
+            Ok(result) => panic!("taken as a good run: exit {:?}", result.exit_code),
+        };
+        assert!(
+            why.starts_with("`mnemonic` stopped reading before this window had sent everything ("),
+            "{why}"
+        );
+    }
+}
