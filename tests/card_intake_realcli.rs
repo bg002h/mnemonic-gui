@@ -29,7 +29,7 @@ const MK_B: &str =
 const MD: &str = "md1pqqgqpsqw3qj3kpgceney";
 
 /// The 2-of-2 bundle's public cards, in emission order (mk1 cosigner 0's two
-/// chunks, cosigner 1's two, then the md1's four chunks).
+/// chunks, cosigner 1's two, then the md1's five chunks).
 fn bundle_cards() -> (Vec<&'static str>, Vec<&'static str>) {
     let text = include_str!("fixtures/card_intake/bundle-2of2.txt");
     let mk = text.lines().filter(|l| l.starts_with("mk1")).collect();
@@ -149,7 +149,7 @@ fn sorted_intake_equals_toolkit_positional_output() {
     // verify-bundle, 2-of-2: the order of the two ms1s matters (ms1[i] is
     // cosigner @i), so a correct order verifies and a swapped one does not.
     let (mk, md) = bundle_cards();
-    assert_eq!((mk.len(), md.len()), (4, 4), "fixture shape");
+    assert_eq!((mk.len(), md.len()), (4, 5), "fixture shape");
     let base = || {
         FormState::from_pairs(vec![
             ("--network", FlagValue::Dropdown("mainnet".into())),

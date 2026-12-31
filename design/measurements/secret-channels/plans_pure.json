@@ -7,9 +7,9 @@
      {
       "source": 0,
       "key": "mnemonic addresses --from phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      },
      {
       "source": 1,
@@ -52,7 +52,7 @@
     "case": "typed",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -60,7 +60,7 @@
      "typed"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
      "hunter2-passphrase\r\n"
     ]
    },
@@ -78,7 +78,7 @@
     "case": "src0 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -86,7 +86,7 @@
      "typed"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  \r\n",
      "hunter2-passphrase\r\n"
     ]
    },
@@ -104,7 +104,7 @@
     "case": "src1 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -112,7 +112,7 @@
      "$USER_SECRET"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
      "hunter2-passphrase  \r\n"
     ]
    },
@@ -136,9 +136,9 @@
      {
       "source": 0,
       "key": "mnemonic restore --from phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      },
      {
       "source": 1,
@@ -181,7 +181,7 @@
     "case": "typed",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -189,7 +189,7 @@
      "typed"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
      "hunter2-passphrase\r\n"
     ]
    },
@@ -207,7 +207,7 @@
     "case": "src0 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -215,7 +215,7 @@
      "typed"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  \r\n",
      "hunter2-passphrase\r\n"
     ]
    },
@@ -233,7 +233,7 @@
     "case": "src1 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -241,7 +241,7 @@
      "$USER_SECRET"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
      "hunter2-passphrase  \r\n"
     ]
    },
@@ -265,9 +265,9 @@
      {
       "source": 0,
       "key": "mnemonic restore --from ms1=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      },
      {
       "source": 1,
@@ -310,7 +310,7 @@
     "case": "typed",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -318,7 +318,7 @@
      "typed"
     ],
     "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
+     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f\r\n",
      "hunter2-passphrase\r\n"
     ]
    },
@@ -336,7 +336,7 @@
     "case": "src0 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -344,7 +344,7 @@
      "typed"
     ],
     "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f  ",
+     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f  \r\n",
      "hunter2-passphrase\r\n"
     ]
    },
@@ -362,7 +362,7 @@
     "case": "src1 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -370,7 +370,7 @@
      "$USER_SECRET"
     ],
     "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
+     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f\r\n",
      "hunter2-passphrase  \r\n"
     ]
    },
@@ -394,9 +394,9 @@
      {
       "source": 0,
       "key": "mnemonic derive-child --from phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      },
      {
       "source": 1,
@@ -439,7 +439,7 @@
     "case": "typed",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -447,7 +447,7 @@
      "typed"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
      "hunter2-passphrase\r\n"
     ]
    },
@@ -465,7 +465,7 @@
     "case": "src0 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -473,7 +473,7 @@
      "typed"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  \r\n",
      "hunter2-passphrase\r\n"
     ]
    },
@@ -491,7 +491,7 @@
     "case": "src1 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -499,7 +499,7 @@
      "$USER_SECRET"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
      "hunter2-passphrase  \r\n"
     ]
    },
@@ -530,9 +530,9 @@
      {
       "source": 1,
       "key": "mnemonic bundle --slot @N.phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      }
     ]
    },
@@ -569,7 +569,7 @@
     "os": "linux",
     "kinds": [
      "StdinToggle",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "typed",
@@ -577,7 +577,7 @@
     ],
     "payloads": [
      "hunter2-passphrase\r\n",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n"
     ]
    },
    {
@@ -595,7 +595,7 @@
     "os": "linux",
     "kinds": [
      "StdinToggle",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "$USER_SECRET",
@@ -603,7 +603,7 @@
     ],
     "payloads": [
      "hunter2-passphrase  \r\n",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n"
     ]
    },
    {
@@ -621,7 +621,7 @@
     "os": "linux",
     "kinds": [
      "StdinToggle",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "typed",
@@ -629,7 +629,7 @@
     ],
     "payloads": [
      "hunter2-passphrase\r\n",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  "
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  \r\n"
     ]
    },
    {
@@ -658,9 +658,9 @@
      {
       "source": 1,
       "key": "mnemonic bundle --slot @N.phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      }
     ]
    },
@@ -696,7 +696,7 @@
     "os": "linux",
     "kinds": [
      "DashValue",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "typed",
@@ -704,7 +704,7 @@
     ],
     "payloads": [
      "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
-     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong"
+     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong\r\n"
     ]
    },
    {
@@ -722,7 +722,7 @@
     "os": "linux",
     "kinds": [
      "DashValue",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "$USER_SECRET",
@@ -730,7 +730,7 @@
     ],
     "payloads": [
      "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  \r\n",
-     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong"
+     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong\r\n"
     ]
    },
    {
@@ -748,7 +748,7 @@
     "os": "linux",
     "kinds": [
      "DashValue",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "typed",
@@ -756,7 +756,7 @@
     ],
     "payloads": [
      "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
-     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong  "
+     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong  \r\n"
     ]
    },
    {
@@ -786,16 +786,16 @@
      {
       "source": 1,
       "key": "mnemonic bundle --slot @N.phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      },
      {
       "source": 2,
       "key": "mnemonic bundle --slot @N.ms1=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S2"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 4
      }
     ]
    },
@@ -839,8 +839,8 @@
     "os": "linux",
     "kinds": [
      "StdinToggle",
-     "EnvRef",
-     "EnvRef"
+     "FdRef",
+     "FdRef"
     ],
     "provenance": [
      "typed",
@@ -849,8 +849,8 @@
     ],
     "payloads": [
      "hunter2-passphrase\r\n",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w"
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
+     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w\r\n"
     ]
    },
    {
@@ -868,8 +868,8 @@
     "os": "linux",
     "kinds": [
      "StdinToggle",
-     "EnvRef",
-     "EnvRef"
+     "FdRef",
+     "FdRef"
     ],
     "provenance": [
      "$USER_SECRET",
@@ -878,8 +878,8 @@
     ],
     "payloads": [
      "hunter2-passphrase  \r\n",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w"
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
+     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w\r\n"
     ]
    },
    {
@@ -897,8 +897,8 @@
     "os": "linux",
     "kinds": [
      "StdinToggle",
-     "EnvRef",
-     "EnvRef"
+     "FdRef",
+     "FdRef"
     ],
     "provenance": [
      "typed",
@@ -907,8 +907,8 @@
     ],
     "payloads": [
      "hunter2-passphrase\r\n",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w"
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  \r\n",
+     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w\r\n"
     ]
    },
    {
@@ -926,8 +926,8 @@
     "os": "linux",
     "kinds": [
      "StdinToggle",
-     "EnvRef",
-     "EnvRef"
+     "FdRef",
+     "FdRef"
     ],
     "provenance": [
      "typed",
@@ -936,8 +936,8 @@
     ],
     "payloads": [
      "hunter2-passphrase\r\n",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w  "
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
+     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w  \r\n"
     ]
    },
    {
@@ -960,9 +960,9 @@
      {
       "source": 0,
       "key": "mnemonic convert --from phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      },
      {
       "source": 1,
@@ -1005,7 +1005,7 @@
     "case": "typed",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -1013,7 +1013,7 @@
      "typed"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
      "hunter2-passphrase\r\n"
     ]
    },
@@ -1031,7 +1031,7 @@
     "case": "src0 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -1039,7 +1039,7 @@
      "typed"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  \r\n",
      "hunter2-passphrase\r\n"
     ]
    },
@@ -1057,7 +1057,7 @@
     "case": "src1 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -1065,7 +1065,7 @@
      "$USER_SECRET"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
      "hunter2-passphrase  \r\n"
     ]
    },
@@ -1089,9 +1089,9 @@
      {
       "source": 0,
       "key": "mnemonic convert --from wif=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      },
      {
       "source": 1,
@@ -1134,7 +1134,7 @@
     "case": "typed",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -1142,7 +1142,7 @@
      "typed"
     ],
     "payloads": [
-     "KyZpNDKnfs94vbrwhJneDi77V6jF64PWPF8x5cdJb8ifgg2DUc9d",
+     "KyZpNDKnfs94vbrwhJneDi77V6jF64PWPF8x5cdJb8ifgg2DUc9d\r\n",
      "hunter2-passphrase\r\n"
     ]
    },
@@ -1160,7 +1160,7 @@
     "case": "src0 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -1168,7 +1168,7 @@
      "typed"
     ],
     "payloads": [
-     "KyZpNDKnfs94vbrwhJneDi77V6jF64PWPF8x5cdJb8ifgg2DUc9d  ",
+     "KyZpNDKnfs94vbrwhJneDi77V6jF64PWPF8x5cdJb8ifgg2DUc9d  \r\n",
      "hunter2-passphrase\r\n"
     ]
    },
@@ -1186,7 +1186,7 @@
     "case": "src1 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -1194,7 +1194,7 @@
      "$USER_SECRET"
     ],
     "payloads": [
-     "KyZpNDKnfs94vbrwhJneDi77V6jF64PWPF8x5cdJb8ifgg2DUc9d",
+     "KyZpNDKnfs94vbrwhJneDi77V6jF64PWPF8x5cdJb8ifgg2DUc9d\r\n",
      "hunter2-passphrase  \r\n"
     ]
    },
@@ -1218,9 +1218,9 @@
      {
       "source": 0,
       "key": "mnemonic convert --from bip38=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      },
      {
       "source": 1,
@@ -1263,7 +1263,7 @@
     "case": "typed",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -1271,7 +1271,7 @@
      "typed"
     ],
     "payloads": [
-     "6PYP8fdoVaE3ThLmEnYcGo3nJeBqd8PvB7CRvTz3TX5L9ojoPHKCg7QXG6",
+     "6PYP8fdoVaE3ThLmEnYcGo3nJeBqd8PvB7CRvTz3TX5L9ojoPHKCg7QXG6\r\n",
      "hunter2-passphrase\r\n"
     ]
    },
@@ -1289,7 +1289,7 @@
     "case": "src0 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -1297,7 +1297,7 @@
      "typed"
     ],
     "payloads": [
-     "6PYP8fdoVaE3ThLmEnYcGo3nJeBqd8PvB7CRvTz3TX5L9ojoPHKCg7QXG6  ",
+     "6PYP8fdoVaE3ThLmEnYcGo3nJeBqd8PvB7CRvTz3TX5L9ojoPHKCg7QXG6  \r\n",
      "hunter2-passphrase\r\n"
     ]
    },
@@ -1315,7 +1315,7 @@
     "case": "src1 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -1323,7 +1323,7 @@
      "$USER_SECRET"
     ],
     "payloads": [
-     "6PYP8fdoVaE3ThLmEnYcGo3nJeBqd8PvB7CRvTz3TX5L9ojoPHKCg7QXG6",
+     "6PYP8fdoVaE3ThLmEnYcGo3nJeBqd8PvB7CRvTz3TX5L9ojoPHKCg7QXG6\r\n",
      "hunter2-passphrase  \r\n"
     ]
    },
@@ -1354,9 +1354,9 @@
      {
       "source": 1,
       "key": "mnemonic xpub-search path-of-xpub --passphrase",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      }
     ]
    },
@@ -1393,7 +1393,7 @@
     "os": "linux",
     "kinds": [
      "StdinToggle",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "typed",
@@ -1401,7 +1401,7 @@
     ],
     "payloads": [
      "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
-     "hunter2-passphrase"
+     "hunter2-passphrase\r\n"
     ]
    },
    {
@@ -1419,7 +1419,7 @@
     "os": "linux",
     "kinds": [
      "StdinToggle",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "$USER_SECRET",
@@ -1427,7 +1427,7 @@
     ],
     "payloads": [
      "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  \r\n",
-     "hunter2-passphrase"
+     "hunter2-passphrase\r\n"
     ]
    },
    {
@@ -1444,15 +1444,15 @@
     "case": "src1 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
-     "StdinToggle"
+     "StdinToggle",
+     "FdRef"
     ],
     "provenance": [
      "typed",
      "$USER_SECRET"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
      "hunter2-passphrase  \r\n"
     ]
    },
@@ -1483,9 +1483,9 @@
      {
       "source": 1,
       "key": "mnemonic xpub-search path-of-xpub --passphrase",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      }
     ]
    },
@@ -1522,7 +1522,7 @@
     "os": "linux",
     "kinds": [
      "StdinToggle",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "typed",
@@ -1530,7 +1530,7 @@
     ],
     "payloads": [
      "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "hunter2-passphrase"
+     "hunter2-passphrase\r\n"
     ]
    },
    {
@@ -1561,7 +1561,18 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "linux",
-    "refusal": "two-stdin"
+    "kinds": [
+     "StdinToggle",
+     "FdRef"
+    ],
+    "provenance": [
+     "typed",
+     "$USER_SECRET"
+    ],
+    "payloads": [
+     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
+     "hunter2-passphrase  \r\n"
+    ]
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -1590,9 +1601,9 @@
      {
       "source": 1,
       "key": "mnemonic xpub-search passphrase-of-xpub --passphrase",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      }
     ]
    },
@@ -1629,7 +1640,7 @@
     "os": "linux",
     "kinds": [
      "StdinToggle",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "typed",
@@ -1637,7 +1648,7 @@
     ],
     "payloads": [
      "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
-     "hunter2-passphrase"
+     "hunter2-passphrase\r\n"
     ]
    },
    {
@@ -1655,7 +1666,7 @@
     "os": "linux",
     "kinds": [
      "StdinToggle",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "$USER_SECRET",
@@ -1663,7 +1674,7 @@
     ],
     "payloads": [
      "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  \r\n",
-     "hunter2-passphrase"
+     "hunter2-passphrase\r\n"
     ]
    },
    {
@@ -1680,15 +1691,15 @@
     "case": "src1 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
-     "StdinToggle"
+     "StdinToggle",
+     "FdRef"
     ],
     "provenance": [
      "typed",
      "$USER_SECRET"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
      "hunter2-passphrase  \r\n"
     ]
    },
@@ -1719,9 +1730,9 @@
      {
       "source": 1,
       "key": "mnemonic xpub-search passphrase-of-xpub --passphrase",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      }
     ]
    },
@@ -1758,7 +1769,7 @@
     "os": "linux",
     "kinds": [
      "StdinToggle",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "typed",
@@ -1766,7 +1777,7 @@
     ],
     "payloads": [
      "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "hunter2-passphrase"
+     "hunter2-passphrase\r\n"
     ]
    },
    {
@@ -1797,7 +1808,18 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "linux",
-    "refusal": "two-stdin"
+    "kinds": [
+     "StdinToggle",
+     "FdRef"
+    ],
+    "provenance": [
+     "typed",
+     "$USER_SECRET"
+    ],
+    "payloads": [
+     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
+     "hunter2-passphrase  \r\n"
+    ]
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -1826,9 +1848,9 @@
      {
       "source": 1,
       "key": "mnemonic xpub-search account-of-descriptor --passphrase",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      }
     ]
    },
@@ -1865,7 +1887,7 @@
     "os": "linux",
     "kinds": [
      "StdinToggle",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "typed",
@@ -1873,7 +1895,7 @@
     ],
     "payloads": [
      "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
-     "hunter2-passphrase"
+     "hunter2-passphrase\r\n"
     ]
    },
    {
@@ -1891,7 +1913,7 @@
     "os": "linux",
     "kinds": [
      "StdinToggle",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "$USER_SECRET",
@@ -1899,7 +1921,7 @@
     ],
     "payloads": [
      "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  \r\n",
-     "hunter2-passphrase"
+     "hunter2-passphrase\r\n"
     ]
    },
    {
@@ -1916,15 +1938,15 @@
     "case": "src1 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
-     "StdinToggle"
+     "StdinToggle",
+     "FdRef"
     ],
     "provenance": [
      "typed",
      "$USER_SECRET"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
      "hunter2-passphrase  \r\n"
     ]
    },
@@ -1955,9 +1977,9 @@
      {
       "source": 1,
       "key": "mnemonic xpub-search account-of-descriptor --passphrase",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      }
     ]
    },
@@ -1994,7 +2016,7 @@
     "os": "linux",
     "kinds": [
      "StdinToggle",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "typed",
@@ -2002,7 +2024,7 @@
     ],
     "payloads": [
      "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "hunter2-passphrase"
+     "hunter2-passphrase\r\n"
     ]
    },
    {
@@ -2033,7 +2055,18 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "linux",
-    "refusal": "two-stdin"
+    "kinds": [
+     "StdinToggle",
+     "FdRef"
+    ],
+    "provenance": [
+     "typed",
+     "$USER_SECRET"
+    ],
+    "payloads": [
+     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
+     "hunter2-passphrase  \r\n"
+    ]
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -2062,9 +2095,9 @@
      {
       "source": 1,
       "key": "mnemonic xpub-search address-of-seed --passphrase",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      }
     ]
    },
@@ -2101,7 +2134,7 @@
     "os": "linux",
     "kinds": [
      "StdinToggle",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "typed",
@@ -2109,7 +2142,7 @@
     ],
     "payloads": [
      "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
-     "hunter2-passphrase"
+     "hunter2-passphrase\r\n"
     ]
    },
    {
@@ -2127,7 +2160,7 @@
     "os": "linux",
     "kinds": [
      "StdinToggle",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "$USER_SECRET",
@@ -2135,7 +2168,7 @@
     ],
     "payloads": [
      "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  \r\n",
-     "hunter2-passphrase"
+     "hunter2-passphrase\r\n"
     ]
    },
    {
@@ -2152,15 +2185,15 @@
     "case": "src1 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
-     "StdinToggle"
+     "StdinToggle",
+     "FdRef"
     ],
     "provenance": [
      "typed",
      "$USER_SECRET"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
      "hunter2-passphrase  \r\n"
     ]
    },
@@ -2191,9 +2224,9 @@
      {
       "source": 1,
       "key": "mnemonic xpub-search address-of-seed --passphrase",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      }
     ]
    },
@@ -2230,7 +2263,7 @@
     "os": "linux",
     "kinds": [
      "StdinToggle",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "typed",
@@ -2238,7 +2271,7 @@
     ],
     "payloads": [
      "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "hunter2-passphrase"
+     "hunter2-passphrase\r\n"
     ]
    },
    {
@@ -2269,7 +2302,18 @@
    {
     "case": "src1 as @env:USER_SECRET",
     "os": "linux",
-    "refusal": "two-stdin"
+    "kinds": [
+     "StdinToggle",
+     "FdRef"
+    ],
+    "provenance": [
+     "typed",
+     "$USER_SECRET"
+    ],
+    "payloads": [
+     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
+     "hunter2-passphrase  \r\n"
+    ]
    },
    {
     "case": "src1 as @env:USER_SECRET",
@@ -2297,9 +2341,9 @@
      {
       "source": 1,
       "key": "mnemonic xpub-search address-of-seed --from phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      }
     ]
    },
@@ -2335,7 +2379,7 @@
     "os": "linux",
     "kinds": [
      "DashValue",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "typed",
@@ -2343,7 +2387,7 @@
     ],
     "payloads": [
      "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
-     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong"
+     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong\r\n"
     ]
    },
    {
@@ -2361,7 +2405,7 @@
     "os": "linux",
     "kinds": [
      "DashValue",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "$USER_SECRET",
@@ -2369,7 +2413,7 @@
     ],
     "payloads": [
      "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  \r\n",
-     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong"
+     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong\r\n"
     ]
    },
    {
@@ -2387,7 +2431,7 @@
     "os": "linux",
     "kinds": [
      "DashValue",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "typed",
@@ -2395,7 +2439,7 @@
     ],
     "payloads": [
      "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
-     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong  "
+     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong  \r\n"
     ]
    },
    {
@@ -2425,9 +2469,8 @@
      {
       "source": 1,
       "key": "mnemonic silent-payment --secret",
-      "kind": "FileFlag",
+      "kind": "FdRef",
       "terminator": "\r\n",
-      "flag": "--secret-file",
       "fd": 3
      }
     ]
@@ -2465,7 +2508,7 @@
     "os": "linux",
     "kinds": [
      "StdinToggle",
-     "FileFlag"
+     "FdRef"
     ],
     "provenance": [
      "typed",
@@ -2491,7 +2534,7 @@
     "os": "linux",
     "kinds": [
      "StdinToggle",
-     "FileFlag"
+     "FdRef"
     ],
     "provenance": [
      "$USER_SECRET",
@@ -2517,7 +2560,7 @@
     "os": "linux",
     "kinds": [
      "StdinToggle",
-     "FileFlag"
+     "FdRef"
     ],
     "provenance": [
      "typed",
@@ -2548,9 +2591,9 @@
      {
       "source": 0,
       "key": "mnemonic slip39 split --from phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      },
      {
       "source": 1,
@@ -2593,7 +2636,7 @@
     "case": "typed",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -2601,7 +2644,7 @@
      "typed"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
      "hunter2-passphrase\r\n"
     ]
    },
@@ -2619,7 +2662,7 @@
     "case": "src0 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -2627,7 +2670,7 @@
      "typed"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  \r\n",
      "hunter2-passphrase\r\n"
     ]
    },
@@ -2645,7 +2688,7 @@
     "case": "src1 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -2653,7 +2696,7 @@
      "$USER_SECRET"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
      "hunter2-passphrase  \r\n"
     ]
    },
@@ -2677,16 +2720,16 @@
      {
       "source": 0,
       "key": "mnemonic slip39 combine --share",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      },
      {
       "source": 1,
       "key": "mnemonic slip39 combine --share",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 4
      },
      {
       "source": 2,
@@ -2736,8 +2779,8 @@
     "case": "typed",
     "os": "linux",
     "kinds": [
-     "EnvRef",
-     "EnvRef",
+     "FdRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -2746,8 +2789,8 @@
      "typed"
     ],
     "payloads": [
-     "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest",
-     "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi",
+     "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest\r\n",
+     "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi\r\n",
      "hunter2-passphrase\r\n"
     ]
    },
@@ -2765,8 +2808,8 @@
     "case": "src0 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
-     "EnvRef",
+     "FdRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -2775,8 +2818,8 @@
      "typed"
     ],
     "payloads": [
-     "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest  ",
-     "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi",
+     "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest  \r\n",
+     "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi\r\n",
      "hunter2-passphrase\r\n"
     ]
    },
@@ -2794,8 +2837,8 @@
     "case": "src1 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
-     "EnvRef",
+     "FdRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -2804,8 +2847,8 @@
      "typed"
     ],
     "payloads": [
-     "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest",
-     "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi  ",
+     "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest\r\n",
+     "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi  \r\n",
      "hunter2-passphrase\r\n"
     ]
    },
@@ -2823,8 +2866,8 @@
     "case": "src2 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
-     "EnvRef",
+     "FdRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -2833,8 +2876,8 @@
      "$USER_SECRET"
     ],
     "payloads": [
-     "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest",
-     "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi",
+     "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest\r\n",
+     "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi\r\n",
      "hunter2-passphrase  \r\n"
     ]
    },
@@ -2864,9 +2907,9 @@
      {
       "source": 1,
       "key": "mnemonic slip39 combine --share",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      }
     ]
    },
@@ -2902,7 +2945,7 @@
     "os": "linux",
     "kinds": [
      "DashValue",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "typed",
@@ -2910,7 +2953,7 @@
     ],
     "payloads": [
      "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest\r\n",
-     "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi"
+     "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi\r\n"
     ]
    },
    {
@@ -2928,7 +2971,7 @@
     "os": "linux",
     "kinds": [
      "DashValue",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "$USER_SECRET",
@@ -2936,7 +2979,7 @@
     ],
     "payloads": [
      "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest  \r\n",
-     "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi"
+     "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi\r\n"
     ]
    },
    {
@@ -2954,7 +2997,7 @@
     "os": "linux",
     "kinds": [
      "DashValue",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "typed",
@@ -2962,7 +3005,7 @@
     ],
     "payloads": [
      "brother branch academic acid dream prevent dwarf yelp axis priority include fatigue ceramic camera axle browser usual tidy video greatest\r\n",
-     "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi  "
+     "brother branch academic agency course flip ordinary smell plains game raspy pancake fridge plan editor knit peaceful medal impact taxi  \r\n"
     ]
    },
    {
@@ -2991,9 +3034,9 @@
      {
       "source": 1,
       "key": "mnemonic seed-xor combine --share phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      }
     ]
    },
@@ -3029,7 +3072,7 @@
     "os": "linux",
     "kinds": [
      "DashValue",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "typed",
@@ -3037,7 +3080,7 @@
     ],
     "payloads": [
      "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
-     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong"
+     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong\r\n"
     ]
    },
    {
@@ -3055,7 +3098,7 @@
     "os": "linux",
     "kinds": [
      "DashValue",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "$USER_SECRET",
@@ -3063,7 +3106,7 @@
     ],
     "payloads": [
      "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  \r\n",
-     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong"
+     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong\r\n"
     ]
    },
    {
@@ -3081,7 +3124,7 @@
     "os": "linux",
     "kinds": [
      "DashValue",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "typed",
@@ -3089,7 +3132,7 @@
     ],
     "payloads": [
      "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
-     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong  "
+     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong  \r\n"
     ]
    },
    {
@@ -3118,9 +3161,9 @@
      {
       "source": 1,
       "key": "mnemonic ms-shares combine --share",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      }
     ]
    },
@@ -3156,7 +3199,7 @@
     "os": "linux",
     "kinds": [
      "DashValue",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "typed",
@@ -3164,7 +3207,7 @@
     ],
     "payloads": [
      "ms127776qw8m0z2uqfrdpxhc2q7v88ys6l25qum46xfaug68t2\r\n",
-     "ms127776p47az8mrqts9hf0dmqyj77w32nmlqxsl6m0f3zgdar"
+     "ms127776p47az8mrqts9hf0dmqyj77w32nmlqxsl6m0f3zgdar\r\n"
     ]
    },
    {
@@ -3182,7 +3225,7 @@
     "os": "linux",
     "kinds": [
      "DashValue",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "$USER_SECRET",
@@ -3190,7 +3233,7 @@
     ],
     "payloads": [
      "ms127776qw8m0z2uqfrdpxhc2q7v88ys6l25qum46xfaug68t2  \r\n",
-     "ms127776p47az8mrqts9hf0dmqyj77w32nmlqxsl6m0f3zgdar"
+     "ms127776p47az8mrqts9hf0dmqyj77w32nmlqxsl6m0f3zgdar\r\n"
     ]
    },
    {
@@ -3208,7 +3251,7 @@
     "os": "linux",
     "kinds": [
      "DashValue",
-     "EnvRef"
+     "FdRef"
     ],
     "provenance": [
      "typed",
@@ -3216,7 +3259,7 @@
     ],
     "payloads": [
      "ms127776qw8m0z2uqfrdpxhc2q7v88ys6l25qum46xfaug68t2\r\n",
-     "ms127776p47az8mrqts9hf0dmqyj77w32nmlqxsl6m0f3zgdar  "
+     "ms127776p47az8mrqts9hf0dmqyj77w32nmlqxsl6m0f3zgdar  \r\n"
     ]
    },
    {
@@ -3239,16 +3282,16 @@
      {
       "source": 0,
       "key": "mnemonic import-wallet --ms1",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      },
      {
       "source": 1,
       "key": "mnemonic import-wallet --ms1",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 4
      }
     ]
    },
@@ -3284,16 +3327,16 @@
     "case": "typed",
     "os": "linux",
     "kinds": [
-     "EnvRef",
-     "EnvRef"
+     "FdRef",
+     "FdRef"
     ],
     "provenance": [
      "typed",
      "typed"
     ],
     "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f"
+     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w\r\n",
+     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f\r\n"
     ]
    },
    {
@@ -3310,16 +3353,16 @@
     "case": "src0 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
-     "EnvRef"
+     "FdRef",
+     "FdRef"
     ],
     "provenance": [
      "$USER_SECRET",
      "typed"
     ],
     "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w  ",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f"
+     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w  \r\n",
+     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f\r\n"
     ]
    },
    {
@@ -3336,16 +3379,16 @@
     "case": "src1 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
-     "EnvRef"
+     "FdRef",
+     "FdRef"
     ],
     "provenance": [
      "typed",
      "$USER_SECRET"
     ],
     "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f  "
+     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w\r\n",
+     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f  \r\n"
     ]
    },
    {
@@ -3375,16 +3418,16 @@
      {
       "source": 1,
       "key": "mnemonic verify-bundle --ms1",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      },
      {
       "source": 2,
       "key": "mnemonic verify-bundle --slot @N.phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S2"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 4
      }
     ]
    },
@@ -3428,8 +3471,8 @@
     "os": "linux",
     "kinds": [
      "StdinToggle",
-     "EnvRef",
-     "EnvRef"
+     "FdRef",
+     "FdRef"
     ],
     "provenance": [
      "typed",
@@ -3438,8 +3481,8 @@
     ],
     "payloads": [
      "hunter2-passphrase\r\n",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f\r\n",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n"
     ]
    },
    {
@@ -3457,8 +3500,8 @@
     "os": "linux",
     "kinds": [
      "StdinToggle",
-     "EnvRef",
-     "EnvRef"
+     "FdRef",
+     "FdRef"
     ],
     "provenance": [
      "$USER_SECRET",
@@ -3467,8 +3510,8 @@
     ],
     "payloads": [
      "hunter2-passphrase  \r\n",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f\r\n",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n"
     ]
    },
    {
@@ -3486,8 +3529,8 @@
     "os": "linux",
     "kinds": [
      "StdinToggle",
-     "EnvRef",
-     "EnvRef"
+     "FdRef",
+     "FdRef"
     ],
     "provenance": [
      "typed",
@@ -3496,8 +3539,8 @@
     ],
     "payloads": [
      "hunter2-passphrase\r\n",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f  ",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f  \r\n",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n"
     ]
    },
    {
@@ -3515,8 +3558,8 @@
     "os": "linux",
     "kinds": [
      "StdinToggle",
-     "EnvRef",
-     "EnvRef"
+     "FdRef",
+     "FdRef"
     ],
     "provenance": [
      "typed",
@@ -3525,8 +3568,8 @@
     ],
     "payloads": [
      "hunter2-passphrase\r\n",
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  "
+     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f\r\n",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  \r\n"
     ]
    },
    {
@@ -4086,9 +4129,9 @@
      {
       "source": 0,
       "key": "mnemonic verify-nonce --from phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      },
      {
       "source": 1,
@@ -4131,7 +4174,7 @@
     "case": "typed",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -4139,7 +4182,7 @@
      "typed"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
      "hunter2-passphrase\r\n"
     ]
    },
@@ -4157,7 +4200,7 @@
     "case": "src0 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -4165,7 +4208,7 @@
      "typed"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  ",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about  \r\n",
      "hunter2-passphrase\r\n"
     ]
    },
@@ -4183,7 +4226,7 @@
     "case": "src1 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -4191,7 +4234,7 @@
      "$USER_SECRET"
     ],
     "payloads": [
-     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\r\n",
      "hunter2-passphrase  \r\n"
     ]
    },
@@ -4215,9 +4258,9 @@
      {
       "source": 0,
       "key": "mnemonic verify-nonce --from ms1=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      },
      {
       "source": 1,
@@ -4260,7 +4303,7 @@
     "case": "typed",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -4268,7 +4311,7 @@
      "typed"
     ],
     "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
+     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f\r\n",
      "hunter2-passphrase\r\n"
     ]
    },
@@ -4286,7 +4329,7 @@
     "case": "src0 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -4294,7 +4337,7 @@
      "typed"
     ],
     "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f  ",
+     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f  \r\n",
      "hunter2-passphrase\r\n"
     ]
    },
@@ -4312,7 +4355,7 @@
     "case": "src1 as @env:USER_SECRET",
     "os": "linux",
     "kinds": [
-     "EnvRef",
+     "FdRef",
      "StdinToggle"
     ],
     "provenance": [
@@ -4320,7 +4363,7 @@
      "$USER_SECRET"
     ],
     "payloads": [
-     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
+     "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f\r\n",
      "hunter2-passphrase  \r\n"
     ]
    },
