@@ -261,8 +261,8 @@ fn check_version(program: &Path) -> Result<(), String> {
 
 fn step_failed(n: u8, why: &str) -> String {
     let (name, end) = match n {
-        1 => ("make the cards", " No wallet file was written, and no card is shown."),
-        2 => ("check the cards", " No wallet file was written, and no card is shown."),
+        1 => ("make the cards", " No wallet file was written, and this run shows no card."),
+        2 => ("check the cards", " No wallet file was written, and this run shows no card."),
         _ => ("write the wallet files", CARDS_MADE),
     };
     let stop = if why.ends_with('.') { "" } else { "." };

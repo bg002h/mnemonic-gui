@@ -105,7 +105,7 @@ pub fn run(job: &Job, program: Result<PathBuf, String>) -> Outcome
 A failed step gives `"Step {n} of 3 failed ({name}): {why}"`, then `"."` unless it already ends in one, then the ending.
 The names are `make the cards`, `check the cards`, `write the wallet files`. The endings:
 
-- steps 1 and 2: `" No wallet file was written, and no card is shown."`
+- steps 1 and 2: `" No wallet file was written, and this run shows no card."`
 - step 3: `" No wallet file was written. The cards below are made and checked."`
 
 `why`, the first case that holds:
