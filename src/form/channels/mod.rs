@@ -1340,8 +1340,13 @@ pub fn plan_with(
         for (source, value) in sources.iter().zip(&planned.resolved) {
             if source.key.ends_with(" --ms1")
                 && value.values().iter().any(|v| {
+                    // `mnemonic` skips blanks, `-` and `,` between the characters.
+                    let mut card =
+                        v.chars().filter(|c| !c.is_whitespace() && !matches!(c, '-' | ','));
                     !v.is_empty()
-                        && !v.trim_start().get(..3).is_some_and(|p| p.eq_ignore_ascii_case("ms1"))
+                        && !"ms1".chars().all(|p| {
+                            card.next().is_some_and(|c| c.eq_ignore_ascii_case(&p))
+                        })
                 })
             {
                 return Err(Refusal::new(

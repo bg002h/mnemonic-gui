@@ -597,10 +597,10 @@ impl MnemonicGuiApp {
         if self.last_autosave.elapsed() >= AUTOSAVE_INTERVAL {
             if let Some(path) = &self.state_path {
                 let persisted = self.build_persisted_state();
-                if let Err(e) =
-                    persistence::save_if_changed(&persisted, path, &mut self.last_saved_snapshot)
-                {
-                    tracing::warn!("autosave to {} failed: {e}", path.display());
+                match persistence::save_if_changed(&persisted, path, &mut self.last_saved_snapshot) {
+                    // With saving on, the one warning is that of a failed "Clear form".
+                    Ok(_) => self.draft_warning = None,
+                    Err(e) => tracing::warn!("autosave to {} failed: {e}", path.display()),
                 }
             }
             self.last_autosave = std::time::Instant::now();
@@ -1897,7 +1897,11 @@ impl MnemonicGuiApp {
                 let modal = egui::Modal::new(egui::Id::new("clear-form")).show(ctx, |ui| {
                     ui.set_max_width(380.0);
                     ui.heading("Clear this form?");
-                    ui.label("Remove this form’s entries and result, including its entries in the saved draft. Files and the shared mr network choice stay unchanged.");
+                    ui.label(if self.state_path.is_some() {
+                        "Remove this form’s entries and result, including its entries in the saved draft. Files and the shared mr network choice stay unchanged."
+                    } else {
+                        "Remove this form’s entries and result. Draft saving is off: a draft file from before stays as it is. Files and the shared mr network choice stay unchanged."
+                    });
                     ui.horizontal(|ui| {
                         if ui.button("Keep entries").clicked() {
                             return Some(false);
@@ -2226,6 +2230,9 @@ impl MnemonicGuiApp {
                 discard(load.field_id());
             };
             for (field, rows) in &form.secret_widgets {
+                if field == crate::form::card_intake::INTAKE_KEY {
+                    crate::form::card_intake_widget::forget(ctx, bin, sub.name, rows.len());
+                }
                 for row in 0..rows.len() {
                     forget(field, row);
                 }
@@ -2249,8 +2256,10 @@ impl MnemonicGuiApp {
                     path_picker::forget(ctx, path_picker::field_id(bin, sub.name, flag.name, index));
                 }
             }
-            if let Some(tree) = &form.tree {
-                crate::form::tree_form::discard_editors(ctx, &tree.root);
+            if form.tree.is_some() {
+                // A new tree uses the node ids again, also those of branches
+                // removed before: drop every editor's undo history.
+                ctx.data_mut(|d| d.remove_by_type::<egui::text_edit::TextEditState>());
             }
             for (_, value) in &mut form.values {
                 widget::zeroize_flag_value(value);
@@ -2261,11 +2270,9 @@ impl MnemonicGuiApp {
         self.last_saved_snapshot.zeroize();
         if let Some(path) = &self.state_path {
             let draft = self.build_persisted_state();
-            if persistence::save_if_changed(&draft, path, &mut self.last_saved_snapshot).is_err() {
-                self.draft_warning = Some(
-                    "Form cleared in memory. The saved draft could not be updated and may still contain previous entries.".into(),
-                );
-            }
+            self.draft_warning = persistence::save_if_changed(&draft, path, &mut self.last_saved_snapshot)
+                .is_err()
+                .then(|| "Form cleared in memory. The saved draft could not be updated and may still contain previous entries.".into());
         }
         ctx.request_repaint();
     }

@@ -134,6 +134,18 @@ fn wallet_card_prefix_checked_after_resolution_without_echo() {
             assert!(!e.why.contains("wrongcard"));
         }
         assert!(plan(&["", "MS1A", "@env:CARD"], "ms1b").is_ok());
+        // Groups of one or two, as `--group-size` prints them.
+        assert!(plan(&["ms 10 en", "M S 1 0", "ms-10-en", " ms1a"], "ms1b").is_ok());
+    }
+}
+
+/// A card with a damaged prefix is what these two forms are for.
+#[test]
+fn inspect_and_repair_take_a_damaged_prefix() {
+    for sub in ["inspect", "repair"] {
+        let damaged = card_rows(&["nz10entrs"]);
+        let plan = channels::plan(&schema::mnemonic::SCHEMA, sub_of(sub), &damaged, &|_| None, "linux");
+        assert!(plan.is_ok(), "{sub} refused a damaged card");
     }
 }
 
