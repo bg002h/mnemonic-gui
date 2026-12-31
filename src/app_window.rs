@@ -790,7 +790,7 @@ impl MnemonicGuiApp {
                     // too — `result.mask` is the assembly-time mask carried
                     // through `spawn_and_capture`.
                     ui.label(format!(
-                        "Command: {}",
+                        "argv: {}",
                         render_copy_command_masked(
                             &result.argv,
                             &result.mask,
