@@ -20,6 +20,7 @@ Upgrading the GUI alone is not enough: before every Run the GUI refuses a `mnemo
 - The result of "Make the wallet" names the entry to take in Sparrow's Import Wallet list, "Sparrow", and its "Import File..." button.
 - A press of "Make the wallet" that makes no cards, for example because the wallet files are there already, no longer takes the earlier result off the screen. The new error stands above it.
 - The tab of `mr` needs the `mr` that this window pins. Its tick for cards of another wallet is now `--accept-tie-mismatch`.
+- When `mr` warns that two xpub texts of one key state different parent fingerprints, the line stands above the output, and the exit line says that there is a warning on the key cards.
 - The window reads key cards (`mk1`) whose path is in the short form. Earlier releases refuse such a card.
 - Refused now: an `mk1` card with a path of the 14 standard ones written out, a number written in more bytes than it needs, a string without content, or a key that breaks a BIP 32 rule. `mk` and `mnemonic` never made one of version 1.
 
