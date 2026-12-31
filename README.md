@@ -21,8 +21,8 @@ beyond display. The CLI remains the byte-exact source of truth.
 
 ## Status
 
-Latest release: `mnemonic-gui-v0.76.0` (2026-12-31), tracking
-`mnemonic-toolkit-v0.117.0`. The GUI is a mature cross-platform overlay for
+Latest release: `mnemonic-gui-v0.77.0` (@@E7-DATE@@), tracking
+`mnemonic-toolkit-v0.118.0`. The GUI is a mature cross-platform overlay for
 all seven constellation CLIs (`mnemonic` / `md` / `ms` / `mk` / `mr` / `mt` / `me`): every
 subcommand is form-driven from a hand-maintained `gui-schema` mirror, guarded
 by a schema flag-name/defaults/choices drift gate plus `egui_kittest`
@@ -33,6 +33,11 @@ workflow runs, so the other gates run after a merge.
 
 Recent releases:
 
+- **v0.77.0** — pins `mnemonic` 0.118.0. **`md1` cards with keys hold the parent
+  fingerprint of each key. The programs that this window names do not read such
+  cards made by earlier releases, and earlier releases do not read the new
+  ones.** The window reads key cards (`mk1`) whose path is in the short form.
+  Earlier releases refuse such a card. See CHANGELOG.
 - **v0.76.0** — pins `mnemonic` 0.117.0. On Linux, **"Make the wallet"** on the
   Bundle form makes a single-signature wallet from a seed file in one click.
   **Earlier versions let `--taproot-internal-key @N` give one person the whole
@@ -195,7 +200,7 @@ rather than failing the whole install.
 To install just the GUI from source at the latest release:
 
 ```sh
-cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.76.0 mnemonic-gui
+cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.77.0 mnemonic-gui
 ```
 
 The GUI subprocess-runs the seven CLIs (`mnemonic`, `md`, `ms`, `mk`, `mr`, `mt`, `me`). If you skip the

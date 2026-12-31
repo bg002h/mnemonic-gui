@@ -22,7 +22,7 @@ materially different vector.
 | `descriptor_builder/kofn-recovery.json` | `crates/mnemonic-toolkit/tests/fixtures/descriptor_builder/kofn-recovery.json` | `mnemonic-toolkit-v0.52.0` | 2026-06-10 |
 | `descriptor_builder/simple-timelocked-inheritance.json` | `crates/mnemonic-toolkit/tests/fixtures/descriptor_builder/simple-timelocked-inheritance.json` | `mnemonic-toolkit-v0.52.0` | 2026-06-10 |
 | `descriptor_builder/tiered-recovery.json` | `crates/mnemonic-toolkit/tests/fixtures/descriptor_builder/tiered-recovery.json` | `mnemonic-toolkit-v0.117.0` | 2026-12-28 |
-| `card_intake/bundle-2of2.txt` | generated, not vendored: the mk1/md1 lines of `mnemonic bundle --allow-argv-secret --network mainnet --template wsh-multi --threshold 2 --slot @0.ms1=<ms vectors[0]> --slot @1.ms1=<ms vectors[1]> --no-engraving-card` (public all-zero vectors) | `mnemonic-toolkit-v0.118.0` (built from 1a83a156, before its release) | 2026-12-31 |
+| `card_intake/bundle-2of2.txt` | generated, not vendored: the mk1/md1 lines of `mnemonic bundle --allow-argv-secret --network mainnet --template wsh-multi --threshold 2 --slot @0.ms1=<ms vectors[0]> --slot @1.ms1=<ms vectors[1]> --no-engraving-card` (public all-zero vectors) | `mnemonic-toolkit-v0.118.0` (@@E4-FIXTURE@@ built from 1a83a156, before its release) | @@E4-DATE@@ |
 
 ## Re-vendor procedure
 
