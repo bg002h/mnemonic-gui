@@ -93,8 +93,12 @@ fn b15_output_route_is_not_proof_of_backup() {
 fn b15_explain_restore_before_trusting_a_different_key() {
     let mut h=pane(CliTab::Mnemonic,"restore",&["mnemonic","restore","--md1","card"],"descriptor","");
     h.run();
-    assert!(h.query_by_label_contains("parent fingerprint").is_some());
-    assert!(h.query_by_label_contains("first two receive addresses").is_some());
+    h.get_by_label(
+        "An md1 card gives back the xpub or tpub that it was made from. If the parent \
+         fingerprint of that key was not known, it is zero here and the text looks \
+         different. Compare the full policy, key origins and the first two receive \
+         addresses with your original wallet (--count 2 shows both). Stop if they disagree.",
+    );
 }
 
 #[test]

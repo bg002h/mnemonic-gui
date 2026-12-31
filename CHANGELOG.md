@@ -13,6 +13,8 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 - On Linux, when `mnemonic` needs more than one secret, one goes to its standard input, where the program allows it, and each other one to a descriptor of its own (`@fd:3`, `@fd:4` in the preview). They no longer go through its environment. This needs `mnemonic` 0.118.0. "Copy command" is unchanged.
 - On Linux, a program gets a secret on its standard input through a socket and no longer through a pipe.
 - A secret field refuses a value that starts with `@fd:`, as it does one that starts with `@env`.
+- The `md1` card of a bundle can be a template with the master fingerprint of each key (`--md1-form`, `template-with-fingerprints`), for one wallet of two or more keys.
+- `md1` cards with keys hold the parent fingerprint of each key. The programs that this window names do not read such cards made by earlier releases, and earlier releases do not read the new ones.
 
 ## mnemonic-gui [0.76.0] — 2026-12-31
 

@@ -782,7 +782,7 @@ impl MnemonicGuiApp {
                         ui.label("Check the --out destination for the saved data. Verify the backup before relying on it.");
                     }
                     if verb("mnemonic", "restore") && args.iter().any(|a| a == "--md1" || a == "--md1-file") {
-                        ui.label("An md1 card omits the parent fingerprint. A restored xpub or tpub can have a zero parent fingerprint and look different. Compare the full policy, key origins and the first two receive addresses with your original wallet (--count 2 shows both). Stop if they disagree.");
+                        ui.label("An md1 card gives back the xpub or tpub that it was made from. If the parent fingerprint of that key was not known, it is zero here and the text looks different. Compare the full policy, key origins and the first two receive addresses with your original wallet (--count 2 shows both). Stop if they disagree.");
                     }
                 }
                 if self.show_cmdline {

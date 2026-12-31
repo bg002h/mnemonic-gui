@@ -251,7 +251,7 @@ const BSMS_FORMS: &[&str] = &["2-line", "4-line"];
 // clap derives the value names from the variant names lowercased
 // (`Md1Form::Policy`/`Template` → `policy`/`template`). Value-list parity
 // is NOT gate-checked by `schema_mirror` (flag NAMES only).
-const MD1_FORMS: &[&str] = &["policy", "template"];
+const MD1_FORMS: &[&str] = &["policy", "template", "template-with-fingerprints"];
 
 // toolkit v0.60.0 (#28 phase 2): `restore --search-chain` /
 // `verify-bundle --search-chain` value-enum (`SearchChain`). Which BIP-32
@@ -603,7 +603,10 @@ const BUNDLE_FLAGS: &[FlagSchema] = &[
         help: "md1 card shape: `policy` (default) = full wallet-policy md1; \
                `template` = a keyless, fingerprint-stripped, \
                canonical-origin-elided single-sig template (descriptor.n == 1; \
-               account/origin supplied at restore via --account/--origin).",
+               account/origin supplied at restore via --account/--origin); \
+               `template-with-fingerprints` = the same with the master fingerprint of \
+               each key, for one wallet of two or more keys: it says which seed goes \
+               with which key.",
         secret: false,
         default_value: Some("policy"),
         global: false,
