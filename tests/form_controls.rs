@@ -39,3 +39,8 @@ fn field_help_is_available_without_a_browser() {
     h.run();
     h.get_by_label_contains("Mutually exclusive with --template.");
 }
+
+#[test]
+fn address_names_the_policy_card() {
+    address().get_by_label_contains("md1 policy cards");
+}

@@ -1093,12 +1093,19 @@ impl MnemonicGuiApp {
                     None
                 };
 
+                let positional_label = |name: &'static str| {
+                    if sch.cli_name == "md" && sub.name == "address" && name == "phrases" {
+                        "md1 policy cards"
+                    } else {
+                        name
+                    }
+                };
                 egui::CollapsingHeader::new("Field help")
                     .id_salt(("field-help", &key))
                     .show(ui, |ui| {
                         for pos in sub.positional_args {
                             if !pos.help.is_empty() {
-                                ui.label(format!("{} — {}", pos.name, pos.help));
+                                ui.label(format!("{} — {}", positional_label(pos.name), pos.help));
                             }
                         }
                         for flag in sub.flags {
@@ -1378,7 +1385,7 @@ impl MnemonicGuiApp {
                     }
                     let label = format!(
                         "{} {}{}",
-                        pos.name,
+                        positional_label(pos.name),
                         if pos_required { "*" } else { "" },
                         if pos.repeating { "..." } else { "" }
                     );
