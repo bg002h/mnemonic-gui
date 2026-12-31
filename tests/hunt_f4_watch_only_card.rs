@@ -104,3 +104,35 @@ fn hunt_f4_the_rows_name_their_key() {
     assert!(h.query_by_label("card of @0").is_some() && h.query_by_label("card of @1").is_some());
     assert!(h.query_by_label_contains("Leave the row of a watch-only key empty").is_some());
 }
+
+fn card_rows(cards: &[&str]) -> FormState {
+    let mut st = FormState::default();
+    st.secret_widgets.insert(
+        "--ms1".into(),
+        cards.iter().map(|s| SecretLineEdit::from_text(s)).collect(),
+    );
+    st
+}
+
+#[test]
+fn wallet_card_prefix_checked_after_resolution_without_echo() {
+    for sub in ["verify-bundle", "import-wallet"] {
+        let plan = |cards: &[&str], env: &str| {
+            channels::plan(
+                &schema::mnemonic::SCHEMA,
+                sub_of(sub),
+                &card_rows(cards),
+                &|_| Some(env.to_string()),
+                "linux",
+            )
+        };
+        for wrong in ["md1wrongcard", "@env:CARD"] {
+            let Err(e) = plan(&["ms1a", "", wrong], "md1wrongcard") else {
+                panic!("{sub} accepted the wrong card");
+            };
+            assert_eq!(e.code, "ms1-prefix");
+            assert!(!e.why.contains("wrongcard"));
+        }
+        assert!(plan(&["", "MS1A", "@env:CARD"], "ms1b").is_ok());
+    }
+}
