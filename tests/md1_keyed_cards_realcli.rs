@@ -77,7 +77,11 @@ impl Wallet {
                 (master.fingerprint(&secp).to_string(), xpub.to_string())
             })
             .collect();
-        Wallet { template, path, keys }
+        Wallet {
+            template,
+            path,
+            keys,
+        }
     }
 
     /// `[fingerprint/48'/1'/0'/2']tpub...`, as a descriptor writes it.
@@ -128,12 +132,21 @@ fn direct(bin: &str, args: &[String]) -> String {
         .args(args)
         .output()
         .expect("spawn");
-    assert_eq!(o.status.code(), Some(0), "{}", String::from_utf8_lossy(&o.stderr));
+    assert_eq!(
+        o.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&o.stderr)
+    );
     String::from_utf8(o.stdout).unwrap()
 }
 
 fn cards(stdout: &str) -> Vec<String> {
-    stdout.lines().filter(|l| l.starts_with("md1")).map(str::to_string).collect()
+    stdout
+        .lines()
+        .filter(|l| l.starts_with("md1"))
+        .map(str::to_string)
+        .collect()
 }
 
 fn words(list: &[&str]) -> Vec<String> {
@@ -150,18 +163,34 @@ fn random_keyed_cards_through_the_window_give_what_md_gives() {
     for case in 0..WALLETS {
         let w = Wallet::random(&mut rng);
         let what = format!("wallet {case}: {} at {}", w.template, w.path);
-        let key_rows: Vec<String> =
-            w.keys.iter().enumerate().map(|(i, k)| format!("@{i}={}", k.1)).collect();
-        let fp_rows: Vec<String> =
-            w.keys.iter().enumerate().map(|(i, k)| format!("@{i}={}", k.0)).collect();
+        let key_rows: Vec<String> = w
+            .keys
+            .iter()
+            .enumerate()
+            .map(|(i, k)| format!("@{i}={}", k.1))
+            .collect();
+        let fp_rows: Vec<String> = w
+            .keys
+            .iter()
+            .enumerate()
+            .map(|(i, k)| format!("@{i}={}", k.0))
+            .collect();
 
         // The cards: the form's command against the same wallet given to `md`.
         let mut fields = vec![
             ("--path", FlagValue::Text(w.path.clone())),
             ("--network", FlagValue::Dropdown("testnet".into())),
         ];
-        fields.extend(key_rows.iter().map(|r| ("--key", FlagValue::Text(r.clone()))));
-        fields.extend(fp_rows.iter().map(|r| ("--fingerprint", FlagValue::Text(r.clone()))));
+        fields.extend(
+            key_rows
+                .iter()
+                .map(|r| ("--key", FlagValue::Text(r.clone()))),
+        );
+        fields.extend(
+            fp_rows
+                .iter()
+                .map(|r| ("--fingerprint", FlagValue::Text(r.clone()))),
+        );
         let mut st = FormState::from_pairs(fields);
         st.positionals = vec![w.template.clone()];
         let shown = cards(&window_run(&md, &schema::md::SCHEMA, "encode", &st));
@@ -175,14 +204,18 @@ fn random_keyed_cards_through_the_window_give_what_md_gives() {
         assert!(!shown.is_empty(), "{what}: no card");
 
         // `md descriptor` of those cards.
-        let mut st = FormState::from_pairs(vec![("--network", FlagValue::Dropdown("testnet".into()))]);
+        let mut st =
+            FormState::from_pairs(vec![("--network", FlagValue::Dropdown("testnet".into()))]);
         st.positionals = shown.clone();
         let descriptor = window_run(&md, &schema::md::SCHEMA, "descriptor", &st);
         let mut args = words(&["descriptor", "--network", "testnet", "--"]);
         args.extend(shown.iter().cloned());
         assert_eq!(descriptor, direct(&md, &args), "{what}: md descriptor");
         for origin in w.origins() {
-            assert!(descriptor.contains(&origin), "{what}: {origin} is not in {descriptor}");
+            assert!(
+                descriptor.contains(&origin),
+                "{what}: {origin} is not in {descriptor}"
+            );
         }
 
         // `mnemonic restore` of the same cards, with no seed.
@@ -191,7 +224,10 @@ fn random_keyed_cards_through_the_window_give_what_md_gives() {
         let st = FormState::from_pairs(fields);
         let restored = window_run(&mnemonic, &schema::mnemonic::SCHEMA, "restore", &st);
         for origin in w.origins() {
-            assert!(restored.contains(&origin), "{what}: {origin} is not in {restored}");
+            assert!(
+                restored.contains(&origin),
+                "{what}: {origin} is not in {restored}"
+            );
         }
         // The first address that the holder is shown is the one `md` derives.
         let mut args = words(&["address", "--network", "testnet", "--"]);
