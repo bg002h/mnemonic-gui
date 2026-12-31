@@ -32,7 +32,7 @@ if [ -z "$a" ] || [ "$a" != "$b" ]; then echo "The two lines are empty or differ
 else printf "%s\n" "$a" > /run/seed/seed.txt && echo "Written."; fi'"#),
     Part::Text("The button finds most mistakes in the words, but not every one. If you know the fingerprint or the first address of this wallet, compare it with the result."),
     Part::Text("4. Press \"Make the wallet\". Save anything that holds the seed, such as the ms1 seed card, only in /run/seed. The wallet files hold no seed, so they can go to a folder that lasts."),
-    Part::Text("5. Press \"Clear result\". If you copied the ms1 seed card, copy something else. Then close the folder. Everything in it is gone for good. If a command says the folder is busy, close the programs that use it and run all three again."),
+    Part::Text("5. Press \"Clear result\". If you copied the ms1 seed card, copy something else and delete the card from your clipboard history if you have one. Then close the folder. Everything in it is gone for good. If a command says the folder is busy, close the programs that use it and run all three again."),
     Part::Commands(r#"sudo umount /run/seed
 sudo cryptsetup close seedbox
 sudo umount /run/seedbox/ram"#),
