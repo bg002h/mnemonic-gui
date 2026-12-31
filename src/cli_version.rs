@@ -1,7 +1,7 @@
 //! Runtime version gate for every Run (bug hunt 2026-11-25, G1).
 //!
 //! The secret-channel planner (`form::channels`) sends a secret as
-//! `--passphrase @env:MNEMONIC_GUI_S<i>`, as `-` / `--X-stdin`, or as
+//! `--passphrase @env:MNEMONIC_GUI_S<i>`, as `@fd:N`, as `-` / `--X-stdin`, or as
 //! `/dev/fd/N`. That table was measured against the PINNED binaries
 //! (`Schema::pinned_version`). The binary actually spawned is whatever
 //! `mnemonic` / `md` / `ms` / `mk` comes first on `$PATH`, and an older CLI
@@ -123,7 +123,7 @@ pub fn newer_note(pinned: &str, reported: &str) -> Option<String> {
 pub fn refusal_text(reason: &str, pinned: &str) -> String {
     let cli = pinned.split_whitespace().next().unwrap_or(pinned);
     let how = format!(
-        "This GUI sends secrets to `{cli}` over private channels (@env:, stdin or \
+        "This GUI sends secrets to `{cli}` over private channels (@env:, @fd:, stdin or \
          a pipe) checked against {pinned}; an older or different binary can read \
          a reference such as @env:MNEMONIC_GUI_S0 as the secret itself and derive \
          the wrong wallet."
