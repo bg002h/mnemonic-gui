@@ -617,6 +617,7 @@ fn after(tab: CliTab, name: &str, code: i32, out: &str, err: &str) -> Harness<'s
         exit_scheme: mnemonic_gui::exit_badge::CodeScheme::Bits,
         stdout: out.as_bytes().to_vec(),
         stderr: err.as_bytes().to_vec(),
+        notes: Vec::new(),
     };
     harness(tab, name, quiet, FormState::default(), Some(run))
 }
@@ -819,6 +820,7 @@ fn after_args(tab: CliTab, name: &str, args: &[&str], out: &str, err: &str) -> H
         exit_scheme: mnemonic_gui::exit_badge::CodeScheme::Bits,
         stdout: out.as_bytes().to_vec(),
         stderr: err.as_bytes().to_vec(),
+        notes: Vec::new(),
     };
     harness(tab, name, quiet, FormState::default(), Some(run))
 }

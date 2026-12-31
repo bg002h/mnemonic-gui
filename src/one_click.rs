@@ -290,9 +290,11 @@ fn call(
     plan.fds = fds;
     let result = runner::run_plan_decoded(&plan, program)
         .map_err(|e| format!("the program could not run ({})", e.kind()))?;
-    match result.exit_code {
-        Some(_) => Ok(result),
-        None => Err("the program was stopped".into()),
+    match (result.exit_code, result.notes.first()) {
+        (None, _) => Err("the program was stopped".into()),
+        // The seed was not read whole.
+        (Some(0), Some(note)) => Err(note.clone()),
+        _ => Ok(result),
     }
 }
 

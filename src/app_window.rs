@@ -770,6 +770,9 @@ impl MnemonicGuiApp {
                     &result.stderr,
                 );
                 render_exit_badge(ui, result, &on_ties);
+                for note in &result.notes {
+                    ui.colored_label(egui::Color32::from_rgb(220, 165, 0), note);
+                }
                 render_tie_lines(ui, result, &on_ties, self.show_stdout, self.show_stderr);
                 let args = &result.argv;
                 let verb = |bin, sub| args.first().map(String::as_str) == Some(bin)
@@ -2377,8 +2380,13 @@ fn spawn_and_capture(app: &mut MnemonicGuiApp, plan: crate::form::channels::RunP
     // `@env:MNEMONIC_GUI_S<i>` (or `-`) literally as the secret itself, and
     // makes cards the current releases do not read. The gate never alters the
     // plan; a refusal spawns nothing.
-    if let Err(why) = crate::cli_version::gate_run(&plan, |_| crate::cli_version::probe(&program_str))
-    {
+    let mut reported = String::new();
+    let gate = crate::cli_version::gate_run(&plan, |_| {
+        let said = crate::cli_version::probe(&program_str)?;
+        reported.clone_from(&said);
+        Ok(said)
+    });
+    if let Err(why) = gate {
         app.last_run_error = Some(format!("Run refused — {why}"));
         return;
     }
@@ -2390,7 +2398,11 @@ fn spawn_and_capture(app: &mut MnemonicGuiApp, plan: crate::form::channels::RunP
     // speaks (its `--help` ends with the R11 legend, or not), probed once per
     // binary, so the badge never reads an old code as a new sum.
     match runner::run_plan_decoded(&plan, &program) {
-        Ok(result) => app.set_last_run(result),
+        Ok(mut result) => {
+            let pinned = crate::cli_version::pinned_version_for(bin);
+            result.notes.extend(pinned.and_then(|p| crate::cli_version::newer_note(p, &reported)));
+            app.set_last_run(result);
+        }
         Err(e) => app.last_run_error = Some(e.to_string()),
     }
 }

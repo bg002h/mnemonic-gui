@@ -3,8 +3,8 @@
 //! A resolved or typed secret is normalized: NFKC, drop Unicode categories Cc
 //! and Cf (controls, NUL, zero-width and other format characters), strip
 //! Unicode whitespace, case-fold. If it then equals `-` or starts with `@env`
-//! (`channel_policy.json` `channel_lookalike`), it is refused on EVERY path,
-//! whatever any CLI would do with it.
+//! or `@fd:` (`channel_policy.json` `channel_lookalike`), it is refused on
+//! EVERY path, whatever any CLI would do with it.
 //!
 //! Mirrors `plan.normalize_for_lookalike` / `plan.looks_like_channel`. Python's
 //! `str.strip()` and Rust's `str::trim()` agree once Cc/Cf are gone (the only

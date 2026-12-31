@@ -379,6 +379,7 @@ fn one_click_makes_the_wallet() {
         exit_scheme: mnemonic_gui::exit_badge::CodeScheme::Bits,
         stdout: b"earlier".to_vec(),
         stderr: Vec::new(),
+        notes: Vec::new(),
     });
     h.run();
     make(&mut h, dir);

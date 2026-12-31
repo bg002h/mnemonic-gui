@@ -27,9 +27,10 @@
 use eframe::egui;
 
 use crate::app::CliTab;
+use crate::form::tree_form;
 use crate::form::widget::{self, RepeatAnnotation};
 use crate::schema::archetypes::{ArchetypeParamSpec, ArchetypeSpec};
-use crate::schema::{FlagKind, FlagSchema, FormState, NumberMax};
+use crate::schema::{FlagKind, FlagSchema, FlagValue, FormState, NumberMax};
 
 // P1 `gui`-feature split: the egui-free archetype-mode predicates moved to the
 // non-gated `mode_predicates` module; re-exported so existing
@@ -41,6 +42,18 @@ pub use crate::form::mode_predicates::{active_archetype, suppressed_in_archetype
 /// `and_v(v:pkh(final),after(A))`, has no `older`.
 const FINAL_KEY_DOES_NOT_WAIT: &str = "From --after on, the final key alone can spend every coin at \
                                        once, without waiting --older blocks.";
+
+/// The most blocks a relative wait can have; `build-descriptor` refuses more.
+const MOST_BLOCKS: i64 = 65_535;
+/// The latest height or date that `build-descriptor` takes for `--after`.
+const LAST_LOCKTIME: i64 = 0x7fff_ffff;
+
+/// Shown for more than [`MOST_BLOCKS`]. The number stays as typed: a lower one
+/// would be another wait than the holder meant.
+pub const TOO_MANY_BLOCKS: &str =
+    "At most 65535 blocks (about 455.1 days at 10 minutes a block). The program refuses this number.";
+/// Shown for more than [`LAST_LOCKTIME`].
+pub const TOO_LATE: &str = "At most 2147483647 (2038-01-19). The program refuses this number.";
 
 /// Positional threshold↔key pairing convention from the toolkit registry:
 /// `--threshold` applies to `--key`, `--recovery-threshold` to
@@ -183,10 +196,13 @@ fn render_param(
             widget::render_with_dispatch(ui, tab, subcommand, &flag, state, &[]);
         }
         // blocks / absolute_locktime: the static entries' Number widgets
-        // as-is (bounds already mirror the gate: `older < 2³¹`,
-        // `after ≤ u32::MAX`).
+        // as-is, with a line that says what the number means. The upper
+        // bound of the blocks flags stays wider than the gate's 65535 on
+        // purpose: a lower one would lower a typed or saved number without
+        // a word, a shorter wait than the holder typed.
         "blocks" | "absolute_locktime" => {
             widget::render_with_dispatch(ui, tab, subcommand, &flag, state, &[]);
+            show_wait(ui, param, state);
         }
         // hex_digest: Text widget + a NON-blocking 64-hex live-validity
         // hint (the toolkit gate is the validator; the hint is a warning
@@ -208,6 +224,29 @@ fn render_param(
         _ => {
             widget::render_with_dispatch(ui, tab, subcommand, &flag, state, &[]);
         }
+    }
+}
+
+/// What the number means, as the tree builder says it.
+fn show_wait(ui: &mut egui::Ui, param: &ArchetypeParamSpec, state: &FormState) {
+    let Some(n) = state.values.iter().find_map(|(name, value)| match value {
+        FlagValue::Number(n) if name == param.flag => Some(*n),
+        _ => None,
+    }) else {
+        return;
+    };
+    let (kind, most, refused) = if param.kind == "blocks" {
+        ("older", MOST_BLOCKS, TOO_MANY_BLOCKS)
+    } else {
+        ("after", LAST_LOCKTIME, TOO_LATE)
+    };
+    if n > most {
+        ui.colored_label(ui.visuals().warn_fg_color, refused);
+        return;
+    }
+    let n = u64::try_from(n).unwrap_or(0);
+    if let Some(note) = tree_form::wait_note(kind, n, tree_form::unix_now()) {
+        ui.weak(note);
     }
 }
 

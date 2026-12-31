@@ -53,6 +53,8 @@ pub enum ChannelKind {
     FileFlag,
     /// `--in /dev/fd/N`.
     InFile,
+    /// `@fd:N` in place of the value.
+    FdRef,
 }
 
 impl ChannelKind {
@@ -64,8 +66,13 @@ impl ChannelKind {
         ChannelKind::PosDash,
         ChannelKind::StdinDefault,
     ];
-    /// The pipe-fd channel kinds, in preference order.
-    pub const FD: [ChannelKind; 2] = [ChannelKind::FileFlag, ChannelKind::InFile];
+    /// The fd channel kinds, in preference order. `@fd:N` takes a socket; the
+    /// other two are paths, so they need a pipe.
+    pub const FD: [ChannelKind; 3] = [
+        ChannelKind::FdRef,
+        ChannelKind::FileFlag,
+        ChannelKind::InFile,
+    ];
 
     pub fn is_stdin(self) -> bool {
         Self::STDIN.contains(&self)
@@ -171,6 +178,10 @@ pub struct Policy {
     /// by [`Policy::for_windows_copy`]; never read from the policy file.
     #[serde(skip)]
     pub env_first: bool,
+    /// Leave `@fd:N` out. Set only by [`Policy::for_copy`]; never read from
+    /// the policy file.
+    #[serde(skip)]
+    pub no_fd_ref: bool,
 }
 
 impl Policy {
@@ -181,11 +192,14 @@ impl Policy {
 
     /// The policy the Copy command is generated under (DESIGN §A7): the
     /// PRIVATE-channel plan on every OS, so a pasted command behaves like
-    /// Linux's Run and never carries a secret value.
+    /// Linux's Run and never carries a secret value. `@fd:N` is left out: the
+    /// descriptor is the GUI's own, and a shell has no spelling for it that
+    /// works in every shell.
     pub fn for_copy(&self) -> Policy {
         let mut p = self.clone();
         p.private_channels_on = vec![COPY_OS.to_string()];
         p.fd_channel_on = vec![COPY_OS.to_string()];
+        p.no_fd_ref = true;
         p
     }
 }

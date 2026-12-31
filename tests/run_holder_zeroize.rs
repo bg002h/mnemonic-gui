@@ -32,6 +32,7 @@ fn secret_run_result() -> RunResult {
         exit_scheme: mnemonic_gui::exit_badge::CodeScheme::Bits,
         stdout: b"secret-stdout".to_vec(),
         stderr: b"secret-stderr".to_vec(),
+        notes: Vec::new(),
     }
 }
 

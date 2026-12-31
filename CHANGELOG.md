@@ -5,6 +5,15 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 
 ## Unreleased
 
+### New and changed
+
+- When Run uses a program newer than the one this window was made for, a line under the exit code says so. The forms leave out values that equal a default, and a newer program can have another one.
+- Build descriptor's named schemes say how long a wait is, or which day or block it means, as the tree builder does. More than 65535 blocks, or an `--after` above 2147483647, gets a warning, because the program refuses it.
+- When the window cannot hand everything over to a program, a line under the exit code says so. "Make the wallet" then stops.
+- On Linux, when `mnemonic` needs more than one secret, one goes to its standard input, where the program allows it, and each other one to a descriptor of its own (`@fd:3`, `@fd:4` in the preview). They no longer go through its environment. This needs `mnemonic` 0.118.0. "Copy command" is unchanged.
+- On Linux, a program gets a secret on its standard input through a socket and no longer through a pipe.
+- A secret field refuses a value that starts with `@fd:`, as it does one that starts with `@env`.
+
 ## mnemonic-gui [0.76.0] — 2026-12-31
 
 **Check these if you used 0.75.0 or an earlier version:**

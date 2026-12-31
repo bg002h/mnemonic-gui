@@ -10,6 +10,8 @@ def kind(name):
     if m: return {"kind":"DashValue"}                       # <node>=-  /  @N.<subkey>=-
     m=re.fullmatch(r"`(.+)=@env:VAR`",name)
     if m: return {"kind":"EnvRef"}
+    m=re.fullmatch(r"`(.+)=@fd:N`",name) or re.fullmatch(r"`(--[\w-]+) @fd:N`",name)
+    if m: return {"kind":"FdRef"}
     m=re.fullmatch(r"stdin `(--[\w-]+) -`",name)
     if m: return {"kind":"DashValue"}                       # <flag> -
     m=re.fullmatch(r"`(--[\w-]+) @env:VAR`",name)

@@ -26,7 +26,7 @@ POLICY = json.load(open(os.path.join(HERE, "channel_policy.json")))
 # the planner's safety does not read it (R4 NI8).
 
 STDIN_KINDS = ("StdinMulti", "StdinToggle", "DashValue", "PosDash", "StdinDefault")   # preference order
-FD_KINDS = ("FileFlag", "InFile")                                       # preference order
+FD_KINDS = ("FdRef", "FileFlag", "InFile")                              # preference order
 ENV_PREFIX = POLICY["reserved_env_prefix"] + "S"                        # MNEMONIC_GUI_S<i>
 
 
@@ -113,10 +113,13 @@ def resolve(sources, user_env, table=None, rule=None):
 
 
 def guard_passthrough(tokens):
-    """R1 Nm1: no user-typed token in ANY field may name the GUI's reserved variables."""
+    """R1 Nm1: no user-typed token in ANY field may name the GUI's reserved variables, or a
+    descriptor (`@fd:N`): the only ones the CLI has are the GUI's."""
     for t in tokens:
         if "@env:" + POLICY["reserved_env_prefix"] in t:
             raise Refusal("C1-reserved-name", t.split("@env:")[0] or "field", "reserved @env: name in a pass-through field")
+        if re.search("@fd:[0-9]", t):
+            raise Refusal("C1-reserved-name", t.split("@fd:")[0] or "field", "@fd: numbers are the GUI's own")
 
 
 # ── §A4.3: the rule ──────────────────────────────────────────────────────────────────────
@@ -135,8 +138,8 @@ def plan(sources, table, platform="linux", user_env=None, rule=None):
         for v in vals:
             if looks_like_channel(v):
                 raise Refusal("value-looks-like-a-channel", s["key"],
-                              "after trimming and case-folding this value reads like `-` or `@env…`, which a CLI may "
-                              "treat as a channel; nobody wants that as a secret")
+                              "after trimming and case-folding this value reads like `-`, `@env…` or `@fd:…`, which a CLI "
+                              "may treat as a channel; nobody wants that as a secret")
             if POLICY["refuse_trailing_cr_lf"] and v[-1:] in ("\r", "\n"):
                 raise Refusal("value-ends-in-newline", s["key"],
                               "the value ends in a newline or CR (check how the variable was set); "
@@ -206,7 +209,7 @@ def _plan(sources, table, platform):
             if c:
                 assigned[i], stdin_owner = c, i
                 break
-    # Step 3 — the rest, argv order (policy P2): stdin if free, else a pipe fd, else the child-only
+    # Step 3 — the rest, argv order (policy P2): stdin if free, else an fd, else the child-only
     # environment entry (a measured, documented fallback), else refuse.
     for i, ch in enumerate(avail):
         if assigned[i]:
@@ -249,7 +252,8 @@ def describe(bindings, prov=None):
         where = {"EnvRef": f"env {b.get('env')}", "StdinToggle": f"stdin via {b.get('flag')}",
                  "DashValue": "stdin via `-`", "PosDash": "stdin via positional `-`", "StdinDefault": "stdin (the verb's default input)",
                  "StdinMulti": "stdin via one `-` (all, one per line)",
-                 "FileFlag": f"pipe fd via {b.get('flag')}", "InFile": "pipe fd via --in"}[k]
+                 "FileFlag": f"pipe fd via {b.get('flag')}", "InFile": "pipe fd via --in",
+                 "FdRef": f"socket fd via `@fd:{b.get('fd')}`"}[k]
         if b.get("terminator") and k != "StdinMulti":
             where += f" + {b['terminator']!r}"
         out.append(f"{b['key'].split(' ', 2)[-1]} ← {where}")

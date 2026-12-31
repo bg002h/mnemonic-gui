@@ -22,4 +22,5 @@ def apply(value, variant):
 # that could plausibly be read as a channel (plan.looks_like_channel), whatever any CLI does.
 CHANNEL_VARIANTS = ["-", " -", "- ", "-\n", "\t-", "-\r\n", " -",
                     "@env:{V}", " @env:{V}", "@env:{V} ", "\t@env:{V}", "\n@env:{V}", "@env:{V}\n", "@env:{V}\r\n",
-                    "@ENV:{V}", "@Env:{V}", "@env: {V}", " @env:{V}", "​@env:{V}", "＠env:{V}", "@env{V}"]
+                    "@ENV:{V}", "@Env:{V}", "@env: {V}", " @env:{V}", "​@env:{V}", "＠env:{V}", "@env{V}",
+                    "@fd:3", " @fd:3", "@fd:3 ", "@fd:3\n", "@FD:3", "＠fd:3", "@fd:"]

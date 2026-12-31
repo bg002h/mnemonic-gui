@@ -14,7 +14,7 @@ import json, os, subprocess
 from concurrent.futures import ThreadPoolExecutor
 from cases3 import C, C2, C3
 from table_build import kind as kind_of
-from channels import ENV
+from channels import ENV, fd_holding
 
 # R4 NI9: the ONE shared corpus (corpus.py) and the ONE rule implementation (plan.RULES).
 from corpus import VARIANTS as ENDINGS, apply
@@ -22,7 +22,7 @@ from plan import RULES as _RULES
 RULES = list(_RULES.items())
 TERMINATORS = ["\r\n", "\n", ""]
 STDIN_KINDS = ("DashValue", "StdinToggle", "PosDash")
-FD_KINDS = ("FileFlag", "InFile")
+FD_KINDS = ("FdRef", "FileFlag", "InFile")
 
 cases = {c["label"]: c for c in C + C2 + C3}
 cases.pop("ms combine <shares> (first)", None)
@@ -59,6 +59,8 @@ def invocation(case, ch, value, term):
         return f"/dev/fd/{r}"
     if k == "EnvRef":
         argv[i] = tok.replace("{S}", "@env:" + ENV); env_val = value
+    elif k == "FdRef":
+        fds.append(fd_holding(value + term)); argv[i] = tok.replace("{S}", f"@fd:{fds[-1]}")
     elif k in ("DashValue", "PosDash"):
         argv[i] = tok.replace("{S}", "-"); stdin = value + term
     elif k == "StdinToggle":

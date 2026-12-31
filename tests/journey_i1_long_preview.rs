@@ -39,6 +39,7 @@ fn i1_a_long_preview_leaves_the_form_its_room() {
         exit_scheme: mnemonic_gui::exit_badge::CodeScheme::Bits,
         stdout: (0..200).map(|i| format!("line {i} of the result\n")).collect::<String>().into_bytes(),
         stderr: Vec::new(),
+        notes: Vec::new(),
     });
     let mut h = Harness::builder()
         .with_size(egui::Vec2::new(920.0, 720.0))
