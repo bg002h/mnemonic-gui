@@ -5,6 +5,8 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 
 ## Unreleased
 
+- Label the masked command in results as Command.
+
 - Warn when all --ms1 rows are blank and omitted from a wallet command.
 
 - Check the ms1 prefix before using seed cards for wallet import, bundle verification or key searches.
