@@ -33,7 +33,7 @@ const KEY_ROW: &str = "mk1_xpub_match";
 
 /// Every text on a tie holds one of these. Each has a word (or a mark) that is in
 /// no BIP-39 list, so a line that shows a generated passphrase holds none.
-const ON_TIES: [&str; 16] = [
+const ON_TIES: [&str; 19] = [
     "do not restore a wallet together",
     "names no wallet",
     "name no wallet",
@@ -50,13 +50,18 @@ const ON_TIES: [&str; 16] = [
     "holds no key for @",
     "can name it; use --untied",
     "wallets on the card are",
+    // `mr` says "key plate" where the others say "key card".
+    "no plate names it",
+    "key plates name",
+    "no key plate names",
 ];
 /// The refusals of a card that is damaged, or of an older version.
 const NOT_READ: [&str; 2] = ["names a wallet, and names none", "mk1 version "];
 
 /// A warning, or a note that a holder must not pass over (N1), beside exit 0.
-const WARNS: [&str; 7] = [
+const WARNS: [&str; 8] = [
     "names another wallet (",
+    "no plate names it",
     "no key card names it",
     "no key card names its wallet",
     "the key card names no wallet, so",
@@ -65,7 +70,8 @@ const WARNS: [&str; 7] = [
     "name different wallets",
 ];
 /// The key was compared, its tie was not.
-const COMPARED_LESS: [&str; 3] = [
+const COMPARED_LESS: [&str; 4] = [
+    "the wallet that the key plates name was not compared",
     "wallet tie not compared",
     "only its key and path were compared",
     "only the values you gave were compared",
