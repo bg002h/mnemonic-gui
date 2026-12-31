@@ -5,6 +5,8 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 
 ## Unreleased
 
+- Expand Field help on the form to read the field descriptions offline.
+
 - Label the masked command in results as Command.
 
 - Warn when all --ms1 rows are blank and omitted from a wallet command.

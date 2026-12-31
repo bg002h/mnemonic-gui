@@ -1093,6 +1093,27 @@ impl MnemonicGuiApp {
                     None
                 };
 
+                egui::CollapsingHeader::new("Field help")
+                    .id_salt(("field-help", &key))
+                    .show(ui, |ui| {
+                        for pos in sub.positional_args {
+                            if !pos.help.is_empty() {
+                                ui.label(format!("{} — {}", pos.name, pos.help));
+                            }
+                        }
+                        for flag in sub.flags {
+                            if !flag.help.is_empty()
+                                && !crate::form::invocation::is_gui_managed_flag(flag.name)
+                                && !matches!(visibility_of(flag.name), crate::schema::Visibility::Hidden)
+                                && !(tree_mode && crate::form::tree_form::suppressed_in_tree_mode(flag.name))
+                                && !(archetype_spec.is_some()
+                                    && crate::form::archetype_form::suppressed_in_archetype_mode(flag.name))
+                            {
+                                ui.label(format!("{} — {}", flag.name, flag.help));
+                            }
+                        }
+                    });
+
                 // Flag widgets.
                 for flag in sub.flags {
                     if flag.name == "--slot" && sub.allows_slots {
