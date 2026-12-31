@@ -150,3 +150,12 @@ fn blank_card_notice_only_when_all_rows_are_omitted() {
         assert!(!warns(&["ms1a", ""]));
     }
 }
+
+#[test]
+fn omitted_card_notice_is_visible_on_the_wallet_forms() {
+    for sub in ["verify-bundle", "import-wallet"] {
+        let loaded = with_form(&format!("mnemonic:{sub}"), card_rows(&["", ""]));
+        let h = window(sub, loaded, [1400., 1200.]);
+        h.get_by_label_contains("No --ms1 seed cards will be sent.");
+    }
+}
