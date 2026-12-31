@@ -280,6 +280,7 @@ fn a11_mds_warning_shows_with_show_stderr_off() {
         exit_scheme: mnemonic_gui::exit_badge::CodeScheme::Bits,
         stdout: b"bc1pexample\n".to_vec(),
         stderr: warning.as_bytes().to_vec(),
+        notes: Vec::new(),
     };
     h.state_mut().last_run = Some(result(vec!["md", "address", FLAG, CARD[0], CARD[1]]));
     h.run();

@@ -71,6 +71,7 @@ fn staged(sub: &str) -> Window {
         exit_scheme: mnemonic_gui::exit_badge::CodeScheme::Bits,
         stdout: NEEDLE.as_bytes().to_vec(),
         stderr: Vec::new(),
+        notes: Vec::new(),
     });
     let mut h = Harness::builder()
         .with_size(egui::Vec2::new(1400.0, 2400.0))

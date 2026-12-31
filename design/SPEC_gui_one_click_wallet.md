@@ -111,7 +111,7 @@ The names are `make the cards`, `check the cards`, `write the wallet files`. The
 `why`, the first case that holds:
 
 1. The program could not start: `"the program could not run ({kind})"`.
-2. It was ended by a signal: `"the program was stopped"`.
+2. It was ended by a signal: `"the program was stopped"`. Exit 0, but the words were not taken whole: the note of `RunResult::notes`.
 3. Step 2 with a readable `result` other than `ok`, whatever the exit code, and without stderr: `"the check says {result}"` (`result` cut to its letters and at most 20 characters), then, when there are any, `": "` and the names of the rows that are not `ok`, joined by `", "`; a name that is not `[a-z0-9_]+` is left out.
 4. Not exit 0: `"exit {code}"`, then `": "` and the stderr as below, when there is any.
 5. Not as required: `"its answer is not as expected ({what})"`. `what` is `length` when the stdout of step 1 is over 4096 bytes, and `JSON` when the stdout does not parse. Otherwise it is the JSON key of the first wrong or missing field, in the order of the list above (nested keys with a dot, such as `verification.status`), or the row name of `checks`. In the struct of step 1 every field is an `Option`, so that a missing one is named.

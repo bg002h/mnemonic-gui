@@ -111,6 +111,7 @@ fn pane(tab: CliTab, form: &str, argv: &[&str], err: &str) -> Harness<'static, M
         exit_scheme: mnemonic_gui::exit_badge::CodeScheme::Bits,
         stdout: b"hash:00".to_vec(),
         stderr: err.as_bytes().to_vec(),
+        notes: Vec::new(),
     });
     let mut h = Harness::builder()
         .with_size(egui::Vec2::new(1400.0, 2400.0))

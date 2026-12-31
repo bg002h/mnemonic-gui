@@ -220,6 +220,8 @@ or newer: an older CLI can make cards that the current releases do not read,
 and can read the GUI's `@env:`/stdin reference as the secret itself and derive
 the wrong wallet. The copied command has the same requirement. Validate and
 "Edit as tree…" in the descriptor builder, and "Make the wallet", check it too.
+After a Run with a program newer than the pinned one, a line under the exit code
+says so.
 
 **Exit codes.** The output panel decodes each CLI's exit status by the
 constellation's exit codes: 0 done, 64 bad command line, 101 internal error,

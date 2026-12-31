@@ -41,6 +41,7 @@ fn pane(tab: CliTab, sub: &str, argv: &[&str], out: &str, err: &str) -> Harness<
         exit_scheme: mnemonic_gui::exit_badge::CodeScheme::Bits,
         stdout: out.as_bytes().to_vec(),
         stderr: err.as_bytes().to_vec(),
+        notes: Vec::new(),
     });
     Harness::builder()
         .with_size(egui::Vec2::new(1400.0, 2400.0))
