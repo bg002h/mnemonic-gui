@@ -3,6 +3,18 @@
 All notable changes to `mnemonic-gui` are recorded here. Follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## Unreleased — @@F4-DATE@@
+
+Upgrading the GUI alone is not enough: before every Run the GUI refuses a `mnemonic` older than 0.118.0, an `md` older than 0.29.0, an `ms` older than 0.28.0, an `mk` older than 0.26.0, an `mr` older than 0.1.0-alpha.9, an `mt` older than 0.7.0 or an `me` older than 0.19.0 (the floors of `mk`, `mt` and `me` move). Install all seven pinned CLI versions: they are listed in the README's "Install" section. `mr` has no release archive, so the constellation installer does not install it: use the `cargo install` line in that section.
+
+### New and changed
+
+- The form of `mk encode` has a new box, `--short-path`. It writes the path in its short form where it has one, so there are fewer characters to engrave. Read the card with each program you will use before you rely on it. The box is never saved.
+- The form of `mt verify` asks a node about the signatures, and has the fields `--bitcoin-cli` and `--offline`. The window says that it is waiting while the node is asked.
+- `mt encode` makes no strings when no node can check the signatures, unless `--offline` is ticked. Then nobody checks them.
+- The forms of `mt encode` and `me sysw-pack` have a new field, `--parent`: the file of a transaction that made a coin which the payment spends. It is needed for a payment that spends a pay-to-anchor output of a transaction that is not sent yet.
+- The form of `me sysw-pack` no longer has the box `--allow-unsigned-inputs`.
+
 ## mnemonic-gui [0.77.0] — 2026-12-31
 
 Upgrading the GUI alone is not enough: before every Run the GUI refuses a `mnemonic` older than 0.118.0, an `md` older than 0.29.0, an `ms` older than 0.28.0, an `mk` older than 0.25.0, an `mr` older than 0.1.0-alpha.9, an `mt` older than 0.6.0 or an `me` older than 0.18.0 (the floors of `mnemonic`, `md`, `mk` and `mr` move). Install all seven pinned CLI versions: they are listed in the README's "Install" section. `mr` has no release archive, so the constellation installer does not install it: use the `cargo install` line in that section.
