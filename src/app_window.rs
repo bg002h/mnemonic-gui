@@ -751,8 +751,8 @@ impl MnemonicGuiApp {
                 .id_salt(("result", self.result_no))
                 .auto_shrink([false, true])
                 .show(ui, |ui| {
-            if let Some(error) = &self.one_click.refused {
-                one_click_view::show_refused(ui, error);
+            if let Some(refused) = &self.one_click.refused {
+                one_click_view::show_refused(ui, refused);
             }
             if let Some(outcome) = &self.one_click.outcome {
                 let copy = one_click_view::show_outcome(ui, outcome, &mut self.reveal_output);

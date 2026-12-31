@@ -526,6 +526,22 @@ fn a_refused_press_keeps_the_result(dir: &Path) {
     in_order(&h, &[KEPT, &own, "mk1first"]);
     fs::remove_file(dir.join("bundle.exit")).unwrap();
 
+    // The cards are made, with a warning, and the check of them fails: the
+    // warning stands with the new error, above the earlier result.
+    fs::write(dir.join("bundle.err"), "warning: of the new press\n").unwrap();
+    fs::write(dir.join("verify.exit"), "2").unwrap();
+    press(&mut h);
+    let step_2 = h
+        .get_by_label_contains("Step 2 of 3 failed")
+        .raw_bounds()
+        .unwrap()
+        .y0;
+    let warning = h.get_by_label("warning: of the new press").raw_bounds().unwrap().y0;
+    assert!(step_2 < warning && warning < h.get_by_label(KEPT).raw_bounds().unwrap().y0);
+    in_order(&h, &[KEPT, &own, "mk1first"]);
+    fs::remove_file(dir.join("bundle.err")).unwrap();
+    fs::remove_file(dir.join("verify.exit")).unwrap();
+
     // Every other place that drops a result drops both.
     let refused = exists(dir, core);
     let kept = |h: &mut Window| {

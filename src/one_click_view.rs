@@ -54,8 +54,8 @@ pub struct OneClick {
     /// What `check_swap` asks; tests set another.
     pub notice: fn() -> bool,
     pub outcome: Option<Outcome>,
-    /// Why the newest press made no cards, when `outcome` is of an earlier one.
-    pub refused: Option<String>,
+    /// The newest press, when it made no cards and `outcome` is of an earlier one.
+    pub refused: Option<Outcome>,
     pub help_open: bool,
     status: SeedStatus,
     swap_notice: bool,
@@ -100,7 +100,7 @@ impl OneClick {
     pub fn take_result(&mut self, earlier: Option<Outcome>, new: Outcome) {
         match earlier {
             Some(earlier) if new.cards.is_none() => {
-                self.refused = new.error;
+                self.refused = Some(new);
                 self.outcome = Some(earlier);
             }
             _ => self.outcome = Some(new),
@@ -277,9 +277,15 @@ pub fn show_help(ctx: &egui::Context, one: &mut OneClick) {
         });
 }
 
-/// The error of a press that made no cards, above the result that stays.
-pub fn show_refused(ui: &mut egui::Ui, error: &str) {
-    ui.colored_label(RED, error);
+/// The error and the warnings of a press that made no cards, above the result
+/// that stays.
+pub fn show_refused(ui: &mut egui::Ui, refused: &Outcome) {
+    if let Some(error) = &refused.error {
+        ui.colored_label(RED, error);
+    }
+    for warning in &refused.warnings {
+        ui.colored_label(AMBER, warning);
+    }
     ui.label(EARLIER_BELOW);
 }
 
