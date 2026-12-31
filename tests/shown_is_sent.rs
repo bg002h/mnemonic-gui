@@ -648,7 +648,15 @@ fn the_copied_command_starts_the_program_as_run_does() {
                         .split_terminator('\0')
                         .map(str::to_string)
                         .collect();
-                    if got != plan.argv {
+                    // Copy has no spelling for `@fd:N`: it names the
+                    // variable of the same input. Nothing else may differ.
+                    let mut want = plan.argv.clone();
+                    for (k, b) in plan.bindings.iter().enumerate() {
+                        if let (Some(at), Some(fd)) = (b.argv_index, b.binding.fd) {
+                            want[at] = want[at].replace(&format!("@fd:{fd}"), &format!("@env:MNEMONIC_GUI_S{k}"));
+                        }
+                    }
+                    if got != want {
                         bad.push(format!(
                             "{} {} in {shell}:\n  run  {:?}\n  copy {got:?}\n  text {text}\n  err {}",
                             sch.cli_name, sub.name, plan.argv, String::from_utf8_lossy(&done.stderr)
