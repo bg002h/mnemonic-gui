@@ -96,8 +96,9 @@ pub fn render(
 ) {
     // Summary line under the dropdown (SPEC §3).
     ui.weak(spec.summary);
-    // The summary mirrors the program's own, which says that nobody can spend
-    // before `--older`. That is so only until `--after`.
+    // The summary mirrors the program's own, which ends with the same fact:
+    // the final key does not wait for `--older`. Here it is in the warning
+    // colour.
     if spec.id == "decaying-multisig" {
         ui.colored_label(ui.visuals().warn_fg_color, FINAL_KEY_DOES_NOT_WAIT);
     }

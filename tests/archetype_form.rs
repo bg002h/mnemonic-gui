@@ -565,9 +565,8 @@ fn every_archetype_declaring_a_threshold_declares_the_paired_key() {
     }
 }
 
-// The program's summary of `decaying-multisig` says that nobody can spend
-// before `--older`. That is so only until `--after`: the last branch,
-// `and_v(v:pkh(final),after(A))`, has no `older`.
+// The last branch of `decaying-multisig`, `and_v(v:pkh(final),after(A))`, has
+// no `older`: the window says so in a line of its own.
 #[test]
 fn the_decaying_multisig_scheme_says_that_the_final_key_does_not_wait() {
     const LINE: &str = "From --after on, the final key alone can spend every coin at once, \
