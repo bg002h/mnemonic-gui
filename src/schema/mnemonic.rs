@@ -1980,9 +1980,9 @@ const EXPORT_WALLET_FLAGS: &[FlagSchema] = &[
         kind: FlagKind::Range,
         required: false,
         repeating: false,
-        help: "Bitcoin Core `range` field, comma-separated. Default 0,999.",
+        help: "Bitcoin Core `range` field, comma-separated. Left empty: the range of the Bitcoin Core file behind --from-import-json, otherwise 0,999.",
         secret: false,
-        default_value: Some("0,999"),
+        default_value: None,
         global: false,
     },
     FlagSchema {
@@ -2064,6 +2064,16 @@ const EXPORT_WALLET_FLAGS: &[FlagSchema] = &[
         repeating: false,
         help: "v0.27.0 — pick a specific entry from a multi-entry envelope \
                array. Required when the envelope has > 1 entry.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--path-exact",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Take a key path as it stands, also when it begins with 44, 45, 48, 49, 84, 86 or 87 and the purpose, coin type, account or (for 48) script type has no hardening mark (`h` or `'`); under 45 only the purpose counts. Without this such a path is refused (exit 2). Such a wallet is one that no other wallet program shows by itself.",
         secret: false,
         default_value: None,
         global: false,
@@ -5712,6 +5722,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 // run.
 pub const SCHEMA: Schema = Schema {
     cli_name: "mnemonic",
-    pinned_version: "mnemonic 0.116.0",
+    pinned_version: "mnemonic 0.117.0",
     subcommands: SUBCOMMANDS,
 };

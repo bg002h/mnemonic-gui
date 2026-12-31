@@ -336,7 +336,7 @@
   "base_has_output": true,
   "channels": {
    "stdin `--secret -`": "no (exit 8: mnemonic: argument 2 on ARGV (--secret) is private key material. Nothing about it is printed here.)",
-   "`--secret @env:VAR`": "no (exit 2: error: nostr: invalid bech32 nostr key: parsing failed)",
+   "`--secret @env:VAR`": "OK",
    "`--secret-stdin`": "OK",
    "`--secret-file F`": "OK",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
@@ -350,7 +350,7 @@
   "base_has_output": true,
   "channels": {
    "stdin `--secret -`": "no (exit 8: mnemonic: argument 2 on ARGV (--secret) is private key material. Nothing about it is printed here.)",
-   "`--secret @env:VAR`": "no (exit 2: error: silent-payment: expected a seed-bearing secret (BIP-39 phrase / ms1 / entropy-hex / xprv); a single private key (WIF/minikey) cannot derive m/3)",
+   "`--secret @env:VAR`": "OK",
    "`--secret-stdin`": "OK",
    "`--secret-file F`": "OK",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
@@ -378,7 +378,7 @@
   "base_has_output": true,
   "channels": {
    "stdin `phrase=-`": "OK",
-   "`phrase=@env:VAR`": "no (exit 2: error: final-word: got 1 words; expected one of [11, 14, 17, 20, 23] (target = K+1 must be in {12,15,18,21,24}))"
+   "`phrase=@env:VAR`": "OK"
   }
  },
  {
@@ -411,7 +411,7 @@
   "base_has_output": true,
   "channels": {
    "stdin `phrase=-`": "OK",
-   "`phrase=@env:VAR`": "no (exit 2: error: seedqr: encode: invalid word count: 1 (only 12, 15, 18, 21, or 24 supported))"
+   "`phrase=@env:VAR`": "OK"
   }
  },
  {
@@ -422,7 +422,7 @@
   "base_has_output": true,
   "channels": {
    "stdin `seedqr=-`": "OK",
-   "`seedqr=@env:VAR`": "no (exit 2: error: seedqr: decode: invalid digit count (expected 48, 60, 72, 84, or 96; got 17))"
+   "`seedqr=@env:VAR`": "OK"
   }
  },
  {
@@ -433,7 +433,7 @@
   "base_has_output": true,
   "channels": {
    "stdin `--digits -`": "OK",
-   "`--digits @env:VAR`": "no (exit 2: notice: --digits is deprecated; use --from seedqr=<VALUE|-> instead (--digits will be removed in a future release))",
+   "`--digits @env:VAR`": "OK",
    "`--digits-stdin`": "no (exit 64: error: unexpected argument '--digits-stdin' found)",
    "`--digits-file F`": "no (exit 64: error: unexpected argument '--digits-file' found)",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
@@ -492,7 +492,7 @@
    "`--hex @env:VAR`": "no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)",
    "`--hex-stdin`": "no (exit 64: error: unexpected argument at position 2 (not echoed))",
    "`--hex-file F`": "no (exit 64: error: unexpected argument at position 2 (not echoed))",
-   "`--in F`": "no (exit 2: ms encode --hex - < '/tmp/tmpj77bs7r8/tmput91pjw9.txt')"
+   "`--in F`": "no (exit 2: ms encode --hex - < '/tmp/tmppex3vnie/tmpbj3o4f_q.txt')"
   }
  },
  {
@@ -943,7 +943,7 @@
    "`--hex @env:VAR`": "no (exit 8: ms: argument 7 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)",
    "`--hex-stdin`": "no (exit 64: error: unexpected argument at position 6 (not echoed))",
    "`--hex-file F`": "no (exit 64: error: unexpected argument at position 6 (not echoed))",
-   "`--in F`": "no (exit 2: ms split -k 2 -n 2 --hex - < '/tmp/tmpj77bs7r8/tmpt9y3c0wx.txt')"
+   "`--in F`": "no (exit 2: ms split -k 2 -n 2 --hex - < '/tmp/tmppex3vnie/tmpx6vhzuf0.txt')"
   }
  },
  {

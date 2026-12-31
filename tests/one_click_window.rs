@@ -286,7 +286,7 @@ fn fake(dir: &Path) {
     fs::write(dir.join("seed.txt"), format!("{ABANDON}\n")).unwrap();
     fs::set_permissions(dir.join("seed.txt"), fs::Permissions::from_mode(0o600)).unwrap();
     let put = |name: &str, text: String| fs::write(dir.join(name), text).unwrap();
-    put("version.out", "mnemonic 0.116.0\n".into());
+    put("version.out", format!("{}\n", pinned()));
     put("bundle.out", bundle().to_string());
     put("verify.out", checks().to_string());
     put("core.out", restore(XPUB, core_payload(XPUB)).to_string());

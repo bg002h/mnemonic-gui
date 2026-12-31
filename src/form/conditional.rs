@@ -546,13 +546,15 @@ pub fn convert(state: &FormState) -> FlagVisibility {
     let to_has_fingerprint = to_contains(state, "fingerprint");
     let has_template = state.has_value("--scheme");
 
-    // Gap 1 + 2: --electrum-version / --electrum-language are used ONLY by
-    // the (entropy, electrum-phrase) encode arm (convert.rs:1138-1151) and
-    // the (electrum-phrase, entropy) decode arm (convert.rs:1429-1436).
-    // Disable when neither side touches electrum-phrase.
-    if !from_is_electrum && !to_has_electrum {
+    // Gap 1 + 2: `--electrum-version` is read only by `--to electrum-phrase`;
+    // `--electrum-language` by that and by `--from electrum-phrase=` with
+    // `--to entropy` (`warn_unused_flags` in the toolkit's cmd/convert.rs,
+    // which prints a warning when one is sent for another conversion).
+    if !to_has_electrum {
         vis.push(("--electrum-version", Visibility::Disabled));
-        vis.push(("--electrum-language", Visibility::Disabled));
+        if !(from_is_electrum && to_contains(state, "entropy")) {
+            vis.push(("--electrum-language", Visibility::Disabled));
+        }
     }
 
     // Gap 3: --script-type is used ONLY by (*, address) edges via

@@ -1,6 +1,6 @@
 {
  "mnemonic": {
-  "version": "0.116.0",
+  "version": "0.117.0",
   "spellings": [
    "\t-",
    " -",
@@ -110,6 +110,7 @@
     "mnemonic derive-child --from xprv=",
     "mnemonic derive-child --passphrase",
     "mnemonic electrum-decrypt --decrypt-password",
+    "mnemonic final-word --from phrase=",
     "mnemonic import-wallet --decrypt-password",
     "mnemonic import-wallet --ms1",
     "mnemonic import-wallet --slot @0.phrase=",
@@ -117,6 +118,7 @@
     "mnemonic ms-shares combine --share",
     "mnemonic ms-shares split --from entropy=",
     "mnemonic ms-shares split --from phrase=",
+    "mnemonic nostr --secret",
     "mnemonic repair --ms1",
     "mnemonic restore --from entropy=",
     "mnemonic restore --from ms1=",
@@ -125,7 +127,11 @@
     "mnemonic restore --passphrase",
     "mnemonic seed-xor combine --share phrase=",
     "mnemonic seed-xor split --from phrase=",
+    "mnemonic seedqr decode --digits",
+    "mnemonic seedqr decode --from seedqr=",
+    "mnemonic seedqr encode --from phrase=",
     "mnemonic silent-payment --passphrase",
+    "mnemonic silent-payment --secret",
     "mnemonic slip39 combine --passphrase",
     "mnemonic slip39 combine --share",
     "mnemonic slip39 split --from entropy=",

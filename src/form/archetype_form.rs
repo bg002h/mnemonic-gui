@@ -37,6 +37,11 @@ use crate::schema::{FlagKind, FlagSchema, FormState, NumberMax};
 // this module's call sites keep resolving under the `gui` feature.
 pub use crate::form::mode_predicates::{active_archetype, suppressed_in_archetype_mode};
 
+/// Shown under the summary of `decaying-multisig`: its last branch,
+/// `and_v(v:pkh(final),after(A))`, has no `older`.
+const FINAL_KEY_DOES_NOT_WAIT: &str = "From --after on, the final key alone can spend every coin at \
+                                       once, without waiting --older blocks.";
+
 /// Positional threshold↔key pairing convention from the toolkit registry:
 /// `--threshold` applies to `--key`, `--recovery-threshold` to
 /// `--recovery-key`. Unit-tested against `ARCHETYPE_SPECS` (every
@@ -78,6 +83,11 @@ pub fn render(
 ) {
     // Summary line under the dropdown (SPEC §3).
     ui.weak(spec.summary);
+    // The summary mirrors the program's own, which says that nobody can spend
+    // before `--older`. That is so only until `--after`.
+    if spec.id == "decaying-multisig" {
+        ui.colored_label(ui.visuals().warn_fg_color, FINAL_KEY_DOES_NOT_WAIT);
+    }
     for param in spec.params {
         render_param(ui, tab, subcommand, param, state);
     }

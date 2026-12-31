@@ -1253,7 +1253,7 @@ fn convert_state(from_node: Option<&str>, to_values: &[&str]) -> FormState {
     FormState::from_pairs(pairs)
 }
 
-// Gap 1: --electrum-version Disabled when neither side touches electrum-phrase.
+// Gap 1: --electrum-version Disabled unless an Electrum phrase is made.
 #[test]
 fn cell_v0_10_convert_electrum_version_disabled_when_no_electrum_side() {
     // Trigger: --from xprv, --to xpub — neither side is electrum-phrase.
@@ -1263,11 +1263,11 @@ fn cell_v0_10_convert_electrum_version_disabled_when_no_electrum_side() {
 }
 
 #[test]
-fn cell_v0_10_convert_electrum_version_visible_when_from_electrum() {
-    // No-trigger: --from electrum-phrase → rule does NOT fire.
+fn convert_electrum_version_is_grey_when_only_the_source_is_electrum() {
+    // Only a conversion to an Electrum phrase makes one, so only it reads the version.
     let state = convert_state(Some("electrum-phrase"), &["entropy"]);
     let vis = run_conditional("convert", &state);
-    assert_eq!(vis_of(&vis, "--electrum-version"), Visibility::Visible);
+    assert_eq!(vis_of(&vis, "--electrum-version"), Visibility::Disabled);
 }
 
 #[test]
@@ -1278,7 +1278,7 @@ fn cell_v0_10_convert_electrum_version_visible_when_to_electrum() {
     assert_eq!(vis_of(&vis, "--electrum-version"), Visibility::Visible);
 }
 
-// Gap 2: --electrum-language Disabled when neither side touches electrum-phrase.
+// Gap 2: --electrum-language Disabled unless an Electrum phrase is made, or read to entropy.
 #[test]
 fn cell_v0_10_convert_electrum_language_disabled_when_no_electrum_side() {
     let state = convert_state(Some("phrase"), &["entropy", "xpub"]);
@@ -1291,6 +1291,36 @@ fn cell_v0_10_convert_electrum_language_visible_when_to_electrum() {
     let state = convert_state(Some("entropy"), &["electrum-phrase"]);
     let vis = run_conditional("convert", &state);
     assert_eq!(vis_of(&vis, "--electrum-language"), Visibility::Visible);
+}
+
+#[test]
+fn convert_electrum_language_from_electrum_only_for_entropy() {
+    for (to, expected) in [
+        ("entropy", Visibility::Visible),
+        ("xpub", Visibility::Disabled),
+    ] {
+        let state = convert_state(Some("electrum-phrase"), &[to]);
+        let vis = run_conditional("convert", &state);
+        assert_eq!(vis_of(&vis, "--electrum-language"), expected, "--to {to}");
+    }
+}
+
+#[test]
+fn convert_from_electrum_to_entropy_sends_no_version() {
+    let mut state = convert_state(Some("electrum-phrase"), &["entropy"]);
+    state.values.push((
+        "--electrum-version".into(),
+        FlagValue::Dropdown("standard".into()),
+    ));
+    let argv = mnemonic_gui::form::invocation::assemble_argv(
+        &schema::mnemonic::SCHEMA,
+        subcommand("convert"),
+        &state,
+    );
+    assert!(
+        !argv.iter().any(|a| a == "--electrum-version"),
+        "got {argv:?}"
+    );
 }
 
 // Gap 3: --script-type rules.

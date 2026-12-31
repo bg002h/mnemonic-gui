@@ -90,9 +90,7 @@ fn cell_3_export_wallet_range_timestamp_argv() {
     // Covers Range + Timestamp (both Now and Unix variants reachable in
     // separate fixtures; this fixture pins Range + Timestamp::Unix).
     //
-    // v0.10.0 B.3 (D33): `--range 0,999` and `--format bitcoin-core` are
-    // suppressed by the default-suppression predicate (toolkit v5 schema
-    // declares those as the defaults). `--timestamp 1700000000` is an
+    // `--format bitcoin-core` is suppressed, because it is the schema default. `--range` has no default since toolkit 0.117.0, so a typed `0,999` is sent. `--timestamp 1700000000` is an
     // Epoch value; the `is_at_default` Unix arm is always `false`, so it
     // emits regardless of the schema default (which is `0` since v0.28.0 /
     // toolkit v0.47.3).
@@ -109,7 +107,7 @@ fn cell_3_export_wallet_range_timestamp_argv() {
     );
     // Schema declares: --scheme, ..., --format, --out, --range,
     // --timestamp, ... — so --format precedes --range / --timestamp per
-    // SPEC §6.3. Default-suppression drops --range + --format.
+    // SPEC §6.3. Default-suppression drops --format.
     assert_eq!(
         argv,
         vec![
@@ -117,6 +115,8 @@ fn cell_3_export_wallet_range_timestamp_argv() {
             "export-wallet",
             "--scheme",
             "bip84",
+            "--range",
+            "0,999",
             "--timestamp",
             "1700000000",
         ]
@@ -458,9 +458,8 @@ mod d33_default_suppression {
     }
 
     #[test]
-    fn d33_range_at_default_suppresses_zero_999() {
-        // export-wallet --range schema default is "0,999" (toolkit v5).
-        // Range(0, 999) → suppressed.
+    fn a_typed_range_of_0_999_is_sent() {
+        // Without --range a Bitcoin Core file behind --from-import-json keeps its own range, so a typed 0,999 has to reach the program.
         let state = FormState::from_pairs(vec![("--range", FlagValue::Range(0, 999))]);
         let argv = assemble_argv(
             &schema::mnemonic::SCHEMA,
@@ -468,8 +467,8 @@ mod d33_default_suppression {
             &state,
         );
         assert!(
-            !argv.iter().any(|a| a == "--range"),
-            "--range 0,999 (schema default) must be suppressed; got {argv:?}"
+            argv.windows(2).any(|w| w == ["--range", "0,999"]),
+            "got {argv:?}"
         );
     }
 

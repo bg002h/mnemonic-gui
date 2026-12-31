@@ -2361,7 +2361,7 @@ dependencies = [
 
 [[package]]
 name = "mnemonic-gui"
-version = "0.75.0"
+version = "0.76.0"
 dependencies = [
  "bip39",
  "bitcoin",
@@ -2408,8 +2408,8 @@ checksum = "d93b5b3b4ecffffba3073f0ab02cf89607ce1363ef6315fe28e45526f1d7cf72"
 
 [[package]]
 name = "mnemonic-toolkit"
-version = "0.116.0"
-source = "git+https://github.com/bg002h/mnemonic-toolkit?tag=mnemonic-toolkit-v0.116.0#7ea8fb28df285323432e6b977dfdad01270e3a72"
+version = "0.117.0"
+source = "git+https://github.com/bg002h/mnemonic-toolkit?tag=mnemonic-toolkit-v0.117.0#dbce42bf29840162905cfafc67db2dd6a2f051e6"
 dependencies = [
  "aes",
  "base64 0.22.1",
@@ -4547,7 +4547,7 @@ dependencies = [
 [[package]]
 name = "wc-codec"
 version = "0.1.1"
-source = "git+https://github.com/bg002h/mnemonic-toolkit?tag=mnemonic-toolkit-v0.116.0#7ea8fb28df285323432e6b977dfdad01270e3a72"
+source = "git+https://github.com/bg002h/mnemonic-toolkit?tag=mnemonic-toolkit-v0.117.0#dbce42bf29840162905cfafc67db2dd6a2f051e6"
 dependencies = [
  "bip39",
  "sha2",

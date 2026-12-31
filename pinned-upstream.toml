@@ -33,7 +33,9 @@ url = "https://github.com/bg002h/mnemonic-toolkit"
 # and verify-bundle needs no scheme beside its cards.
 # 2026-12-26: v0.115.0 -> v0.116.0, for key cards that name their wallet.
 # `bundle --untied` and `restore --accept-tie-mismatch` are new.
-tag = "mnemonic-toolkit-v0.116.0"
+# v0.116.0 -> v0.117.0. `export-wallet --path-exact` is new, and
+# `export-wallet --range` has no fixed default any more.
+tag = "mnemonic-toolkit-v0.117.0"
 bin = "mnemonic"
 workspace-member-path = "crates/mnemonic-toolkit"
 

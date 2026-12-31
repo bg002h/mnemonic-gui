@@ -5,12 +5,28 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 
 ## Unreleased
 
-- **New on Linux: "Make the wallet" on the Bundle form.** One click reads a seed from /run/seed/seed.txt and makes a mainnet, native segwit, single-signature wallet (account 0, no passphrase): the three kinds of card strings, checked, and a wallet file each for Bitcoin Core and Sparrow. The ? button beside it says how to keep the seed file in an encrypted folder in RAM.
+## mnemonic-gui [0.76.0] — 2026-12-31
+
+**Check these if you used 0.75.0 or an earlier version:**
+
+- **You exported a taproot multisig wallet (`tr-multi-a` or `tr-sortedmulti-a`) with a key in `--taproot-internal-key`.** With `@0`, `@1` and so on, the person who holds that key can spend everything alone, whatever the threshold. The form did not say so; it does now. Look at the descriptor: `tr(50929b74` at its start means that nobody can spend alone (unless the threshold is 1); with any other key there, one person can. A list of addresses does not show it: export the list again with `nums` and the other entries unchanged (if you left `--threshold` empty then, enter the number of all keys). If the addresses are the same, the wallet is one of `nums`. If they differ, treat it as one that one person can spend. If the group was meant to sign, make the wallet again with `nums`, the value that "Set" puts there, and move the coins. The formats `coldcard-edge`, `bip388` and `specter` cannot hold a wallet with `nums`; take another one.
+- **You pressed "Edit as tree…" while a field for a public key held a private key.** For a moment that key stood on a command line, where other programs on the computer can read it, and some keep what they read. Run refused such a key, this button did not. If other people or programs that you do not trust use that computer, move the coins of that key to a new one.
+- **You ran `ms decode` or `ms derive` on an `ms1` card made from words that are not English.** The form sent `--language english` although nobody had chosen it, and so the program did not say that the fingerprint and the keys depend on the word list. If the result is not the wallet that you know, choose the language of your words and run it again. The English words that `ms decode` showed are not a backup of your wallet then. A card that names its language itself was always read right. **A form that an earlier version saved still holds `english`: set `--language` to `(none)` once.**
+- **You changed to another form while a question ("Run", "Replace it?") was open.** The question stayed, its button ran the command of the form that had asked, and the result stood under the other form. If you made cards just after such a change, check them with Verify bundle.
+- **You started the program with `RUST_LOG` set to `trace` (for everything, or for `egui` or `egui_winit`), or with `WAYLAND_DEBUG` set.** Every letter that you typed went to the terminal, seed words too, and into a file if you kept the output. A program that was started from the desktop's menu often writes to the system's journal instead. Delete that record, and move the coins of a seed that you typed then if somebody else could read it. If you set neither of the two, you are not affected.
+
+`mnemonic` 0.117.0, which this version needs, has a list of its own: [read its top](https://github.com/bg002h/mnemonic-toolkit/blob/mnemonic-toolkit-v0.117.0/CHANGELOG.md) if you exported or imported a wallet file, made cards from one, used Build descriptor or a descriptor of your own, or used an Electrum passphrase. It holds for what was made in this window too.
+
+Upgrading the GUI alone is not enough: before every Run the GUI refuses a `mnemonic` older than 0.117.0, an `md` older than 0.28.0, an `ms` older than 0.28.0, an `mk` older than 0.24.0, an `mr` older than 0.1.0-alpha.7, an `mt` older than 0.6.0 or an `me` older than 0.18.0 (the floor of `mnemonic` moves). Install all seven pinned CLI versions: they are listed in the README's "Install" section. `mr` has no release archive, so the constellation installer does not install it: use the `cargo install` line in that section.
+
+### New and changed
+
+- **New on Linux: "Make the wallet" on the Bundle form.** One click reads a seed from /run/seed/seed.txt and makes a mainnet, native segwit, single-signature wallet (account 0, no passphrase): the three kinds of card strings, checked, and a wallet file each for Bitcoin Core and Sparrow. A button copies the command that gives the Core file to Bitcoin Core's console, and the window shows the line for a terminal. The ? button beside "Make the wallet" says how to keep the seed file in an encrypted folder in RAM, and what to clear before you close it.
 - On Linux the program asks systemd to run it without swap, so that a seed in its memory does not reach the disk. It says so beside the button when that did not work.
 - A question that is open in the window goes when you leave its form.
 - "Edit as tree..." and Validate take only keys that are public in the fields for keys. They check the version of `mnemonic` as Run does, and use its answer only when it ended well. A verdict goes when the network or an allow box changes.
 - The tree builder says what a wait number means (blocks, time or a date), and says when a key alone can spend.
-- No form sends `--language` when you chose none.
+- A new form sends no `--language` when you chose none. A form that an earlier version saved still holds `english`: set it to `(none)` once.
 - The help texts of several fields now say what the programs do. `--dice-sides` is grey unless the application is dice.
 - A typed account 0 is sent.
 - Some number fields have the limits of the programs. A file name without a folder shows where the file goes. When "show stderr" is off, the window says that there are warnings or errors.
@@ -19,6 +35,10 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 - The window logs less.
 - On Linux a program that is still running ends with the window.
 - The macOS Gatekeeper walkthrough gives the steps for macOS 15.
+- Export wallet has the box `--path-exact`: it takes a key path whose hardening marks are missing, which `mnemonic` now refuses there too. The box is not saved.
+- `--range` of Export wallet has no fixed default any more. Left empty, a wallet that came from a Bitcoin Core file keeps its own range; a `0,999` that you typed, or that was saved with the form, is now sent.
+- `--electrum-version` of Convert is grey unless an Electrum phrase is made. `--electrum-language` is grey where no conversion reads it.
+- The `decaying-multisig` scheme says that its first quorum waits too. From `--after` on, the final key alone can spend at once.
 
 ## mnemonic-gui [0.75.0] — 2026-12-26
 

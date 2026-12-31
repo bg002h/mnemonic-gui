@@ -17,12 +17,12 @@ materially different vector.
 |---|---|---|---|
 | `coldcard_generic_bip84_mainnet.json` | `crates/mnemonic-toolkit/tests/export_wallet/coldcard_generic_bip84_mainnet.json` | `mnemonic-toolkit-v0.14.0` | 2026-05-16 |
 | `wallet_import/bsms-2line-multi-2of3.txt` | `crates/mnemonic-toolkit/tests/fixtures/wallet_import/bsms-2line-multi-2of3.txt` | `mnemonic-toolkit-v0.70.0` | 2026-06-22 |
-| `descriptor_builder/decaying-multisig.json` | `crates/mnemonic-toolkit/tests/fixtures/descriptor_builder/decaying-multisig.json` | `mnemonic-toolkit-v0.52.0` | 2026-06-10 |
+| `descriptor_builder/decaying-multisig.json` | `crates/mnemonic-toolkit/tests/fixtures/descriptor_builder/decaying-multisig.json` | `mnemonic-toolkit-v0.117.0` | 2026-12-28 |
 | `descriptor_builder/hashlock-gated.json` | `crates/mnemonic-toolkit/tests/fixtures/descriptor_builder/hashlock-gated.json` | `mnemonic-toolkit-v0.52.0` | 2026-06-10 |
 | `descriptor_builder/kofn-recovery.json` | `crates/mnemonic-toolkit/tests/fixtures/descriptor_builder/kofn-recovery.json` | `mnemonic-toolkit-v0.52.0` | 2026-06-10 |
 | `descriptor_builder/simple-timelocked-inheritance.json` | `crates/mnemonic-toolkit/tests/fixtures/descriptor_builder/simple-timelocked-inheritance.json` | `mnemonic-toolkit-v0.52.0` | 2026-06-10 |
-| `descriptor_builder/tiered-recovery.json` | `crates/mnemonic-toolkit/tests/fixtures/descriptor_builder/tiered-recovery.json` | `mnemonic-toolkit-v0.52.0` | 2026-06-10 |
-| `card_intake/bundle-2of2.txt` | generated, not vendored: the mk1/md1 lines of `mnemonic bundle --allow-argv-secret --network mainnet --template wsh-multi --threshold 2 --slot @0.ms1=<ms vectors[0]> --slot @1.ms1=<ms vectors[1]> --no-engraving-card` (public all-zero vectors) | `mnemonic-toolkit-v0.116.0` (pinned release binary) | 2026-12-26 |
+| `descriptor_builder/tiered-recovery.json` | `crates/mnemonic-toolkit/tests/fixtures/descriptor_builder/tiered-recovery.json` | `mnemonic-toolkit-v0.117.0` | 2026-12-28 |
+| `card_intake/bundle-2of2.txt` | generated, not vendored: the mk1/md1 lines of `mnemonic bundle --allow-argv-secret --network mainnet --template wsh-multi --threshold 2 --slot @0.ms1=<ms vectors[0]> --slot @1.ms1=<ms vectors[1]> --no-engraving-card` (public all-zero vectors) | `mnemonic-toolkit-v0.117.0` (pinned release binary) | 2026-12-28 |
 
 ## Re-vendor procedure
 
@@ -62,7 +62,7 @@ test seed, no real funds) rather than fixtures.
 
 **Maintenance contract (the LEADING drift gate the slug wants):** the captured
 goldens are valid ONLY at the `Cargo.toml` `[dependencies] mnemonic-toolkit` pin
-(currently `mnemonic-toolkit-v0.111.0`). Every future toolkit-pin bump MUST
+(currently `mnemonic-toolkit-v0.117.0`). Every future toolkit-pin bump MUST
 re-run the 8 `wire_shape_snapshot` cells against the new binary IN THE SAME
 cycle (`MNEMONIC_BIN=$(which mnemonic) cargo test --test wire_shape_snapshot`);
 a changed key-set is an intentional wire-shape evolution → update the assertion

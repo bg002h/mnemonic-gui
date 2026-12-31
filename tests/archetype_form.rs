@@ -563,3 +563,24 @@ fn every_archetype_declaring_a_threshold_declares_the_paired_key() {
         }
     }
 }
+
+// The program's summary of `decaying-multisig` says that nobody can spend
+// before `--older`. That is so only until `--after`: the last branch,
+// `and_v(v:pkh(final),after(A))`, has no `older`.
+#[test]
+fn the_decaying_multisig_scheme_says_that_the_final_key_does_not_wait() {
+    const LINE: &str = "From --after on, the final key alone can spend every coin at once, \
+                        without waiting --older blocks.";
+    for id in ARCHETYPE_SPECS.iter().map(|spec| spec.id).chain([""]) {
+        let mut harness = dispatch_form_harness(FormState::from_pairs(vec![(
+            "--scheme",
+            FlagValue::Dropdown(id.into()),
+        )]));
+        harness.run();
+        assert_eq!(
+            harness.query_by_label(LINE).is_some(),
+            id == "decaying-multisig",
+            "--scheme {id:?}"
+        );
+    }
+}
