@@ -5,6 +5,8 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 
 ## Unreleased
 
+- Warn when all --ms1 rows are blank and omitted from a wallet command.
+
 - Check the ms1 prefix before using seed cards for wallet import, bundle verification or key searches.
 
 - Explain how to remove a copied ms1 card from clipboard history in the RAM folder instructions.

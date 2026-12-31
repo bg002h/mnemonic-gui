@@ -1819,6 +1819,13 @@ pub const CHOOSE_CONTEXT: &str = "Choose the script context first.";
 /// Notices shown beside a form's result (DESIGN §B5).
 pub fn form_notices(cli: &str, sub: &str, state: &FormState) -> Vec<&'static str> {
     let mut out = Vec::new();
+    if crate::form::invocation::empty_row_is_a_value(cli, sub, "--ms1")
+        && state.secret_widgets.get("--ms1").is_some_and(|rows| {
+            !rows.is_empty() && rows.iter().all(|row| row.is_empty())
+        })
+    {
+        out.push("All --ms1 rows are empty. No --ms1 seed cards will be sent.");
+    }
     if cli == "ms" && sub == "hashlock" {
         if state.dropdown_value("--kind") == Some(crate::schema::ms::HASHLOCK_KIND_ALL) {
             out.push("stdout is the sha256 record; your wallet's kind may differ");

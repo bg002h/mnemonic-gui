@@ -136,3 +136,17 @@ fn wallet_card_prefix_checked_after_resolution_without_echo() {
         assert!(plan(&["", "MS1A", "@env:CARD"], "ms1b").is_ok());
     }
 }
+
+#[test]
+fn blank_card_notice_only_when_all_rows_are_omitted() {
+    for sub in ["verify-bundle", "import-wallet"] {
+        let warns = |cards: &[&str]| {
+            mnemonic_gui::form::conditional::form_notices("mnemonic", sub, &card_rows(cards))
+                .iter()
+                .any(|s| s.contains("No --ms1 seed cards"))
+        };
+        assert!(warns(&["", ""]));
+        assert!(!warns(&[]));
+        assert!(!warns(&["ms1a", ""]));
+    }
+}
