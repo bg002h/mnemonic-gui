@@ -1085,6 +1085,31 @@ const NO_CONSENT: [&str; 48] = [
 const NO_CONSENT_2: [&str; 6] =
     ["--search-cosigner-subset", "--secret-stdin", "--self-check", "--spec-schema", "--stdout", "--xpub-stdin"];
 
+/// `mt encode --offline` makes strings though nobody checked the signatures, so
+/// it is never kept. In the other verbs of `mt` it stays: dropping it there would
+/// ask a node that the holder said not to ask.
+#[test]
+fn gui_mt_encode_offline_is_never_kept() {
+    for (verb, stays) in [("encode", false), ("decode", true), ("inspect", true), ("verify", true)] {
+        let key = format!("mt:{verb}");
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("state.json");
+        let mut st = PersistedState { schema_version: persistence::SCHEMA_VERSION, ..Default::default() };
+        st.form_state_per_subcommand.insert(key.clone(), FormState::from_pairs(vec![("--offline", TICK)]));
+        let kept = |path: &std::path::Path| {
+            let loaded = persistence::load(path).expect("load");
+            let form = loaded.form_state_per_subcommand.get(&key);
+            form.is_some_and(|f| f.values.iter().any(|(k, _)| k == "--offline"))
+        };
+        persistence::save(&st, &path).unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap().contains("\"--offline\""), stays, "{verb}: saved");
+        assert_eq!(kept(&path), stays, "{verb}: after a save and a load");
+        // An old draft that holds it.
+        std::fs::write(&path, serde_json::to_string(&st).unwrap()).unwrap();
+        assert_eq!(kept(&path), stays, "{verb}: from an old draft");
+    }
+}
+
 /// No consent is kept in a draft or comes back from one, in any form of any program.
 /// The flags are read from the schema, so a new one cannot be missed.
 #[test]
@@ -1095,7 +1120,10 @@ fn gui_no_consent_is_ever_kept() {
         &schema::mnemonic::SCHEMA, &schema::md::SCHEMA, &schema::ms::SCHEMA, &schema::mk::SCHEMA,
         &schema::mr::SCHEMA, &schema::mt::SCHEMA, &schema::me::SCHEMA,
     ];
-    let plain = |name: &str| NO_CONSENT.contains(&name) || NO_CONSENT_2.contains(&name);
+    // One box is a consent in one form only: `mt encode --offline`.
+    let plain = |key: &str, name: &str| {
+        (NO_CONSENT.contains(&name) || NO_CONSENT_2.contains(&name)) && (key, name) != ("mt:encode", "--offline")
+    };
     let (mut consents, mut seen, mut bad) = (0, std::collections::BTreeSet::new(), Vec::new());
     for sch in schemas {
         for s in sch.subcommands {
@@ -1105,11 +1133,11 @@ fn gui_no_consent_is_ever_kept() {
                 let named_so = f.name.starts_with("--accept") || f.name.starts_with("--allow");
                 if is_box {
                     seen.insert(f.name);
-                    if is_never_saved_flag(f.name) == plain(f.name) {
+                    if is_never_saved_flag(sch.cli_name, s.name, f.name) == plain(&key, f.name) {
                         bad.push(format!("{key} {}: a consent, or not?", f.name));
                     }
                 }
-                if !(named_so || is_box && !plain(f.name)) {
+                if !(named_so || is_box && !plain(&key, f.name)) {
                     continue;
                 }
                 consents += 1;

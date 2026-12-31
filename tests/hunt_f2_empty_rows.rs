@@ -317,7 +317,7 @@ fn hunt_f2_a_draft_keeps_the_number_of_rows() {
                     continue;
                 }
                 // A consent goes whole, with its rows: the program asks for it again.
-                if mnemonic_gui::form::invocation::is_never_saved_flag(flag.name) {
+                if mnemonic_gui::form::invocation::is_never_saved_flag(tab.bin_name(), sub.name, flag.name) {
                     continue;
                 }
                 let unsaved = match a_value(flag).unwrap().0 {
