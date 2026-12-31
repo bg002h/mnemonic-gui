@@ -101,8 +101,10 @@ pub fn is_confirm_gated_flag(name: &str) -> bool {
 
 /// Consents whose name does not begin with `--accept` or `--allow`, nor end with
 /// `-exact` or `-ok`.
-const CONSENTS: [&str; 14] = [
+const CONSENTS: [&str; 15] = [
     UNTIED,
+    // mk encode: a card that older programs refuse.
+    "--short-path",
     crate::schema::out_existing::REPLACE_FLAG,
     // md: a wallet with a path that needs no signature.
     "--experimental",

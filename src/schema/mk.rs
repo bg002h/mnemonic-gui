@@ -140,6 +140,16 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
+        name: "--short-path",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Write the path in its short form where it has one, so fewer characters to engrave. A program that does not know the form refuses the card: read the card with each program you will use before you rely on it.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
         name: "--in",
         kind: FlagKind::Path {
             stdio_sentinel: false,

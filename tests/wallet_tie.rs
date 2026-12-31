@@ -477,7 +477,7 @@ fn gui_tie_tick_stays_only_beside_fields_of_the_answer() {
     let kept: [(CliTab, &str, &str, &str); 8] = [
         (CliTab::Mnemonic, "bundle", "--untied", "--group-size --passphrase-exact --json --path-exact"),
         (CliTab::Mnemonic, "restore", "--accept-tie-mismatch", "--format --count --allow-mismatch --out --json --allow-search-time"),
-        (CliTab::Mk, "encode", "--untied", "--group-size --path-exact --out --json"),
+        (CliTab::Mk, "encode", "--untied", "--group-size --path-exact --short-path --out --json"),
         (CliTab::Md, "address", "--accept-tie-mismatch", "--chain --change --index --count --json --experimental --allow-invalid-miniscript"),
         (CliTab::Md, "descriptor", "--accept-tie-mismatch", "--chain --change --emit --json --experimental --allow-invalid-miniscript"),
         (CliTab::Mr, "member", "--accept-tie-mismatch", "--accept-seed-language --accept-tip --open-slot --accept-clamped --reorder-slot --lockup-slot --lockup-no-window --accept-deadline --beyond-horizon --for-spend --accept-unconfirmed-seeds"),
