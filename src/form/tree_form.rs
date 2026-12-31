@@ -954,3 +954,17 @@ fn key_hint(ui: &mut egui::Ui, key: &str) {
         }
     }
 }
+
+/// A new tree can reuse the old node ids. Forget the old undo histories.
+pub(crate) fn discard_editors(ctx: &egui::Context, node: &crate::form::tree_model::TreeNode) {
+    use crate::form::secret_widget::discard_editor_state;
+    for kind in ["tree_key", "tree_hex", "tree_wrap"] {
+        discard_editor_state(ctx, egui::Id::new((kind, node.id)));
+    }
+    for i in 0..node.keys.len() {
+        discard_editor_state(ctx, egui::Id::new(("tree_key", node.id, i)));
+    }
+    for child in &node.children {
+        discard_editors(ctx, child);
+    }
+}

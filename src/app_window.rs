@@ -109,6 +109,7 @@ pub struct MnemonicGuiApp {
     /// paste this frame (via the `secret_widget::paste_warn_id()` ctx-data
     /// bus); drives the informational paste-warn modal. Cleared on Dismiss.
     pending_paste_warn: bool,
+    pending_clear: Option<String>,
     /// v0.35.0 Phase-8 wiring: the state.json path resolved ONCE in
     /// `main()` (SPEC Decision 1 — `on_exit` saves to THIS stored path;
     /// re-resolving could diverge if the env mutated mid-run). `None` →
@@ -374,6 +375,7 @@ impl MnemonicGuiApp {
             replace_grant: None,
             confirm_closed_by_load: None,
             pending_paste_warn: false,
+            pending_clear: None,
             state_path,
             draft_warning,
             backup_warning,
@@ -1669,6 +1671,9 @@ impl MnemonicGuiApp {
                 if run.clicked() {
                     run_clicked = true;
                 }
+                if ui.add_enabled(load_block.is_none(), egui::Button::new("Clear form")).clicked() {
+                    self.pending_clear = Some(key.clone());
+                }
                 // SPEC_gui_mr_mt_me_tabs §7: runs block the window.
                 if let Ok(p) = &run_plan {
                     if crate::run_note::waits_while_running(&p.argv) {
@@ -1888,6 +1893,27 @@ impl MnemonicGuiApp {
                             }
                         }
                     }
+                }
+            }
+            if self.pending_clear.as_deref() != Some(&key) || load_block.is_some() {
+                self.pending_clear = None;
+            } else {
+                let modal = egui::Modal::new(egui::Id::new("clear-form")).show(ctx, |ui| {
+                    ui.set_max_width(380.0);
+                    ui.heading("Clear this form?");
+                    ui.label("Remove this form’s entries and result, including its entries in the saved draft. Files and the shared mr network choice stay unchanged.");
+                    ui.horizontal(|ui| {
+                        if ui.button("Keep entries").clicked() {
+                            return Some(false);
+                        }
+                        ui.button("Clear entries").clicked().then_some(true)
+                    }).inner
+                });
+                if modal.should_close() || modal.inner.is_some() {
+                    self.pending_clear = None;
+                }
+                if modal.inner == Some(true) {
+                    self.clear_form(ctx, sch.cli_name, sub, &key);
                 }
             }
         });
@@ -2173,6 +2199,79 @@ impl MnemonicGuiApp {
         self.clear_result();
         self.last_run = Some(result);
         self.result_no += 1;
+    }
+
+    fn clear_form(
+        &mut self,
+        ctx: &egui::Context,
+        bin: &str,
+        sub: &crate::schema::SubcommandSchema,
+        key: &str,
+    ) {
+        use crate::form::{card_paste, path_picker, secret_file, secret_widget, widget};
+        use zeroize::Zeroize;
+
+        self.drop_questions();
+        self.stopped_run = None;
+        self.clear_result();
+        if bin == "mnemonic" && sub.name == "bundle" {
+            self.one_click.folder = None;
+        }
+        secret_file::cancel_on_form(ctx, bin, sub.name);
+        secret_widget::clear_revealed_field(ctx);
+        if let Some(mut form) = self.form_state.remove(key) {
+            let discard = |id: egui::Id| {
+                secret_widget::discard_editor_state(ctx, id);
+                card_paste::forget(ctx, id);
+            };
+            let forget = |field: &str, row: usize| {
+                let load = secret_file::LoadKey::new(bin, sub.name, field, row);
+                secret_file::forget(ctx, &load);
+                discard(load.field_id());
+            };
+            for (field, rows) in &form.secret_widgets {
+                for row in 0..rows.len() {
+                    forget(field, row);
+                }
+            }
+            for row in 0..form.slots.rows.len() {
+                forget("slot", row);
+            }
+            for pos in sub.positional_args {
+                for row in 0..form.positionals.len() {
+                    discard(widget::text_box_id(bin, sub.name, pos.name, Some(row)));
+                }
+            }
+            for flag in sub.flags {
+                let count = form.values.iter().filter(|(k, _)| k == flag.name).count();
+                for row in 0..count.max(1) {
+                    forget(flag.name, row);
+                    let index = flag.repeating.then_some(row);
+                    let id = widget::text_box_id(bin, sub.name, flag.name, index);
+                    discard(id);
+                    discard(id.with("seat"));
+                    path_picker::forget(ctx, path_picker::field_id(bin, sub.name, flag.name, index));
+                }
+            }
+            if let Some(tree) = &form.tree {
+                crate::form::tree_form::discard_editors(ctx, &tree.root);
+            }
+            for (_, value) in &mut form.values {
+                widget::zeroize_flag_value(value);
+            }
+            crate::secrets::zeroize_form_state(&mut form);
+        }
+        // Do not leave the old draft available until the next autosave tick.
+        self.last_saved_snapshot.zeroize();
+        if let Some(path) = &self.state_path {
+            let draft = self.build_persisted_state();
+            if persistence::save_if_changed(&draft, path, &mut self.last_saved_snapshot).is_err() {
+                self.draft_warning = Some(
+                    "Form cleared in memory. The saved draft could not be updated and may still contain previous entries.".into(),
+                );
+            }
+        }
+        ctx.request_repaint();
     }
 
     /// The one way a result goes (a new or refused run, another form or tab,

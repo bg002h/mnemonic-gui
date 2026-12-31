@@ -5,6 +5,8 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 
 ## Unreleased
 
+- Clear form asks first, removes entries and the result, and immediately updates the saved draft when saving is enabled.
+
 - Name the md1 policy cards on the md address form.
 
 - Expand Field help on the form to read the field descriptions offline.
