@@ -3,7 +3,7 @@
 All notable changes to `mnemonic-gui` are recorded here. Follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
-## mnemonic-gui [0.77.0] — @@E7-DATE@@
+## mnemonic-gui [0.77.0] — 2026-12-31
 
 Upgrading the GUI alone is not enough: before every Run the GUI refuses a `mnemonic` older than 0.118.0, an `md` older than 0.29.0, an `ms` older than 0.28.0, an `mk` older than 0.25.0, an `mr` older than 0.1.0-alpha.9, an `mt` older than 0.6.0 or an `me` older than 0.18.0 (the floors of `mnemonic`, `md`, `mk` and `mr` move). Install all seven pinned CLI versions: they are listed in the README's "Install" section. `mr` has no release archive, so the constellation installer does not install it: use the `cargo install` line in that section.
 

@@ -21,7 +21,7 @@ beyond display. The CLI remains the byte-exact source of truth.
 
 ## Status
 
-Latest release: `mnemonic-gui-v0.77.0` (@@E7-DATE@@), tracking
+Latest release: `mnemonic-gui-v0.77.0` (2026-12-31), tracking
 `mnemonic-toolkit-v0.118.0`. The GUI is a mature cross-platform overlay for
 all seven constellation CLIs (`mnemonic` / `md` / `ms` / `mk` / `mr` / `mt` / `me`): every
 subcommand is form-driven from a hand-maintained `gui-schema` mirror, guarded
