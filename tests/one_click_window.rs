@@ -36,6 +36,7 @@ const CHANGE: &str = "Change folder…";
 const PASSPHRASE: &str =
     "If your seed has a passphrase, don't use this button: it would make a different wallet.";
 const DONE: &str = "Done. The cards are made and checked, and the wallet files are written.";
+const USE_SPARROW: &str = "To use it, choose File > Import Wallet in Sparrow. Scroll down to \"Sparrow\" and press its \"Import File...\" button.";
 const LINUX_ONLY: &str = "This button works on Linux only for now.";
 const NO_SEED: &str = "There is no seed file yet. The ? button says how to make one.";
 const SEED_IN_RAM: &str = "The seed file is there, in RAM only.";
@@ -397,7 +398,7 @@ fn one_click_makes_the_wallet() {
         format!("Wallet file for Bitcoin Core: {}", core.display()),
         format!("Wallet file for Sparrow: {}", sparrow.display()),
         format!("To use it, make a new wallet in Bitcoin Core with private keys disabled. Then paste the copied command in Window > Console, with that wallet chosen. In a terminal it is: bitcoin-cli -rpcwallet=NAME importdescriptors \"$(cat '{}')\"", core.display()),
-        "To use it, choose File > Import Wallet in Sparrow.".into(),
+        USE_SPARROW.into(),
         "Neither file holds the seed. Whoever has one can see all your addresses and amounts, but cannot spend.".into(),
         "Key card (mk1)".into(),
         "mk1first".into(),
@@ -576,6 +577,14 @@ fn the_console_button_is_there_only_with_wallet_files() {
     assert!(failed.files.is_none() && failed.error.is_some());
     let h = window_with(dir.path(), failed);
     assert!(!has(&h, COPY_CORE), "after a run without files");
+}
+
+#[test]
+fn the_sparrow_line_names_the_entry_and_its_button() {
+    let dir = tempfile::tempdir().unwrap();
+    let outcome = good_run(dir.path(), "out");
+    let h = window_with(dir.path(), outcome);
+    assert!(has(&h, USE_SPARROW));
 }
 
 /// The line about Bitcoin Core under a result.

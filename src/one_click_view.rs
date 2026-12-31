@@ -29,7 +29,7 @@ const SEED_IN_RAM: &str = "The seed file is there, in RAM only.";
 const SWAP_NOTICE: &str = "This program could not switch swap off for itself. When memory runs short, the seed could reach the disk from its memory. To prevent that, run: sudo swapoff -a";
 const DONE: &str = "Done. The cards are made and checked, and the wallet files are written.";
 const COPY_CORE: &str = "Copy the command for Bitcoin Core's console";
-const USE_SPARROW: &str = "To use it, choose File > Import Wallet in Sparrow.";
+const USE_SPARROW: &str = "To use it, choose File > Import Wallet in Sparrow. Scroll down to \"Sparrow\" and press its \"Import File...\" button.";
 const WATCH_ONLY: &str = "Neither file holds the seed. Whoever has one can see all your addresses and amounts, but cannot spend.";
 const SEED_CARD: &str = "Seed card (ms1): whoever has it can spend everything";
 
