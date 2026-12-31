@@ -313,6 +313,13 @@ pub fn render_edit_as_tree(ui: &mut egui::Ui, state: &mut FormState, bin: &str) 
     }
 }
 
+/// Now, in Unix seconds.
+pub(crate) fn unix_now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
 /// What the number of an `older` or `after` node means on the chain
 /// (BIP-68/BIP-112, BIP-65). `now` is Unix seconds. `None` for other kinds and 0.
 pub fn wait_note(kind: &str, n: u64, now: u64) -> Option<String> {
@@ -867,9 +874,7 @@ fn render_payload(
                 ui.label("n (blocks / locktime)");
                 ui.add(egui::DragValue::new(&mut node.n).range(0..=4_294_967_295_i64));
             });
-            let now = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map_or(0, |d| d.as_secs());
+            let now = unix_now();
             if let Some(note) = wait_note(&node.kind, u64::try_from(node.n).unwrap_or(0), now) {
                 ui.weak(note);
             }

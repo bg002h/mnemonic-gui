@@ -131,14 +131,16 @@ fn gui_old_stub_in_a_draft_is_not_sent() {
     }
 }
 
-/// The cards of the spec's 3.5, both forms: the form knows them as key cards, so
-/// they may stand in the command. A card of today (version 0) is none.
+/// The cards of the spec's 3.5, both forms, and one whose path is in the short
+/// form (taproot, `m/48'/1'/0'/3'`): the form knows them as key cards, so they
+/// may stand in the command. A card of today (version 0) is none.
 #[test]
 fn gui_key_cards_of_version_1_are_public() {
     use mnemonic_gui::secrets::public_composite_value;
     for card in [
         "mk1ppwh20pqpcqhevn7haeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4v3raepqeznq5p8ty mk1ppwh20pp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4f6af738rhal2ncejetd2",
         "mk1ppuvmvpqp3eutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4dr4p7ds9zahurplhexyuxhvp mk1ppuvmvppj9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4t3ndjh7fw7g5uljvvc08",
+        "mk1ppfq9fpqp3eutks2rqzrtp70htq5swd82cv9wzgwyk5z4k8dg8j0ucwfl3eeq4ll6fsta2xujj3n7v3dhspekrn0dsg47fm95urwfty3z8ey mk1ppfq9fpp8s7zz79pakzfx6mdjztdjgjc38dsr0mqa4mw7zy2x9yq48f03z9hzz4yk4zyk",
     ] {
         assert!(public_composite_value("mk1", card), "{card}");
     }
@@ -146,14 +148,15 @@ fn gui_key_cards_of_version_1_are_public() {
     assert!(!public_composite_value("mk1", old));
 }
 
-/// Until step 8 `mr` takes the old name (O2).
+/// `mr member` and `mr address` take `--accept-tie-mismatch`, and no form has
+/// the old name.
 #[test]
-fn gui_mr_keeps_accept_stub_mismatch() {
+fn gui_mr_has_accept_tie_mismatch() {
     let with = |name: &str| {
         let has = |s: &&SubcommandSchema| s.flags.iter().any(|f| f.name == name);
         schema::mr::SCHEMA.subcommands.iter().filter(has).count()
     };
-    assert_eq!((with("--accept-stub-mismatch"), with("--accept-tie-mismatch")), (2, 0));
+    assert_eq!((with("--accept-tie-mismatch"), with("--accept-stub-mismatch")), (2, 0));
 }
 
 const NO_WALLET: &str = "The card names no wallet. Nothing on it will show if it is mixed up with a card of another wallet of the same kind.";
@@ -227,7 +230,7 @@ fn gui_tie_box_goes_off_when_the_cards_change() {
         was(CliTab::Mnemonic, "restore", "--allow-mismatch", vec![("--expect-fingerprint", text("73c5da0a"))]),
         was(CliTab::Mnemonic, "bundle", "--untied", vec![("--scheme", FlagValue::Dropdown("bip84".into()))]),
         was(CliTab::Mk, "encode", "--untied", vec![("--xpub", text(TPUB))]),
-        was(CliTab::Mr, "address", "--accept-stub-mismatch", vec![("--keys", text("@0=mk1a"))]),
+        was(CliTab::Mr, "address", "--accept-tie-mismatch", vec![("--keys", text("@0=mk1a"))]),
     ];
     type Change = (&'static str, fn(&mut FormState));
     let change: [Change; 5] = [
@@ -477,8 +480,8 @@ fn gui_tie_tick_stays_only_beside_fields_of_the_answer() {
         (CliTab::Mk, "encode", "--untied", "--group-size --path-exact --out --json"),
         (CliTab::Md, "address", "--accept-tie-mismatch", "--chain --change --index --count --json --experimental --allow-invalid-miniscript"),
         (CliTab::Md, "descriptor", "--accept-tie-mismatch", "--chain --change --emit --json --experimental --allow-invalid-miniscript"),
-        (CliTab::Mr, "member", "--accept-stub-mismatch", "--accept-seed-language --accept-tip --open-slot --accept-clamped --reorder-slot --lockup-slot --lockup-no-window --accept-deadline --beyond-horizon --for-spend --accept-unconfirmed-seeds"),
-        (CliTab::Mr, "address", "--accept-stub-mismatch", "--index --accept-seed-language --accept-tip --change --open-slot --accept-clamped --reorder-slot --lockup-slot --lockup-no-window --accept-deadline --beyond-horizon --accept-unconfirmed-seeds"),
+        (CliTab::Mr, "member", "--accept-tie-mismatch", "--accept-seed-language --accept-tip --open-slot --accept-clamped --reorder-slot --lockup-slot --lockup-no-window --accept-deadline --beyond-horizon --for-spend --accept-unconfirmed-seeds"),
+        (CliTab::Mr, "address", "--accept-tie-mismatch", "--index --accept-seed-language --accept-tip --change --open-slot --accept-clamped --reorder-slot --lockup-slot --lockup-no-window --accept-deadline --beyond-horizon --accept-unconfirmed-seeds"),
         (CliTab::Mr, "export", "--accept-unconfirmed-seeds", "--accept-seed-language"),
     ];
     let mut wrong = Vec::new();
@@ -617,6 +620,7 @@ fn after(tab: CliTab, name: &str, code: i32, out: &str, err: &str) -> Harness<'s
         exit_scheme: mnemonic_gui::exit_badge::CodeScheme::Bits,
         stdout: out.as_bytes().to_vec(),
         stderr: err.as_bytes().to_vec(),
+        notes: Vec::new(),
     };
     harness(tab, name, quiet, FormState::default(), Some(run))
 }
@@ -737,6 +741,153 @@ fn gui_two_addresses_after_a_tie_warning() {
     assert!(h.query_by_label_contains(second).is_none());
 }
 
+// `mr` 0.1.0-alpha.9 (d3dfe3cf), run on a signet card of its own tests (`uk`,
+// wsh multi 2 of 3, keyed) with key plates (mk encode) whose xpub text states
+// the parent fingerprint 0badcafe (`OTHER`), the card's own (`OWN`), or
+// 0badcafe and another wallet's tie (`FOREIGN`); stderr whole, exit 0.
+const MR_OTHER_PARENT: [(&str, &str); 4] = [
+    ("verify", r#"warning: seat @0: plate 1 states the parent fingerprint 0badcafe, the card states 39a602d9: the key and the addresses are the same, but only one of the two xpub texts is the signer's own: compare them with the signer; plate 1's is used
+"#),
+    ("export", r#"this set may have addenda: 4 slots of room are free; an addendum card, if one exists, names set c29b61b0cb778af6; keep every card of this set together in every kit and give each to `mr` with `--card`
+warning: tip height 270,000 and time 1,790,000,000 disagree by 336 days with this release's anchor (height 0, 2020-09-01) extrapolated at 10 minutes per block, more than 180 days
+warning: this release's anchor is 2,211 days old at this tip, which does not explain a gap of 336 days: check `--height` and `--time` (`blocks` and `mediantime` in your node's `bitcoin-cli getblockchaininfo`)
+warning: seat @0: plate 1 states the parent fingerprint 0badcafe, the card states 39a602d9: the key and the addresses are the same, but only one of the two xpub texts is the signer's own: compare them with the signer; plate 1's is used
+"#),
+    ("member", r#"this set may have addenda: 4 slots of room are free; an addendum card, if one exists, names set c29b61b0cb778af6; keep every card of this set together in every kit and give each to `mr` with `--card`
+compare seat checks: @0 sc:4923-f7dc-f523-15fb-271c-abf0-70d4-9dfc, @1 sc:1080-ef94-3f88-81c7-0efa-9dd0-db6c-0411, @2 sc:5647-5dbf-06e3-f405-4c00-eb13-4f8c-3322
+warning: tip height 270,000 and time 1,790,000,000 disagree by 336 days with this release's anchor (height 0, 2020-09-01) extrapolated at 10 minutes per block, more than 180 days
+warning: this release's anchor is 2,211 days old at this tip, which does not explain a gap of 336 days: check `--height` and `--time` (`blocks` and `mediantime` in your node's `bitcoin-cli getblockchaininfo`) (`--accept-tip` is given)
+warning: seat @0: plate 1 states the parent fingerprint 0badcafe, the card states 39a602d9: the key and the addresses are the same, but only one of the two xpub texts is the signer's own: compare them with the signer; plate 1's is used
+a Coldcard signs as the first registered wallet with the same keys unless you start from the member's own wallet (Settings > Multisig/Miniscript > <wallet> > Sign PSBT, then load the PSBT from microSD, Virtual Disk, NFC or QR) or a host sends that wallet's name over USB; if it refuses ('spk mismatch') or shows another member's name, sign that way; one member per PSBT
+"#),
+    ("address", r#"this set may have addenda: 4 slots of room are free; an addendum card, if one exists, names set c29b61b0cb778af6; keep every card of this set together in every kit and give each to `mr` with `--card`
+warning: tip height 270,000 and time 1,790,000,000 disagree by 336 days with this release's anchor (height 0, 2020-09-01) extrapolated at 10 minutes per block, more than 180 days
+warning: this release's anchor is 2,211 days old at this tip, which does not explain a gap of 336 days: check `--height` and `--time` (`blocks` and `mediantime` in your node's `bitcoin-cli getblockchaininfo`) (`--accept-tip` is given)
+warning: seat @0: plate 1 states the parent fingerprint 0badcafe, the card states 39a602d9: the key and the addresses are the same, but only one of the two xpub texts is the signer's own: compare them with the signer; plate 1's is used
+before the first deposit to this shape, check this address on a signer's screen
+"#),
+];
+const MR_OWN_PARENT: [(&str, &str); 4] = [
+    ("verify", r#""#),
+    ("export", r#"this set may have addenda: 4 slots of room are free; an addendum card, if one exists, names set c29b61b0cb778af6; keep every card of this set together in every kit and give each to `mr` with `--card`
+warning: tip height 270,000 and time 1,790,000,000 disagree by 336 days with this release's anchor (height 0, 2020-09-01) extrapolated at 10 minutes per block, more than 180 days
+warning: this release's anchor is 2,211 days old at this tip, which does not explain a gap of 336 days: check `--height` and `--time` (`blocks` and `mediantime` in your node's `bitcoin-cli getblockchaininfo`)
+"#),
+    ("member", r#"this set may have addenda: 4 slots of room are free; an addendum card, if one exists, names set c29b61b0cb778af6; keep every card of this set together in every kit and give each to `mr` with `--card`
+compare seat checks: @0 sc:4923-f7dc-f523-15fb-271c-abf0-70d4-9dfc, @1 sc:1080-ef94-3f88-81c7-0efa-9dd0-db6c-0411, @2 sc:5647-5dbf-06e3-f405-4c00-eb13-4f8c-3322
+warning: tip height 270,000 and time 1,790,000,000 disagree by 336 days with this release's anchor (height 0, 2020-09-01) extrapolated at 10 minutes per block, more than 180 days
+warning: this release's anchor is 2,211 days old at this tip, which does not explain a gap of 336 days: check `--height` and `--time` (`blocks` and `mediantime` in your node's `bitcoin-cli getblockchaininfo`) (`--accept-tip` is given)
+a Coldcard signs as the first registered wallet with the same keys unless you start from the member's own wallet (Settings > Multisig/Miniscript > <wallet> > Sign PSBT, then load the PSBT from microSD, Virtual Disk, NFC or QR) or a host sends that wallet's name over USB; if it refuses ('spk mismatch') or shows another member's name, sign that way; one member per PSBT
+"#),
+    ("address", r#"this set may have addenda: 4 slots of room are free; an addendum card, if one exists, names set c29b61b0cb778af6; keep every card of this set together in every kit and give each to `mr` with `--card`
+warning: tip height 270,000 and time 1,790,000,000 disagree by 336 days with this release's anchor (height 0, 2020-09-01) extrapolated at 10 minutes per block, more than 180 days
+warning: this release's anchor is 2,211 days old at this tip, which does not explain a gap of 336 days: check `--height` and `--time` (`blocks` and `mediantime` in your node's `bitcoin-cli getblockchaininfo`) (`--accept-tip` is given)
+before the first deposit to this shape, check this address on a signer's screen
+"#),
+];
+const MR_FOREIGN_PARENT: [(&str, &str); 4] = [
+    ("verify", r#"warning: seat @0: plate 1 states the parent fingerprint 0badcafe, the card states 39a602d9: the key and the addresses are the same, but only one of the two xpub texts is the signer's own: compare them with the signer; plate 1's is used
+warning: key plate 1 names another wallet (7cb27ebf), not one that these keys make. Compare the first two addresses with ones you know before you trust it.
+"#),
+    ("export", r#"this set may have addenda: 4 slots of room are free; an addendum card, if one exists, names set c29b61b0cb778af6; keep every card of this set together in every kit and give each to `mr` with `--card`
+warning: tip height 270,000 and time 1,790,000,000 disagree by 336 days with this release's anchor (height 0, 2020-09-01) extrapolated at 10 minutes per block, more than 180 days
+warning: this release's anchor is 2,211 days old at this tip, which does not explain a gap of 336 days: check `--height` and `--time` (`blocks` and `mediantime` in your node's `bitcoin-cli getblockchaininfo`)
+warning: seat @0: plate 1 states the parent fingerprint 0badcafe, the card states 39a602d9: the key and the addresses are the same, but only one of the two xpub texts is the signer's own: compare them with the signer; plate 1's is used
+warning: key plate 1 names another wallet (7cb27ebf), not one that these keys make. Compare the first two addresses with ones you know before you trust it.
+"#),
+    ("member", r#"this set may have addenda: 4 slots of room are free; an addendum card, if one exists, names set c29b61b0cb778af6; keep every card of this set together in every kit and give each to `mr` with `--card`
+compare seat checks: @0 sc:4923-f7dc-f523-15fb-271c-abf0-70d4-9dfc, @1 sc:1080-ef94-3f88-81c7-0efa-9dd0-db6c-0411, @2 sc:5647-5dbf-06e3-f405-4c00-eb13-4f8c-3322
+warning: tip height 270,000 and time 1,790,000,000 disagree by 336 days with this release's anchor (height 0, 2020-09-01) extrapolated at 10 minutes per block, more than 180 days
+warning: this release's anchor is 2,211 days old at this tip, which does not explain a gap of 336 days: check `--height` and `--time` (`blocks` and `mediantime` in your node's `bitcoin-cli getblockchaininfo`) (`--accept-tip` is given)
+warning: seat @0: plate 1 states the parent fingerprint 0badcafe, the card states 39a602d9: the key and the addresses are the same, but only one of the two xpub texts is the signer's own: compare them with the signer; plate 1's is used
+warning: key plate 1 names another wallet (7cb27ebf), not one that these keys make. Compare the first two addresses with ones you know before you trust it.
+a Coldcard signs as the first registered wallet with the same keys unless you start from the member's own wallet (Settings > Multisig/Miniscript > <wallet> > Sign PSBT, then load the PSBT from microSD, Virtual Disk, NFC or QR) or a host sends that wallet's name over USB; if it refuses ('spk mismatch') or shows another member's name, sign that way; one member per PSBT
+"#),
+    ("address", r#"this set may have addenda: 4 slots of room are free; an addendum card, if one exists, names set c29b61b0cb778af6; keep every card of this set together in every kit and give each to `mr` with `--card`
+warning: tip height 270,000 and time 1,790,000,000 disagree by 336 days with this release's anchor (height 0, 2020-09-01) extrapolated at 10 minutes per block, more than 180 days
+warning: this release's anchor is 2,211 days old at this tip, which does not explain a gap of 336 days: check `--height` and `--time` (`blocks` and `mediantime` in your node's `bitcoin-cli getblockchaininfo`) (`--accept-tip` is given)
+warning: seat @0: plate 1 states the parent fingerprint 0badcafe, the card states 39a602d9: the key and the addresses are the same, but only one of the two xpub texts is the signer's own: compare them with the signer; plate 1's is used
+warning: key plate 1 names another wallet (7cb27ebf), not one that these keys make. Compare the first two addresses with ones you know before you trust it.
+before the first deposit to this shape, check this address on a signer's screen
+"#),
+];
+/// Two seats at once: one line for each.
+const MR_TWO_SEATS: &str = r#"warning: seat @0: plate 1 states the parent fingerprint 0badcafe, the card states 39a602d9: the key and the addresses are the same, but only one of the two xpub texts is the signer's own: compare them with the signer; plate 1's is used
+warning: seat @1: plate 2 states the parent fingerprint 0badcafe, the card states afd78d1f: the key and the addresses are the same, but only one of the two xpub texts is the signer's own: compare them with the signer; plate 2's is used
+"#;
+/// The first line of stdout of each of these runs.
+const MR_STDOUT: &str = "set id: c29b61b0cb778af6\n";
+const TWO_PARENTS: &str = "of the two xpub texts is the signer's own";
+
+fn two_parents(err: &str) -> Vec<&str> {
+    err.lines().filter(|l| l.contains(TWO_PARENTS)).collect()
+}
+
+/// `mr`: two xpub texts of one key state different parent fingerprints. A
+/// warning on the key cards: its line stands above the output, whole.
+#[test]
+fn gui_two_parents_warning_is_on_the_screen() {
+    let runs = MR_OTHER_PARENT.into_iter().chain([("verify", MR_TWO_SEATS)]);
+    for (name, err) in runs {
+        let h = after(CliTab::Mr, name, 0, MR_STDOUT, err);
+        assert!(h.query_by_label(WARNED).is_some(), "{name}");
+        assert!(h.query_by_label(DONE).is_none(), "{name}");
+        let lines = two_parents(err);
+        assert!(!lines.is_empty(), "{name}");
+        for line in lines {
+            assert!(h.query_by_label_contains(line).is_some(), "{name}, not on the screen: {line}");
+        }
+    }
+}
+
+/// That line says that the addresses are the same: it asks for no comparison, so
+/// "show stdout" off stays off. Another warning beside it still asks.
+#[test]
+fn gui_two_parents_asks_for_no_addresses() {
+    // `mr` writes this note (`ties.rs`); it is no warning, and names addresses.
+    let note = "note: the wallet that the key plates name was not compared: its addresses cannot be worked out from public keys";
+    for (name, err) in MR_OTHER_PARENT {
+        for err in [err.to_string(), format!("{err}{note}\n")] {
+            let h = after(CliTab::Mr, name, 0, MR_STDOUT, &err);
+            assert!(h.query_by_label(WARNED).is_some(), "{name}");
+            assert!(h.query_by_label_contains(MR_STDOUT.trim_end()).is_none(), "{name}: {err}");
+        }
+    }
+    for (name, err) in MR_FOREIGN_PARENT {
+        let h = after(CliTab::Mr, name, 0, MR_STDOUT, err);
+        assert!(h.query_by_label(WARNED).is_some(), "{name}");
+        assert!(h.query_by_label_contains(MR_STDOUT.trim_end()).is_some(), "{name}");
+        let other = err.lines().find(|l| l.contains("names another wallet (")).expect("a tie warning");
+        for line in two_parents(err).into_iter().chain([other]) {
+            assert!(h.query_by_label_contains(line).is_some(), "{name}, not on the screen: {line}");
+        }
+    }
+}
+
+/// Beside another exit code than 0 the line is shown, and the exit line is that
+/// code's own.
+#[test]
+fn gui_two_parents_beside_another_exit_code() {
+    for code in [1, 4] {
+        let h = after(CliTab::Mr, "verify", code, MR_STDOUT, MR_OTHER_PARENT[0].1);
+        assert!(h.query_by_label(WARNED).is_none() && h.query_by_label(DONE).is_none(), "{code}");
+        assert!(h.query_by_label_contains(&format!("exit: {code}")).is_some(), "{code}");
+        let line = two_parents(MR_OTHER_PARENT[0].1)[0];
+        assert!(h.query_by_label_contains(line).is_some(), "{code}");
+    }
+}
+
+/// Equal parent fingerprints: a plain "done".
+#[test]
+fn gui_equal_parents_read_done() {
+    for (name, err) in MR_OWN_PARENT {
+        assert!(two_parents(err).is_empty(), "{name}");
+        let h = after(CliTab::Mr, name, 0, MR_STDOUT, err);
+        assert!(h.query_by_label(DONE).is_some(), "{name}");
+        assert!(h.query_by_label(WARNED).is_none(), "{name}");
+    }
+}
+
 /// Notes: in full on the screen, and no warning.
 #[test]
 fn gui_tie_notes_are_on_the_screen() {
@@ -819,6 +970,7 @@ fn after_args(tab: CliTab, name: &str, args: &[&str], out: &str, err: &str) -> H
         exit_scheme: mnemonic_gui::exit_badge::CodeScheme::Bits,
         stdout: out.as_bytes().to_vec(),
         stderr: err.as_bytes().to_vec(),
+        notes: Vec::new(),
     };
     harness(tab, name, quiet, FormState::default(), Some(run))
 }
@@ -993,4 +1145,14 @@ fn gui_no_consent_is_ever_kept() {
     }
     assert!(bad.is_empty(), "{}:\n{}", bad.len(), bad.join("\n"));
     assert!(consents >= 50, "{consents}");
+}
+
+// A real `mr` tie warning that names no address, beside the two-parents line.
+#[test]
+fn h308_no_address_warning_beside() {
+    let np = "warning: key plates of another wallet may be among these: the keys make 7cb27ebf, and no plate names it: 1. Compare each plate with the person who holds its seed.";
+    let err = format!("{}{np}\n", MR_OTHER_PARENT[0].1);
+    let h = after(CliTab::Mr, "verify", 0, MR_STDOUT, &err);
+    assert!(h.query_by_label(WARNED).is_some());
+    assert!(h.query_by_label_contains(MR_STDOUT.trim_end()).is_none(), "asked");
 }

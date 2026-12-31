@@ -1,7 +1,7 @@
 //! Runtime version gate for every Run (bug hunt 2026-11-25, G1).
 //!
 //! The secret-channel planner (`form::channels`) sends a secret as
-//! `--passphrase @env:MNEMONIC_GUI_S<i>`, as `-` / `--X-stdin`, or as
+//! `--passphrase @env:MNEMONIC_GUI_S<i>`, as `@fd:N`, as `-` / `--X-stdin`, or as
 //! `/dev/fd/N`. That table was measured against the PINNED binaries
 //! (`Schema::pinned_version`). The binary actually spawned is whatever
 //! `mnemonic` / `md` / `ms` / `mk` comes first on `$PATH`, and an older CLI
@@ -97,6 +97,25 @@ pub fn check_reported(pinned: &str, reported: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// What stands under the result of a program newer than the pinned one: the
+/// forms leave out a value that equals the pinned program's default. None for a
+/// `-dev` build of the pinned number: it sorts after `-alpha`, but was before it.
+pub fn newer_note(pinned: &str, reported: &str) -> Option<String> {
+    let (name, want) = parsed_line(pinned)?;
+    let (got_name, got) = parsed_line(reported)?;
+    let early = got.version.pre.as_str() == "dev"
+        && numeric_core(&got.version) == numeric_core(&want.version);
+    let newer = got.version.cmp_precedence(&want.version).is_gt() && !early;
+    (got_name == name && newer).then(|| {
+        format!(
+            "This `{name}` is version {}, newer than the {} that this window was made for. \
+             Where the two differ, the result can be another one than the form shows. \
+             Check it. If there is a newer mnemonic-gui, install it.",
+            got.token, want.token
+        )
+    })
+}
+
 /// The user-facing refusal: `reason` plus how this GUI sends a secret (the
 /// private channels of Linux, the only OS that runs a secret, policy P1/P3), a
 /// warning that the Copy command is not safe with this binary either (it
@@ -104,7 +123,7 @@ pub fn check_reported(pinned: &str, reported: &str) -> Result<(), String> {
 pub fn refusal_text(reason: &str, pinned: &str) -> String {
     let cli = pinned.split_whitespace().next().unwrap_or(pinned);
     let how = format!(
-        "This GUI sends secrets to `{cli}` over private channels (@env:, stdin or \
+        "This GUI sends secrets to `{cli}` over private channels (@env:, @fd:, stdin or \
          a pipe) checked against {pinned}; an older or different binary can read \
          a reference such as @env:MNEMONIC_GUI_S0 as the secret itself and derive \
          the wrong wallet."

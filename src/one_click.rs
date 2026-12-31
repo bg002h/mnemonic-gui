@@ -261,8 +261,8 @@ fn check_version(program: &Path) -> Result<(), String> {
 
 fn step_failed(n: u8, why: &str) -> String {
     let (name, end) = match n {
-        1 => ("make the cards", " No wallet file was written, and no card is shown."),
-        2 => ("check the cards", " No wallet file was written, and no card is shown."),
+        1 => ("make the cards", " No wallet file was written, and this run shows no card."),
+        2 => ("check the cards", " No wallet file was written, and this run shows no card."),
         _ => ("write the wallet files", CARDS_MADE),
     };
     let stop = if why.ends_with('.') { "" } else { "." };
@@ -290,9 +290,11 @@ fn call(
     plan.fds = fds;
     let result = runner::run_plan_decoded(&plan, program)
         .map_err(|e| format!("the program could not run ({})", e.kind()))?;
-    match result.exit_code {
-        Some(_) => Ok(result),
-        None => Err("the program was stopped".into()),
+    match (result.exit_code, result.notes.first()) {
+        (None, _) => Err("the program was stopped".into()),
+        // The seed was not read whole.
+        (Some(0), Some(note)) => Err(note.clone()),
+        _ => Ok(result),
     }
 }
 
@@ -701,4 +703,25 @@ fn write_new<'a>(path: &'a Path, payload: &str, made: &mut Vec<&'a Path>) -> io:
         file.write_all(b"\n")?;
     }
     file.sync_all()
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::*;
+
+    // `/bin/true` ends with 0 and reads nothing. The words are more than the
+    // socket on its standard input holds, so the write is still going when it
+    // ends, and fails.
+    #[test]
+    fn a_program_that_ends_well_without_reading_the_whole_seed_is_refused() {
+        let seed = Seed::new(&vec!["abandon"; 200_000]);
+        let why = match call(Path::new("/bin/true"), &["bundle"], &seed, Vec::new()) {
+            Err(why) => why,
+            Ok(result) => panic!("taken as a good run: exit {:?}", result.exit_code),
+        };
+        assert!(
+            why.starts_with("`mnemonic` stopped reading before this window had sent everything ("),
+            "{why}"
+        );
+    }
 }

@@ -17,6 +17,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -63,6 +71,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -125,6 +141,17 @@
     "naive_no_terminator": null
    },
    {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+    ]
+   },
+   {
     "kind": "StdinToggle",
     "flag": "--passphrase-stdin",
     "terminator": "\r\n",
@@ -181,6 +208,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -230,6 +265,17 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+    ]
    }
   ],
   "base_exits": {
@@ -276,6 +322,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -338,6 +392,17 @@
     "naive_no_terminator": null
    },
    {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+    ]
+   },
+   {
     "kind": "StdinToggle",
     "flag": "--passphrase-stdin",
     "terminator": "\r\n",
@@ -394,6 +459,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -522,6 +595,17 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+    ]
    }
   ],
   "base_exits": {
@@ -568,6 +652,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -696,6 +788,17 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+    ]
    }
   ],
   "base_exits": {
@@ -824,6 +927,17 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+    ]
    }
   ],
   "base_exits": {
@@ -870,6 +984,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -916,6 +1038,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -976,6 +1106,17 @@
      ]
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+    ]
    },
    {
     "kind": "StdinToggle",
@@ -1082,6 +1223,25 @@
     "naive_no_terminator": null
    },
    {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+    ]
+   },
+   {
     "kind": "StdinToggle",
     "flag": "--bip38-passphrase-stdin",
     "terminator": "\r\n",
@@ -1146,6 +1306,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -1192,6 +1360,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -1238,6 +1414,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -1284,6 +1468,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -1378,6 +1570,25 @@
     "naive_no_terminator": null
    },
    {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+    ]
+   },
+   {
     "kind": "StdinToggle",
     "flag": "--passphrase-stdin",
     "terminator": "\r\n",
@@ -1442,6 +1653,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -1488,6 +1707,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -1534,6 +1761,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -1580,6 +1815,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -1674,6 +1917,25 @@
     "naive_no_terminator": null
    },
    {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+    ]
+   },
+   {
     "kind": "StdinToggle",
     "flag": "--passphrase-stdin",
     "terminator": "\r\n",
@@ -1738,6 +2000,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -1800,6 +2070,17 @@
     "naive_no_terminator": null
    },
    {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+    ]
+   },
+   {
     "kind": "StdinToggle",
     "flag": "--passphrase-stdin",
     "terminator": "\r\n",
@@ -1848,6 +2129,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    },
    {
     "kind": "StdinToggle",
@@ -1904,6 +2193,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    },
    {
     "kind": "StdinToggle",
@@ -1984,6 +2281,17 @@
     "naive_no_terminator": null
    },
    {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+    ]
+   },
+   {
     "kind": "StdinToggle",
     "flag": "--passphrase-stdin",
     "terminator": "\r\n",
@@ -2040,6 +2348,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -2086,6 +2402,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -2132,6 +2456,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -2178,6 +2510,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -2224,6 +2564,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -2270,6 +2618,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -2316,6 +2672,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    },
    {
     "kind": "InFile",
@@ -2414,6 +2778,36 @@
      ]
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": null,
+    "mismatches": {
+     "'\\r\\n'": [
+      "('prefix', '\\n'):argv-fails/channel-ok",
+      "('prefix', '\\r\\n'):argv-fails/channel-ok",
+      "('prefix', ' '):argv-fails/channel-ok",
+      "('prefix', '\\t'):argv-fails/channel-ok"
+     ],
+     "'\\n'": [
+      "('prefix', '\\n'):argv-fails/channel-ok",
+      "('prefix', '\\r\\n'):argv-fails/channel-ok",
+      "('prefix', ' '):argv-fails/channel-ok",
+      "('prefix', '\\t'):argv-fails/channel-ok"
+     ],
+     "''": [
+      "('prefix', '\\n'):argv-fails/channel-ok",
+      "('prefix', '\\r\\n'):argv-fails/channel-ok",
+      "('prefix', ' '):argv-fails/channel-ok",
+      "('prefix', '\\t'):argv-fails/channel-ok"
+     ]
+    },
+    "naive_no_terminator": [
+     "('prefix', '\\n'):argv-fails/channel-ok",
+     "('prefix', '\\r\\n'):argv-fails/channel-ok",
+     "('prefix', ' '):argv-fails/channel-ok",
+     "('prefix', '\\t'):argv-fails/channel-ok"
+    ]
    }
   ],
   "base_exits": {
@@ -3073,6 +3467,17 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+    ]
    }
   ],
   "base_exits": {
@@ -3201,6 +3606,17 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+    ]
    }
   ],
   "base_exits": {
@@ -3247,6 +3663,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -3341,6 +3765,25 @@
     "naive_no_terminator": null
    },
    {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+    ]
+   },
+   {
     "kind": "StdinToggle",
     "flag": "--passphrase-stdin",
     "terminator": "\r\n",
@@ -3405,6 +3848,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -3443,6 +3894,17 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+    ]
    }
   ],
   "base_exits": {
@@ -3481,6 +3943,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -3541,6 +4011,17 @@
      ]
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+    ]
    },
    {
     "kind": "StdinToggle",
@@ -3605,6 +4086,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    },
    {
     "kind": "StdinToggle",
@@ -3797,6 +4286,17 @@
     "naive_no_terminator": null
    },
    {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+    ]
+   },
+   {
     "kind": "StdinToggle",
     "flag": "--passphrase-stdin",
     "terminator": "\r\n",
@@ -3845,6 +4345,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    },
    {
     "kind": "StdinToggle",
@@ -4037,6 +4545,17 @@
     "naive_no_terminator": null
    },
    {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+    ]
+   },
+   {
     "kind": "StdinToggle",
     "flag": "--passphrase-stdin",
     "terminator": "\r\n",
@@ -4109,6 +4628,17 @@
     "naive_no_terminator": null
    },
    {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+    ]
+   },
+   {
     "kind": "StdinToggle",
     "flag": "--passphrase-stdin",
     "terminator": "\r\n",
@@ -4159,6 +4689,14 @@
     "naive_no_terminator": null
    },
    {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
+   },
+   {
     "kind": "StdinToggle",
     "flag": "--phrase-stdin",
     "terminator": "\r\n",
@@ -4204,6 +4742,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    },
    {
     "kind": "StdinToggle",
@@ -4396,6 +4942,17 @@
     "naive_no_terminator": null
    },
    {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT"
+    ]
+   },
+   {
     "kind": "StdinToggle",
     "flag": "--passphrase-stdin",
     "terminator": "\r\n",
@@ -4452,6 +5009,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -4514,6 +5079,17 @@
     "naive_no_terminator": null
    },
    {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+    ]
+   },
+   {
     "kind": "StdinToggle",
     "flag": "--passphrase-stdin",
     "terminator": "\r\n",
@@ -4570,6 +5146,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -4664,6 +5248,25 @@
     "naive_no_terminator": null
    },
    {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\n\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\r\\n\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\n\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\r\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\n\\n\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
+    ]
+   },
+   {
     "kind": "StdinToggle",
     "flag": "--passphrase-stdin",
     "terminator": "\r\n",
@@ -4728,6 +5331,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -4774,6 +5385,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -5082,6 +5701,17 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+    ]
    }
   ],
   "base_exits": {
@@ -5210,6 +5840,17 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+    ]
    }
   ],
   "base_exits": {
@@ -5338,6 +5979,17 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+    ]
    }
   ],
   "base_exits": {
@@ -5552,6 +6204,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -5598,6 +6258,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -5658,6 +6326,17 @@
      ]
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+    ]
    },
    {
     "kind": "StdinToggle",
@@ -5730,6 +6409,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -5779,6 +6466,17 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": [
+     "('suffix', '\\n'):argv-fails/channel-ok",
+     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+    ]
    }
   ],
   "base_exits": {
@@ -5825,6 +6523,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -5871,6 +6577,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -5917,6 +6631,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -5963,6 +6685,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -6009,6 +6739,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {
@@ -6055,6 +6793,14 @@
      "''": []
     },
     "naive_no_terminator": null
+   },
+   {
+    "kind": "FdRef",
+    "terminator": "\r\n",
+    "mismatches": {
+     "'\\r\\n'": []
+    },
+    "naive_no_terminator": []
    }
   ],
   "base_exits": {

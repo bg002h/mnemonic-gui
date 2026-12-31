@@ -1,4 +1,4 @@
-//! Pinned schema for the `mr` CLI (mr-cli-v0.1.0-alpha.7).
+//! Pinned schema for the `mr` CLI (mr-cli-v0.1.0-alpha.9).
 //!
 //! First written from the pinned binary's `gui-schema` JSON and `--help` text; hand edits
 //! are fine. `tests/schema_mirror.rs` is the drift gate (flag names), and
@@ -716,11 +716,11 @@ const MEMBER_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
-        name: "--accept-stub-mismatch",
+        name: "--accept-tie-mismatch",
         kind: FlagKind::Boolean,
         required: false,
         repeating: false,
-        help: "Seat a plate whose policy-id stub is not this card's",
+        help: "Go on with key plates that name another wallet than the one the keys make",
         secret: false,
         default_value: None,
         global: false,
@@ -1091,11 +1091,11 @@ const ADDRESS_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
-        name: "--accept-stub-mismatch",
+        name: "--accept-tie-mismatch",
         kind: FlagKind::Boolean,
         required: false,
         repeating: false,
-        help: "Seat a plate whose policy-id stub is not this card's",
+        help: "Go on with key plates that name another wallet than the one the keys make",
         secret: false,
         default_value: None,
         global: false,
@@ -1738,6 +1738,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 
 pub const SCHEMA: Schema = Schema {
     cli_name: "mr",
-    pinned_version: "mr 0.1.0-alpha.7",
+    pinned_version: "mr 0.1.0-alpha.9",
     subcommands: SUBCOMMANDS,
 };

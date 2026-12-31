@@ -46,9 +46,11 @@ const SINGLE: [(&str, u32, &str); 4] = [
 /// read with mr 0.1.0-alpha.7; the member's descriptor gave the same addresses
 /// in Bitcoin Core.
 const MR_CARD: &str = "mr1ppgpq30yd2rzsgg874anyqpqggqpsfs2ye5hdsqyeeuq9uyw0za5zkux3r03w2v8kjwajslmc";
+/// The key plates of [`MR_CARD`], made with mk 0.25.0: both name the wallet that
+/// their keys make, `a6c0d729`.
 const MR_PLATES: [&str; 2] = [
-    "@0=mk1qpwq0lpqqsqs464zafeutks2lcpue0vssqygrqyqsqygpqyqsqyqgdv8eajk8446swutq7j9flqzf92wchsg34q5jhpu7mvx0qn28xxlte2x mk1qpwq0lpphv3pwzuwpyxlz26x2etne6srgugayskd2lkmpd6c3n8xj4ct6gdzy9lranv70kpeelvz2dm9u4f8q8lhdgmeld7cu8r5gye7l",
-    "@1=mk1qpzlydpqqsqs464za2ux3r03lcpue0vssqygrqyqsqygrqyqsqyqgdv8e7wey5wz4t39s0zpt6xlsercwwvc09urz3y029yz0u70y8puxqys mk1qpzlydppv57zgcedfm04ek5a9azrvfcrgrw6a7xpthu9a75sngf0cq5ve5a8v2ehj2kremx3xygcqs592df30jxmzcwh4vygpa4xkfqa3",
+    "@0=mk1ppycnxpqpcq6dsxh99eutks2lcpue0vssqygrqyqsqygpqyqsqyqgdv8eajk8446swutq7j9flqzf92wchsg34q5jhpu7n39e34mxny2vjvu mk1ppycnxpphv3pwzuwpyxlz26x2etne6srgugayskd2lkmpd6c3n8xj4ct6gdzy9lranv70kpeelvz2dm9u4fzvfngms3m0wtrnqek868fw",
+    "@1=mk1pp8qwwpqpcq6dsxh9xux3r03lcpue0vssqygrqyqsqygrqyqsqyqgdv8e7wey5wz4t39s0zpt6xlsercwwvc09urz3y02mg6jh9rct60dadd mk1pp8qwwppv57zgcedfm04ek5a9azrvfcrgrw6a7xpthu9a75sngf0cq5ve5a8v2ehj2kremx3xygcqs592dfns88x9yrhduy6ht9rrkr04",
 ];
 const MR_CHECKS: [&str; 2] = [
     "@0=sc:0033-79b1-95fd-3adc-cdf7-3d82-f247-e4cc",
@@ -371,12 +373,17 @@ fn one_round(rng: &mut Rng, ran: &mut usize, bad: &mut Vec<String>) {
     ], |st| st.positionals = mk1.clone());
     check(&format!("mk address, {title}"), run, &by_mk1, &want);
 
-    let run = run_form(&schema::mk::SCHEMA, "encode", vec![
-        ("--xpub", text(&k.xpub)),
-        ("--origin-fingerprint", text(&k.fingerprint)),
-        ("--origin-path", text(&k.path)),
-        ("--tie", text("01020304")),
-    ], |_| {});
+    // `mk address` wants a card that names the wallet of its key alone: take
+    // the tie from the wallet's md1 cards.
+    let run = run_form(&schema::mk::SCHEMA, "encode", {
+        let mut v = vec![
+            ("--xpub", text(&k.xpub)),
+            ("--origin-fingerprint", text(&k.fingerprint)),
+            ("--origin-path", text(&k.path)),
+        ];
+        v.extend(rows("--from-md1", &md1));
+        v
+    }, |_| {});
     check(&format!("mk encode, {title}"), run, &|out| {
         let again = Command::new(program("mk"))
             .args(["address", "--network", w.network, "--count", "1"])
@@ -591,6 +598,7 @@ fn screen(argv: &[String], (code, out, err): &(i32, String, String), streams: bo
         exit_scheme: mnemonic_gui::exit_badge::CodeScheme::Bits,
         stdout: out.as_bytes().to_vec(),
         stderr: err.as_bytes().to_vec(),
+        notes: Vec::new(),
     });
     let mut h = egui_kittest::Harness::builder()
         .with_size(egui::Vec2::new(2400.0, 5000.0))
@@ -901,4 +909,48 @@ fn every_form_leads_to_the_wallets_own_address() {
     println!("{ran} commands of the forms run, {} differences", bad.len());
     assert!(bad.is_empty(), "{} of {ran}:\n{}", bad.len(), bad.iter().take(20).cloned().collect::<Vec<_>>().join("\n"));
     assert!(ran >= 40, "{ran}");
+}
+
+/// Key plates of [`MR_CARD`] as in [`MR_PLATES`], but both name the wallet
+/// `7cb27ebf`, which their keys do not make (`mk encode --tie 7cb27ebf`, mk 0.25.0).
+const MR_FOREIGN: [&str; 2] = [
+    "@0=mk1ppqa9xpqpcqhevn7haeutks2lcpue0vssqygrqyqsqygpqyqsqyqgdv8euqqqqqqswutq7j9flqzf92wchsg34q5jhpu7kuxvllvc9drsrxz mk1ppqa9xpphv3pwzuwpyxlz26x2etne6srgugayskd2lkmpd6c3n8xj4ct6gdzy9lranv70kpeelvz2dm9u4fqwjn9ecwmsrfk4fm2a9ryz",
+    "@1=mk1pp4svgpqpcqhevn7h7ux3r03lcpue0vssqygrqyqsqygrqyqsqyqgdv8euqqqqqq4t39s0zpt6xlsercwwvc09urz3y02ps55875dz2n433l mk1pp4svgppv57zgcedfm04ek5a9azrvfcrgrw6a7xpthu9a75sngf0cq5ve5a8v2ehj2kremx3xygcqs592df6cxyglgax77z9u9s7e3es6",
+];
+
+/// `mr` warns, with exit 0, of key plates that name another wallet: with
+/// `--accept-tie-mismatch`, and always in `export`. The window shows the warning
+/// above the output, and its exit line is not a plain "done".
+#[test]
+fn an_mr_run_on_plates_of_another_wallet_is_no_plain_done() {
+    if std::env::var_os("MR_BIN").is_none() {
+        eprintln!("first_address: SKIP the mr plates: MR_BIN unset");
+        return;
+    }
+    for form in ["address", "member", "export"] {
+        let mut v = vec![("--network", pick("signet"))];
+        if form == "export" {
+            v.push(("--epochs", text("0..0")));
+        } else {
+            v.extend([
+                ("--epoch", FlagValue::Number(0)),
+                ("--slot", FlagValue::Number(0)),
+                ("--height", FlagValue::Number(270_000)),
+                ("--time", FlagValue::Number(1_790_000_000)),
+                ("--accept-tip", FlagValue::Boolean(true)),
+                ("--accept-tie-mismatch", FlagValue::Boolean(true)),
+            ]);
+        }
+        if form == "address" {
+            v.push(("--index", FlagValue::Number(0)));
+        }
+        v.extend(rows("--keys", &MR_FOREIGN.map(String::from)));
+        v.extend(rows("--seat-check", &MR_CHECKS.map(String::from)));
+        let got = run_form(&schema::mr::SCHEMA, form, v, |st| st.positionals = vec![MR_CARD.into()]);
+        assert_eq!(got.0, 0, "mr {form}: {}", got.2);
+        let shown = screen(&LAST_ARGV.take(), &got, false);
+        assert!(shown.iter().any(|l| l == mnemonic_gui::tie_note::WARNED), "mr {form}: {shown:#?}");
+        let warning = |l: &String| l.contains("key plates of another wallet may be among these");
+        assert!(shown.iter().any(warning), "mr {form}: {shown:#?}");
+    }
 }

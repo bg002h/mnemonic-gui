@@ -73,7 +73,9 @@ pub const ARCHETYPE_SPECS: &[ArchetypeSpec] = &[
         id: "decaying-multisig",
         summary: "k-of-n multisig that decays to a smaller recovery quorum \
                   and finally a single key as timelocks expire. The first quorum \
-                  waits too: before --older blocks nobody can spend",
+                  waits too: it can spend a coin only --older blocks after the coin \
+                  came in. From --after on, the final key alone can spend every coin \
+                  at once, without waiting",
         params: &[
             ArchetypeParamSpec {
                 flag: "--key",

@@ -751,6 +751,9 @@ impl MnemonicGuiApp {
                 .id_salt(("result", self.result_no))
                 .auto_shrink([false, true])
                 .show(ui, |ui| {
+            if let Some(refused) = &self.one_click.refused {
+                one_click_view::show_refused(ui, refused);
+            }
             if let Some(outcome) = &self.one_click.outcome {
                 let copy = one_click_view::show_outcome(ui, outcome, &mut self.reveal_output);
                 if copy.is_some() {
@@ -770,6 +773,9 @@ impl MnemonicGuiApp {
                     &result.stderr,
                 );
                 render_exit_badge(ui, result, &on_ties);
+                for note in &result.notes {
+                    ui.colored_label(egui::Color32::from_rgb(220, 165, 0), note);
+                }
                 render_tie_lines(ui, result, &on_ties, self.show_stdout, self.show_stderr);
                 let args = &result.argv;
                 let verb = |bin, sub| args.first().map(String::as_str) == Some(bin)
@@ -779,7 +785,7 @@ impl MnemonicGuiApp {
                         ui.label("Check the --out destination for the saved data. Verify the backup before relying on it.");
                     }
                     if verb("mnemonic", "restore") && args.iter().any(|a| a == "--md1" || a == "--md1-file") {
-                        ui.label("An md1 card omits the parent fingerprint. A restored xpub or tpub can have a zero parent fingerprint and look different. Compare the full policy, key origins and the first two receive addresses with your original wallet (--count 2 shows both). Stop if they disagree.");
+                        ui.label("An md1 card gives back the xpub or tpub that it was made from. If the parent fingerprint of that key was not known, it is zero here and the text looks different. Compare the full policy, key origins and the first two receive addresses with your original wallet (--count 2 shows both). Stop if they disagree.");
                     }
                 }
                 if self.show_cmdline {
@@ -1884,6 +1890,9 @@ impl MnemonicGuiApp {
             crate::form::secret_widget::clear_revealed_field(ctx);
             self.drop_questions();
             self.stopped_run = None;
+            // A result with cards outlives a press that makes none. It is
+            // moved out before the clear, so the ms1 is not copied.
+            let earlier = self.one_click.outcome.take().filter(|o| o.cards.is_some());
             self.clear_result();
             form_now = None; // the result belongs to no form
             let program = match crate::path_detect::detect("mnemonic") {
@@ -1892,7 +1901,8 @@ impl MnemonicGuiApp {
                     "`mnemonic` was not found on the search path. Nothing was run.".to_string(),
                 ),
             };
-            self.one_click.outcome = Some(crate::one_click::run(&job, program));
+            let new = crate::one_click::run(&job, program);
+            self.one_click.take_result(earlier, new);
             self.one_click.run_ended();
             self.result_no += 1;
             ctx.request_repaint();
@@ -2153,6 +2163,7 @@ impl MnemonicGuiApp {
         self.last_run_error = None;
         self.result_of = None; // drops → scrub
         self.one_click.outcome = None; // the ms1 is wiped on drop
+        self.one_click.refused = None;
         self.result_removed = false;
         self.reveal_output = false;
         self.copy_warn = None;
@@ -2377,8 +2388,13 @@ fn spawn_and_capture(app: &mut MnemonicGuiApp, plan: crate::form::channels::RunP
     // `@env:MNEMONIC_GUI_S<i>` (or `-`) literally as the secret itself, and
     // makes cards the current releases do not read. The gate never alters the
     // plan; a refusal spawns nothing.
-    if let Err(why) = crate::cli_version::gate_run(&plan, |_| crate::cli_version::probe(&program_str))
-    {
+    let mut reported = String::new();
+    let gate = crate::cli_version::gate_run(&plan, |_| {
+        let said = crate::cli_version::probe(&program_str)?;
+        reported.clone_from(&said);
+        Ok(said)
+    });
+    if let Err(why) = gate {
         app.last_run_error = Some(format!("Run refused — {why}"));
         return;
     }
@@ -2390,7 +2406,11 @@ fn spawn_and_capture(app: &mut MnemonicGuiApp, plan: crate::form::channels::RunP
     // speaks (its `--help` ends with the R11 legend, or not), probed once per
     // binary, so the badge never reads an old code as a new sum.
     match runner::run_plan_decoded(&plan, &program) {
-        Ok(result) => app.set_last_run(result),
+        Ok(mut result) => {
+            let pinned = crate::cli_version::pinned_version_for(bin);
+            result.notes.extend(pinned.and_then(|p| crate::cli_version::newer_note(p, &reported)));
+            app.set_last_run(result);
+        }
         Err(e) => app.last_run_error = Some(e.to_string()),
     }
 }

@@ -1,5 +1,5 @@
 """MEASURED half of the plan table (the pure half is gen_plans.py). For every shape in shapes.py,
-on Linux, through a REAL runner (env, stdin, pipe fds written and closed before spawn):
+on Linux, through a REAL runner (env, stdin, fds written and closed before spawn):
 
   T1  (structural)  no secret byte in argv; each binding sits at its own source's flag;
                     env names unique; at most one stdin.
@@ -22,6 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 from plan import plan, Refusal, ENV_PREFIX, POLICY
 from shapes import SHAPES, effect, PW
 from aos import AOS_CHECK
+from channels import fd_holding
 import gen_plans
 
 B = os.environ["BIN_DIR"].rstrip("/") + "/"
@@ -86,6 +87,9 @@ def build(sh, bindings, values):
                 argv += [s["flag"], ref]; index[i] = len(argv) - 1
             else:
                 posit.append(ref)
+        elif k == "FdRef":
+            fds.append(fd_holding(data))
+            argv += [s["flag"], (s["prefix"] if s["form"] == "node" else "") + f"@fd:{fds[-1]}"]; index[i] = len(argv) - 1
         elif k == "DashValue":
             stdin = data
             argv += [s["flag"], (s["prefix"] if s["form"] == "node" else "") + "-"]; index[i] = len(argv) - 1

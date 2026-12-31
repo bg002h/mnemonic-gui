@@ -1,4 +1,4 @@
-import subprocess, json, os, sys, tempfile
+import subprocess, json, os, socket, sys, tempfile
 B=os.environ["BIN_DIR"].rstrip("/")+"/"
 P="abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
 P2="zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong"
@@ -17,10 +17,18 @@ TMP=tempfile.mkdtemp(dir="/tmp")  # channels.json quotes this path: never under 
 import atexit, shutil
 atexit.register(shutil.rmtree, TMP, True)
 EXTRA={}  # filled by setup
-def run(argv, stdin=None, env_val=None):
+def fd_holding(payload):
+    # `@fd:N` over what the GUI's runner uses: a socket, written and closed before the start
+    ours,theirs=socket.socketpair(); ours.sendall(payload.encode()); ours.close()
+    return theirs.detach()
+def run(argv, stdin=None, env_val=None, fd_val=None):
     env=dict(os.environ)
     if env_val is not None: env[ENV]=env_val
-    p=subprocess.run(argv,input=(stdin if stdin is not None else ""),capture_output=True,text=True,env=env,timeout=120)
+    fds=()
+    if fd_val is not None:
+        n=fd_holding(fd_val); fds=(n,); argv=[a.replace("@fd:N",f"@fd:{n}") for a in argv]
+    p=subprocess.run(argv,input=(stdin if stdin is not None else ""),capture_output=True,text=True,env=env,timeout=120,pass_fds=fds)
+    for n in fds: os.close(n)
     return p.returncode,p.stdout,p.stderr
 def first_err(e):
     for line in e.splitlines():
@@ -40,10 +48,12 @@ def variants(case):
         pre=tok.split("{S}")[0]
         out.append(("stdin `"+pre+"-`", argv[:i]+[pre+"-"]+argv[i+1:], "stdin", None))
         out.append(("`"+pre+"@env:VAR`", argv[:i]+[pre+"@env:"+ENV]+argv[i+1:], None, "env"))
+        out.append(("`"+pre+"@fd:N`", argv[:i]+[pre+"@fd:N"]+argv[i+1:], None, "fd"))
     elif mode=="value":
         F=argv[i-1]
         out.append(("stdin `"+F+" -`", argv[:i]+["-"]+argv[i+1:], "stdin", None))
         out.append(("`"+F+" @env:VAR`", argv[:i]+["@env:"+ENV]+argv[i+1:], None, "env"))
+        out.append(("`"+F+" @fd:N`", argv[:i]+["@fd:N"]+argv[i+1:], None, "fd"))
         out.append(("`"+F+"-stdin`", argv[:i-1]+[F+"-stdin"]+argv[i+1:], "stdin", None))
         out.append(("`"+F+"-file F`", argv[:i-1]+[F+"-file", "{FILE}"]+argv[i+1:], None, None))
         out.append(("`--in F`", argv[:i-1]+["--in", "{FILE}"]+argv[i+1:], None, None))
@@ -69,7 +79,8 @@ def measure(case):
         f=tempfile.mktemp(dir=TMP,suffix=".txt"); open(f,"w").write(S+"\n")
         a=[x.replace("{FILE}",f) for x in argv]
         if not case.get("multi"): a=[x for x in a if x!="--allow-argv-secret"]
-        crc,cso,cse=run(a, stdin=(S+NL) if stdin else None, env_val=S if env else None)
+        crc,cso,cse=run(a, stdin=(S+NL) if stdin else None, env_val=S if env=="env" else None,
+                        fd_val=(S+NL) if env=="fd" else None)
         cso=chk(cso) if cso.strip() else cso
         if crc==rc and cso==so:
             v="OK"
@@ -79,7 +90,8 @@ def measure(case):
                 marker = "GuiPrivateSampleNotASeed"
                 invalid = S + marker
                 _, _, err = run(a, stdin=invalid+NL if stdin else None,
-                                env_val=invalid if env else None)
+                                env_val=invalid if env=="env" else None,
+                                fd_val=invalid+NL if env=="fd" else None)
                 if marker.casefold() in err.casefold():
                     raise AssertionError("private input echoed on stderr: " + case["label"])
         elif cso.strip(): v=f"exit {crc} but DIFFERENT output"

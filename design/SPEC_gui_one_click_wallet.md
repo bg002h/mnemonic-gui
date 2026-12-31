@@ -105,13 +105,13 @@ pub fn run(job: &Job, program: Result<PathBuf, String>) -> Outcome
 A failed step gives `"Step {n} of 3 failed ({name}): {why}"`, then `"."` unless it already ends in one, then the ending.
 The names are `make the cards`, `check the cards`, `write the wallet files`. The endings:
 
-- steps 1 and 2: `" No wallet file was written, and no card is shown."`
+- steps 1 and 2: `" No wallet file was written, and this run shows no card."`
 - step 3: `" No wallet file was written. The cards below are made and checked."`
 
 `why`, the first case that holds:
 
 1. The program could not start: `"the program could not run ({kind})"`.
-2. It was ended by a signal: `"the program was stopped"`.
+2. It was ended by a signal: `"the program was stopped"`. Exit 0, but the words were not taken whole: the note of `RunResult::notes`.
 3. Step 2 with a readable `result` other than `ok`, whatever the exit code, and without stderr: `"the check says {result}"` (`result` cut to its letters and at most 20 characters), then, when there are any, `": "` and the names of the rows that are not `ok`, joined by `", "`; a name that is not `[a-z0-9_]+` is left out.
 4. Not exit 0: `"exit {code}"`, then `": "` and the stderr as below, when there is any.
 5. Not as required: `"its answer is not as expected ({what})"`. `what` is `length` when the stdout of step 1 is over 4096 bytes, and `JSON` when the stdout does not parse. Otherwise it is the JSON key of the first wrong or missing field, in the order of the list above (nested keys with a dot, such as `verification.status`), or the row name of `checks`. In the struct of step 1 every field is an `Option`, so that a missing one is named.
@@ -202,6 +202,7 @@ pub struct OneClick {
     pub folder: Option<PathBuf>,    // default_folder()
     pub check_swap: bool,           // false in new_headless, true in new
     pub outcome: Option<Outcome>,
+    pub refused: Option<Outcome>,   // a newer press that made no cards (see "The result")
     pub help_open: bool,
     // private: the status, the swap notice, when they were taken, the folder answer
 }
@@ -244,7 +245,7 @@ place of 5 and 6 are `"This button works on Linux only for now."`; `"Change fold
 `ended: Option<Instant>`. In `show`, a click on `Make the wallet` counts only when `ended` is `None` or more than
 `const DEAF: Duration = Duration::from_secs(1)` ago. The button does not change its look.
 
-**The result** stands in the result area, in place of `last_run`. `clear_result()` also sets
+**The result** stands in the result area, in place of `last_run`. When a press makes no cards and an earlier outcome with cards is on the screen, the earlier one stays whole (moved, never copied; its seed card hidden again), and above it stand the new error in red, the warnings of that press in amber (both from `refused`) and `"The result of the earlier run is still below."`; a further such press replaces that error and those warnings. A new outcome with cards replaces both, and whatever drops the result drops both. `clear_result()` also sets
 `one_click.outcome = None`. `has_result`, the `Clear result` button, and the copy question also count the outcome;
 an outcome shows before the `last_run_error` and `last_run` branches and in place of `"(no run yet)"`. A normal run
 clears it, since it calls `clear_result()`. The switches `show command-line`, `show stdout` and `show stderr` do not
@@ -255,7 +256,7 @@ change it. `on_exit` wipes it through `clear_result()`. Nothing of `OneClick` is
 1. `error`: red (220, 60, 60). Without an error: green (60, 180, 75), `"Done. The cards are made and checked, and the wallet files are written."`
 2. Each of `warnings`: amber.
 3. When there are cards: the line 2 of the group again, then `"Fingerprint: {fp}"`, and with an address `"First address: {address}"`.
-4. With files: `"Wallet file for Bitcoin Core: {core}"` with the button `"Copy the command for Bitcoin Core's console"` beside it, `"To use it, make a new wallet in Bitcoin Core with private keys disabled. Then paste the copied command in Window > Console, with that wallet chosen. In a terminal it is: bitcoin-cli -rpcwallet=NAME importdescriptors \"$(cat 'FILE')\""` (`NAME` stays as written; `FILE` is the path of `{core}`, with each `'` written `'\''` and each `\` written `'\\'`, so that bash, zsh and fish read one word), `"Wallet file for Sparrow: {sparrow}"`, `"To use it, choose File > Import Wallet in Sparrow."`, `"Neither file holds the seed. Whoever has one can see all your addresses and amounts, but cannot spend."`
+4. With files: `"Wallet file for Bitcoin Core: {core}"` with the button `"Copy the command for Bitcoin Core's console"` beside it, `"To use it, make a new wallet in Bitcoin Core with private keys disabled. Then paste the copied command in Window > Console, with that wallet chosen. In a terminal it is: bitcoin-cli -rpcwallet=NAME importdescriptors \"$(cat 'FILE')\""` (`NAME` stays as written; `FILE` is the path of `{core}`, with each `'` written `'\''` and each `\` written `'\\'`, so that bash, zsh and fish read one word), `"Wallet file for Sparrow: {sparrow}"`, `"To use it, choose File > Import Wallet in Sparrow. Scroll down to \"Sparrow\" and press its \"Import File...\" button."`, `"Neither file holds the seed. Whoever has one can see all your addresses and amounts, but cannot spend."`
 5. When there are cards: `"Key card (mk1)"` with the button `"Copy mk1"` and the strings, one per line, monospace, selectable; `"Wallet card (md1)"` with `"Copy md1"` in the same way; then `"Seed card (ms1): whoever has it can spend everything"` with the check box `"reveal"` and the button `"Copy ms1"`. Masked it is `output_secrecy::mask_text`; revealed it is monospace and not selectable.
 6. When a seed was read or not, always last: `"This program did not change or delete the seed file {seed_file}."`
 

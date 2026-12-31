@@ -344,7 +344,7 @@ fn cell_import_wallet_env_sentinel_is_resolved_gui_side() {
     // Re-pinned by the secret-channel design (§A3a, C1): `@env:VAR` in a secret
     // field MEANS "read VAR" — the GUI resolves it from its OWN environment
     // and delivers the bytes over the planned channel. argv carries only the
-    // planner's reference (`@env:MNEMONIC_GUI_S0`), never the user's `@env:`
+    // planner's reference (`@fd:3`), never the user's `@env:`
     // text and never the value. `MNEMONIC_MS1_0` is a valid name outside the
     // reserved `MNEMONIC_GUI_` prefix.
     let card = "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f";
@@ -362,11 +362,13 @@ fn cell_import_wallet_env_sentinel_is_resolved_gui_side() {
         .iter()
         .position(|s| s == "--ms1")
         .expect("--ms1 must appear in argv");
-    assert_eq!(plan.argv[idx + 1], "@env:MNEMONIC_GUI_S0", "argv carries only the planner's reference");
+    assert_eq!(plan.argv[idx + 1], "@fd:3", "argv carries only the planner's reference");
     assert!(!plan.argv.iter().any(|t| t.contains("MNEMONIC_MS1_0") || t.contains(card)));
-    assert_eq!(plan.env.len(), 1);
-    assert_eq!(plan.env[0].0, "MNEMONIC_GUI_S0");
-    assert_eq!(plan.env[0].1.as_str(), card, "the GUI resolved $MNEMONIC_MS1_0 itself");
+    assert!(plan.env.is_empty());
+    assert_eq!(plan.fds.len(), 1);
+    assert_eq!(plan.fds[0].0, 3);
+    let sent = std::str::from_utf8(&plan.fds[0].1).unwrap();
+    assert_eq!(sent.trim_end(), card, "the GUI resolved $MNEMONIC_MS1_0 itself");
     assert_eq!(plan.bindings[0].provenance[0].to_string(), "$MNEMONIC_MS1_0");
 }
 

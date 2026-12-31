@@ -37,6 +37,10 @@ pub struct RunResult {
     pub exit_scheme: crate::exit_badge::CodeScheme,
     pub stdout: Vec<u8>,
     pub stderr: Vec<u8>,
+    /// What the window itself has to say about this run, shown under the
+    /// exit line. It never holds a secret. No note is no proof that the
+    /// program read all of its input: a short text fits in the pipe.
+    pub notes: Vec<String>,
 }
 
 /// The capture holds argv, stdout and stderr, any of which may carry a
@@ -268,6 +272,7 @@ where
         exit_scheme: unchecked_scheme(),
         stdout: output.stdout,
         stderr: output.stderr,
+        notes: Vec::new(),
     };
 
     match exit_code {
@@ -312,14 +317,15 @@ fn die_with_the_window(cmd: &mut Command) {
 ///   removed, then exactly the plan's variables are set.
 /// - **stdin:** the stdin-bound binding's target + terminator, written then
 ///   closed (EOF); `Stdio::null()` when nothing is stdin-bound.
-/// - **Pipe fds (§A6, Linux):** each payload is written to a fresh
-///   `pipe2(O_CLOEXEC)` pipe whose WRITE END IS CLOSED BEFORE SPAWN (a leaked
-///   write end would hang a child reading to EOF — T7's timeout catches it);
-///   the read end is mapped to the planned child fd with `command-fds`.
-///   Payloads are ≤ `pipe_payload_max` (4096) — far under the pipe buffer, so
+/// - **Fds (§A6, Linux):** each payload is written to a fresh socket pair
+///   ([`socket_pair`]) where argv names it `@fd:<n>`, else to a
+///   `pipe2(O_CLOEXEC)` pipe, and OUR END IS CLOSED BEFORE SPAWN (a leaked one would hang a
+///   child reading to EOF — T7's timeout catches it); the other end is mapped
+///   to the planned child fd with `command-fds`.
+///   Payloads are ≤ `pipe_payload_max` (4096) — far under either buffer, so
 ///   the pre-spawn write cannot block.
 ///
-/// A pipe that cannot be created is an error whose message starts with
+/// A pipe or socket that cannot be created is an error whose message starts with
 /// `pipe-failed` (§A8); nothing is spawned.
 pub fn run_plan(plan: &crate::form::channels::RunPlan) -> io::Result<RunResult> {
     run_plan_with_env_prefix(plan, &crate::form::channels::policy().reserved_env_prefix)
@@ -337,6 +343,20 @@ pub fn run_plan_with_env_prefix(
             "runner::run_plan: argv must contain at least the binary name",
         )),
     }
+}
+
+#[cfg(unix)]
+fn pipe_failed(e: io::Error) -> io::Error {
+    io::Error::new(e.kind(), format!("pipe-failed: {e}"))
+}
+
+/// What a secret goes to the child through: one end for us, one for the child.
+#[cfg(unix)]
+fn socket_pair() -> io::Result<(
+    std::os::unix::net::UnixStream,
+    std::os::unix::net::UnixStream,
+)> {
+    std::os::unix::net::UnixStream::pair().map_err(pipe_failed)
 }
 
 /// [`run_plan_with_env_prefix`], executing `program` in place of the lookup
@@ -390,7 +410,15 @@ fn run_plan_program(
     for (k, v) in &plan.env {
         cmd.env(k, v.as_str());
     }
+    let mut to_child: Option<Box<dyn io::Write>> = None;
     cmd.stdin(if plan.stdin.is_some() {
+        #[cfg(unix)]
+        {
+            let (ours, theirs) = socket_pair()?;
+            to_child = Some(Box::new(ours));
+            Stdio::from(std::os::fd::OwnedFd::from(theirs))
+        }
+        #[cfg(not(unix))]
         Stdio::piped()
     } else {
         Stdio::null()
@@ -403,13 +431,20 @@ fn run_plan_program(
         use command_fds::{CommandFdExt, FdMapping};
         let mut mappings = Vec::with_capacity(plan.fds.len());
         for (child_fd, payload) in &plan.fds {
-            let (reader, mut writer) = std::io::pipe()
-                .map_err(|e| io::Error::new(e.kind(), format!("pipe-failed: {e}")))?;
-            std::io::Write::write_all(&mut writer, payload)
-                .map_err(|e| io::Error::new(e.kind(), format!("pipe-failed: {e}")))?;
-            drop(writer); // the write end is closed BEFORE spawn
+            // A socket for `@fd:<n>`. Any other spelling is a path, which the
+            // child has to open: a pipe. Our end is closed BEFORE spawn.
+            let by_number = format!("@fd:{child_fd}");
+            let parent_fd = if argv.iter().any(|a| a.ends_with(&by_number)) {
+                let (mut ours, theirs) = socket_pair()?;
+                std::io::Write::write_all(&mut ours, payload).map_err(pipe_failed)?;
+                theirs.into()
+            } else {
+                let (reader, mut writer) = std::io::pipe().map_err(pipe_failed)?;
+                std::io::Write::write_all(&mut writer, payload).map_err(pipe_failed)?;
+                reader.into()
+            };
             mappings.push(FdMapping {
-                parent_fd: reader.into(),
+                parent_fd,
                 child_fd: *child_fd,
             });
         }
@@ -428,17 +463,25 @@ fn run_plan_program(
     }
 
     let mut child = cmd.spawn()?;
-    // The mappings' read ends were moved into `cmd`; drop it so the parent
-    // holds no copy of any pipe while the child runs.
+    // The child's ends were moved into `cmd`; drop it so the parent holds no
+    // copy of any of them while the child runs.
     drop(cmd);
+    let mut notes = Vec::new();
     if let Some(bytes) = &plan.stdin {
-        let mut handle = child.stdin.take().expect("stdin was requested piped");
-        if let Err(e) = std::io::Write::write_all(&mut handle, bytes) {
+        let mut handle = to_child
+            .take()
+            .unwrap_or_else(|| Box::new(child.stdin.take().expect("stdin was requested piped")));
+        if let Err(e) = handle.write_all(bytes) {
             warn!(
                 target: "mnemonic_gui::runner",
                 error = %e,
                 "stdin write failed; degrading to collect-output"
             );
+            notes.push(format!(
+                "`{}` stopped reading before this window had sent everything ({e}). \
+                 If it gave a result, do not use it.",
+                argv[0]
+            ));
         }
         drop(handle);
     }
@@ -457,6 +500,7 @@ fn run_plan_program(
         exit_scheme: unchecked_scheme(),
         stdout: output.stdout,
         stderr: output.stderr,
+        notes,
     })
 }
 

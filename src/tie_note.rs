@@ -31,9 +31,14 @@ const ROW: &str = "mk1_wallet_tie";
 /// The row on the key of the same card, which stands beside it.
 const KEY_ROW: &str = "mk1_xpub_match";
 
+/// `mr`: two xpub texts of one key state different parent fingerprints, a warning
+/// on the key cards. Its line says that "the addresses are the same", so it asks
+/// for no comparison of them.
+const TWO_PARENTS: &str = "of the two xpub texts is the signer's own";
+
 /// Every text on a tie holds one of these. Each has a word (or a mark) that is in
 /// no BIP-39 list, so a line that shows a generated passphrase holds none.
-const ON_TIES: [&str; 16] = [
+const ON_TIES: [&str; 20] = [
     "do not restore a wallet together",
     "names no wallet",
     "name no wallet",
@@ -50,22 +55,30 @@ const ON_TIES: [&str; 16] = [
     "holds no key for @",
     "can name it; use --untied",
     "wallets on the card are",
+    // `mr` says "key plate" where the others say "key card".
+    "no plate names it",
+    "key plates name",
+    "no key plate names",
+    TWO_PARENTS,
 ];
 /// The refusals of a card that is damaged, or of an older version.
 const NOT_READ: [&str; 2] = ["names a wallet, and names none", "mk1 version "];
 
 /// A warning, or a note that a holder must not pass over (N1), beside exit 0.
-const WARNS: [&str; 7] = [
+const WARNS: [&str; 9] = [
     "names another wallet (",
+    "no plate names it",
     "no key card names it",
     "no key card names its wallet",
     "the key card names no wallet, so",
     "make a wallet that a key card names",
     "By the wallet they name",
     "name different wallets",
+    TWO_PARENTS,
 ];
 /// The key was compared, its tie was not.
-const COMPARED_LESS: [&str; 3] = [
+const COMPARED_LESS: [&str; 4] = [
+    "the wallet that the key plates name was not compared",
     "wallet tie not compared",
     "only its key and path were compared",
     "only the values you gave were compared",
@@ -101,9 +114,12 @@ impl TieNote {
         }
     }
 
-    /// A warning tells the holder to compare addresses.
+    /// A warning tells the holder to compare addresses. [`TWO_PARENTS`] is not
+    /// that warning, and its line is not read for the word.
     pub fn asks_for_addresses(&self) -> bool {
-        self.warns && self.lines.iter().any(|l| l.contains(" address"))
+        let others = || self.lines.iter().filter(|l| !l.contains(TWO_PARENTS));
+        let warns = |l: &String| WARNS.iter().any(|w| l.contains(w)) || l.contains(ANOTHER_CARD);
+        others().any(warns) && others().any(|l| l.contains(" address"))
     }
 
     fn not_compared(&mut self, why: &str) {

@@ -7,7 +7,8 @@
   "base_has_output": true,
   "channels": {
    "stdin `bip38=-`": "OK",
-   "`bip38=@env:VAR`": "OK"
+   "`bip38=@env:VAR`": "OK",
+   "`bip38=@fd:N`": "OK"
   }
  },
  {
@@ -18,7 +19,8 @@
   "base_has_output": true,
   "channels": {
    "stdin `entropy=-`": "OK",
-   "`entropy=@env:VAR`": "OK"
+   "`entropy=@env:VAR`": "OK",
+   "`entropy=@fd:N`": "OK"
   }
  },
  {
@@ -29,7 +31,8 @@
   "base_has_output": true,
   "channels": {
    "stdin `entropy=-`": "OK",
-   "`entropy=@env:VAR`": "OK"
+   "`entropy=@env:VAR`": "OK",
+   "`entropy=@fd:N`": "OK"
   }
  },
  {
@@ -41,6 +44,7 @@
   "channels": {
    "stdin `--ms1 -`": "no (exit 2: error: ms1 string length 1 not in allowed set [50, 51, 56, 58, 62, 64, 69, 70, 75, 77])",
    "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms'; argument 9 (17 characters) has no recognisable HRP; the value is not shown)",
+   "`--ms1 @fd:N`": "no (exit 2: error: --ms1 expects a value with HRP 'ms'; argument 9 (6 characters) has no recognisable HRP; the value is not shown)",
    "`--ms1-stdin`": "OK",
    "`--ms1-file F`": "no (exit 64: error: unexpected argument 8 (10 characters) found)",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
@@ -66,7 +70,8 @@
   "base_has_output": true,
   "channels": {
    "stdin `@0.ms1=-`": "OK",
-   "`@0.ms1=@env:VAR`": "OK"
+   "`@0.ms1=@env:VAR`": "OK",
+   "`@0.ms1=@fd:N`": "OK"
   }
  },
  {
@@ -85,7 +90,8 @@
   "base_has_output": true,
   "channels": {
    "stdin `seedqr=-`": "OK",
-   "`seedqr=@env:VAR`": "OK"
+   "`seedqr=@env:VAR`": "OK",
+   "`seedqr=@fd:N`": "OK"
   }
  },
  {
@@ -97,6 +103,7 @@
   "channels": {
    "stdin `--decrypt-password -`": "OK",
    "`--decrypt-password @env:VAR`": "OK",
+   "`--decrypt-password @fd:N`": "OK",
    "`--decrypt-password-stdin`": "OK",
    "`--decrypt-password-file F`": "OK",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
@@ -110,7 +117,8 @@
   "base_has_output": true,
   "channels": {
    "stdin `@0.phrase=-`": "OK",
-   "`@0.phrase=@env:VAR`": "OK"
+   "`@0.phrase=@env:VAR`": "OK",
+   "`@0.phrase=@fd:N`": "OK"
   }
  },
  {
@@ -122,6 +130,7 @@
   "channels": {
    "stdin `--ms1 -`": "OK",
    "`--ms1 @env:VAR`": "OK",
+   "`--ms1 @fd:N`": "OK",
    "`--ms1-stdin`": "no (exit 64: error: unexpected argument '--ms1-stdin' found)",
    "`--ms1-file F`": "no (exit 64: error: unexpected argument 9 (10 characters) found)",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
@@ -136,6 +145,7 @@
   "channels": {
    "stdin `--passphrase -`": "OK",
    "`--passphrase @env:VAR`": "OK",
+   "`--passphrase @fd:N`": "OK",
    "`--passphrase-stdin`": "OK",
    "`--passphrase-file F`": "no (exit 64: error: unexpected argument '--passphrase-file' found)",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
@@ -149,7 +159,8 @@
   "base_has_output": true,
   "channels": {
    "stdin `electrum-phrase=-`": "OK",
-   "`electrum-phrase=@env:VAR`": "OK"
+   "`electrum-phrase=@env:VAR`": "OK",
+   "`electrum-phrase=@fd:N`": "OK"
   }
  },
  {
@@ -160,7 +171,8 @@
   "base_has_output": true,
   "channels": {
    "stdin `@0.entropy=-`": "OK",
-   "`@0.entropy=@env:VAR`": "OK"
+   "`@0.entropy=@env:VAR`": "OK",
+   "`@0.entropy=@fd:N`": "OK"
   }
  },
  {
@@ -171,7 +183,8 @@
   "base_has_output": true,
   "channels": {
    "stdin `@0.seedqr=-`": "OK",
-   "`@0.seedqr=@env:VAR`": "OK"
+   "`@0.seedqr=@env:VAR`": "OK",
+   "`@0.seedqr=@fd:N`": "OK"
   }
  },
  {
@@ -182,7 +195,8 @@
   "base_has_output": true,
   "channels": {
    "stdin `@0.ms1=-`": "OK",
-   "`@0.ms1=@env:VAR`": "OK"
+   "`@0.ms1=@env:VAR`": "OK",
+   "`@0.ms1=@fd:N`": "OK"
   }
  },
  {
@@ -193,7 +207,8 @@
   "base_has_output": true,
   "channels": {
    "stdin `phrase=-`": "OK",
-   "`phrase=@env:VAR`": "OK"
+   "`phrase=@env:VAR`": "OK",
+   "`phrase=@fd:N`": "OK"
   }
  },
  {
@@ -204,7 +219,8 @@
   "base_has_output": true,
   "channels": {
    "stdin `ms1=-`": "OK",
-   "`ms1=@env:VAR`": "OK"
+   "`ms1=@env:VAR`": "OK",
+   "`ms1=@fd:N`": "OK"
   }
  },
  {
@@ -215,7 +231,8 @@
   "base_has_output": true,
   "channels": {
    "stdin `entropy=-`": "OK",
-   "`entropy=@env:VAR`": "OK"
+   "`entropy=@env:VAR`": "OK",
+   "`entropy=@fd:N`": "OK"
   }
  },
  {
@@ -226,7 +243,8 @@
   "base_has_output": true,
   "channels": {
    "stdin `seedqr=-`": "OK",
-   "`seedqr=@env:VAR`": "OK"
+   "`seedqr=@env:VAR`": "OK",
+   "`seedqr=@fd:N`": "OK"
   }
  }
 ]

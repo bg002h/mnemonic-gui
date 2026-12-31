@@ -8,7 +8,7 @@
 - **Fold 1** answered R0 and the operator's F-687 ruling; its map is `gui-design-fold1.md`.
 
 **Baseline:** mnemonic-gui `gui-followups`, fold 4 at `462c648`.
-**Measured against the release binaries:** mnemonic 0.117.0, md 0.28.0, ms 0.28.0, mk 0.24.0 (all four installed with `mnemonic-toolkit/scripts/install.sh --no-gui --no-man` from the toolkit installer commit named by `INSTALLER_SHA` in `.github/workflows/schema-mirror.yml`, which ships these four releases) (re-pin, 2026-12-28; the previous re-pins measured 0.116.0 / 0.28.0 / 0.28.0 / 0.24.0, 0.115.0 / 0.27.0 / 0.28.0 / 0.23.0, 0.113.0 / 0.25.0 / 0.26.0 / 0.21.0, 0.111.0 / 0.24.0 / 0.24.0 / 0.20.0, 0.111.0 / 0.23.0 / 0.24.0 / 0.19.0, 0.110.0 / 0.23.0 / 0.24.0 / 0.19.0, 0.110.0 / 0.23.0 / 0.23.0 / 0.19.0, 0.110.0 / 0.23.0 / 0.22.0 / 0.19.0, 0.109.0 / 0.23.0 / 0.22.0 / 0.19.0, 0.109.0 / 0.22.1 / 0.22.0 / 0.18.0, 0.108.0 / 0.22.1 / 0.22.0 / 0.18.0 and 0.107.1 / 0.21.0 / 0.21.0 / 0.17.0, the one before them 0.107.0 / 0.20.8 / 0.20.5 / 0.16.0 and F-694 measured 0.105.1 / 0.20.3 / 0.20.1 / 0.13.0; the generated blocks below are from these). Fold 1–5 measured mnemonic 0.104.0 and ms 0.19.1, which **predate** the F-687 CLI change (§A3b); prose that quotes those releases says so. The F-687 **master** builds (toolkit `9da32e2f`, ms `d1ab447`; sha256 `88cb9fbf…`/`1d13f0f8…`) report **the same version strings**, so binaries are identified by **pinned tag + sha256** (§A0).
+**Measured against the release binaries:** mnemonic 0.118.0, md 0.29.0, ms 0.28.0, mk 0.25.0 (all four installed with `mnemonic-toolkit/scripts/install.sh --no-gui --no-man` from the toolkit installer commit named by `INSTALLER_SHA` in `.github/workflows/schema-mirror.yml`, which ships these four releases) (re-pin, 2026-12-31; the previous re-pins measured 0.117.0 / 0.28.0 / 0.28.0 / 0.24.0, 0.116.0 / 0.28.0 / 0.28.0 / 0.24.0, 0.115.0 / 0.27.0 / 0.28.0 / 0.23.0, 0.113.0 / 0.25.0 / 0.26.0 / 0.21.0, 0.111.0 / 0.24.0 / 0.24.0 / 0.20.0, 0.111.0 / 0.23.0 / 0.24.0 / 0.19.0, 0.110.0 / 0.23.0 / 0.24.0 / 0.19.0, 0.110.0 / 0.23.0 / 0.23.0 / 0.19.0, 0.110.0 / 0.23.0 / 0.22.0 / 0.19.0, 0.109.0 / 0.23.0 / 0.22.0 / 0.19.0, 0.109.0 / 0.22.1 / 0.22.0 / 0.18.0, 0.108.0 / 0.22.1 / 0.22.0 / 0.18.0 and 0.107.1 / 0.21.0 / 0.21.0 / 0.17.0, the one before them 0.107.0 / 0.20.8 / 0.20.5 / 0.16.0 and F-694 measured 0.105.1 / 0.20.3 / 0.20.1 / 0.13.0; the generated blocks below are from these). Fold 1–5 measured mnemonic 0.104.0 and ms 0.19.1, which **predate** the F-687 CLI change (§A3b); prose that quotes those releases says so. The F-687 **master** builds (toolkit `9da32e2f`, ms `d1ab447`; sha256 `88cb9fbf…`/`1d13f0f8…`) report **the same version strings**, so binaries are identified by **pinned tag + sha256** (§A0).
 **Follow-ups this covers:** `argv-secret-via-private-channels` (Part A), `md-ms-new-subcommands-unsurfaced` (Part B).
 
 ---
@@ -79,13 +79,13 @@ exit 1
 
 **The answer is to stop depending on that behaviour, not to probe more.** Two decisions live in `channel_policy.json`, independent of any measurement:
 
-1. **Channel lookalikes are refused (R4 NI8).** Normalize a resolved or typed secret: NFKC, drop Unicode categories Cc and Cf (controls, NUL, zero-width), strip Unicode whitespace, case-fold. If it then equals `-` or starts with `@env`, it is refused on **every path**, private and interim, on every OS: `value-looks-like-a-channel`, naming the field. The operator ruled that nobody wants those as secrets. Examples refused: `" @env:X"`, `"@ENV:X"`, `"\u200b@env:X"`, `"\uff20env:X"`, `"- "`, `"\u00a0-"`, `"@envelope"`. Examples not refused: `"--"`, `"-leading"`, `"pass@env:X"`. This is safe whatever F-691 (ms and the toolkit disagree on `"- "`) decides.
+1. **Channel lookalikes are refused (R4 NI8).** Normalize a resolved or typed secret: NFKC, drop Unicode categories Cc and Cf (controls, NUL, zero-width), strip Unicode whitespace, case-fold. If it then equals `-` or starts with `@env` or `@fd:`, it is refused on **every path**, private and interim, on every OS: `value-looks-like-a-channel`, naming the field. The operator ruled that nobody wants those as secrets. Examples refused: `" @env:X"`, `"@ENV:X"`, `"\u200b@env:X"`, `"\uff20env:X"`, `"- "`, `"\u00a0-"`, `"@envelope"`. Examples not refused: `"--"`, `"-leading"`, `"pass@env:X"`. This is safe whatever F-691 (ms and the toolkit disagree on `"- "`) decides.
 2. **A target ending in CR or LF is refused (R4 NI9).** Its last byte being `\r` or `\n` means `value-ends-in-newline`, on every path. Delivery then **never depends on how many trailing newlines a CLI strips**: strip-one, strip-all and verbatim deliver the same bytes for every target the GUI sends. Nobody's passphrase ends in a newline.
 
    **This is the more robust option and the one chosen.** The shared corpus and single rule implementation below are kept as *detection*: they turn an unmodelled rule red (`UNKNOWN`). Safety does not rest on them.
 
 **Still measured, but no longer load-bearing:**
-- `reinterpret.json` now probes the whole lookalike corpus (`corpus.CHANNEL_VARIANTS`, 21 spellings). It feeds the oracle legs and a **consistency** test: every spelling a pinned CLI re-reads must be inside the broad predicate. If a CLI starts re-reading something odd, that test goes red.
+- `reinterpret.json` now probes the whole lookalike corpus (`corpus.CHANNEL_VARIANTS`, 28 spellings). It feeds the oracle legs and a **consistency** test: every spelling a pinned CLI re-reads must be inside the broad predicate. If a CLI starts re-reading something odd, that test goes red.
 - **One corpus and one rule (R4 NI9).** `corpus.py` is shared by `run_bytes.py`, `run_plans.py` and `measure_reinterpret.py`. It has 17 suffixes (every `\r`/`\n` tail up to `\r\n\r\n` and `\n\n\n`, whitespace before a newline, a tab, an interior newline) and 4 prefixes (leading `\n`, `\r\n`, space, tab). The rule functions exist **once**, as `plan.RULES`, which `run_bytes.py` imports.
 
 **R4's wrappers, through a full correct re-derivation and the CI gate** (`demo_r4_wrappers.sh`):
@@ -152,7 +152,7 @@ python3 probe_missing.py                   # -> missing_sources.md (§A2b)
 bash combos.sh > combos.out; python3 refusals.py > refusals.txt   # fold-0 combos and refusal probe
 python3 copy_evidence.py                   # Copy recipes in bash, zsh, fish -> copy_evidence.md (§A7)
 python3 test_plan.py                       # PURE: refusal, off-Linux refusal, NC1, per-input rule, per-OS, pin, OS-gate legs
-python3 mutations.py                       # 20 planner mutations killed BY ASSERTION + a no-op control that must survive
+python3 mutations.py                       # 22 planner mutations killed BY ASSERTION + a no-op control that must survive
 python3 regen_check.py [--plans]           # T4 (CI): identity by sha256, every derived file re-derived and diffed, schema coverage
 F687_BIN_DIR=... ./demo_ni5.sh             # §A0: the NI5 scenario against the F-687 master builds -> ni5_demo.out
 F687_BIN_DIR=... ./demo_r4_wrappers.sh     # §A0.1: R4's out-of-probe wrappers -> r4_wrappers_demo.out
@@ -472,7 +472,7 @@ Re-derived per input, the `@env:` rule is `strip-one-trailing-newline` on the 13
 
 **Lenient cells.** A channel that trims whitespace where argv would not has terminator `null`. It may carry only a *clean* value: no CR/LF and no edge whitespace. For a non-clean value the planner drops that channel, and refuses `value-not-byte-exact` if nothing is left. Every lenient mismatch is "argv fails, channel succeeds"; none gives both sides OK with different output.
 
-Value variants (corpus.py, shared): suffixes '', '\n', '\r\n', '\r', '\n\n', '\r\n\r\n', '\n\r\n', '\r\r\n', '\n\r', '\r\r', '\n\n\n', '  ', ' \n', '  \r\n', '\t\n', '\t', '\nX'; prefixes '\n', '\r\n', ' ', '\t'; 201 channel cells.
+Value variants (corpus.py, shared): suffixes '', '\n', '\r\n', '\r', '\n\n', '\r\n\r\n', '\n\r\n', '\r\r\n', '\n\r', '\r\r', '\n\n\n', '  ', ' \n', '  \r\n', '\t\n', '\t', '\nX'; prefixes '\n', '\r\n', ' ', '\t'; 276 channel cells.
 
 | channel kind | measured terminator | cells |
 |---|---|---|
@@ -480,6 +480,8 @@ Value variants (corpus.py, shared): suffixes '', '\n', '\r\n', '\r', '\n\n', '\r
 | DashValue | lenient (null) | 9 |
 | EnvRef | '' | 57 |
 | EnvRef | lenient (null) | 19 |
+| FdRef | '\r\n' | 74 |
+| FdRef | lenient (null) | 1 |
 | FileFlag | '\n' | 2 |
 | FileFlag | '\r\n' | 2 |
 | InFile | '\r\n' | 9 |
@@ -487,13 +489,13 @@ Value variants (corpus.py, shared): suffixes '', '\n', '\r\n', '\r', '\n\n', '\r
 | StdinToggle | '\r\n' | 25 |
 | StdinToggle | lenient (null) | 4 |
 
-Lenient cells (terminator null; every mismatch is argv-fails/channel-ok, 59 are both-ok-different): `mnemonic addresses --passphrase` EnvRef; `mnemonic bundle --passphrase` EnvRef; `mnemonic convert --from entropy=` DashValue; `mnemonic convert --from xprv=` DashValue; `mnemonic convert --from minikey=` DashValue; `mnemonic convert --passphrase` EnvRef; `mnemonic convert --bip38-passphrase` EnvRef; `mnemonic restore --passphrase` EnvRef; `mnemonic verify-nonce --passphrase` EnvRef; `mnemonic derive-child --passphrase` EnvRef; `mnemonic silent-payment --passphrase` EnvRef; `mnemonic inspect --ms1` DashValue; `mnemonic inspect --ms1` EnvRef; `ms derive --passphrase` EnvRef; `mnemonic derive-child --from xprv=` DashValue; `mnemonic convert --from wif=` DashValue; `mnemonic verify-bundle --passphrase` EnvRef; `mnemonic electrum-decrypt --decrypt-password` EnvRef; `mnemonic xpub-search path-of-xpub --ms1` StdinToggle(--ms1-stdin); `mnemonic xpub-search path-of-xpub --passphrase` EnvRef; `mnemonic xpub-search account-of-descriptor --ms1` StdinToggle(--ms1-stdin); `mnemonic xpub-search account-of-descriptor --passphrase` EnvRef; `mnemonic xpub-search passphrase-of-xpub --passphrase` EnvRef; `mnemonic xpub-search address-of-seed --ms1` StdinToggle(--ms1-stdin); `mnemonic xpub-search address-of-seed --passphrase` EnvRef; `mnemonic slip39 split --passphrase` EnvRef; `mnemonic slip39 combine --passphrase` EnvRef; `mnemonic convert --from bip38=` DashValue; `mnemonic slip39 split --from entropy=` DashValue; `mnemonic ms-shares split --from entropy=` DashValue; `mnemonic xpub-search passphrase-of-xpub --ms1` StdinToggle(--ms1-stdin); `mnemonic import-wallet --decrypt-password` EnvRef.
+Lenient cells (terminator null; every mismatch is argv-fails/channel-ok, 59 are both-ok-different): `mnemonic addresses --passphrase` EnvRef; `mnemonic bundle --passphrase` EnvRef; `mnemonic convert --from entropy=` DashValue; `mnemonic convert --from xprv=` DashValue; `mnemonic convert --from minikey=` DashValue; `mnemonic convert --passphrase` EnvRef; `mnemonic convert --bip38-passphrase` EnvRef; `mnemonic restore --passphrase` EnvRef; `mnemonic verify-nonce --passphrase` EnvRef; `mnemonic derive-child --passphrase` EnvRef; `mnemonic silent-payment --passphrase` EnvRef; `mnemonic inspect --ms1` DashValue; `mnemonic inspect --ms1` EnvRef; `mnemonic inspect --ms1` FdRef; `ms derive --passphrase` EnvRef; `mnemonic derive-child --from xprv=` DashValue; `mnemonic convert --from wif=` DashValue; `mnemonic verify-bundle --passphrase` EnvRef; `mnemonic electrum-decrypt --decrypt-password` EnvRef; `mnemonic xpub-search path-of-xpub --ms1` StdinToggle(--ms1-stdin); `mnemonic xpub-search path-of-xpub --passphrase` EnvRef; `mnemonic xpub-search account-of-descriptor --ms1` StdinToggle(--ms1-stdin); `mnemonic xpub-search account-of-descriptor --passphrase` EnvRef; `mnemonic xpub-search passphrase-of-xpub --passphrase` EnvRef; `mnemonic xpub-search address-of-seed --ms1` StdinToggle(--ms1-stdin); `mnemonic xpub-search address-of-seed --passphrase` EnvRef; `mnemonic slip39 split --passphrase` EnvRef; `mnemonic slip39 combine --passphrase` EnvRef; `mnemonic convert --from bip38=` DashValue; `mnemonic slip39 split --from entropy=` DashValue; `mnemonic ms-shares split --from entropy=` DashValue; `mnemonic xpub-search passphrase-of-xpub --ms1` StdinToggle(--ms1-stdin); `mnemonic import-wallet --decrypt-password` EnvRef.
 
 `--flag=VALUE` byte-identical to `--flag VALUE` (R3 Nm13; None = not a value-form input): None 50, True 45; not exact: none.
 
 Per-input CLI `@env:` value rule (R3 NI7; None = no working CLI `@env:`, the GUI treats the bytes as typed): None 19, strip-one-trailing-newline 18, verbatim 58.
 
-With NO terminator (fold 1's delivery), a wrong output at exit 0/4 on 14 cells: `mnemonic convert --bip38-passphrase` DashValue; `mnemonic convert --bip38-passphrase` StdinToggle(--bip38-passphrase-stdin); `mnemonic restore --passphrase` DashValue; `mnemonic restore --passphrase` StdinToggle(--passphrase-stdin); `mnemonic verify-nonce --passphrase` DashValue; `mnemonic verify-nonce --passphrase` StdinToggle(--passphrase-stdin); `ms derive --passphrase` DashValue; `ms derive --passphrase` StdinToggle(--passphrase-stdin); `mnemonic verify-bundle --passphrase` DashValue; `mnemonic verify-bundle --passphrase` StdinToggle(--passphrase-stdin); `mnemonic xpub-search address-of-seed --passphrase` DashValue; `mnemonic xpub-search address-of-seed --passphrase` StdinToggle(--passphrase-stdin); `mnemonic slip39 combine --passphrase` DashValue; `mnemonic slip39 combine --passphrase` StdinToggle(--passphrase-stdin).
+With NO terminator (fold 1's delivery), a wrong output at exit 0/4 on 20 cells: `mnemonic convert --bip38-passphrase` DashValue; `mnemonic convert --bip38-passphrase` FdRef; `mnemonic convert --bip38-passphrase` StdinToggle(--bip38-passphrase-stdin); `mnemonic restore --passphrase` DashValue; `mnemonic restore --passphrase` FdRef; `mnemonic restore --passphrase` StdinToggle(--passphrase-stdin); `mnemonic verify-nonce --passphrase` DashValue; `mnemonic verify-nonce --passphrase` FdRef; `mnemonic verify-nonce --passphrase` StdinToggle(--passphrase-stdin); `ms derive --passphrase` DashValue; `ms derive --passphrase` StdinToggle(--passphrase-stdin); `mnemonic verify-bundle --passphrase` DashValue; `mnemonic verify-bundle --passphrase` FdRef; `mnemonic verify-bundle --passphrase` StdinToggle(--passphrase-stdin); `mnemonic xpub-search address-of-seed --passphrase` DashValue; `mnemonic xpub-search address-of-seed --passphrase` FdRef; `mnemonic xpub-search address-of-seed --passphrase` StdinToggle(--passphrase-stdin); `mnemonic slip39 combine --passphrase` DashValue; `mnemonic slip39 combine --passphrase` FdRef; `mnemonic slip39 combine --passphrase` StdinToggle(--passphrase-stdin).
 
 The last line is R1's NI1, reproduced. Fold 1 delivered with no terminator, and on those 14 passphrase toggles a value ending in `\n` gave a different wallet at exit 0. With the measured terminators, **every non-lenient channel cell matches argv-exact on all seven endings** (lenient cells match on clean values), and every shape's `@env:` ending run matches both argv-exact and the CLI's own `@env:` (§A9).
 
@@ -520,7 +522,7 @@ RunPlan { argv:  Vec<String>,                       // no secret byte (private p
           mask:  Vec<bool>,
           stdin: Option<Zeroizing<Vec<u8>>>,        // target + terminator
           env:   Vec<(String, Zeroizing<String>)>,  // MNEMONIC_GUI_S<i>
-          fds:   Vec<(RawFd, Zeroizing<Vec<u8>>)>,  // Linux: inherited pipe, argv says /dev/fd/<n>
+          fds:   Vec<(RawFd, Zeroizing<Vec<u8>>)>,  // Linux: inherited fd, argv says @fd:<n> or /dev/fd/<n>
           bindings: Vec<Binding> }                  // (source, channel, argv index, terminator, provenance)
 ```
 
@@ -536,9 +538,9 @@ RunPlan { argv:  Vec<String>,                       // no secret byte (private p
    - otherwise drop the channels this source cannot use exactly: fd outside `fd_channel_on`; lenient channels for a non-clean value (§A3c).
 1. **Forced stdin.** Sources whose every remaining channel is a stdin channel: two or more → refuse `two-stdin`; exactly one → it takes stdin.
 2. **Stdin toggle.** If stdin is free, the first source in argv order that has a `--X-stdin` toggle takes it.
-3. **The rest,** in argv order (policy P2): stdin, if free; else a pipe fd (payload ≤ `pipe_payload_max`, or refuse `payload-too-large`); else `EnvRef` (a unique `MNEMONIC_GUI_S<i>`, set in the child's environment only: a measured fallback); else refuse `no-channel-left`. An environment entry can be read by another process of the same user (`/proc/<pid>/environ`) and by a crash collector, so it is the last choice. The Windows Copy keeps the environment first (`Policy::for_windows_copy`): cmd.exe has no pipe fd, and Run has no path off Linux.
+3. **The rest,** in argv order (policy P2): stdin, if free; else an fd (payload ≤ `pipe_payload_max`, or refuse `payload-too-large`); else `EnvRef` (a unique `MNEMONIC_GUI_S<i>`, set in the child's environment only: a measured fallback); else refuse `no-channel-left`. An environment entry can be read by another process of the same user (`/proc/<pid>/environ`) and by a crash collector, so it is the last choice. The Windows Copy keeps the environment first (`Policy::for_windows_copy`): cmd.exe has no pipe fd, and Run has no path off Linux.
 
-Within a class the order is `StdinMulti > StdinToggle > DashValue > PosDash` and `FileFlag > InFile`. Every binding carries its channel's terminator. Step 1 runs regardless of source order: `test_plan.py` permutes every shape (M5).
+Within a class the order is `StdinMulti > StdinToggle > DashValue > PosDash` and `FdRef > FileFlag > InFile` (`@fd:N` first: it can be a socket, §A6; the Copy plan leaves it out). Every binding carries its channel's terminator. Step 1 runs regardless of source order: `test_plan.py` permutes every shape (M5).
 
 #### A4.4. Env hygiene
 
@@ -552,44 +554,44 @@ The `*-stdin` toggles stay rendered disabled; only the planner emits them. `buil
 
 `gen_plans.py` applies `plan.py` to every shape in `shapes.py`, using `channel_table.json` and `channel_policy.json`. `check_design_tables.py` regenerates this block on every run (R1 Nm3). The Rust planner must produce these on every shape and OS (T8). The last column shows what macOS and Windows get the day their `private_channels_on` entry flips; fd stays Linux-only.
 
-Policy (decided): private channels on ['linux'], fd channel on ['linux']. Derived (measured, CI-regenerated): per-input CLI `@env:` rule None ×27, strip-one-trailing-newline ×18, verbatim ×58; measured argv re-reads (informational; safety is the broad predicate) mnemonic 0.117.0: `	-` ` -` `-` `@env:{V}` ` -`, ms 0.28.0: `-` `@env:{V}`.
+Policy (decided): private channels on ['linux'], fd channel on ['linux']. Derived (measured, CI-regenerated): per-input CLI `@env:` rule None ×27, strip-one-trailing-newline ×18, verbatim ×58; measured argv re-reads (informational; safety is the broad predicate) mnemonic 0.118.0: `	-` ` -` `-` `@env:{V}` ` -`, ms 0.28.0: `-` `@env:{V}`.
 
 | shape | Linux plan | macOS | Windows | macOS/Windows once their flag flips |
 |---|---|---|---|---|
-| addresses phrase+passphrase | --from phrase= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
-| restore phrase+passphrase | --from phrase= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
-| restore ms1+passphrase | --from ms1= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
-| derive-child phrase+passphrase | --from phrase= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
-| bundle slot+passphrase | --passphrase ← stdin via --passphrase-stdin + '\r\n'; --slot @N.phrase= ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
-| bundle wsh-multi 2 slots | --slot @N.phrase= ← stdin via `-` + '\r\n'; --slot @N.phrase= ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
-| bundle wsh-multi 2 slots+passphrase | --passphrase ← stdin via --passphrase-stdin + '\r\n'; --slot @N.phrase= ← env MNEMONIC_GUI_S1; --slot @N.ms1= ← env MNEMONIC_GUI_S2 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
-| convert phrase+passphrase | --from phrase= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
-| convert wif+bip38-passphrase | --from wif= ← env MNEMONIC_GUI_S0; --bip38-passphrase ← stdin via --bip38-passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
-| convert bip38+bip38-passphrase | --from bip38= ← env MNEMONIC_GUI_S0; --bip38-passphrase ← stdin via --bip38-passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
-| xpub-search path-of-xpub phrase+passphrase | path-of-xpub --phrase ← stdin via --phrase-stdin + '\r\n'; path-of-xpub --passphrase ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
-| xpub-search path-of-xpub ms1+passphrase | path-of-xpub --ms1 ← stdin via --ms1-stdin; path-of-xpub --passphrase ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
-| xpub-search passphrase-of-xpub phrase+passphrase | passphrase-of-xpub --phrase ← stdin via --phrase-stdin + '\r\n'; passphrase-of-xpub --passphrase ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
-| xpub-search passphrase-of-xpub ms1+passphrase | passphrase-of-xpub --ms1 ← stdin via --ms1-stdin; passphrase-of-xpub --passphrase ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
-| xpub-search account-of-descriptor phrase+passphrase | account-of-descriptor --phrase ← stdin via --phrase-stdin + '\r\n'; account-of-descriptor --passphrase ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
-| xpub-search account-of-descriptor ms1+passphrase | account-of-descriptor --ms1 ← stdin via --ms1-stdin; account-of-descriptor --passphrase ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
-| xpub-search address-of-seed phrase+passphrase | address-of-seed --phrase ← stdin via --phrase-stdin + '\r\n'; address-of-seed --passphrase ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
-| xpub-search address-of-seed ms1+passphrase | address-of-seed --ms1 ← stdin via --ms1-stdin; address-of-seed --passphrase ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
-| xpub-search address-of-seed 2 seeds wsh-sortedmulti | address-of-seed --from phrase= ← stdin via `-` + '\r\n'; address-of-seed --from phrase= ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
-| silent-payment secret+passphrase | --passphrase ← stdin via --passphrase-stdin + '\r\n'; --secret ← pipe fd via --secret-file + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | --passphrase ← stdin via --passphrase-stdin + '\r\n'; --secret ← env MNEMONIC_GUI_S1 |
-| slip39 split phrase+passphrase | split --from phrase= ← env MNEMONIC_GUI_S0; split --passphrase ← stdin via --passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
-| slip39 combine 2 shares+passphrase | combine --share ← env MNEMONIC_GUI_S0; combine --share ← env MNEMONIC_GUI_S1; combine --passphrase ← stdin via --passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
-| slip39 combine 2 shares | combine --share ← stdin via `-` + '\r\n'; combine --share ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
-| seed-xor combine 2 shares | combine --share phrase= ← stdin via `-` + '\r\n'; combine --share phrase= ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
-| ms-shares combine 2 shares | combine --share ← stdin via `-` + '\r\n'; combine --share ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
-| import-wallet 2 cosigner ms1 | --ms1 ← env MNEMONIC_GUI_S0; --ms1 ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
-| verify-bundle ms1+slot+passphrase | --passphrase ← stdin via --passphrase-stdin + '\r\n'; --ms1 ← env MNEMONIC_GUI_S1; --slot @N.phrase= ← env MNEMONIC_GUI_S2 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| addresses phrase+passphrase | --from phrase= ← socket fd via `@fd:3` + '\r\n'; --passphrase ← stdin via --passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | --from phrase= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' |
+| restore phrase+passphrase | --from phrase= ← socket fd via `@fd:3` + '\r\n'; --passphrase ← stdin via --passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | --from phrase= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' |
+| restore ms1+passphrase | --from ms1= ← socket fd via `@fd:3` + '\r\n'; --passphrase ← stdin via --passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | --from ms1= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' |
+| derive-child phrase+passphrase | --from phrase= ← socket fd via `@fd:3` + '\r\n'; --passphrase ← stdin via --passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | --from phrase= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' |
+| bundle slot+passphrase | --passphrase ← stdin via --passphrase-stdin + '\r\n'; --slot @N.phrase= ← socket fd via `@fd:3` + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | --passphrase ← stdin via --passphrase-stdin + '\r\n'; --slot @N.phrase= ← env MNEMONIC_GUI_S1 |
+| bundle wsh-multi 2 slots | --slot @N.phrase= ← stdin via `-` + '\r\n'; --slot @N.phrase= ← socket fd via `@fd:3` + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | --slot @N.phrase= ← stdin via `-` + '\r\n'; --slot @N.phrase= ← env MNEMONIC_GUI_S1 |
+| bundle wsh-multi 2 slots+passphrase | --passphrase ← stdin via --passphrase-stdin + '\r\n'; --slot @N.phrase= ← socket fd via `@fd:3` + '\r\n'; --slot @N.ms1= ← socket fd via `@fd:4` + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | --passphrase ← stdin via --passphrase-stdin + '\r\n'; --slot @N.phrase= ← env MNEMONIC_GUI_S1; --slot @N.ms1= ← env MNEMONIC_GUI_S2 |
+| convert phrase+passphrase | --from phrase= ← socket fd via `@fd:3` + '\r\n'; --passphrase ← stdin via --passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | --from phrase= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' |
+| convert wif+bip38-passphrase | --from wif= ← socket fd via `@fd:3` + '\r\n'; --bip38-passphrase ← stdin via --bip38-passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | --from wif= ← env MNEMONIC_GUI_S0; --bip38-passphrase ← stdin via --bip38-passphrase-stdin + '\r\n' |
+| convert bip38+bip38-passphrase | --from bip38= ← socket fd via `@fd:3` + '\r\n'; --bip38-passphrase ← stdin via --bip38-passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | --from bip38= ← env MNEMONIC_GUI_S0; --bip38-passphrase ← stdin via --bip38-passphrase-stdin + '\r\n' |
+| xpub-search path-of-xpub phrase+passphrase | path-of-xpub --phrase ← stdin via --phrase-stdin + '\r\n'; path-of-xpub --passphrase ← socket fd via `@fd:3` + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | path-of-xpub --phrase ← stdin via --phrase-stdin + '\r\n'; path-of-xpub --passphrase ← env MNEMONIC_GUI_S1 |
+| xpub-search path-of-xpub ms1+passphrase | path-of-xpub --ms1 ← stdin via --ms1-stdin; path-of-xpub --passphrase ← socket fd via `@fd:3` + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | path-of-xpub --ms1 ← stdin via --ms1-stdin; path-of-xpub --passphrase ← env MNEMONIC_GUI_S1 |
+| xpub-search passphrase-of-xpub phrase+passphrase | passphrase-of-xpub --phrase ← stdin via --phrase-stdin + '\r\n'; passphrase-of-xpub --passphrase ← socket fd via `@fd:3` + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | passphrase-of-xpub --phrase ← stdin via --phrase-stdin + '\r\n'; passphrase-of-xpub --passphrase ← env MNEMONIC_GUI_S1 |
+| xpub-search passphrase-of-xpub ms1+passphrase | passphrase-of-xpub --ms1 ← stdin via --ms1-stdin; passphrase-of-xpub --passphrase ← socket fd via `@fd:3` + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | passphrase-of-xpub --ms1 ← stdin via --ms1-stdin; passphrase-of-xpub --passphrase ← env MNEMONIC_GUI_S1 |
+| xpub-search account-of-descriptor phrase+passphrase | account-of-descriptor --phrase ← stdin via --phrase-stdin + '\r\n'; account-of-descriptor --passphrase ← socket fd via `@fd:3` + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | account-of-descriptor --phrase ← stdin via --phrase-stdin + '\r\n'; account-of-descriptor --passphrase ← env MNEMONIC_GUI_S1 |
+| xpub-search account-of-descriptor ms1+passphrase | account-of-descriptor --ms1 ← stdin via --ms1-stdin; account-of-descriptor --passphrase ← socket fd via `@fd:3` + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | account-of-descriptor --ms1 ← stdin via --ms1-stdin; account-of-descriptor --passphrase ← env MNEMONIC_GUI_S1 |
+| xpub-search address-of-seed phrase+passphrase | address-of-seed --phrase ← stdin via --phrase-stdin + '\r\n'; address-of-seed --passphrase ← socket fd via `@fd:3` + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | address-of-seed --phrase ← stdin via --phrase-stdin + '\r\n'; address-of-seed --passphrase ← env MNEMONIC_GUI_S1 |
+| xpub-search address-of-seed ms1+passphrase | address-of-seed --ms1 ← stdin via --ms1-stdin; address-of-seed --passphrase ← socket fd via `@fd:3` + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | address-of-seed --ms1 ← stdin via --ms1-stdin; address-of-seed --passphrase ← env MNEMONIC_GUI_S1 |
+| xpub-search address-of-seed 2 seeds wsh-sortedmulti | address-of-seed --from phrase= ← stdin via `-` + '\r\n'; address-of-seed --from phrase= ← socket fd via `@fd:3` + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | address-of-seed --from phrase= ← stdin via `-` + '\r\n'; address-of-seed --from phrase= ← env MNEMONIC_GUI_S1 |
+| silent-payment secret+passphrase | --passphrase ← stdin via --passphrase-stdin + '\r\n'; --secret ← socket fd via `@fd:3` + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | --passphrase ← stdin via --passphrase-stdin + '\r\n'; --secret ← env MNEMONIC_GUI_S1 |
+| slip39 split phrase+passphrase | split --from phrase= ← socket fd via `@fd:3` + '\r\n'; split --passphrase ← stdin via --passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | split --from phrase= ← env MNEMONIC_GUI_S0; split --passphrase ← stdin via --passphrase-stdin + '\r\n' |
+| slip39 combine 2 shares+passphrase | combine --share ← socket fd via `@fd:3` + '\r\n'; combine --share ← socket fd via `@fd:4` + '\r\n'; combine --passphrase ← stdin via --passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | combine --share ← env MNEMONIC_GUI_S0; combine --share ← env MNEMONIC_GUI_S1; combine --passphrase ← stdin via --passphrase-stdin + '\r\n' |
+| slip39 combine 2 shares | combine --share ← stdin via `-` + '\r\n'; combine --share ← socket fd via `@fd:3` + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | combine --share ← stdin via `-` + '\r\n'; combine --share ← env MNEMONIC_GUI_S1 |
+| seed-xor combine 2 shares | combine --share phrase= ← stdin via `-` + '\r\n'; combine --share phrase= ← socket fd via `@fd:3` + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | combine --share phrase= ← stdin via `-` + '\r\n'; combine --share phrase= ← env MNEMONIC_GUI_S1 |
+| ms-shares combine 2 shares | combine --share ← stdin via `-` + '\r\n'; combine --share ← socket fd via `@fd:3` + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | combine --share ← stdin via `-` + '\r\n'; combine --share ← env MNEMONIC_GUI_S1 |
+| import-wallet 2 cosigner ms1 | --ms1 ← socket fd via `@fd:3` + '\r\n'; --ms1 ← socket fd via `@fd:4` + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | --ms1 ← env MNEMONIC_GUI_S0; --ms1 ← env MNEMONIC_GUI_S1 |
+| verify-bundle ms1+slot+passphrase | --passphrase ← stdin via --passphrase-stdin + '\r\n'; --ms1 ← socket fd via `@fd:3` + '\r\n'; --slot @N.phrase= ← socket fd via `@fd:4` + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | --passphrase ← stdin via --passphrase-stdin + '\r\n'; --ms1 ← env MNEMONIC_GUI_S1; --slot @N.phrase= ← env MNEMONIC_GUI_S2 |
 | ms combine share group | <shares> ← stdin via one `-` (all, one per line) | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
 | ms verify phrase+ms1 | --phrase ← stdin via `-` + '\r\n'; <ms1> ← pipe fd via --in + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | **refuse** (fd-not-on-platform) |
 | ms derive ms1+passphrase | --passphrase ← stdin via --passphrase-stdin + '\r\n'; <ms1> ← pipe fd via --in + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | --passphrase ← env MNEMONIC_GUI_S0; <ms1> ← stdin via positional `-` + '\r\n' |
 | ms derive phrase+passphrase | --phrase ← stdin via `-` + '\r\n'; --passphrase ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
 | ms derive hex+passphrase | --hex ← stdin via `-` + '\r\n'; --passphrase ← env MNEMONIC_GUI_S1 | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
-| verify-nonce phrase+passphrase | --from phrase= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
-| verify-nonce ms1+passphrase | --from ms1= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | same as Linux |
+| verify-nonce phrase+passphrase | --from phrase= ← socket fd via `@fd:3` + '\r\n'; --passphrase ← stdin via --passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | --from phrase= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' |
+| verify-nonce ms1+passphrase | --from ms1= ← socket fd via `@fd:3` + '\r\n'; --passphrase ← stdin via --passphrase-stdin + '\r\n' | **refuse** (secret-field-linux-only) | same as macOS | --from ms1= ← env MNEMONIC_GUI_S0; --passphrase ← stdin via --passphrase-stdin + '\r\n' |
 
 The two Linux refusals are `ms derive` with `--phrase`/`--hex` plus `--passphrase`. ms has no second channel for a phrase or hex, so the refusal gives the CLI's own recipe: encode to an ms1 first, then derive from the card.
 
@@ -625,6 +627,8 @@ It is pinned against `fixtures/ci/`:
 
 **`fd_channel_on`** (today `["linux"]`) is separate. Even after macOS's flip, the three fd shapes refuse there (`fd-not-on-platform`) until a macOS measurement adds it. Windows has no `/dev/fd`, and there are **no temp files** (Q3).
 
+**Sockets.** stdin and every `@fd:N` are a `UnixStream::pair()`. An `@fd:N` is written and closed as below; stdin is written after the start and then closed. A descriptor that argv names by its path (`/dev/fd/N`) stays a pipe, because the CLI has to open it.
+
 **Pipe mechanics** (R0 M4):
 - create the pipe with `pipe2(O_CLOEXEC)`;
 - write the whole payload (target + terminator) and close the write end **before spawn**;
@@ -644,7 +648,7 @@ It is pinned against `fixtures/ci/`:
 | `EnvRef` | `$MY_PW` | the user's own `--passphrase @env:MY_PW`. The cell's `EnvRef` is measured exact, so the CLI's own rule yields the target by definition. |
 | stdin | typed | the plan's spelling (`--passphrase-stdin`) + `# stdin: type it, then Enter, then Ctrl-D`. The CLI strips the Enter. |
 | stdin | `$MY_PW` | `printf '%s<T>' "$MY_PW" \| <command>`, where `<T>` is the cell's terminator as a printf escape (`\r\n`). Measured equal to argv-exact in bash, zsh and fish with a value ending in `\n` (§A3a block). |
-| pipe fd | any | `--in <FILE>` + `# FILE: a file holding the ms1 card` |
+| pipe fd (the Copy plan never has `@fd:N`) | any | `--in <FILE>` + `# FILE: a file holding the ms1 card` |
 | `StdinMulti` (`ms combine` shares) | typed | `ms combine -- -` + `# stdin: paste each share on its own line, then Ctrl-D` (R2 Nm9) |
 | `StdinMulti` | `$S1`, `$S2`, … | `printf '%s\n' "$S1" "$S2" \| ms combine -- -` (R2 Nm9) |
 
@@ -679,7 +683,7 @@ Multi-line typed values (R3 Nm11): `'mid\nline'`: argv-exact 74db797b, `read` re
 |---|---|
 | `C1-dash`, `C1-env-unset`, `C1-env-empty`, `C1-bad-name`, `C1-reserved-name` | §A3a (reserved: any field; empty: judged on the target) |
 | `nul-in-value` | any value holding NUL, on every OS |
-| `value-looks-like-a-channel` | every path: under NFKC, Cc/Cf removal, whitespace strip and case-fold, the value equals `-` or starts with `@env` (R4 NI8; replaces fold 3's `value-is-a-channel-spelling`) |
+| `value-looks-like-a-channel` | every path: under NFKC, Cc/Cf removal, whitespace strip and case-fold, the value equals `-` or starts with `@env` or `@fd:` (R4 NI8; replaces fold 3's `value-is-a-channel-spelling`) |
 | `value-ends-in-newline` | every path: the target's last byte is CR or LF (R4 NI9) |
 | `secret-field-linux-only` | an OS outside `private_channels_on`, any secret source (policy P1/P3; replaces the deleted interim path and its `value-starts-with-dash`) |
 | `stdin-field-linux-only` | the same, for a `stdin_secret` verb's field (Decision B1) |
@@ -689,7 +693,7 @@ Multi-line typed values (R3 Nm11): `'mid\nline'`: argv-exact 74db797b, `read` re
 | `value-not-byte-exact` | a non-clean value on an input whose channels are all lenient (§A3c) |
 | `no-channel-on-platform` / `fd-not-on-platform` | §A6 |
 | `two-stdin`, `no-channel-left` | §A4.3 |
-| `pipe-failed`, `payload-too-large` | pipe creation fails; a pipe payload over 4096 bytes |
+| `pipe-failed`, `payload-too-large` | the pipe or socket cannot be made; an fd payload over 4096 bytes |
 | `invalid-public-input` | a public node field (`--from xpub=`, `fingerprint`, `path`, `mk1`, `address`) or a public slot row whose text does not parse as its declared type, on Run and on Copy. The text of a public field goes on argv, so a private phrase left under a public label must never reach it; the refusal names the field, never its text, and the Copy preview reads "Hidden until the public field is valid". The same test decides what `state.json` keeps (`secrets::public_composite_value`, `SlotRow::valid_public_value`): an unparsed public value is not saved, and a draft saved before this check is rewritten when it is opened. Accepted spellings follow the pinned toolkit's `convert --from` (SLIP-0132 `ypub`/`zpub`/`upub`/`vpub` and their capitals, `-` and `,` grouping in an mk1 card), pinned by `tests/codex_gui_public_composite_differential.rs`. `refusals.json`/`refusals.txt` record the CLIs' own measured refusals and carry no GUI planner code, so they do not change. |
 
 ### A9. Testing: every secret reaches exactly the flag the user filled, as the exact bytes
@@ -707,9 +711,9 @@ Multi-line typed values (R3 Nm11): `'mid\nline'`: argv-exact 74db797b, `read` re
     - env names are unique, with at most one stdin.
   - **C1 legs:** all seven refusal spellings on every source on **all three OSes** (1470 legs). A crash under a mutation is an assertion failure here (`refusal()` catches it), never an uncaught exception.
   - **Resolution:** under both rules, and **per input** with the derived `cli_env_rule` (R3 NI7). No input may be `UNKNOWN`.
-  - **Pass-through guard.**
+  - **Pass-through guard,** for the reserved names and for `@fd:N`.
   - **Off Linux:** no plan exists for any shape on macOS or Windows (`secret-field-linux-only`), and no Linux plan carries `--allow-argv-secret` (policy P1/P3).
-  - **NI8 (R4):** every one of the 21 lookalike spellings, held by the user's variable, is refused on every path and every OS (4347 legs). Every re-read spelling in the measured `reinterpret.json` must be inside the predicate (consistency). Ordinary secrets (`--`, `-leading`, `pass@env:X`, …) are not refused.
+  - **NI8 (R4):** every one of the 28 lookalike spellings, held by the user's variable, is refused on every path and every OS (5796 legs). Every re-read spelling in the measured `reinterpret.json` must be inside the predicate (consistency). Ordinary secrets (`--`, `-leading`, `pass@env:X`, …) are not refused.
   - **NI9 (R4):** a target ending in CR or LF is refused on every path under both rules. `pw\n` under strip-one plans.
   - **Refusals:** empty-after-rule, and `nul-in-value` on every OS.
   - **Identity:** `measured_with.json`'s pinned tags equal `pinned-upstream.toml`, with a sha256 recorded (checked against the binaries in T4).
@@ -723,7 +727,7 @@ Multi-line typed values (R3 Nm11): `'mid\nline'`: argv-exact 74db797b, `read` re
   - **Baseline:** every plannable shape through the real runner equals the argv baseline, with its effect line. A shape's `expect` field is informational; a plan must pass, and a refusal is always safe.
   - **Swap leg:** every source pair swapped must differ from the baseline, except the 4 symmetric pairs.
   - **NI1 leg:** each source typed as `@env:USER_SECRET`, run through the **whole shared corpus** (21 variants), must equal the oracle. Variants the decisions refuse are counted as refused, and a refusal is always safe.
-  - **NC1 leg (R2, R3 NI5, R4 NI8):** the variable holds each of the 21 lookalike spellings. The Linux plan is executed whenever it plans. Each must equal the oracle, must **never** be `$OTHER`'s wallet, and must be refused by the lookalike predicate; any other outcome is red.
+  - **NC1 leg (R2, R3 NI5, R4 NI8):** the variable holds each of the 28 lookalike spellings. The Linux plan is executed whenever it plans. Each must equal the oracle, must **never** be `$OTHER`'s wallet, and must be refused by the lookalike predicate; any other outcome is red.
   - **Nm13 leg:** typed `-leading`, `--help` and `-lead  ` must equal the oracle. Where there is no oracle, the run must **fail closed or equal the `--flag=VALUE` argv run** (R4 N5).
 - **T4: derived-data gate** (`regen_check.py`, CI; R3 shape change):
   - the installed binaries for the pinned tags must match `measured_with.json` by **sha256**;

@@ -45,6 +45,7 @@ fn window_with(argv: &[&str], stdout: &str, stderr: &str) -> Window {
         exit_scheme: mnemonic_gui::exit_badge::CodeScheme::Bits,
         stdout: stdout.as_bytes().to_vec(),
         stderr: stderr.as_bytes().to_vec(),
+        notes: Vec::new(),
     });
     let mut h = Harness::builder()
         .with_size(egui::Vec2::new(1600.0, 2400.0))
@@ -194,7 +195,7 @@ fn public_output_is_still_selected_and_copied() {
     assert!(!h.state().copy_warn_pending());
 }
 
-const BUNDLE: &str = "# ms1 (entropy, BCH-checksummed)\nms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f\n\n# mk1 (xpub + origin)\nmk1pp5nhspqpcqum5dru3eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpms3re96gd0lngh4st\nmk1pp5nhspp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02yskjjw7rhm3g2wavsl90q7d\n\n# md1 (wallet policy)\nmd1pnskwssqyq802guyqqcqz6qu79mg9p2sg8jxzqdlwfstzrksdxjvhzd7z83kctgr\nmd1pnskwssydk5gkxuy6vgks62pcmhndssvu28mrq8rzqwugura78upr7pulemgszad\nmd1pnskwsstyvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysks4h7g7galq5gfh\n";
+const BUNDLE: &str = "# ms1 (entropy, BCH-checksummed)\nms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f\n\n# mk1 (xpub + origin)\nmk1pp5nhspqpcqum5dru3eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpms3re96gd0lngh4st\nmk1pp5nhspp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02yskjjw7rhm3g2wavsl90q7d\n\n# md1 (wallet policy)\nmd1plupyqsqyq802guyqqcqz6qu79mg9r23gqqqqqqpu3ssr0mjvzcsa5xm8gjq2tchs87\nmd1plupyqsydxjxm2ytrwzdxytgd9qudmekcgxw9ra3sr33q8wywp7lr7vhefz8spwg6du\nmd1plupyqstyvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysksgugylvwz6clrl\n";
 
 /// (left end, right end) of the middle of line `n` of the bundle on the screen,
 /// whether the bundle is drawn as one text or line by line.

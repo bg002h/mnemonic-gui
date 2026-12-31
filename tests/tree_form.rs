@@ -152,6 +152,7 @@ fn run_result(stdout: &str, stderr: &str, exit: i32) -> RunResult {
         exit_scheme: mnemonic_gui::exit_badge::CodeScheme::Bits,
         stdout: stdout.as_bytes().to_vec(),
         stderr: stderr.as_bytes().to_vec(),
+        notes: Vec::new(),
     }
 }
 
