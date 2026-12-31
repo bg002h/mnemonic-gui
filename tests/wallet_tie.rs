@@ -1146,3 +1146,13 @@ fn gui_no_consent_is_ever_kept() {
     assert!(bad.is_empty(), "{}:\n{}", bad.len(), bad.join("\n"));
     assert!(consents >= 50, "{consents}");
 }
+
+// A real `mr` tie warning that names no address, beside the two-parents line.
+#[test]
+fn h308_no_address_warning_beside() {
+    let np = "warning: key plates of another wallet may be among these: the keys make 7cb27ebf, and no plate names it: 1. Compare each plate with the person who holds its seed.";
+    let err = format!("{}{np}\n", MR_OTHER_PARENT[0].1);
+    let h = after(CliTab::Mr, "verify", 0, MR_STDOUT, &err);
+    assert!(h.query_by_label(WARNED).is_some());
+    assert!(h.query_by_label_contains(MR_STDOUT.trim_end()).is_none(), "asked");
+}
