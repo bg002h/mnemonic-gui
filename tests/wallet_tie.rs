@@ -131,14 +131,16 @@ fn gui_old_stub_in_a_draft_is_not_sent() {
     }
 }
 
-/// The cards of the spec's 3.5, both forms: the form knows them as key cards, so
-/// they may stand in the command. A card of today (version 0) is none.
+/// The cards of the spec's 3.5, both forms, and one whose path is in the short
+/// form (taproot, `m/48'/1'/0'/3'`): the form knows them as key cards, so they
+/// may stand in the command. A card of today (version 0) is none.
 #[test]
 fn gui_key_cards_of_version_1_are_public() {
     use mnemonic_gui::secrets::public_composite_value;
     for card in [
         "mk1ppwh20pqpcqhevn7haeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4v3raepqeznq5p8ty mk1ppwh20pp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4f6af738rhal2ncejetd2",
         "mk1ppuvmvpqp3eutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4dr4p7ds9zahurplhexyuxhvp mk1ppuvmvppj9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4t3ndjh7fw7g5uljvvc08",
+        "mk1ppfq9fpqp3eutks2rqzrtp70htq5swd82cv9wzgwyk5z4k8dg8j0ucwfl3eeq4ll6fsta2xujj3n7v3dhspekrn0dsg47fm95urwfty3z8ey mk1ppfq9fpp8s7zz79pakzfx6mdjztdjgjc38dsr0mqa4mw7zy2x9yq48f03z9hzz4yk4zyk",
     ] {
         assert!(public_composite_value("mk1", card), "{card}");
     }

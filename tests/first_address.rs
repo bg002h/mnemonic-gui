@@ -46,9 +46,11 @@ const SINGLE: [(&str, u32, &str); 4] = [
 /// read with mr 0.1.0-alpha.7; the member's descriptor gave the same addresses
 /// in Bitcoin Core.
 const MR_CARD: &str = "mr1ppgpq30yd2rzsgg874anyqpqggqpsfs2ye5hdsqyeeuq9uyw0za5zkux3r03w2v8kjwajslmc";
+/// The key plates of [`MR_CARD`], made with mk 0.25.0: both name the wallet that
+/// their keys make, `a6c0d729`.
 const MR_PLATES: [&str; 2] = [
-    "@0=mk1qpwq0lpqqsqs464zafeutks2lcpue0vssqygrqyqsqygpqyqsqyqgdv8eajk8446swutq7j9flqzf92wchsg34q5jhpu7mvx0qn28xxlte2x mk1qpwq0lpphv3pwzuwpyxlz26x2etne6srgugayskd2lkmpd6c3n8xj4ct6gdzy9lranv70kpeelvz2dm9u4f8q8lhdgmeld7cu8r5gye7l",
-    "@1=mk1qpzlydpqqsqs464za2ux3r03lcpue0vssqygrqyqsqygrqyqsqyqgdv8e7wey5wz4t39s0zpt6xlsercwwvc09urz3y029yz0u70y8puxqys mk1qpzlydppv57zgcedfm04ek5a9azrvfcrgrw6a7xpthu9a75sngf0cq5ve5a8v2ehj2kremx3xygcqs592df30jxmzcwh4vygpa4xkfqa3",
+    "@0=mk1ppycnxpqpcq6dsxh99eutks2lcpue0vssqygrqyqsqygpqyqsqyqgdv8eajk8446swutq7j9flqzf92wchsg34q5jhpu7n39e34mxny2vjvu mk1ppycnxpphv3pwzuwpyxlz26x2etne6srgugayskd2lkmpd6c3n8xj4ct6gdzy9lranv70kpeelvz2dm9u4fzvfngms3m0wtrnqek868fw",
+    "@1=mk1pp8qwwpqpcq6dsxh9xux3r03lcpue0vssqygrqyqsqygrqyqsqyqgdv8e7wey5wz4t39s0zpt6xlsercwwvc09urz3y02mg6jh9rct60dadd mk1pp8qwwppv57zgcedfm04ek5a9azrvfcrgrw6a7xpthu9a75sngf0cq5ve5a8v2ehj2kremx3xygcqs592dfns88x9yrhduy6ht9rrkr04",
 ];
 const MR_CHECKS: [&str; 2] = [
     "@0=sc:0033-79b1-95fd-3adc-cdf7-3d82-f247-e4cc",
@@ -371,12 +373,17 @@ fn one_round(rng: &mut Rng, ran: &mut usize, bad: &mut Vec<String>) {
     ], |st| st.positionals = mk1.clone());
     check(&format!("mk address, {title}"), run, &by_mk1, &want);
 
-    let run = run_form(&schema::mk::SCHEMA, "encode", vec![
-        ("--xpub", text(&k.xpub)),
-        ("--origin-fingerprint", text(&k.fingerprint)),
-        ("--origin-path", text(&k.path)),
-        ("--tie", text("01020304")),
-    ], |_| {});
+    // `mk address` wants a card that names the wallet of its key alone: take
+    // the tie from the wallet's md1 cards.
+    let run = run_form(&schema::mk::SCHEMA, "encode", {
+        let mut v = vec![
+            ("--xpub", text(&k.xpub)),
+            ("--origin-fingerprint", text(&k.fingerprint)),
+            ("--origin-path", text(&k.path)),
+        ];
+        v.extend(rows("--from-md1", &md1));
+        v
+    }, |_| {});
     check(&format!("mk encode, {title}"), run, &|out| {
         let again = Command::new(program("mk"))
             .args(["address", "--network", w.network, "--count", "1"])

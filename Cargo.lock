@@ -1067,16 +1067,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "460fbee9c2c2f33933d720630a6a0bac33ba7053db5344fac858d4b8952d77d5"
 
 [[package]]
-name = "crypto-bigint"
-version = "0.5.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0dc92fb57ca44df6db8059111ab3af99a63d5d0f8375d9972e319a379c6bab76"
-dependencies = [
- "rand_core 0.6.4",
- "subtle",
-]
-
-[[package]]
 name = "crypto-common"
 version = "0.1.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2282,7 +2272,7 @@ dependencies = [
 [[package]]
 name = "md-codec"
 version = "0.55.0"
-source = "git+https://github.com/bg002h/descriptor-mnemonic?rev=cac1b41d7e904607e70e4c236f6bc24d9f83c30c#cac1b41d7e904607e70e4c236f6bc24d9f83c30c"
+source = "git+https://github.com/bg002h/descriptor-mnemonic?rev=bf2a27a24feb7029cf01bf31a7acc233f498b292#bf2a27a24feb7029cf01bf31a7acc233f498b292"
 dependencies = [
  "bip39",
  "bitcoin",
@@ -2352,7 +2342,7 @@ dependencies = [
 [[package]]
 name = "mk-codec"
 version = "0.9.0"
-source = "git+https://github.com/bg002h/mnemonic-key?rev=f91f77ecbe674a1fd39ccdc295d49d49d0559682#f91f77ecbe674a1fd39ccdc295d49d49d0559682"
+source = "git+https://github.com/bg002h/mnemonic-key?rev=44898969f5382f6eed90d444801f523ad7e2e36f#44898969f5382f6eed90d444801f523ad7e2e36f"
 dependencies = [
  "bech32",
  "bitcoin",
@@ -2408,8 +2398,8 @@ checksum = "d93b5b3b4ecffffba3073f0ab02cf89607ce1363ef6315fe28e45526f1d7cf72"
 
 [[package]]
 name = "mnemonic-toolkit"
-version = "0.117.0"
-source = "git+https://github.com/bg002h/mnemonic-toolkit?tag=mnemonic-toolkit-v0.117.0#dbce42bf29840162905cfafc67db2dd6a2f051e6"
+version = "0.118.0"
+source = "git+https://github.com/bg002h/mnemonic-toolkit?tag=mnemonic-toolkit-v0.118.0#386b2f846c8c816817dee5beceb9a031e14b0028"
 dependencies = [
  "aes",
  "base64 0.22.1",
@@ -2420,7 +2410,6 @@ dependencies = [
  "cbc",
  "clap",
  "clap_mangen",
- "crypto-bigint",
  "ctr",
  "flate2",
  "hex",
@@ -2473,7 +2462,7 @@ dependencies = [
 [[package]]
 name = "mt-cli"
 version = "0.6.0"
-source = "git+https://github.com/bg002h/mnemonic-transaction?rev=d8a55238b0d5756de56bf970798c4b94f2b3c7bb#d8a55238b0d5756de56bf970798c4b94f2b3c7bb"
+source = "git+https://github.com/bg002h/mnemonic-transaction?rev=4cbe6bc347b4d7c6bb7fe2996566ed2c044c98bf#4cbe6bc347b4d7c6bb7fe2996566ed2c044c98bf"
 dependencies = [
  "bitcoin",
  "clap",
@@ -2485,8 +2474,8 @@ dependencies = [
 
 [[package]]
 name = "mt-codec"
-version = "0.5.0"
-source = "git+https://github.com/bg002h/mnemonic-transaction?rev=d8a55238b0d5756de56bf970798c4b94f2b3c7bb#d8a55238b0d5756de56bf970798c4b94f2b3c7bb"
+version = "0.6.0"
+source = "git+https://github.com/bg002h/mnemonic-transaction?rev=4cbe6bc347b4d7c6bb7fe2996566ed2c044c98bf#4cbe6bc347b4d7c6bb7fe2996566ed2c044c98bf"
 dependencies = [
  "thiserror 2.0.18",
 ]
@@ -4547,7 +4536,7 @@ dependencies = [
 [[package]]
 name = "wc-codec"
 version = "0.1.1"
-source = "git+https://github.com/bg002h/mnemonic-toolkit?tag=mnemonic-toolkit-v0.117.0#dbce42bf29840162905cfafc67db2dd6a2f051e6"
+source = "git+https://github.com/bg002h/mnemonic-toolkit?tag=mnemonic-toolkit-v0.118.0#386b2f846c8c816817dee5beceb9a031e14b0028"
 dependencies = [
  "bip39",
  "sha2",
