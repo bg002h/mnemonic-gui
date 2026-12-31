@@ -48,6 +48,7 @@ def case(cli, verb, args, a, b, out_file=False, stream="stdout"):
         argv = [B + cli] + verb + args + (["--out", out] if out_file else [])
         if infile is not None:
             f = os.path.join(d, "in"); open(f, "wb").write(infile); argv += ["--in", f]
+            os.chmod(f, 0o600)  # mt warns on stderr about a file that others can read
         r = run(argv, stdin)
         return (r.returncode, uf2_len(out) if out_file else getattr(r, stream))
     base_a, base_b = observe(infile=a.encode()), observe(infile=b.encode())

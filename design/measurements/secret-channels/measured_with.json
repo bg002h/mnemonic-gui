@@ -15,18 +15,18 @@
   "sha256": "e08f7b90535638162fc1940e1be69de84eba1a94227dd450ab940b862c267478"
  },
  "mk": {
-  "pinned_tag": "mk-cli-v0.25.0",
-  "version": "0.25.0",
-  "sha256": "706feb8f07c8654bbbb575c6558a233d1e671fefe4b221ec9a93b59301813a34"
+  "pinned_tag": "mk-cli-v0.26.0",
+  "version": "0.26.0",
+  "sha256": "c273131d81a80e252ad7458090058558cb8294ae024bfe72c341388f5669918d"
  },
  "mt": {
-  "pinned_tag": "mt-cli-v0.6.0",
-  "version": "0.6.0",
-  "sha256": "8522dfa2d7ed2d36e08390a8a0e4819fd3e13e91ed6d498a11cc6d7d4a2abd5a"
+  "pinned_tag": "mt-cli-v0.7.0",
+  "version": "0.7.0",
+  "sha256": "1235cd588b81af083543456f497e8535533e98314a1d4c0038bc687fb8db621a"
  },
  "me": {
-  "pinned_tag": "v0.18.0",
-  "version": "0.18.0",
-  "sha256": "ffd08591c87e897ef349abda0ba3a2a186e2781b444c494806441c2aeec9f3c1"
+  "pinned_tag": "v0.19.0",
+  "version": "0.19.0",
+  "sha256": "a19fb1a69a4f6406820f1a87ebf7dec39137debc561773fe12917a3fc33b3eb2"
  }
 }
