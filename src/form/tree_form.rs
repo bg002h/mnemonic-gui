@@ -354,7 +354,7 @@ pub fn wait_note(kind: &str, n: u64, now: u64) -> Option<String> {
 }
 
 /// The calendar date `days` after 1970-01-01 (proleptic Gregorian).
-fn civil(days: u64) -> (u64, u64, u64) {
+pub(crate) fn civil(days: u64) -> (u64, u64, u64) {
     let z = days + 719_468;
     let (era, doe) = (z / 146_097, z % 146_097);
     let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;

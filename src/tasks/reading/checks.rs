@@ -30,8 +30,17 @@ fn entry(ui: &mut Ui, label: &str, dst: &mut String, multi: bool, kind: Kind) ->
     let mut state = response.state;
     state.clear_undoer();
     state.store(ui.ctx(), response.response.id);
-    if stop == Some(TOO_LONG) {
-        ui.label(TOO_LONG);
+    // The field is empty now. Say why until something is entered or the page closes.
+    let id = response.response.id.with("refused");
+    let now = ui.ctx().cumulative_pass_nr();
+    let refused = stop.filter(|s| *s != WRONG_DESK).or_else(|| {
+        ui.data(|d| d.get_temp::<(u64, &'static str)>(id))
+            .filter(|(seen, _)| seen + 1 >= now && stop.is_none() && dst.is_empty())
+            .map(|(_, text)| text)
+    });
+    if let Some(text) = refused {
+        ui.data_mut(|d| d.insert_temp(id, (now, text)));
+        ui.label(text);
     }
     stop == Some(WRONG_DESK)
 }

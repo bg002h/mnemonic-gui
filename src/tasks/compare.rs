@@ -2,7 +2,7 @@
 use super::{
     files::Source,
     public::*,
-    reading::{checks::field, public_part, WRONG_DESK},
+    reading::{checks::field, public_row, WRONG_DESK},
     CliTab,
 };
 use crate::secrets;
@@ -15,7 +15,10 @@ const OFFLINE: &str = "Use the offline computer. No records will follow you.";
 const DIFFERENT: &str = "Keep the original. Check type, order and completeness.";
 
 fn number(s: &str) -> Check<String> {
-    let v: String = s.split_ascii_whitespace().collect();
+    let v: String = s
+        .chars()
+        .filter(|c| !c.is_whitespace() && *c != '-')
+        .collect();
     if !secrets::is_hex_of(&v, &[32]) {
         return Err("Check the whole number. Enter all 32 hexadecimal digits.".into());
     }
@@ -27,13 +30,16 @@ fn records(s: &str) -> Check<Vec<String>> {
     }
     let mut rows = vec![];
     for (i, line) in s.lines().enumerate() {
-        if !public_part(line) {
+        if line.trim().is_empty() {
+            continue;
+        }
+        let Some(row) = public_row(line) else {
             return Err(format!(
                 "Check row {}. Expected one public mk1, md1 or mr1 part.",
                 i + 1
             ));
-        }
-        rows.push(line.to_owned());
+        };
+        rows.push(row);
     }
     if rows.is_empty() || rows.len() > 256 {
         return Err("Add between 1 and 256 public parts.".into());
@@ -256,6 +262,8 @@ impl Compare {
             let before = self.text.clone();
             let stop = field(ui, "Public records", &mut self.text, true);
             if before != self.text {
+                // Other records may come from another payload: ask again.
+                self.sealed = None;
                 self.undo = None;
                 self.run.error = None
             }

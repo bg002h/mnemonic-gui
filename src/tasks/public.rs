@@ -256,7 +256,12 @@ impl Call {
             {
                 return Err(super::papers::DEADLINE.into());
             }
-            if !status.success() {
+            // mt looked at the chain and its answer is no: the report says why.
+            let answered = self.tool == CliTab::Mt
+                && self.verb == "inspect"
+                && code == 1
+                && !self.args.iter().any(|a| a == "--offline");
+            if !status.success() && !answered {
                 if self.tool == CliTab::Md && self.verb == "address" && code == 2 {
                     if let Some(s) = super::reading::checks::seating_error(&self.args, &notes) {
                         return Err(format!("Refused · status {code} · {s}"));
@@ -309,6 +314,12 @@ impl Call {
                         && s.ends_with("compare against your wallet software before trusting."))
                     && !s.starts_with("note: the fingerprints shown are privacy-sensitive")
             });
+            let warnings: Vec<_> = diagnostics
+                .lines()
+                .filter(|s| self.tool == CliTab::Mt && remark(s).is_none())
+                .filter_map(|s| s.strip_prefix("WARNING: "))
+                .map(str::to_owned)
+                .collect();
             if self.tool == CliTab::Me && self.verb == "sysw" {
                 // The released reader prints the comparison digest on stderr.
                 let mut lines = diagnostics.lines().filter(|l| l.starts_with("digest:"));
@@ -319,6 +330,7 @@ impl Call {
                 return Ok(Reply {
                     output: Zeroizing::new(line.as_bytes().to_vec()),
                     warning,
+                    warnings,
                     remarks,
                 });
             }
@@ -337,12 +349,14 @@ impl Call {
                 return Ok(Reply {
                     output: Zeroizing::new(count.to_string().into_bytes()),
                     warning: false,
+                    warnings,
                     remarks: vec![],
                 });
             }
             Ok(Reply {
                 output,
                 warning,
+                warnings,
                 remarks,
             })
         })
@@ -364,6 +378,8 @@ pub(super) struct Reply {
     pub output: Zeroizing<Vec<u8>>,
     /// A line that this page does not know.
     pub warning: bool,
+    /// The headlines of mt that `remarks` does not say.
+    pub warnings: Vec<String>,
     pub remarks: Vec<&'static str>,
 }
 impl Reply {
