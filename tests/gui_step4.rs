@@ -403,8 +403,8 @@ fn publish_all_three_or_none_under_one_new_private_directory() {
 #[ignore = "requires the pinned public programs"]
 fn an_existing_name_is_never_replaced() {
     let f = Files::new(BATCH);
-    fs::write(f.target(), b"existing").unwrap();
     let mut h = issued(&f, "--in");
+    fs::write(f.target(), b"existing").unwrap();
     save_sheet(&mut h, &f.folder, DEST);
     save_if_enabled(&mut h);
     no_save(&h);
@@ -440,8 +440,8 @@ fn the_source_cannot_be_the_output() {
 #[ignore = "requires the pinned public programs"]
 fn output_link_is_never_followed() {
     let f = Files::new(BATCH);
-    symlink(&f.input, f.target()).unwrap();
     let mut h = issued(&f, "--in");
+    symlink(&f.input, f.target()).unwrap();
     save_sheet(&mut h, &f.folder, DEST);
     save_if_enabled(&mut h);
     no_save(&h);
