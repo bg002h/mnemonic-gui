@@ -254,7 +254,13 @@ jobs:
           MT_BIN: mt
           ME_BIN: me
           MR_BIN: mr
-        run: cargo nextest run --workspace --no-fail-fast
+        # T7 uses the same echo helper in both steps. T10 and the schema
+        # mirror also ran above. Keep T2 and T3' here against the binaries
+        # built from source on PATH as well as the pinned releases above.
+        run: >-
+          cargo nextest run --workspace --no-fail-fast
+          -E 'not (binary(=secret_channels_t7) |
+          (binary(=all) & (test(/^secret_channels_t10::/) | test(/^schema_mirror::/))))'
 
       - name: disk-after-full-suite
         if: always()
