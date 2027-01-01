@@ -9,9 +9,9 @@
      {
       "source": 0,
       "key": "mnemonic addresses --from phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      },
      {
       "source": 1,
@@ -162,6 +162,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -265,6 +300,41 @@
     "source": 1,
     "content": "@envOTHER",
     "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
    }
   ],
   "dash": [
@@ -286,7 +356,7 @@
     "source": 1,
     "value": "-lead  ",
     "oracle": true,
-    "linux": 0,
+    "linux": 8,
     "linux_eq_oracle": true
    }
   ],
@@ -308,7 +378,7 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "0  bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv",
@@ -401,7 +471,7 @@
      "suffix",
      "  "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "0  bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv",
@@ -438,7 +508,7 @@
      "suffix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "0  bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv",
@@ -451,7 +521,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -464,7 +534,7 @@
      "prefix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "0  bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv",
@@ -477,7 +547,7 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "0  bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv",
@@ -490,7 +560,7 @@
      "prefix",
      " "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "0  bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv",
@@ -503,7 +573,7 @@
      "prefix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "0  bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv",
@@ -621,8 +691,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "0  bc1qqul54nnz3ae38947p56n67y827mvf0u654xg2a",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -634,8 +704,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "0  bc1qjwnkedmrhlptdejx64yqjncgs73r8fn4vrhjas",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -647,8 +717,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "0  bc1qqul54nnz3ae38947p56n67y827mvf0u654xg2a",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -660,8 +730,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "0  bc1q7p7xvhntdlcamjrhz2vgvs2mwpmrudvmnlztsy",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -673,8 +743,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "0  bc1q7p7xvhntdlcamjrhz2vgvs2mwpmrudvmnlztsy",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -686,8 +756,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "0  bc1qm05s783nuu0euz8qte62xdfp3346ymhfxkky3w",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -699,8 +769,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "0  bc1q3ehz4dw87fh6j20m46eycchvvtqwhwty9y7yek",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -712,8 +782,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "0  bc1qgvadvjueqam47v6wl3lsjsarsct559urz6u7n5",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -725,8 +795,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "0  bc1qmlgdulln89kaqwqftpzy2888jhxtyzerexte2f",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -738,8 +808,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "0  bc1qzp0dskvynxr8urtgrcv97re8nwas3d3855que0",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    }
@@ -755,9 +825,9 @@
      {
       "source": 0,
       "key": "mnemonic restore --from phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      },
      {
       "source": 1,
@@ -908,6 +978,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -1011,6 +1116,41 @@
     "source": 1,
     "content": "@envOTHER",
     "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
    }
   ],
   "dash": [
@@ -1054,7 +1194,7 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "master fingerprint: 45fbfbe6  (passphrase: applied)",
@@ -1147,7 +1287,7 @@
      "suffix",
      "  "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "master fingerprint: 45fbfbe6  (passphrase: applied)",
@@ -1184,7 +1324,7 @@
      "suffix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "master fingerprint: 45fbfbe6  (passphrase: applied)",
@@ -1197,7 +1337,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -1210,7 +1350,7 @@
      "prefix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "master fingerprint: 45fbfbe6  (passphrase: applied)",
@@ -1223,7 +1363,7 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "master fingerprint: 45fbfbe6  (passphrase: applied)",
@@ -1236,7 +1376,7 @@
      "prefix",
      " "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "master fingerprint: 45fbfbe6  (passphrase: applied)",
@@ -1249,7 +1389,7 @@
      "prefix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "master fingerprint: 45fbfbe6  (passphrase: applied)",
@@ -1368,7 +1508,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "master fingerprint: 220717b3  (passphrase: applied)",
+    "effect": "master fingerprint: 45fbfbe6  (passphrase: applied)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -1381,7 +1521,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "master fingerprint: ce254881  (passphrase: applied)",
+    "effect": "master fingerprint: 45fbfbe6  (passphrase: applied)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -1394,7 +1534,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "master fingerprint: 220717b3  (passphrase: applied)",
+    "effect": "master fingerprint: 45fbfbe6  (passphrase: applied)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -1407,7 +1547,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "master fingerprint: 0e8cea48  (passphrase: applied)",
+    "effect": "master fingerprint: 45fbfbe6  (passphrase: applied)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -1420,7 +1560,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "master fingerprint: 0e8cea48  (passphrase: applied)",
+    "effect": "master fingerprint: 45fbfbe6  (passphrase: applied)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -1472,7 +1612,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "master fingerprint: 27257a8a  (passphrase: applied)",
+    "effect": "master fingerprint: 45fbfbe6  (passphrase: applied)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -1485,7 +1625,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "master fingerprint: c0f67c66  (passphrase: applied)",
+    "effect": "master fingerprint: 45fbfbe6  (passphrase: applied)",
     "eq_oracle": true,
     "no_oracle": false
    }
@@ -1501,9 +1641,9 @@
      {
       "source": 0,
       "key": "mnemonic restore --from ms1=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      },
      {
       "source": 1,
@@ -1654,6 +1794,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -1757,6 +1932,41 @@
     "source": 1,
     "content": "@envOTHER",
     "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
    }
   ],
   "dash": [
@@ -1800,7 +2010,7 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "master fingerprint: 45fbfbe6  (passphrase: applied)",
@@ -1893,7 +2103,7 @@
      "suffix",
      "  "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "master fingerprint: 45fbfbe6  (passphrase: applied)",
@@ -1930,7 +2140,7 @@
      "suffix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "master fingerprint: 45fbfbe6  (passphrase: applied)",
@@ -1943,7 +2153,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -1956,7 +2166,7 @@
      "prefix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "master fingerprint: 45fbfbe6  (passphrase: applied)",
@@ -1969,7 +2179,7 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "master fingerprint: 45fbfbe6  (passphrase: applied)",
@@ -1982,7 +2192,7 @@
      "prefix",
      " "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "master fingerprint: 45fbfbe6  (passphrase: applied)",
@@ -1995,7 +2205,7 @@
      "prefix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "master fingerprint: 45fbfbe6  (passphrase: applied)",
@@ -2114,7 +2324,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "master fingerprint: 220717b3  (passphrase: applied)",
+    "effect": "master fingerprint: 45fbfbe6  (passphrase: applied)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -2127,7 +2337,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "master fingerprint: ce254881  (passphrase: applied)",
+    "effect": "master fingerprint: 45fbfbe6  (passphrase: applied)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -2140,7 +2350,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "master fingerprint: 220717b3  (passphrase: applied)",
+    "effect": "master fingerprint: 45fbfbe6  (passphrase: applied)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -2153,7 +2363,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "master fingerprint: 0e8cea48  (passphrase: applied)",
+    "effect": "master fingerprint: 45fbfbe6  (passphrase: applied)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -2166,7 +2376,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "master fingerprint: 0e8cea48  (passphrase: applied)",
+    "effect": "master fingerprint: 45fbfbe6  (passphrase: applied)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -2218,7 +2428,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "master fingerprint: 27257a8a  (passphrase: applied)",
+    "effect": "master fingerprint: 45fbfbe6  (passphrase: applied)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -2231,7 +2441,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "master fingerprint: c0f67c66  (passphrase: applied)",
+    "effect": "master fingerprint: 45fbfbe6  (passphrase: applied)",
     "eq_oracle": true,
     "no_oracle": false
    }
@@ -2247,9 +2457,9 @@
      {
       "source": 0,
       "key": "mnemonic derive-child --from phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      },
      {
       "source": 1,
@@ -2400,6 +2610,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -2503,6 +2748,41 @@
     "source": 1,
     "content": "@envOTHER",
     "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
    }
   ],
   "dash": [
@@ -2524,7 +2804,7 @@
     "source": 1,
     "value": "-lead  ",
     "oracle": true,
-    "linux": 0,
+    "linux": 8,
     "linux_eq_oracle": true
    }
   ],
@@ -2546,7 +2826,7 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "target biology midnight canal glass common include trophy glimpse north castle dove",
@@ -2639,7 +2919,7 @@
      "suffix",
      "  "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "target biology midnight canal glass common include trophy glimpse north castle dove",
@@ -2676,7 +2956,7 @@
      "suffix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "target biology midnight canal glass common include trophy glimpse north castle dove",
@@ -2689,7 +2969,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -2702,7 +2982,7 @@
      "prefix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "target biology midnight canal glass common include trophy glimpse north castle dove",
@@ -2715,7 +2995,7 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "target biology midnight canal glass common include trophy glimpse north castle dove",
@@ -2728,7 +3008,7 @@
      "prefix",
      " "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "target biology midnight canal glass common include trophy glimpse north castle dove",
@@ -2741,7 +3021,7 @@
      "prefix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "target biology midnight canal glass common include trophy glimpse north castle dove",
@@ -2859,8 +3139,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "must shop limit screen cereal depend scare sweet hub ridge eagle cement",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -2872,8 +3152,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "scare denial bronze labor enact dry item sense minimum thought label theory",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -2885,8 +3165,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "must shop limit screen cereal depend scare sweet hub ridge eagle cement",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -2898,8 +3178,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "oppose arrest minimum craft liar apart worry tortoise spatial brand spider margin",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -2911,8 +3191,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "oppose arrest minimum craft liar apart worry tortoise spatial brand spider margin",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -2924,8 +3204,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "regret annual unusual bicycle river parade foam right chimney erase coconut stairs",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -2937,8 +3217,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "caution canoe draw valid vacuum west inmate pig when raccoon expire sand",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -2950,8 +3230,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "often fragile push you two identify salad come oppose van sorry just",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -2963,8 +3243,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "sustain burden connect kitten width stuff science travel magnet spring lens fancy",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -2976,8 +3256,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "history endorse catch talent season basket resemble change winter upset hazard seed",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    }
@@ -3000,9 +3280,9 @@
      {
       "source": 1,
       "key": "mnemonic bundle --slot @N.phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      }
     ]
    },
@@ -3036,7 +3316,7 @@
   "t1_problems": [],
   "base_exit": 0,
   "plan_exit": 0,
-  "base_effect": "mk1qpd2y2pqqsqk4z99gdzlh7lxqvzg3vs7vs57ls3u2nlnjvzn90ffnjpcsauf2eggmpdquu02l9k7dpjhxhs3yaa",
+  "base_effect": "# ms1 (entropy, BCH-checksummed)",
   "equal": true,
   "plan_err": "",
   "nc1": [
@@ -3146,6 +3426,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -3249,6 +3564,41 @@
     "source": 1,
     "content": "@envOTHER",
     "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
    }
   ],
   "dash": [
@@ -3270,7 +3620,7 @@
     "source": 0,
     "value": "-lead  ",
     "oracle": true,
-    "linux": 0,
+    "linux": 8,
     "linux_eq_oracle": true
    }
   ],
@@ -3295,7 +3645,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "mk1qpd2y2pqqsqk4z99gdzlh7lxqvzg3vs7vs57ls3u2nlnjvzn90ffnjpcsauf2eggmpdquu02l9k7dpjhxhs3yaa",
+    "effect": "# ms1 (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -3308,7 +3658,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "mk1qpd2y2pqqsqk4z99gdzlh7lxqvzg3vs7vs57ls3u2nlnjvzn90ffnjpcsauf2eggmpdquu02l9k7dpjhxhs3yaa",
+    "effect": "# ms1 (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -3321,7 +3671,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "mk1qpd2y2pqqsqk4z99gdzlh7lxqvzg3vs7vs57ls3u2nlnjvzn90ffnjpcsauf2eggmpdquu02l9k7dpjhxhs3yaa",
+    "effect": "# ms1 (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -3397,8 +3747,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "mk1qplmvxpqqsqlakrzkc3qw9anqvzg3vs7delyv04s2dzqjutxdj3e96us8j377uuyhg308wv3hmwld46yn0jzq8p",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -3410,8 +3760,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "mk1qpz25wpqqsq3928p8m8z2jypqvzg3vs7rfkwckwgqvqfhc25skpw48lknecy8tg9n9gy72p35kzvm06rsguxdn2",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -3423,8 +3773,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "mk1qplmvxpqqsqlakrzkc3qw9anqvzg3vs7delyv04s2dzqjutxdj3e96us8j377uuyhg308wv3hmwld46yn0jzq8p",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -3436,8 +3786,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "mk1qp4nrypqqsq6e3j0qg8ge6jgqvzg3vs7zkjljpvqw8336gmpz3u59c8z7jcftvug8ezxgcgkyy044vycsyrahky",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -3449,8 +3799,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "mk1qp4nrypqqsq6e3j0qg8ge6jgqvzg3vs7zkjljpvqw8336gmpz3u59c8z7jcftvug8ezxgcgkyy044vycsyrahky",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -3462,8 +3812,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "mk1qpuvpnpqqsq7xqe53thvlgd8qvzg3vs7szatcu0fnwsye5jcgjvk8pprq4zx5jgsme8ef3uh32ys7hlvaaypchx",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -3475,8 +3825,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "mk1qpl8hwpqqsqlnmhd8ca7rhv2qvzg3vs79crgc6g40naehkk3rc3wjjav5hqu8u23mygwft7wwhqtz9w4vtu5hpw",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -3488,8 +3838,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "mk1qp6j2kpqqsqaf9t9zq2ny0gsqvzg3vs7yux86qa0dwdwq830j5jyrp9msfq4wsjq0ggs56jsvtam2uu5akdt7gq",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -3501,8 +3851,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "mk1qpu38wpqqsq7gnhwvqnj2752qvzg3vs7027j9080vsxxpzr5ygy3dv4mplse9562j66cw83eukpxakzreucmhhg",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -3514,8 +3864,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "mk1qptrnvpqqsq43ekzrlq0vlrxqvzg3vs7xngzwjeyajg5wcndm808razh7dsv982wln0g409c0ufyy9pj4lw3q7v",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -3525,10 +3875,10 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "mk1qpd2y2pqqsqk4z99gdzlh7lxqvzg3vs7vs57ls3u2nlnjvzn90ffnjpcsauf2eggmpdquu02l9k7dpjhxhs3yaa",
+    "effect": "# ms1 (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -3618,10 +3968,10 @@
      "suffix",
      "  "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "mk1qpd2y2pqqsqk4z99gdzlh7lxqvzg3vs7vs57ls3u2nlnjvzn90ffnjpcsauf2eggmpdquu02l9k7dpjhxhs3yaa",
+    "effect": "# ms1 (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -3655,10 +4005,10 @@
      "suffix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "mk1qpd2y2pqqsqk4z99gdzlh7lxqvzg3vs7vs57ls3u2nlnjvzn90ffnjpcsauf2eggmpdquu02l9k7dpjhxhs3yaa",
+    "effect": "# ms1 (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -3668,7 +4018,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -3681,10 +4031,10 @@
      "prefix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "mk1qpd2y2pqqsqk4z99gdzlh7lxqvzg3vs7vs57ls3u2nlnjvzn90ffnjpcsauf2eggmpdquu02l9k7dpjhxhs3yaa",
+    "effect": "# ms1 (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -3694,10 +4044,10 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "mk1qpd2y2pqqsqk4z99gdzlh7lxqvzg3vs7vs57ls3u2nlnjvzn90ffnjpcsauf2eggmpdquu02l9k7dpjhxhs3yaa",
+    "effect": "# ms1 (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -3707,10 +4057,10 @@
      "prefix",
      " "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "mk1qpd2y2pqqsqk4z99gdzlh7lxqvzg3vs7vs57ls3u2nlnjvzn90ffnjpcsauf2eggmpdquu02l9k7dpjhxhs3yaa",
+    "effect": "# ms1 (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -3720,10 +4070,10 @@
      "prefix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "mk1qpd2y2pqqsqk4z99gdzlh7lxqvzg3vs7vs57ls3u2nlnjvzn90ffnjpcsauf2eggmpdquu02l9k7dpjhxhs3yaa",
+    "effect": "# ms1 (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    }
@@ -3745,9 +4095,9 @@
      {
       "source": 1,
       "key": "mnemonic bundle --slot @N.phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      }
     ]
    },
@@ -3780,7 +4130,7 @@
   "t1_problems": [],
   "base_exit": 4,
   "plan_exit": 4,
-  "base_effect": "mk1qpm6gzpqqspdayp9s00fqfvrw0za5zs8qjyty8kskx54hpzzjwjpds9j69su6hyzpkdq32t74e44wnhpg9dj4y5",
+  "base_effect": "# ms1[0] (entropy, BCH-checksummed)",
   "equal": true,
   "plan_err": "",
   "nc1": [
@@ -3890,6 +4240,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -3992,6 +4377,41 @@
    {
     "source": 1,
     "content": "@envOTHER",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
     "linux": "value-looks-like-a-channel"
    }
   ],
@@ -4017,7 +4437,7 @@
     "channel": "DashValue",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpm6gzpqqspdayp9s00fqfvrw0za5zs8qjyty8kskx54hpzzjwjpds9j69su6hyzpkdq32t74e44wnhpg9dj4y5",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -4110,7 +4530,7 @@
     "channel": "DashValue",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpm6gzpqqspdayp9s00fqfvrw0za5zs8qjyty8kskx54hpzzjwjpds9j69su6hyzpkdq32t74e44wnhpg9dj4y5",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -4147,7 +4567,7 @@
     "channel": "DashValue",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpm6gzpqqspdayp9s00fqfvrw0za5zs8qjyty8kskx54hpzzjwjpds9j69su6hyzpkdq32t74e44wnhpg9dj4y5",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -4173,7 +4593,7 @@
     "channel": "DashValue",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpm6gzpqqspdayp9s00fqfvrw0za5zs8qjyty8kskx54hpzzjwjpds9j69su6hyzpkdq32t74e44wnhpg9dj4y5",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -4186,7 +4606,7 @@
     "channel": "DashValue",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpm6gzpqqspdayp9s00fqfvrw0za5zs8qjyty8kskx54hpzzjwjpds9j69su6hyzpkdq32t74e44wnhpg9dj4y5",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -4199,7 +4619,7 @@
     "channel": "DashValue",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpm6gzpqqspdayp9s00fqfvrw0za5zs8qjyty8kskx54hpzzjwjpds9j69su6hyzpkdq32t74e44wnhpg9dj4y5",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -4212,7 +4632,7 @@
     "channel": "DashValue",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpm6gzpqqspdayp9s00fqfvrw0za5zs8qjyty8kskx54hpzzjwjpds9j69su6hyzpkdq32t74e44wnhpg9dj4y5",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -4222,10 +4642,10 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpm6gzpqqspdayp9s00fqfvrw0za5zs8qjyty8kskx54hpzzjwjpds9j69su6hyzpkdq32t74e44wnhpg9dj4y5",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -4315,10 +4735,10 @@
      "suffix",
      "  "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpm6gzpqqspdayp9s00fqfvrw0za5zs8qjyty8kskx54hpzzjwjpds9j69su6hyzpkdq32t74e44wnhpg9dj4y5",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -4352,10 +4772,10 @@
      "suffix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpm6gzpqqspdayp9s00fqfvrw0za5zs8qjyty8kskx54hpzzjwjpds9j69su6hyzpkdq32t74e44wnhpg9dj4y5",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -4365,7 +4785,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -4378,10 +4798,10 @@
      "prefix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpm6gzpqqspdayp9s00fqfvrw0za5zs8qjyty8kskx54hpzzjwjpds9j69su6hyzpkdq32t74e44wnhpg9dj4y5",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -4391,10 +4811,10 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpm6gzpqqspdayp9s00fqfvrw0za5zs8qjyty8kskx54hpzzjwjpds9j69su6hyzpkdq32t74e44wnhpg9dj4y5",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -4404,10 +4824,10 @@
      "prefix",
      " "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpm6gzpqqspdayp9s00fqfvrw0za5zs8qjyty8kskx54hpzzjwjpds9j69su6hyzpkdq32t74e44wnhpg9dj4y5",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -4417,10 +4837,10 @@
      "prefix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpm6gzpqqspdayp9s00fqfvrw0za5zs8qjyty8kskx54hpzzjwjpds9j69su6hyzpkdq32t74e44wnhpg9dj4y5",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    }
@@ -4443,16 +4863,16 @@
      {
       "source": 1,
       "key": "mnemonic bundle --slot @N.phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      },
      {
       "source": 2,
       "key": "mnemonic bundle --slot @N.ms1=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S2"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 4
      }
     ]
    },
@@ -4493,7 +4913,7 @@
   "t1_problems": [],
   "base_exit": 4,
   "plan_exit": 4,
-  "base_effect": "mk1qpgaqcpqqspywsvg03r5rzrughalhes8qjyty83nr0wscquatny8cq3ctkcnc7w7lklfeq66dhl2ml4aacj89mq",
+  "base_effect": "# ms1[0] (entropy, BCH-checksummed)",
   "equal": true,
   "plan_err": "",
   "nc1": [
@@ -4603,6 +5023,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -4708,6 +5163,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 2,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -4810,6 +5300,41 @@
    {
     "source": 2,
     "content": "@envOTHER",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 2,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 2,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 2,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 2,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 2,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 2,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 2,
+    "content": "@fd:",
     "linux": "value-looks-like-a-channel"
    }
   ],
@@ -4832,7 +5357,7 @@
     "source": 0,
     "value": "-lead  ",
     "oracle": true,
-    "linux": 4,
+    "linux": 8,
     "linux_eq_oracle": true
    }
   ],
@@ -4875,7 +5400,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpgaqcpqqspywsvg03r5rzrughalhes8qjyty83nr0wscquatny8cq3ctkcnc7w7lklfeq66dhl2ml4aacj89mq",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -4888,7 +5413,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpgaqcpqqspywsvg03r5rzrughalhes8qjyty83nr0wscquatny8cq3ctkcnc7w7lklfeq66dhl2ml4aacj89mq",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -4901,7 +5426,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpgaqcpqqspywsvg03r5rzrughalhes8qjyty83nr0wscquatny8cq3ctkcnc7w7lklfeq66dhl2ml4aacj89mq",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -4977,8 +5502,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 4,
-    "effect": "mk1qpal20pqqspwl48anmhaflv7ygr30vc8qjyty8sd0p6dcpcldwzere3p6tld8mlck2hk9thad8st9wgqy6kals5",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -4990,8 +5515,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 4,
-    "effect": "mk1qpxqtmpqqsprq9aj5ucp0v48ecj53qg8qjyty85c7w79l6ymxsfyls5dwrhdlpeardfchuql3tj5tx2cj2lssgw",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -5003,8 +5528,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 4,
-    "effect": "mk1qpal20pqqspwl48anmhaflv7ygr30vc8qjyty8sd0p6dcpcldwzere3p6tld8mlck2hk9thad8st9wgqy6kals5",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -5016,8 +5541,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 4,
-    "effect": "mk1qpnjw7pqqspfe80f4jwfm6dvp6xw5jq8qjyty8ne6fpl7z8lpasn6rw4ycr9vttrdggs92xcr2tnd69u6e0qeck",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -5029,8 +5554,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 4,
-    "effect": "mk1qpnjw7pqqspfe80f4jwfm6dvp6xw5jq8qjyty8ne6fpl7z8lpasn6rw4ycr9vttrdggs92xcr2tnd69u6e0qeck",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -5042,8 +5567,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 4,
-    "effect": "mk1qpxvrhpqqsprxpmkh5eswa4aam86rfc8qjyty8h95xnwfzzzet6dkfsw7ugv3g5x4kdmues907rwg4f82rmeap6",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -5055,8 +5580,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 4,
-    "effect": "mk1qps20zpqqspg983gnwpfu2ym80samzs8qjyty84lenuypkufkrkj5apypwrlvs8rwpmk4j074ahjftyljt5xt8j",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -5068,8 +5593,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 4,
-    "effect": "mk1qpz2rdpqqspp9pk6dcfgdknwz5er6yq8qjyty85tqk7wph3kjhu0vj6yrjarfp3gr27zchpaj6ejqh5vhz8ym75",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -5081,8 +5606,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 4,
-    "effect": "mk1qp44cnpqqsp26ufuajkhz08vyujh4zs8qjyty839877r6f0vek6n9rfff6725lcqqvl74ya8as2gp99xkqfwjmd",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -5094,8 +5619,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 4,
-    "effect": "mk1qpaprqpqqspws3s2z85yvzs3crm8ces8qjyty8ss4up3jdppkv6ren49nv2e9pxxu9sghkr9nxe46s8e4g58jcc",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -5105,10 +5630,10 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpgaqcpqqspywsvg03r5rzrughalhes8qjyty83nr0wscquatny8cq3ctkcnc7w7lklfeq66dhl2ml4aacj89mq",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -5198,10 +5723,10 @@
      "suffix",
      "  "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpgaqcpqqspywsvg03r5rzrughalhes8qjyty83nr0wscquatny8cq3ctkcnc7w7lklfeq66dhl2ml4aacj89mq",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -5235,10 +5760,10 @@
      "suffix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpgaqcpqqspywsvg03r5rzrughalhes8qjyty83nr0wscquatny8cq3ctkcnc7w7lklfeq66dhl2ml4aacj89mq",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -5248,7 +5773,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -5261,10 +5786,10 @@
      "prefix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpgaqcpqqspywsvg03r5rzrughalhes8qjyty83nr0wscquatny8cq3ctkcnc7w7lklfeq66dhl2ml4aacj89mq",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -5274,10 +5799,10 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpgaqcpqqspywsvg03r5rzrughalhes8qjyty83nr0wscquatny8cq3ctkcnc7w7lklfeq66dhl2ml4aacj89mq",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -5287,10 +5812,10 @@
      "prefix",
      " "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpgaqcpqqspywsvg03r5rzrughalhes8qjyty83nr0wscquatny8cq3ctkcnc7w7lklfeq66dhl2ml4aacj89mq",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -5300,10 +5825,10 @@
      "prefix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpgaqcpqqspywsvg03r5rzrughalhes8qjyty83nr0wscquatny8cq3ctkcnc7w7lklfeq66dhl2ml4aacj89mq",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -5313,10 +5838,10 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpgaqcpqqspywsvg03r5rzrughalhes8qjyty83nr0wscquatny8cq3ctkcnc7w7lklfeq66dhl2ml4aacj89mq",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -5406,10 +5931,10 @@
      "suffix",
      "  "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpgaqcpqqspywsvg03r5rzrughalhes8qjyty83nr0wscquatny8cq3ctkcnc7w7lklfeq66dhl2ml4aacj89mq",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -5443,10 +5968,10 @@
      "suffix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpgaqcpqqspywsvg03r5rzrughalhes8qjyty83nr0wscquatny8cq3ctkcnc7w7lklfeq66dhl2ml4aacj89mq",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -5456,7 +5981,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -5469,10 +5994,10 @@
      "prefix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpgaqcpqqspywsvg03r5rzrughalhes8qjyty83nr0wscquatny8cq3ctkcnc7w7lklfeq66dhl2ml4aacj89mq",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -5482,10 +6007,10 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpgaqcpqqspywsvg03r5rzrughalhes8qjyty83nr0wscquatny8cq3ctkcnc7w7lklfeq66dhl2ml4aacj89mq",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -5495,10 +6020,10 @@
      "prefix",
      " "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpgaqcpqqspywsvg03r5rzrughalhes8qjyty83nr0wscquatny8cq3ctkcnc7w7lklfeq66dhl2ml4aacj89mq",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -5508,10 +6033,10 @@
      "prefix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
-    "effect": "mk1qpgaqcpqqspywsvg03r5rzrughalhes8qjyty83nr0wscquatny8cq3ctkcnc7w7lklfeq66dhl2ml4aacj89mq",
+    "effect": "# ms1[0] (entropy, BCH-checksummed)",
     "eq_oracle": true,
     "no_oracle": false
    }
@@ -5527,9 +6052,9 @@
      {
       "source": 0,
       "key": "mnemonic convert --from phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      },
      {
       "source": 1,
@@ -5680,6 +6205,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -5783,6 +6343,41 @@
     "source": 1,
     "content": "@envOTHER",
     "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
    }
   ],
   "dash": [
@@ -5804,7 +6399,7 @@
     "source": 1,
     "value": "-lead  ",
     "oracle": true,
-    "linux": 0,
+    "linux": 8,
     "linux_eq_oracle": true
    }
   ],
@@ -5826,7 +6421,7 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "xpub: xpub6CPUCVp94gpNs3bS1eGiwSWwZMLNmfr2Uo1t5v8YtY4XVoxhUraBH7sRyVfgwSNCxRVpX1bDREtc5Kri",
@@ -5919,7 +6514,7 @@
      "suffix",
      "  "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "xpub: xpub6CPUCVp94gpNs3bS1eGiwSWwZMLNmfr2Uo1t5v8YtY4XVoxhUraBH7sRyVfgwSNCxRVpX1bDREtc5Kri",
@@ -5956,7 +6551,7 @@
      "suffix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "xpub: xpub6CPUCVp94gpNs3bS1eGiwSWwZMLNmfr2Uo1t5v8YtY4XVoxhUraBH7sRyVfgwSNCxRVpX1bDREtc5Kri",
@@ -5969,7 +6564,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -5982,7 +6577,7 @@
      "prefix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "xpub: xpub6CPUCVp94gpNs3bS1eGiwSWwZMLNmfr2Uo1t5v8YtY4XVoxhUraBH7sRyVfgwSNCxRVpX1bDREtc5Kri",
@@ -5995,7 +6590,7 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "xpub: xpub6CPUCVp94gpNs3bS1eGiwSWwZMLNmfr2Uo1t5v8YtY4XVoxhUraBH7sRyVfgwSNCxRVpX1bDREtc5Kri",
@@ -6008,7 +6603,7 @@
      "prefix",
      " "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "xpub: xpub6CPUCVp94gpNs3bS1eGiwSWwZMLNmfr2Uo1t5v8YtY4XVoxhUraBH7sRyVfgwSNCxRVpX1bDREtc5Kri",
@@ -6021,7 +6616,7 @@
      "prefix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "xpub: xpub6CPUCVp94gpNs3bS1eGiwSWwZMLNmfr2Uo1t5v8YtY4XVoxhUraBH7sRyVfgwSNCxRVpX1bDREtc5Kri",
@@ -6139,8 +6734,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "xpub: xpub6CTsc3Qb2MvBa1NXzfNhjFW9ebH58qzZL6B4dnVGUYTJqk9e8n6wmjms68BDcxowsnfrnXX6xTXcUBJJ",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -6152,8 +6747,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "xpub: xpub6Br2wiyXkDHyN2SwdxWWsgVB3E6DDjCqCfsCbxPf7xn7nVLceJk6HL6HbkY2PSjVeCdRxpU9dVzwAgDX",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -6165,8 +6760,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "xpub: xpub6CTsc3Qb2MvBa1NXzfNhjFW9ebH58qzZL6B4dnVGUYTJqk9e8n6wmjms68BDcxowsnfrnXX6xTXcUBJJ",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -6178,8 +6773,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "xpub: xpub6BozpmkWJx8Y95Ufh7HwLLCmtVdrCgbAjhieraMY7ZeBnoK6PHHd7gdRVAvZmGq64kAHAysU8KV4RsSK",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -6191,8 +6786,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "xpub: xpub6BozpmkWJx8Y95Ufh7HwLLCmtVdrCgbAjhieraMY7ZeBnoK6PHHd7gdRVAvZmGq64kAHAysU8KV4RsSK",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -6204,8 +6799,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "xpub: xpub6CbeWheaLWg4fp2VsrXQaBh52MGawRuyp6s9dUBbTfe1gVNDkJgfZPkxNPxRDty1BzKyQ5BMwquLnSc9",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -6217,8 +6812,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "xpub: xpub6BzPaPm1CGLuEziL5Xw6NNxzZ3wyGqbt5UiMZskLbbPFV1Ti67tCfp2DTeWqR8QFb278i7JYh7pM7Z3d",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -6230,8 +6825,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "xpub: xpub6BwR4ueCTAraw9cXEMbEwSCfGS73CzyVrCPHHJ6zNTQLCD2N42BGNvh7odaGnDu7qxoS83m42So6BXNU",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -6243,8 +6838,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "xpub: xpub6CZ6PVYEkAtEts3Ue8sJQqDSZk227H2ipw4mMjupbtQhG9rxY6nkNFEqymieahQzinseuT7TvB81BmNP",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -6256,8 +6851,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "xpub: xpub6C3HQS4iYRFCpWxkrvYUTkgy8edqqQ2m5ZFiz5RMGDYrxjLrJ3q4HhDATjiqW7Tq5znnNQLELmJvbbMh",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    }
@@ -6273,9 +6868,9 @@
      {
       "source": 0,
       "key": "mnemonic convert --from wif=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      },
      {
       "source": 1,
@@ -6426,6 +7021,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -6529,6 +7159,41 @@
     "source": 1,
     "content": "@envOTHER",
     "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
    }
   ],
   "dash": [
@@ -6572,7 +7237,7 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "bip38: 6PYP8fdoVaE3ThLmEnYcGo3nJeBqd8PvB7CRvTz3TX5L9ojoPHKCg7QXG6",
@@ -6665,7 +7330,7 @@
      "suffix",
      "  "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -6702,7 +7367,7 @@
      "suffix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -6715,7 +7380,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -6728,7 +7393,7 @@
      "prefix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -6741,7 +7406,7 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -6754,7 +7419,7 @@
      "prefix",
      " "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -6767,7 +7432,7 @@
      "prefix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -7019,9 +7684,9 @@
      {
       "source": 0,
       "key": "mnemonic convert --from bip38=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      },
      {
       "source": 1,
@@ -7172,6 +7837,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -7275,6 +7975,41 @@
     "source": 1,
     "content": "@envOTHER",
     "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
    }
   ],
   "dash": [
@@ -7318,7 +8053,7 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "wif: KyZpNDKnfs94vbrwhJneDi77V6jF64PWPF8x5cdJb8ifgg2DUc9d",
@@ -7411,7 +8146,7 @@
      "suffix",
      "  "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -7448,7 +8183,7 @@
      "suffix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -7461,7 +8196,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -7474,7 +8209,7 @@
      "prefix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -7487,7 +8222,7 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -7500,7 +8235,7 @@
      "prefix",
      " "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -7513,7 +8248,7 @@
      "prefix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -7772,9 +8507,9 @@
      {
       "source": 1,
       "key": "mnemonic xpub-search path-of-xpub --passphrase",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      }
     ]
    },
@@ -7918,6 +8653,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -8020,6 +8790,41 @@
    {
     "source": 1,
     "content": "@envOTHER",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
     "linux": "value-looks-like-a-channel"
    }
   ],
@@ -8293,7 +9098,7 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
@@ -8306,7 +9111,7 @@
      "suffix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
@@ -8319,7 +9124,7 @@
      "suffix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
@@ -8396,10 +9201,10 @@
      "suffix",
      "  "
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "",
+    "exit": 0,
+    "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -8409,10 +9214,10 @@
      "suffix",
      " \n"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "",
+    "exit": 0,
+    "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -8422,10 +9227,10 @@
      "suffix",
      "  \r\n"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "",
+    "exit": 0,
+    "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -8435,10 +9240,10 @@
      "suffix",
      "\t\n"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "",
+    "exit": 0,
+    "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -8448,10 +9253,10 @@
      "suffix",
      "\t"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "",
+    "exit": 0,
+    "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -8461,7 +9266,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 1,
     "effect": "",
@@ -8474,7 +9279,7 @@
      "prefix",
      "\n"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 1,
     "effect": "",
@@ -8487,7 +9292,7 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 1,
     "effect": "",
@@ -8500,10 +9305,10 @@
      "prefix",
      " "
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "",
+    "exit": 0,
+    "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -8513,10 +9318,10 @@
      "prefix",
      "\t"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "",
+    "exit": 0,
+    "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
     "eq_oracle": true,
     "no_oracle": false
    }
@@ -8539,9 +9344,9 @@
      {
       "source": 1,
       "key": "mnemonic xpub-search path-of-xpub --passphrase",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      }
     ]
    },
@@ -8685,6 +9490,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -8788,6 +9628,41 @@
     "source": 1,
     "content": "@envOTHER",
     "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
    }
   ],
   "dash": [
@@ -8829,7 +9704,8 @@
     "source": 1,
     "value": "-lead  ",
     "oracle": true,
-    "linux": "two-stdin"
+    "linux": 1,
+    "linux_eq_oracle": true
    }
   ],
   "swaps": [
@@ -9023,7 +9899,7 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
@@ -9036,7 +9912,7 @@
      "suffix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
@@ -9049,7 +9925,7 @@
      "suffix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
@@ -9126,7 +10002,12 @@
      "suffix",
      "  "
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 0,
+    "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -9134,7 +10015,12 @@
      "suffix",
      " \n"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 0,
+    "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -9142,7 +10028,12 @@
      "suffix",
      "  \r\n"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 0,
+    "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -9150,7 +10041,12 @@
      "suffix",
      "\t\n"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 0,
+    "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -9158,7 +10054,12 @@
      "suffix",
      "\t"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 0,
+    "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -9166,7 +10067,12 @@
      "suffix",
      "\nX"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 1,
+    "effect": "",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -9174,7 +10080,12 @@
      "prefix",
      "\n"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 1,
+    "effect": "",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -9182,7 +10093,12 @@
      "prefix",
      "\r\n"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 1,
+    "effect": "",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -9190,7 +10106,12 @@
      "prefix",
      " "
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 0,
+    "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -9198,7 +10119,12 @@
      "prefix",
      "\t"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 0,
+    "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
+    "eq_oracle": true,
+    "no_oracle": false
    }
   ]
  },
@@ -9219,9 +10145,9 @@
      {
       "source": 1,
       "key": "mnemonic xpub-search passphrase-of-xpub --passphrase",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      }
     ]
    },
@@ -9365,6 +10291,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -9467,6 +10428,41 @@
    {
     "source": 1,
     "content": "@envOTHER",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
     "linux": "value-looks-like-a-channel"
    }
   ],
@@ -9740,7 +10736,7 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
@@ -9753,7 +10749,7 @@
      "suffix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
@@ -9766,7 +10762,7 @@
      "suffix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
@@ -9843,10 +10839,10 @@
      "suffix",
      "  "
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "",
+    "exit": 0,
+    "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -9856,10 +10852,10 @@
      "suffix",
      " \n"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "",
+    "exit": 0,
+    "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -9869,10 +10865,10 @@
      "suffix",
      "  \r\n"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "",
+    "exit": 0,
+    "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -9882,10 +10878,10 @@
      "suffix",
      "\t\n"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "",
+    "exit": 0,
+    "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -9895,10 +10891,10 @@
      "suffix",
      "\t"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "",
+    "exit": 0,
+    "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -9908,7 +10904,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 1,
     "effect": "",
@@ -9921,7 +10917,7 @@
      "prefix",
      "\n"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 1,
     "effect": "",
@@ -9934,7 +10930,7 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 1,
     "effect": "",
@@ -9947,10 +10943,10 @@
      "prefix",
      " "
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "",
+    "exit": 0,
+    "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -9960,10 +10956,10 @@
      "prefix",
      "\t"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "",
+    "exit": 0,
+    "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
     "eq_oracle": true,
     "no_oracle": false
    }
@@ -9986,9 +10982,9 @@
      {
       "source": 1,
       "key": "mnemonic xpub-search passphrase-of-xpub --passphrase",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      }
     ]
    },
@@ -10132,6 +11128,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -10235,6 +11266,41 @@
     "source": 1,
     "content": "@envOTHER",
     "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
    }
   ],
   "dash": [
@@ -10276,7 +11342,8 @@
     "source": 1,
     "value": "-lead  ",
     "oracle": true,
-    "linux": "two-stdin"
+    "linux": 1,
+    "linux_eq_oracle": true
    }
   ],
   "swaps": [
@@ -10470,7 +11537,7 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
@@ -10483,7 +11550,7 @@
      "suffix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
@@ -10496,7 +11563,7 @@
      "suffix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
@@ -10573,7 +11640,12 @@
      "suffix",
      "  "
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 0,
+    "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -10581,7 +11653,12 @@
      "suffix",
      " \n"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 0,
+    "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -10589,7 +11666,12 @@
      "suffix",
      "  \r\n"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 0,
+    "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -10597,7 +11679,12 @@
      "suffix",
      "\t\n"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 0,
+    "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -10605,7 +11692,12 @@
      "suffix",
      "\t"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 0,
+    "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -10613,7 +11705,12 @@
      "suffix",
      "\nX"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 1,
+    "effect": "",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -10621,7 +11718,12 @@
      "prefix",
      "\n"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 1,
+    "effect": "",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -10629,7 +11731,12 @@
      "prefix",
      "\r\n"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 1,
+    "effect": "",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -10637,7 +11744,12 @@
      "prefix",
      " "
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 0,
+    "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -10645,7 +11757,12 @@
      "prefix",
      "\t"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 0,
+    "effect": "match: m/84'/0'/0'  (template=bip84, account=0)",
+    "eq_oracle": true,
+    "no_oracle": false
    }
   ]
  },
@@ -10666,9 +11783,9 @@
      {
       "source": 1,
       "key": "mnemonic xpub-search account-of-descriptor --passphrase",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      }
     ]
    },
@@ -10812,6 +11929,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -10914,6 +12066,41 @@
    {
     "source": 1,
     "content": "@envOTHER",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
     "linux": "value-looks-like-a-channel"
    }
   ],
@@ -11187,7 +12374,7 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: cosigner @0  m/84'/0'/0'  (template=bip84, account=0)",
@@ -11200,7 +12387,7 @@
      "suffix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: cosigner @0  m/84'/0'/0'  (template=bip84, account=0)",
@@ -11213,7 +12400,7 @@
      "suffix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: cosigner @0  m/84'/0'/0'  (template=bip84, account=0)",
@@ -11290,10 +12477,10 @@
      "suffix",
      "  "
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "",
+    "exit": 0,
+    "effect": "match: cosigner @0  m/84'/0'/0'  (template=bip84, account=0)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -11303,10 +12490,10 @@
      "suffix",
      " \n"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "",
+    "exit": 0,
+    "effect": "match: cosigner @0  m/84'/0'/0'  (template=bip84, account=0)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -11316,10 +12503,10 @@
      "suffix",
      "  \r\n"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "",
+    "exit": 0,
+    "effect": "match: cosigner @0  m/84'/0'/0'  (template=bip84, account=0)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -11329,10 +12516,10 @@
      "suffix",
      "\t\n"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "",
+    "exit": 0,
+    "effect": "match: cosigner @0  m/84'/0'/0'  (template=bip84, account=0)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -11342,10 +12529,10 @@
      "suffix",
      "\t"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "",
+    "exit": 0,
+    "effect": "match: cosigner @0  m/84'/0'/0'  (template=bip84, account=0)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -11355,7 +12542,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 1,
     "effect": "",
@@ -11368,7 +12555,7 @@
      "prefix",
      "\n"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 1,
     "effect": "",
@@ -11381,7 +12568,7 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 1,
     "effect": "",
@@ -11394,10 +12581,10 @@
      "prefix",
      " "
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "",
+    "exit": 0,
+    "effect": "match: cosigner @0  m/84'/0'/0'  (template=bip84, account=0)",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -11407,10 +12594,10 @@
      "prefix",
      "\t"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "",
+    "exit": 0,
+    "effect": "match: cosigner @0  m/84'/0'/0'  (template=bip84, account=0)",
     "eq_oracle": true,
     "no_oracle": false
    }
@@ -11433,9 +12620,9 @@
      {
       "source": 1,
       "key": "mnemonic xpub-search account-of-descriptor --passphrase",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      }
     ]
    },
@@ -11579,6 +12766,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -11682,6 +12904,41 @@
     "source": 1,
     "content": "@envOTHER",
     "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
    }
   ],
   "dash": [
@@ -11723,7 +12980,8 @@
     "source": 1,
     "value": "-lead  ",
     "oracle": true,
-    "linux": "two-stdin"
+    "linux": 1,
+    "linux_eq_oracle": true
    }
   ],
   "swaps": [
@@ -11917,7 +13175,7 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: cosigner @0  m/84'/0'/0'  (template=bip84, account=0)",
@@ -11930,7 +13188,7 @@
      "suffix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: cosigner @0  m/84'/0'/0'  (template=bip84, account=0)",
@@ -11943,7 +13201,7 @@
      "suffix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: cosigner @0  m/84'/0'/0'  (template=bip84, account=0)",
@@ -12020,7 +13278,12 @@
      "suffix",
      "  "
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 0,
+    "effect": "match: cosigner @0  m/84'/0'/0'  (template=bip84, account=0)",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -12028,7 +13291,12 @@
      "suffix",
      " \n"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 0,
+    "effect": "match: cosigner @0  m/84'/0'/0'  (template=bip84, account=0)",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -12036,7 +13304,12 @@
      "suffix",
      "  \r\n"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 0,
+    "effect": "match: cosigner @0  m/84'/0'/0'  (template=bip84, account=0)",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -12044,7 +13317,12 @@
      "suffix",
      "\t\n"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 0,
+    "effect": "match: cosigner @0  m/84'/0'/0'  (template=bip84, account=0)",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -12052,7 +13330,12 @@
      "suffix",
      "\t"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 0,
+    "effect": "match: cosigner @0  m/84'/0'/0'  (template=bip84, account=0)",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -12060,7 +13343,12 @@
      "suffix",
      "\nX"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 1,
+    "effect": "",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -12068,7 +13356,12 @@
      "prefix",
      "\n"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 1,
+    "effect": "",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -12076,7 +13369,12 @@
      "prefix",
      "\r\n"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 1,
+    "effect": "",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -12084,7 +13382,12 @@
      "prefix",
      " "
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 0,
+    "effect": "match: cosigner @0  m/84'/0'/0'  (template=bip84, account=0)",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -12092,7 +13395,12 @@
      "prefix",
      "\t"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 0,
+    "effect": "match: cosigner @0  m/84'/0'/0'  (template=bip84, account=0)",
+    "eq_oracle": true,
+    "no_oracle": false
    }
   ]
  },
@@ -12113,9 +13421,9 @@
      {
       "source": 1,
       "key": "mnemonic xpub-search address-of-seed --passphrase",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      }
     ]
    },
@@ -12259,6 +13567,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -12361,6 +13704,41 @@
    {
     "source": 1,
     "content": "@envOTHER",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
     "linux": "value-looks-like-a-channel"
    }
   ],
@@ -12634,7 +14012,7 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv",
@@ -12647,7 +14025,7 @@
      "suffix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv",
@@ -12660,7 +14038,7 @@
      "suffix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv",
@@ -12737,10 +14115,10 @@
      "suffix",
      "  "
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "unmatched: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv (not found in the searched set)",
+    "exit": 0,
+    "effect": "match: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -12750,10 +14128,10 @@
      "suffix",
      " \n"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "unmatched: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv (not found in the searched set)",
+    "exit": 0,
+    "effect": "match: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -12763,10 +14141,10 @@
      "suffix",
      "  \r\n"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "unmatched: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv (not found in the searched set)",
+    "exit": 0,
+    "effect": "match: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -12776,10 +14154,10 @@
      "suffix",
      "\t\n"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "unmatched: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv (not found in the searched set)",
+    "exit": 0,
+    "effect": "match: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -12789,10 +14167,10 @@
      "suffix",
      "\t"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "unmatched: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv (not found in the searched set)",
+    "exit": 0,
+    "effect": "match: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -12802,7 +14180,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 1,
     "effect": "unmatched: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv (not found in the searched set)",
@@ -12815,7 +14193,7 @@
      "prefix",
      "\n"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 1,
     "effect": "unmatched: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv (not found in the searched set)",
@@ -12828,7 +14206,7 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 1,
     "effect": "unmatched: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv (not found in the searched set)",
@@ -12841,10 +14219,10 @@
      "prefix",
      " "
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "unmatched: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv (not found in the searched set)",
+    "exit": 0,
+    "effect": "match: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -12854,10 +14232,10 @@
      "prefix",
      "\t"
     ],
-    "channel": "StdinToggle",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "unmatched: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv (not found in the searched set)",
+    "exit": 0,
+    "effect": "match: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv",
     "eq_oracle": true,
     "no_oracle": false
    }
@@ -12880,9 +14258,9 @@
      {
       "source": 1,
       "key": "mnemonic xpub-search address-of-seed --passphrase",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      }
     ]
    },
@@ -13026,6 +14404,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -13129,6 +14542,41 @@
     "source": 1,
     "content": "@envOTHER",
     "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
    }
   ],
   "dash": [
@@ -13170,7 +14618,8 @@
     "source": 1,
     "value": "-lead  ",
     "oracle": true,
-    "linux": "two-stdin"
+    "linux": 1,
+    "linux_eq_oracle": true
    }
   ],
   "swaps": [
@@ -13364,7 +14813,7 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv",
@@ -13377,7 +14826,7 @@
      "suffix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv",
@@ -13390,7 +14839,7 @@
      "suffix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv",
@@ -13467,7 +14916,12 @@
      "suffix",
      "  "
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 0,
+    "effect": "match: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -13475,7 +14929,12 @@
      "suffix",
      " \n"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 0,
+    "effect": "match: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -13483,7 +14942,12 @@
      "suffix",
      "  \r\n"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 0,
+    "effect": "match: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -13491,7 +14955,12 @@
      "suffix",
      "\t\n"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 0,
+    "effect": "match: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -13499,7 +14968,12 @@
      "suffix",
      "\t"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 0,
+    "effect": "match: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -13507,7 +14981,12 @@
      "suffix",
      "\nX"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 1,
+    "effect": "unmatched: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv (not found in the searched set)",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -13515,7 +14994,12 @@
      "prefix",
      "\n"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 1,
+    "effect": "unmatched: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv (not found in the searched set)",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -13523,7 +15007,12 @@
      "prefix",
      "\r\n"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 1,
+    "effect": "unmatched: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv (not found in the searched set)",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -13531,7 +15020,12 @@
      "prefix",
      " "
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 0,
+    "effect": "match: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv",
+    "eq_oracle": true,
+    "no_oracle": false
    },
    {
     "source": 1,
@@ -13539,7 +15033,12 @@
      "prefix",
      "\t"
     ],
-    "refused": "two-stdin"
+    "channel": "FdRef",
+    "provenance": "$USER_SECRET",
+    "exit": 0,
+    "effect": "match: bc1qrm3qju2002wmwly8x2ee7ghdaunexsndwgedwv",
+    "eq_oracle": true,
+    "no_oracle": false
    }
   ]
  },
@@ -13559,9 +15058,9 @@
      {
       "source": 1,
       "key": "mnemonic xpub-search address-of-seed --from phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      }
     ]
    },
@@ -13704,6 +15203,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -13806,6 +15340,41 @@
    {
     "source": 1,
     "content": "@envOTHER",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
     "linux": "value-looks-like-a-channel"
    }
   ],
@@ -14036,7 +15605,7 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*))   script type: p2wsh",
@@ -14129,7 +15698,7 @@
      "suffix",
      "  "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*))   script type: p2wsh",
@@ -14166,7 +15735,7 @@
      "suffix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*))   script type: p2wsh",
@@ -14179,7 +15748,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -14192,7 +15761,7 @@
      "prefix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*))   script type: p2wsh",
@@ -14205,7 +15774,7 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*))   script type: p2wsh",
@@ -14218,7 +15787,7 @@
      "prefix",
      " "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*))   script type: p2wsh",
@@ -14231,7 +15800,7 @@
      "prefix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "match: wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*))   script type: p2wsh",
@@ -14257,9 +15826,8 @@
      {
       "source": 1,
       "key": "mnemonic silent-payment --secret",
-      "kind": "FileFlag",
+      "kind": "FdRef",
       "terminator": "\r\n",
-      "flag": "--secret-file",
       "fd": 3
      }
     ]
@@ -14277,16 +15845,16 @@
      {
       "source": 0,
       "key": "mnemonic silent-payment --passphrase",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "StdinToggle",
+      "terminator": "\r\n",
+      "flag": "--passphrase-stdin"
      },
      {
       "source": 1,
       "key": "mnemonic silent-payment --secret",
-      "kind": "StdinToggle",
-      "terminator": "\r\n",
-      "flag": "--secret-stdin"
+      "kind": "EnvRef",
+      "terminator": "",
+      "env": "MNEMONIC_GUI_S1"
      }
     ]
    }
@@ -14404,6 +15972,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -14507,6 +16110,41 @@
     "source": 1,
     "content": "@envOTHER",
     "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
    }
   ],
   "dash": [
@@ -14528,7 +16166,7 @@
     "source": 0,
     "value": "-lead  ",
     "oracle": true,
-    "linux": 0,
+    "linux": 8,
     "linux_eq_oracle": true
    },
    {
@@ -14676,8 +16314,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "address:      sp1qqdrcjvk6ncuk4uq5zpvum6x6mw9hm9t3yg6zvkekkur0uwzu0q57cq343pst9qftlngjdyve",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -14689,8 +16327,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "address:      sp1qq2320hth9a8zhlv7n3cg0cfzr06xq7ya8vfp06ujwlez9v6c0l9qqqe6kky8ghyywftaxhs5",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -14702,8 +16340,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "address:      sp1qqdrcjvk6ncuk4uq5zpvum6x6mw9hm9t3yg6zvkekkur0uwzu0q57cq343pst9qftlngjdyve",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -14715,8 +16353,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "address:      sp1qqgfk700n2r0xl09eser5wgtpqc5wtlf5mnevysfvfkw8yve9g3kgxqjcndgepa4dp0wrwle8",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -14728,8 +16366,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "address:      sp1qqgfk700n2r0xl09eser5wgtpqc5wtlf5mnevysfvfkw8yve9g3kgxqjcndgepa4dp0wrwle8",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -14741,8 +16379,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "address:      sp1qqgdkc3aqtmmy6nh8ay0sl3dfhrp89w07s8ghy2yt7hd697yk4lvfvq44suzyp3qle7xjy80c",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -14754,8 +16392,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "address:      sp1qqvyua85emcwxpauypcewzjxvjf0jj00glt876jl9ce3gxgts9pfdyq3fxspmgqcku7pntgmx",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -14767,8 +16405,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "address:      sp1qqw2p4fvnzzydhwj84vqntycnw6uhk7laztwh2fkuprvzpwcg97306q6jlvvk7vhf5xa2kpzs",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -14780,8 +16418,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "address:      sp1qqwjqzp87gf9vw9la440rcpj2ta7dm8vv43ap64hlex96m8wm9rzewqjyn7zm60w0juj878mf",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -14793,8 +16431,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "address:      sp1qq29tz75frcukmcmmumtcyun6uc9x9vcnnqnhc35ezd767jp6z7ehyq6wjdnvjtccdtxdcj6x",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -14804,7 +16442,7 @@
      "suffix",
      ""
     ],
-    "channel": "FileFlag",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "address:      sp1qq2d73kpx36h7r08gmawe6slzxkntu2tw0as7pkqe0hvv3k38mkvckqsp6dmrwxvd6mumfqj9",
@@ -14897,7 +16535,7 @@
      "suffix",
      "  "
     ],
-    "channel": "FileFlag",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "address:      sp1qq2d73kpx36h7r08gmawe6slzxkntu2tw0as7pkqe0hvv3k38mkvckqsp6dmrwxvd6mumfqj9",
@@ -14934,7 +16572,7 @@
      "suffix",
      "\t"
     ],
-    "channel": "FileFlag",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "address:      sp1qq2d73kpx36h7r08gmawe6slzxkntu2tw0as7pkqe0hvv3k38mkvckqsp6dmrwxvd6mumfqj9",
@@ -14947,7 +16585,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "FileFlag",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -14960,7 +16598,7 @@
      "prefix",
      "\n"
     ],
-    "channel": "FileFlag",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "address:      sp1qq2d73kpx36h7r08gmawe6slzxkntu2tw0as7pkqe0hvv3k38mkvckqsp6dmrwxvd6mumfqj9",
@@ -14973,7 +16611,7 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "FileFlag",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "address:      sp1qq2d73kpx36h7r08gmawe6slzxkntu2tw0as7pkqe0hvv3k38mkvckqsp6dmrwxvd6mumfqj9",
@@ -14986,7 +16624,7 @@
      "prefix",
      " "
     ],
-    "channel": "FileFlag",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "address:      sp1qq2d73kpx36h7r08gmawe6slzxkntu2tw0as7pkqe0hvv3k38mkvckqsp6dmrwxvd6mumfqj9",
@@ -14999,7 +16637,7 @@
      "prefix",
      "\t"
     ],
-    "channel": "FileFlag",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "address:      sp1qq2d73kpx36h7r08gmawe6slzxkntu2tw0as7pkqe0hvv3k38mkvckqsp6dmrwxvd6mumfqj9",
@@ -15018,9 +16656,9 @@
      {
       "source": 0,
       "key": "mnemonic slip39 split --from phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      },
      {
       "source": 1,
@@ -15171,6 +16809,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -15274,6 +16947,41 @@
     "source": 1,
     "content": "@envOTHER",
     "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
    }
   ],
   "dash": [
@@ -15295,7 +17003,7 @@
     "source": 1,
     "value": "-lead  ",
     "oracle": true,
-    "linux": 0,
+    "linux": 8,
     "linux_eq_oracle": true
    }
   ],
@@ -15317,7 +17025,7 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "00000000000000000000000000000000",
@@ -15410,7 +17118,7 @@
      "suffix",
      "  "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "00000000000000000000000000000000",
@@ -15447,7 +17155,7 @@
      "suffix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "00000000000000000000000000000000",
@@ -15460,7 +17168,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -15473,7 +17181,7 @@
      "prefix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "00000000000000000000000000000000",
@@ -15486,7 +17194,7 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "00000000000000000000000000000000",
@@ -15499,7 +17207,7 @@
      "prefix",
      " "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "00000000000000000000000000000000",
@@ -15512,7 +17220,7 @@
      "prefix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "00000000000000000000000000000000",
@@ -15630,8 +17338,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "00000000000000000000000000000000",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -15643,8 +17351,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "00000000000000000000000000000000",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -15656,8 +17364,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "00000000000000000000000000000000",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -15669,8 +17377,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "00000000000000000000000000000000",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -15682,8 +17390,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "00000000000000000000000000000000",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -15695,8 +17403,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "00000000000000000000000000000000",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -15708,8 +17416,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "00000000000000000000000000000000",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -15721,8 +17429,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "00000000000000000000000000000000",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -15734,8 +17442,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "00000000000000000000000000000000",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -15747,8 +17455,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "00000000000000000000000000000000",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    }
@@ -15769,16 +17477,16 @@
      {
       "source": 0,
       "key": "mnemonic slip39 combine --share",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      },
      {
       "source": 1,
       "key": "mnemonic slip39 combine --share",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 4
      },
      {
       "source": 2,
@@ -15936,6 +17644,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -16041,6 +17784,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 2,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -16143,6 +17921,41 @@
    {
     "source": 2,
     "content": "@envOTHER",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 2,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 2,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 2,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 2,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 2,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 2,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 2,
+    "content": "@fd:",
     "linux": "value-looks-like-a-channel"
    }
   ],
@@ -16247,7 +18060,7 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "8ab7aa39cd427130e225ed43c34f5b5a",
@@ -16340,7 +18153,7 @@
      "suffix",
      "  "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "8ab7aa39cd427130e225ed43c34f5b5a",
@@ -16377,7 +18190,7 @@
      "suffix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "8ab7aa39cd427130e225ed43c34f5b5a",
@@ -16390,7 +18203,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -16403,7 +18216,7 @@
      "prefix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "8ab7aa39cd427130e225ed43c34f5b5a",
@@ -16416,7 +18229,7 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "8ab7aa39cd427130e225ed43c34f5b5a",
@@ -16429,7 +18242,7 @@
      "prefix",
      " "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "8ab7aa39cd427130e225ed43c34f5b5a",
@@ -16442,7 +18255,7 @@
      "prefix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "8ab7aa39cd427130e225ed43c34f5b5a",
@@ -16455,7 +18268,7 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "8ab7aa39cd427130e225ed43c34f5b5a",
@@ -16548,7 +18361,7 @@
      "suffix",
      "  "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "8ab7aa39cd427130e225ed43c34f5b5a",
@@ -16585,7 +18398,7 @@
      "suffix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "8ab7aa39cd427130e225ed43c34f5b5a",
@@ -16598,7 +18411,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -16611,7 +18424,7 @@
      "prefix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "8ab7aa39cd427130e225ed43c34f5b5a",
@@ -16624,7 +18437,7 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "8ab7aa39cd427130e225ed43c34f5b5a",
@@ -16637,7 +18450,7 @@
      "prefix",
      " "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "8ab7aa39cd427130e225ed43c34f5b5a",
@@ -16650,7 +18463,7 @@
      "prefix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "8ab7aa39cd427130e225ed43c34f5b5a",
@@ -16769,7 +18582,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "9627ef753a433f56e779f6ca6d22353d",
+    "effect": "8ab7aa39cd427130e225ed43c34f5b5a",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -16782,7 +18595,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "e273ca8d056a487b027e5da798ca8386",
+    "effect": "8ab7aa39cd427130e225ed43c34f5b5a",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -16795,7 +18608,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "9627ef753a433f56e779f6ca6d22353d",
+    "effect": "8ab7aa39cd427130e225ed43c34f5b5a",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -16808,7 +18621,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "3ea64c8bdcdbb7d1837048789a58e682",
+    "effect": "8ab7aa39cd427130e225ed43c34f5b5a",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -16821,7 +18634,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "3ea64c8bdcdbb7d1837048789a58e682",
+    "effect": "8ab7aa39cd427130e225ed43c34f5b5a",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -16873,7 +18686,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "80176f0c776847dad664ef0bc6898098",
+    "effect": "8ab7aa39cd427130e225ed43c34f5b5a",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -16886,7 +18699,7 @@
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
     "exit": 0,
-    "effect": "14d89914629a8048b05361ab8a7c62a6",
+    "effect": "8ab7aa39cd427130e225ed43c34f5b5a",
     "eq_oracle": true,
     "no_oracle": false
    }
@@ -16913,9 +18726,9 @@
      {
       "source": 1,
       "key": "mnemonic slip39 combine --share",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      }
     ]
    },
@@ -17058,6 +18871,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -17160,6 +19008,41 @@
    {
     "source": 1,
     "content": "@envOTHER",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
     "linux": "value-looks-like-a-channel"
    }
   ],
@@ -17433,7 +19316,7 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "00000000000000000000000000000000",
@@ -17526,7 +19409,7 @@
      "suffix",
      "  "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "00000000000000000000000000000000",
@@ -17563,7 +19446,7 @@
      "suffix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "00000000000000000000000000000000",
@@ -17576,7 +19459,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -17589,7 +19472,7 @@
      "prefix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "00000000000000000000000000000000",
@@ -17602,7 +19485,7 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "00000000000000000000000000000000",
@@ -17615,7 +19498,7 @@
      "prefix",
      " "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "00000000000000000000000000000000",
@@ -17628,7 +19511,7 @@
      "prefix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "00000000000000000000000000000000",
@@ -17658,9 +19541,9 @@
      {
       "source": 1,
       "key": "mnemonic seed-xor combine --share phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      }
     ]
    },
@@ -17803,6 +19686,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -17905,6 +19823,41 @@
    {
     "source": 1,
     "content": "@envOTHER",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
     "linux": "value-looks-like-a-channel"
    }
   ],
@@ -18135,7 +20088,7 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong",
@@ -18228,7 +20181,7 @@
      "suffix",
      "  "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong",
@@ -18265,7 +20218,7 @@
      "suffix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong",
@@ -18278,7 +20231,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -18291,7 +20244,7 @@
      "prefix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong",
@@ -18304,7 +20257,7 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong",
@@ -18317,7 +20270,7 @@
      "prefix",
      " "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong",
@@ -18330,7 +20283,7 @@
      "prefix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong",
@@ -18360,9 +20313,9 @@
      {
       "source": 1,
       "key": "mnemonic ms-shares combine --share",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      }
     ]
    },
@@ -18505,6 +20458,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -18607,6 +20595,41 @@
    {
     "source": 1,
     "content": "@envOTHER",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
     "linux": "value-looks-like-a-channel"
    }
   ],
@@ -18880,7 +20903,7 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon ab",
@@ -18973,7 +20996,7 @@
      "suffix",
      "  "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon ab",
@@ -19010,7 +21033,7 @@
      "suffix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon ab",
@@ -19023,7 +21046,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -19036,7 +21059,7 @@
      "prefix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon ab",
@@ -19049,7 +21072,7 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon ab",
@@ -19062,7 +21085,7 @@
      "prefix",
      " "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon ab",
@@ -19075,7 +21098,7 @@
      "prefix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon ab",
@@ -19094,16 +21117,16 @@
      {
       "source": 0,
       "key": "mnemonic import-wallet --ms1",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      },
      {
       "source": 1,
       "key": "mnemonic import-wallet --ms1",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 4
      }
     ]
    },
@@ -19247,6 +21270,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -19350,6 +21408,41 @@
     "source": 1,
     "content": "@envOTHER",
     "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
    }
   ],
   "dash": [
@@ -19414,7 +21507,7 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "\"descriptor\": \"wsh(sortedmulti(2,[5436d724/48'/0'/0'/2']xpub6E79FaRWLSJCAgA2jDHRvyrWKwT6aS",
@@ -19507,7 +21600,7 @@
      "suffix",
      "  "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -19544,7 +21637,7 @@
      "suffix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -19557,7 +21650,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -19570,7 +21663,7 @@
      "prefix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -19583,7 +21676,7 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -19596,7 +21689,7 @@
      "prefix",
      " "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -19609,7 +21702,7 @@
      "prefix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -19622,7 +21715,7 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "\"descriptor\": \"wsh(sortedmulti(2,[5436d724/48'/0'/0'/2']xpub6E79FaRWLSJCAgA2jDHRvyrWKwT6aS",
@@ -19715,7 +21808,7 @@
      "suffix",
      "  "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -19752,7 +21845,7 @@
      "suffix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -19765,7 +21858,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -19778,7 +21871,7 @@
      "prefix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -19791,7 +21884,7 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -19804,7 +21897,7 @@
      "prefix",
      " "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -19817,7 +21910,7 @@
      "prefix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -19843,16 +21936,16 @@
      {
       "source": 1,
       "key": "mnemonic verify-bundle --ms1",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S1"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      },
      {
       "source": 2,
       "key": "mnemonic verify-bundle --slot @N.phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S2"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 4
      }
     ]
    },
@@ -20003,6 +22096,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -20108,6 +22236,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 2,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -20210,6 +22373,41 @@
    {
     "source": 2,
     "content": "@envOTHER",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 2,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 2,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 2,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 2,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 2,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 2,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 2,
+    "content": "@fd:",
     "linux": "value-looks-like-a-channel"
    }
   ],
@@ -20398,8 +22596,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "result: mismatch",
+    "exit": 0,
+    "effect": "result: ok",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -20411,8 +22609,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "result: mismatch",
+    "exit": 0,
+    "effect": "result: ok",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -20424,8 +22622,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "result: mismatch",
+    "exit": 0,
+    "effect": "result: ok",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -20437,8 +22635,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "result: mismatch",
+    "exit": 0,
+    "effect": "result: ok",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -20450,8 +22648,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "result: mismatch",
+    "exit": 0,
+    "effect": "result: ok",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -20502,8 +22700,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "result: mismatch",
+    "exit": 0,
+    "effect": "result: ok",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -20515,8 +22713,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 1,
-    "effect": "result: mismatch",
+    "exit": 0,
+    "effect": "result: ok",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -20526,7 +22724,7 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "result: ok",
@@ -20619,7 +22817,7 @@
      "suffix",
      "  "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "result: ok",
@@ -20656,7 +22854,7 @@
      "suffix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "result: ok",
@@ -20669,7 +22867,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "result: mismatch",
@@ -20682,7 +22880,7 @@
      "prefix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "result: ok",
@@ -20695,7 +22893,7 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "result: ok",
@@ -20708,7 +22906,7 @@
      "prefix",
      " "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "result: ok",
@@ -20721,7 +22919,7 @@
      "prefix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "result: ok",
@@ -20734,7 +22932,7 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "result: ok",
@@ -20827,7 +23025,7 @@
      "suffix",
      "  "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "result: ok",
@@ -20864,7 +23062,7 @@
      "suffix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "result: ok",
@@ -20877,7 +23075,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -20890,7 +23088,7 @@
      "prefix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "result: ok",
@@ -20903,7 +23101,7 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "result: ok",
@@ -20916,7 +23114,7 @@
      "prefix",
      " "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "result: ok",
@@ -20929,7 +23127,7 @@
      "prefix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 0,
     "effect": "result: ok",
@@ -21132,6 +23330,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -21234,6 +23467,41 @@
    {
     "source": 1,
     "content": "@envOTHER",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
     "linux": "value-looks-like-a-channel"
    }
   ],
@@ -21853,6 +24121,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -21956,6 +24259,41 @@
     "source": 1,
     "content": "@envOTHER",
     "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
    }
   ],
   "dash": [
@@ -21977,7 +24315,7 @@
     "source": 0,
     "value": "-lead  ",
     "oracle": true,
-    "linux": 0,
+    "linux": 8,
     "linux_eq_oracle": true
    }
   ],
@@ -22104,8 +24442,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "master_fingerprint:  220717b3",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -22117,8 +24455,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "master_fingerprint:  ce254881",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -22130,8 +24468,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "master_fingerprint:  220717b3",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -22143,8 +24481,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "master_fingerprint:  0e8cea48",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -22156,8 +24494,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "master_fingerprint:  0e8cea48",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -22208,8 +24546,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "master_fingerprint:  27257a8a",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -22221,8 +24559,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 0,
-    "effect": "master_fingerprint:  c0f67c66",
+    "exit": 8,
+    "effect": "",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -22597,6 +24935,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -22699,6 +25072,41 @@
    {
     "source": 1,
     "content": "@envOTHER",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
     "linux": "value-looks-like-a-channel"
    }
   ],
@@ -23311,6 +25719,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -23413,6 +25856,41 @@
    {
     "source": 1,
     "content": "@envOTHER",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
     "linux": "value-looks-like-a-channel"
    }
   ],
@@ -23874,9 +26352,9 @@
      {
       "source": 0,
       "key": "mnemonic verify-nonce --from phrase=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      },
      {
       "source": 1,
@@ -24027,6 +26505,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -24130,6 +26643,41 @@
     "source": 1,
     "content": "@envOTHER",
     "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
    }
   ],
   "dash": [
@@ -24173,7 +26721,7 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
     "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
@@ -24266,7 +26814,7 @@
      "suffix",
      "  "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
     "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
@@ -24303,7 +26851,7 @@
      "suffix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
     "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
@@ -24316,7 +26864,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -24329,7 +26877,7 @@
      "prefix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
     "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
@@ -24342,7 +26890,7 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
     "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
@@ -24355,7 +26903,7 @@
      "prefix",
      " "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
     "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
@@ -24368,7 +26916,7 @@
      "prefix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
     "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
@@ -24486,8 +27034,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 2,
-    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
+    "exit": 4,
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -24499,8 +27047,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 2,
-    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
+    "exit": 4,
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -24512,8 +27060,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 2,
-    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
+    "exit": 4,
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -24525,8 +27073,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 2,
-    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
+    "exit": 4,
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -24538,8 +27086,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 2,
-    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
+    "exit": 4,
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -24590,8 +27138,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 2,
-    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
+    "exit": 4,
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -24603,8 +27151,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 2,
-    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
+    "exit": 4,
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    }
@@ -24620,9 +27168,9 @@
      {
       "source": 0,
       "key": "mnemonic verify-nonce --from ms1=",
-      "kind": "EnvRef",
-      "terminator": "",
-      "env": "MNEMONIC_GUI_S0"
+      "kind": "FdRef",
+      "terminator": "\r\n",
+      "fd": 3
      },
      {
       "source": 1,
@@ -24773,6 +27321,41 @@
     "linux": "value-looks-like-a-channel"
    },
    {
+    "source": 0,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 0,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
     "source": 1,
     "content": "-",
     "linux": "value-looks-like-a-channel"
@@ -24876,6 +27459,41 @@
     "source": 1,
     "content": "@envOTHER",
     "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": " @fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3 ",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:3\n",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@FD:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "\uff20fd:3",
+    "linux": "value-looks-like-a-channel"
+   },
+   {
+    "source": 1,
+    "content": "@fd:",
+    "linux": "value-looks-like-a-channel"
    }
   ],
   "dash": [
@@ -24919,7 +27537,7 @@
      "suffix",
      ""
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
     "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
@@ -25012,7 +27630,7 @@
      "suffix",
      "  "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
     "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
@@ -25049,7 +27667,7 @@
      "suffix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
     "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
@@ -25062,7 +27680,7 @@
      "suffix",
      "\nX"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 2,
     "effect": "",
@@ -25075,7 +27693,7 @@
      "prefix",
      "\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
     "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
@@ -25088,7 +27706,7 @@
      "prefix",
      "\r\n"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
     "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
@@ -25101,7 +27719,7 @@
      "prefix",
      " "
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
     "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
@@ -25114,7 +27732,7 @@
      "prefix",
      "\t"
     ],
-    "channel": "EnvRef",
+    "channel": "FdRef",
     "provenance": "$USER_SECRET",
     "exit": 4,
     "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
@@ -25232,8 +27850,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 2,
-    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
+    "exit": 4,
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -25245,8 +27863,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 2,
-    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
+    "exit": 4,
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -25258,8 +27876,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 2,
-    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
+    "exit": 4,
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -25271,8 +27889,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 2,
-    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
+    "exit": 4,
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -25284,8 +27902,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 2,
-    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
+    "exit": 4,
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -25336,8 +27954,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 2,
-    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
+    "exit": 4,
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    },
@@ -25349,8 +27967,8 @@
     ],
     "channel": "StdinToggle",
     "provenance": "$USER_SECRET",
-    "exit": 2,
-    "effect": "summary: 0 signatures from this seed; 0 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 un",
+    "exit": 4,
+    "effect": "summary: 1 signature from this seed; 1 match, 0 mismatch, 0 unverifiable, 0 invalid, 0 uns",
     "eq_oracle": true,
     "no_oracle": false
    }

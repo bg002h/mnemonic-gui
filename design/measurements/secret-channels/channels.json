@@ -514,7 +514,7 @@
   "base_has_output": true,
   "channels": {
    "stdin `--phrase -`": "OK",
-   "`--phrase @env:VAR`": "no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is a BIP-39 mnemonic.)",
+   "`--phrase @env:VAR`": "no (exit 64: error: --phrase reads no environment variable; only --passphrase does. Argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) begins with `)",
    "`--phrase @fd:N`": "no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is a BIP-39 mnemonic.)",
    "`--phrase-stdin`": "no (exit 64: error: unexpected argument '--phrase-stdin' found)",
    "`--phrase-file F`": "no (exit 64: error: unexpected argument at position 2 (not echoed))",
@@ -529,11 +529,11 @@
   "base_has_output": true,
   "channels": {
    "stdin `--hex -`": "OK",
-   "`--hex @env:VAR`": "no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)",
+   "`--hex @env:VAR`": "no (exit 64: error: --hex reads no environment variable; only --passphrase does. Argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) begins with `@en)",
    "`--hex @fd:N`": "no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)",
    "`--hex-stdin`": "no (exit 64: error: unexpected argument at position 2 (not echoed))",
    "`--hex-file F`": "no (exit 64: error: unexpected argument at position 2 (not echoed))",
-   "`--in F`": "no (exit 2: ms encode --hex - < '/tmp/tmpixuls4_7/tmp606yf9el.txt')"
+   "`--in F`": "no (exit 2: ms encode --hex - < '/tmp/tmps0hep5dr/tmp8nhfhwea.txt')"
   }
  },
  {
@@ -592,7 +592,7 @@
   "base_has_output": true,
   "channels": {
    "stdin `--phrase -`": "OK",
-   "`--phrase @env:VAR`": "no (exit 2: Use a private channel next time:)",
+   "`--phrase @env:VAR`": "no (exit 64: Use a private channel next time:)",
    "`--phrase @fd:N`": "no (exit 2: Use a private channel next time:)",
    "`--phrase-stdin`": "no (exit 64: error: unexpected argument '--phrase-stdin' found)",
    "`--phrase-file F`": "no (exit 64: error: unexpected argument (not echoed))",
@@ -607,7 +607,7 @@
   "base_has_output": true,
   "channels": {
    "stdin `--hex -`": "OK",
-   "`--hex @env:VAR`": "no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)",
+   "`--hex @env:VAR`": "no (exit 64: error: --hex reads no environment variable; only --passphrase does. Argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) begins with `@en)",
    "`--hex @fd:N`": "no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)",
    "`--hex-stdin`": "no (exit 64: error: unexpected argument at position 2 (not echoed))",
    "`--hex-file F`": "no (exit 64: error: unexpected argument at position 2 (not echoed))",
@@ -622,7 +622,7 @@
   "base_has_output": true,
   "channels": {
    "stdin `--phrase -`": "OK",
-   "`--phrase @env:VAR`": "no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is a BIP-39 mnemonic.)",
+   "`--phrase @env:VAR`": "no (exit 64: error: --phrase reads no environment variable; only --passphrase does. Argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) begins with `)",
    "`--phrase @fd:N`": "no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is a BIP-39 mnemonic.)",
    "`--phrase-stdin`": "no (exit 64: error: there is no --phrase-stdin. For mnemonic words on stdin use)",
    "`--phrase-file F`": "no (exit 64: error: unexpected argument at position 2 (not echoed))",
@@ -652,7 +652,7 @@
   "base_has_output": true,
   "channels": {
    "stdin `--ms1 -`": "OK",
-   "`--ms1 @env:VAR`": "no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is an ms1 string.)",
+   "`--ms1 @env:VAR`": "no (exit 64: error: --ms1 reads no environment variable; only --passphrase does. Argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) begins with `@en)",
    "`--ms1 @fd:N`": "no (exit 8: ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is an ms1 string.)",
    "`--ms1-stdin`": "no (exit 64: error: unexpected argument at position 2 (not echoed))",
    "`--ms1-file F`": "no (exit 64: error: unexpected argument at position 2 (not echoed))",
@@ -773,7 +773,7 @@
   "channels": {
    "stdin `--ms1 -`": "no (exit 2: error: ms1 string length 1 not in allowed set [50, 51, 56, 58, 62, 64, 69, 70, 75, 77])",
    "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms'; argument 6 (17 characters) has no recognisable HRP; the value is not shown)",
-   "`--ms1 @fd:N`": "no (exit 2: error: --ms1 expects a value with HRP 'ms'; argument 6 (5 characters) has no recognisable HRP; the value is not shown)",
+   "`--ms1 @fd:N`": "no (exit 2: error: --ms1 expects a value with HRP 'ms'; argument 6 (6 characters) has no recognisable HRP; the value is not shown)",
    "`--ms1-stdin`": "OK",
    "`--ms1-file F`": "no (exit 64: error: unexpected argument 5 (10 characters) found)",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
@@ -811,7 +811,7 @@
   "channels": {
    "stdin `--ms1 -`": "no (exit 2: error: ms1 string length 1 not in allowed set [50, 51, 56, 58, 62, 64, 69, 70, 75, 77])",
    "`--ms1 @env:VAR`": "no (exit 2: error: --ms1 expects a value with HRP 'ms'; argument 6 (17 characters) has no recognisable HRP; the value is not shown)",
-   "`--ms1 @fd:N`": "no (exit 2: error: --ms1 expects a value with HRP 'ms'; argument 6 (6 characters) has no recognisable HRP; the value is not shown)",
+   "`--ms1 @fd:N`": "no (exit 2: error: --ms1 expects a value with HRP 'ms'; argument 6 (5 characters) has no recognisable HRP; the value is not shown)",
    "`--ms1-stdin`": "OK",
    "`--ms1-file F`": "no (exit 64: error: unexpected argument 5 (10 characters) found)",
    "`--in F`": "no (exit 64: error: unexpected argument '--in' found)"
@@ -992,7 +992,7 @@
   "base_has_output": true,
   "channels": {
    "stdin `--phrase -`": "OK",
-   "`--phrase @env:VAR`": "no (exit 8: ms: argument 7 on ARGV (arguments count from 0, and 0 is `ms` itself) is a BIP-39 mnemonic.)",
+   "`--phrase @env:VAR`": "no (exit 64: error: --phrase reads no environment variable; only --passphrase does. Argument 7 on ARGV (arguments count from 0, and 0 is `ms` itself) begins with `)",
    "`--phrase @fd:N`": "no (exit 8: ms: argument 7 on ARGV (arguments count from 0, and 0 is `ms` itself) is a BIP-39 mnemonic.)",
    "`--phrase-stdin`": "no (exit 64: error: unexpected argument '--phrase-stdin' found)",
    "`--phrase-file F`": "no (exit 64: error: unexpected argument at position 6 (not echoed))",
@@ -1007,11 +1007,11 @@
   "base_has_output": true,
   "channels": {
    "stdin `--hex -`": "OK",
-   "`--hex @env:VAR`": "no (exit 8: ms: argument 7 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)",
+   "`--hex @env:VAR`": "no (exit 64: error: --hex reads no environment variable; only --passphrase does. Argument 7 on ARGV (arguments count from 0, and 0 is `ms` itself) begins with `@en)",
    "`--hex @fd:N`": "no (exit 8: ms: argument 7 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)",
    "`--hex-stdin`": "no (exit 64: error: unexpected argument at position 6 (not echoed))",
    "`--hex-file F`": "no (exit 64: error: unexpected argument at position 6 (not echoed))",
-   "`--in F`": "no (exit 2: ms split -k 2 -n 2 --hex - < '/tmp/tmpixuls4_7/tmp_vnf_o2m.txt')"
+   "`--in F`": "no (exit 2: ms split -k 2 -n 2 --hex - < '/tmp/tmps0hep5dr/tmp21jsnbac.txt')"
   }
  },
  {
@@ -1034,7 +1034,7 @@
   "base_has_output": true,
   "channels": {
    "stdin `--hashlock-phrase -`": "OK",
-   "`--hashlock-phrase @env:VAR`": "no (exit 8: ms: argument 5 on ARGV (arguments count from 0, and 0 is `ms` itself) is a hashlock phrase.)",
+   "`--hashlock-phrase @env:VAR`": "no (exit 64: error: --hashlock-phrase reads no environment variable; only --passphrase does. Argument 5 on ARGV (arguments count from 0, and 0 is `ms` itself) begi)",
    "`--hashlock-phrase @fd:N`": "no (exit 8: ms: argument 5 on ARGV (arguments count from 0, and 0 is `ms` itself) is a hashlock phrase.)",
    "`--hashlock-phrase-stdin`": "OK",
    "`--hashlock-phrase-file F`": "no (exit 64: error: unexpected argument at position 4 (not echoed))",
@@ -1049,11 +1049,11 @@
   "base_has_output": true,
   "channels": {
    "stdin `--hex -`": "OK",
-   "`--hex @env:VAR`": "no (exit 8: ms: argument 5 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)",
+   "`--hex @env:VAR`": "no (exit 64: error: --hex reads no environment variable; only --passphrase does. Argument 5 on ARGV (arguments count from 0, and 0 is `ms` itself) begins with `@en)",
    "`--hex @fd:N`": "no (exit 8: ms: argument 5 on ARGV (arguments count from 0, and 0 is `ms` itself) is raw hex entropy.)",
    "`--hex-stdin`": "no (exit 64: error: unexpected argument at position 4 (not echoed))",
    "`--hex-file F`": "no (exit 64: error: unexpected argument at position 4 (not echoed))",
-   "`--in F`": "no (exit 2: error: BCH checksum invalid (short code); engraving error or transcription typo; ms repair --ms1 - may fix it)"
+   "`--in F`": "no (exit 2: error: wrong HRP: got \"1111\", expected \"ms\")"
   }
  }
 ]

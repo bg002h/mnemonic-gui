@@ -1968,16 +1968,16 @@
    "('suffix', '\\n\\r')": 2,
    "('suffix', '\\r\\r')": 2,
    "('suffix', '\\n\\n\\n')": 2,
-   "('suffix', '  ')": 2,
+   "('suffix', '  ')": 4,
    "('suffix', ' \\n')": 2,
    "('suffix', '  \\r\\n')": 2,
    "('suffix', '\\t\\n')": 2,
-   "('suffix', '\\t')": 2,
+   "('suffix', '\\t')": 4,
    "('suffix', '\\nX')": 2,
    "('prefix', '\\n')": 2,
    "('prefix', '\\r\\n')": 2,
-   "('prefix', ' ')": 2,
-   "('prefix', '\\t')": 2
+   "('prefix', ' ')": 4,
+   "('prefix', '\\t')": 4
   },
   "argv_eq_exact": true,
   "cli_env_rule": "strip-one-trailing-newline"
@@ -3816,16 +3816,16 @@
    "('suffix', '\\n\\r')": 1,
    "('suffix', '\\r\\r')": 1,
    "('suffix', '\\n\\n\\n')": 1,
-   "('suffix', '  ')": 1,
+   "('suffix', '  ')": 0,
    "('suffix', ' \\n')": 1,
    "('suffix', '  \\r\\n')": 1,
    "('suffix', '\\t\\n')": 1,
-   "('suffix', '\\t')": 1,
+   "('suffix', '\\t')": 0,
    "('suffix', '\\nX')": 1,
    "('prefix', '\\n')": 1,
    "('prefix', '\\r\\n')": 1,
-   "('prefix', ' ')": 1,
-   "('prefix', '\\t')": 1
+   "('prefix', ' ')": 0,
+   "('prefix', '\\t')": 0
   },
   "argv_eq_exact": true,
   "cli_env_rule": "strip-one-trailing-newline"
@@ -4263,7 +4263,10 @@
     },
     "naive_no_terminator": [
      "('suffix', '\\n'):argv-fails/channel-ok",
-     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+     "('suffix', '\\r\\n'):argv-fails/channel-ok",
+     "('suffix', ' \\n'):argv-fails/channel-ok",
+     "('suffix', '  \\r\\n'):argv-fails/channel-ok",
+     "('suffix', '\\t\\n'):argv-fails/channel-ok"
     ]
    },
    {
@@ -4272,15 +4275,24 @@
     "mismatches": {
      "''": [
       "('suffix', '\\n'):argv-fails/channel-ok",
-      "('suffix', '\\r\\n'):argv-fails/channel-ok"
+      "('suffix', '\\r\\n'):argv-fails/channel-ok",
+      "('suffix', ' \\n'):argv-fails/channel-ok",
+      "('suffix', '  \\r\\n'):argv-fails/channel-ok",
+      "('suffix', '\\t\\n'):argv-fails/channel-ok"
      ],
      "'\\n'": [
       "('suffix', '\\n'):argv-fails/channel-ok",
-      "('suffix', '\\r\\n'):argv-fails/channel-ok"
+      "('suffix', '\\r\\n'):argv-fails/channel-ok",
+      "('suffix', ' \\n'):argv-fails/channel-ok",
+      "('suffix', '  \\r\\n'):argv-fails/channel-ok",
+      "('suffix', '\\t\\n'):argv-fails/channel-ok"
      ],
      "'\\r\\n'": [
       "('suffix', '\\n'):argv-fails/channel-ok",
-      "('suffix', '\\r\\n'):argv-fails/channel-ok"
+      "('suffix', '\\r\\n'):argv-fails/channel-ok",
+      "('suffix', ' \\n'):argv-fails/channel-ok",
+      "('suffix', '  \\r\\n'):argv-fails/channel-ok",
+      "('suffix', '\\t\\n'):argv-fails/channel-ok"
      ]
     },
     "naive_no_terminator": null
@@ -4293,7 +4305,10 @@
     },
     "naive_no_terminator": [
      "('suffix', '\\n'):argv-fails/channel-ok",
-     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+     "('suffix', '\\r\\n'):argv-fails/channel-ok",
+     "('suffix', ' \\n'):argv-fails/channel-ok",
+     "('suffix', '  \\r\\n'):argv-fails/channel-ok",
+     "('suffix', '\\t\\n'):argv-fails/channel-ok"
     ]
    },
    {
@@ -4305,7 +4320,10 @@
     },
     "naive_no_terminator": [
      "('suffix', '\\n'):argv-fails/channel-ok",
-     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+     "('suffix', '\\r\\n'):argv-fails/channel-ok",
+     "('suffix', ' \\n'):argv-fails/channel-ok",
+     "('suffix', '  \\r\\n'):argv-fails/channel-ok",
+     "('suffix', '\\t\\n'):argv-fails/channel-ok"
     ]
    }
   ],
@@ -4321,16 +4339,16 @@
    "('suffix', '\\n\\r')": 1,
    "('suffix', '\\r\\r')": 1,
    "('suffix', '\\n\\n\\n')": 1,
-   "('suffix', '  ')": 1,
+   "('suffix', '  ')": 0,
    "('suffix', ' \\n')": 1,
    "('suffix', '  \\r\\n')": 1,
    "('suffix', '\\t\\n')": 1,
-   "('suffix', '\\t')": 1,
+   "('suffix', '\\t')": 0,
    "('suffix', '\\nX')": 1,
    "('prefix', '\\n')": 1,
    "('prefix', '\\r\\n')": 1,
-   "('prefix', ' ')": 1,
-   "('prefix', '\\t')": 1
+   "('prefix', ' ')": 0,
+   "('prefix', '\\t')": 0
   },
   "argv_eq_exact": true,
   "cli_env_rule": "strip-one-trailing-newline"
@@ -4522,7 +4540,10 @@
     },
     "naive_no_terminator": [
      "('suffix', '\\n'):argv-fails/channel-ok",
-     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+     "('suffix', '\\r\\n'):argv-fails/channel-ok",
+     "('suffix', ' \\n'):argv-fails/channel-ok",
+     "('suffix', '  \\r\\n'):argv-fails/channel-ok",
+     "('suffix', '\\t\\n'):argv-fails/channel-ok"
     ]
    },
    {
@@ -4531,15 +4552,24 @@
     "mismatches": {
      "''": [
       "('suffix', '\\n'):argv-fails/channel-ok",
-      "('suffix', '\\r\\n'):argv-fails/channel-ok"
+      "('suffix', '\\r\\n'):argv-fails/channel-ok",
+      "('suffix', ' \\n'):argv-fails/channel-ok",
+      "('suffix', '  \\r\\n'):argv-fails/channel-ok",
+      "('suffix', '\\t\\n'):argv-fails/channel-ok"
      ],
      "'\\n'": [
       "('suffix', '\\n'):argv-fails/channel-ok",
-      "('suffix', '\\r\\n'):argv-fails/channel-ok"
+      "('suffix', '\\r\\n'):argv-fails/channel-ok",
+      "('suffix', ' \\n'):argv-fails/channel-ok",
+      "('suffix', '  \\r\\n'):argv-fails/channel-ok",
+      "('suffix', '\\t\\n'):argv-fails/channel-ok"
      ],
      "'\\r\\n'": [
       "('suffix', '\\n'):argv-fails/channel-ok",
-      "('suffix', '\\r\\n'):argv-fails/channel-ok"
+      "('suffix', '\\r\\n'):argv-fails/channel-ok",
+      "('suffix', ' \\n'):argv-fails/channel-ok",
+      "('suffix', '  \\r\\n'):argv-fails/channel-ok",
+      "('suffix', '\\t\\n'):argv-fails/channel-ok"
      ]
     },
     "naive_no_terminator": null
@@ -4552,7 +4582,10 @@
     },
     "naive_no_terminator": [
      "('suffix', '\\n'):argv-fails/channel-ok",
-     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+     "('suffix', '\\r\\n'):argv-fails/channel-ok",
+     "('suffix', ' \\n'):argv-fails/channel-ok",
+     "('suffix', '  \\r\\n'):argv-fails/channel-ok",
+     "('suffix', '\\t\\n'):argv-fails/channel-ok"
     ]
    },
    {
@@ -4564,7 +4597,10 @@
     },
     "naive_no_terminator": [
      "('suffix', '\\n'):argv-fails/channel-ok",
-     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+     "('suffix', '\\r\\n'):argv-fails/channel-ok",
+     "('suffix', ' \\n'):argv-fails/channel-ok",
+     "('suffix', '  \\r\\n'):argv-fails/channel-ok",
+     "('suffix', '\\t\\n'):argv-fails/channel-ok"
     ]
    }
   ],
@@ -4580,16 +4616,16 @@
    "('suffix', '\\n\\r')": 1,
    "('suffix', '\\r\\r')": 1,
    "('suffix', '\\n\\n\\n')": 1,
-   "('suffix', '  ')": 1,
+   "('suffix', '  ')": 0,
    "('suffix', ' \\n')": 1,
    "('suffix', '  \\r\\n')": 1,
    "('suffix', '\\t\\n')": 1,
-   "('suffix', '\\t')": 1,
+   "('suffix', '\\t')": 0,
    "('suffix', '\\nX')": 1,
    "('prefix', '\\n')": 1,
    "('prefix', '\\r\\n')": 1,
-   "('prefix', ' ')": 1,
-   "('prefix', '\\t')": 1
+   "('prefix', ' ')": 0,
+   "('prefix', '\\t')": 0
   },
   "argv_eq_exact": true,
   "cli_env_rule": "strip-one-trailing-newline"
@@ -4605,7 +4641,10 @@
     },
     "naive_no_terminator": [
      "('suffix', '\\n'):argv-fails/channel-ok",
-     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+     "('suffix', '\\r\\n'):argv-fails/channel-ok",
+     "('suffix', ' \\n'):argv-fails/channel-ok",
+     "('suffix', '  \\r\\n'):argv-fails/channel-ok",
+     "('suffix', '\\t\\n'):argv-fails/channel-ok"
     ]
    },
    {
@@ -4614,15 +4653,24 @@
     "mismatches": {
      "''": [
       "('suffix', '\\n'):argv-fails/channel-ok",
-      "('suffix', '\\r\\n'):argv-fails/channel-ok"
+      "('suffix', '\\r\\n'):argv-fails/channel-ok",
+      "('suffix', ' \\n'):argv-fails/channel-ok",
+      "('suffix', '  \\r\\n'):argv-fails/channel-ok",
+      "('suffix', '\\t\\n'):argv-fails/channel-ok"
      ],
      "'\\n'": [
       "('suffix', '\\n'):argv-fails/channel-ok",
-      "('suffix', '\\r\\n'):argv-fails/channel-ok"
+      "('suffix', '\\r\\n'):argv-fails/channel-ok",
+      "('suffix', ' \\n'):argv-fails/channel-ok",
+      "('suffix', '  \\r\\n'):argv-fails/channel-ok",
+      "('suffix', '\\t\\n'):argv-fails/channel-ok"
      ],
      "'\\r\\n'": [
       "('suffix', '\\n'):argv-fails/channel-ok",
-      "('suffix', '\\r\\n'):argv-fails/channel-ok"
+      "('suffix', '\\r\\n'):argv-fails/channel-ok",
+      "('suffix', ' \\n'):argv-fails/channel-ok",
+      "('suffix', '  \\r\\n'):argv-fails/channel-ok",
+      "('suffix', '\\t\\n'):argv-fails/channel-ok"
      ]
     },
     "naive_no_terminator": null
@@ -4635,7 +4683,10 @@
     },
     "naive_no_terminator": [
      "('suffix', '\\n'):argv-fails/channel-ok",
-     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+     "('suffix', '\\r\\n'):argv-fails/channel-ok",
+     "('suffix', ' \\n'):argv-fails/channel-ok",
+     "('suffix', '  \\r\\n'):argv-fails/channel-ok",
+     "('suffix', '\\t\\n'):argv-fails/channel-ok"
     ]
    },
    {
@@ -4647,7 +4698,10 @@
     },
     "naive_no_terminator": [
      "('suffix', '\\n'):argv-fails/channel-ok",
-     "('suffix', '\\r\\n'):argv-fails/channel-ok"
+     "('suffix', '\\r\\n'):argv-fails/channel-ok",
+     "('suffix', ' \\n'):argv-fails/channel-ok",
+     "('suffix', '  \\r\\n'):argv-fails/channel-ok",
+     "('suffix', '\\t\\n'):argv-fails/channel-ok"
     ]
    }
   ],
@@ -4663,16 +4717,16 @@
    "('suffix', '\\n\\r')": 1,
    "('suffix', '\\r\\r')": 1,
    "('suffix', '\\n\\n\\n')": 1,
-   "('suffix', '  ')": 1,
+   "('suffix', '  ')": 0,
    "('suffix', ' \\n')": 1,
    "('suffix', '  \\r\\n')": 1,
    "('suffix', '\\t\\n')": 1,
-   "('suffix', '\\t')": 1,
+   "('suffix', '\\t')": 0,
    "('suffix', '\\nX')": 1,
    "('prefix', '\\n')": 1,
    "('prefix', '\\r\\n')": 1,
-   "('prefix', ' ')": 1,
-   "('prefix', '\\t')": 1
+   "('prefix', ' ')": 0,
+   "('prefix', '\\t')": 0
   },
   "argv_eq_exact": true,
   "cli_env_rule": "strip-one-trailing-newline"
@@ -4919,7 +4973,10 @@
     },
     "naive_no_terminator": [
      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT"
+     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
     ]
    },
    {
@@ -4928,15 +4985,24 @@
     "mismatches": {
      "''": [
       "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
+      "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
+      "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
+      "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
      ],
      "'\\n'": [
       "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
+      "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
+      "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
+      "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
      ],
      "'\\r\\n'": [
       "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT"
+      "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
+      "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
+      "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
+      "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
      ]
     },
     "naive_no_terminator": null
@@ -4949,7 +5015,10 @@
     },
     "naive_no_terminator": [
      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT"
+     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
     ]
    },
    {
@@ -4961,7 +5030,10 @@
     },
     "naive_no_terminator": [
      "('suffix', '\\n'):BOTH-OK-DIFFERENT",
-     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT"
+     "('suffix', '\\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', ' \\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '  \\r\\n'):BOTH-OK-DIFFERENT",
+     "('suffix', '\\t\\n'):BOTH-OK-DIFFERENT"
     ]
    }
   ],
@@ -4977,16 +5049,16 @@
    "('suffix', '\\n\\r')": 1,
    "('suffix', '\\r\\r')": 1,
    "('suffix', '\\n\\n\\n')": 1,
-   "('suffix', '  ')": 1,
+   "('suffix', '  ')": 0,
    "('suffix', ' \\n')": 1,
    "('suffix', '  \\r\\n')": 1,
    "('suffix', '\\t\\n')": 1,
-   "('suffix', '\\t')": 1,
+   "('suffix', '\\t')": 0,
    "('suffix', '\\nX')": 1,
    "('prefix', '\\n')": 1,
    "('prefix', '\\r\\n')": 1,
-   "('prefix', ' ')": 1,
-   "('prefix', '\\t')": 1
+   "('prefix', ' ')": 0,
+   "('prefix', '\\t')": 0
   },
   "argv_eq_exact": true,
   "cli_env_rule": "strip-one-trailing-newline"
