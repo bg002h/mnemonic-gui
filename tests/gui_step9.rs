@@ -279,6 +279,52 @@ fn an_address_of_a_linked_set_is_compared() {
 
 #[test]
 #[ignore = "requires released MR_BIN"]
+fn old_money_on_a_later_card_is_compared_on_the_branch_shape_and_index_asked_for() {
+    // `mr address` and `md address` agree on each of these.
+    for (cards, keys, checks, shape, index, receive, change) in [
+        (
+            [ADDENDUM, BASE],
+            ADDENDUM_KEYS,
+            ADDENDUM_CHECKS,
+            "0",
+            "0",
+            ADDENDUM_ADDRESS,
+            "tb1qf6rm3dtmcccxnlgha7t3rchpytpxczn90pa4c4fzrtum4q2fxljsc7qjn7",
+        ),
+        (
+            [SUCCESSOR, BASE],
+            SUCCESSOR_KEYS,
+            SUCCESSOR_CHECKS,
+            "1",
+            "7",
+            "tb1q40sunryxxepuf9qkp7u7pqrg2pw3s29g05r9sqv4rumlrtsfhdvqr3dtwl",
+            "tb1qlrunkjxmn5zux6g6qfu5h7hmvd5hfgqulk4mg8a0lgxppjx8v83qlmhxm5",
+        ),
+    ] {
+        for (branch, address, matches) in [
+            ("Receive branch", receive, true),
+            ("Receive branch", change, false),
+            ("Change branch", change, true),
+            ("Change branch", receive, false),
+        ] {
+            let mut look = linked(&cards, keys, checks, address);
+            look.spend = true;
+            let mut h = look.fill();
+            click(&mut h, "Edit");
+            fill(&mut h, "Shape", shape);
+            fill(&mut h, "Index", index);
+            click(&mut h, branch);
+            click(&mut h, "Compare member and address");
+            run(&mut h, "member comparison");
+            require(&h, "For comparison only. Do not receive here.");
+            require(&h, if matches { MATCHES } else { "Address differs." });
+            absent(&h, if matches { "Address differs." } else { MATCHES });
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires released MR_BIN"]
 fn a_refused_period_or_slot_says_why_and_old_money_is_still_found() {
     for (period, slot, why, address) in [
         (
