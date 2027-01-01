@@ -1,6 +1,7 @@
 //! Opt-in, memory-only task navigation. The original form state is never a
 //! source for a task. Only closing the job can return to those forms.
 mod catalog;
+mod compare;
 mod files;
 mod keys;
 mod policy;
@@ -53,6 +54,7 @@ pub(crate) struct Desk {
     checks: reading::checks::Checks,
     pub(crate) keys: keys::Keys,
     policy: policy::Policy,
+    compare: compare::Compare,
     transfer: Option<bool>,
     programs: BTreeMap<CliTab, Program>,
 }
@@ -73,6 +75,7 @@ impl Desk {
         self.checks = Default::default();
         self.keys = Default::default();
         self.policy = Default::default();
+        self.compare = Default::default();
         self.transfer = None;
         self.job = Some(screen);
         self.page = Page::Job;
@@ -91,6 +94,7 @@ impl Desk {
         self.checks = Default::default();
         self.keys = Default::default();
         self.policy = Default::default();
+        self.compare = Default::default();
         self.transfer = None;
         self.job = None;
         self.page = Page::Tasks;
@@ -111,6 +115,12 @@ impl Desk {
         if self.policy.run.busy() {
             CentralPanel::default().show(ctx, |ui| {
                 self.policy.show(ui, &self.programs, self.job.unwrap().id);
+            });
+            return false;
+        }
+        if self.compare.run.busy() {
+            CentralPanel::default().show(ctx, |ui| {
+                self.compare.show(ui, &self.programs);
             });
             return false;
         }
@@ -248,7 +258,10 @@ impl Desk {
     fn question(&mut self, ui: &mut Ui) {
         let start = self.job.expect("job on question page");
         let reader = !self.private && start.id == "read/1";
-        let screen = if reader && self.reader.comparing() {
+        let compare = !self.private && matches!(start.id, "compare/1" | "compare/2" | "compare/3");
+        let screen = if compare {
+            screens().find(|s| s.id == self.compare.screen()).unwrap()
+        } else if reader && self.reader.comparing() {
             screens().find(|s| s.id == "read/2").unwrap()
         } else {
             start
@@ -265,7 +278,14 @@ impl Desk {
         let checks = !self.private && matches!(screen.id, "read/3" | "read/4");
         let keys = !self.private && screen.id == "policy/1";
         let policy = !self.private && matches!(screen.id, "policy/2" | "policy/3" | "policy/4");
-        if policy {
+        if compare {
+            if self.compare.show(ui, &self.programs) {
+                self.request(Next::Home)
+            }
+            if self.compare.run.reviewing() {
+                return;
+            }
+        } else if policy {
             if self.policy.show(ui, &self.programs, screen.id) {
                 self.request(Next::Home)
             }
@@ -368,7 +388,7 @@ impl Desk {
                 });
             });
         }
-        if !reader && !checks && !keys && !policy {
+        if !reader && !checks && !keys && !policy && !compare {
             ui.label("This step is a guide. End the job to use the current forms.");
         }
         ui.horizontal_wrapped(|ui| {
@@ -377,6 +397,7 @@ impl Desk {
                     || checks
                     || keys
                     || policy
+                    || compare
                     || entries()
                         .any(|e| e.has(screen) && self.programs[&e.tool].available(e.command))
                 {

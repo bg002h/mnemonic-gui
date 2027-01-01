@@ -42,6 +42,7 @@ pub(super) struct Call {
     pub args: Vec<String>,
     // Only reviewed public card text, or validated BIP380 public keys.
     pub lines: Vec<String>,
+    pub binary: Zeroizing<Vec<u8>>,
 }
 
 impl Call {
@@ -76,6 +77,7 @@ impl Call {
             stamp,
             args: args.iter().map(|s| s.to_string()).collect(),
             lines: vec![],
+            binary: Zeroizing::default(),
         })
     }
     pub fn with_lines(mut self, lines: Vec<String>) -> Check<Self> {
@@ -101,7 +103,7 @@ impl Call {
         let mut child = cmd
             .arg(self.verb)
             .args(&self.args)
-            .stdin(if self.lines.is_empty() {
+            .stdin(if self.lines.is_empty() && self.binary.is_empty() {
                 Stdio::null()
             } else {
                 Stdio::piped()
@@ -119,6 +121,7 @@ impl Call {
             let stderr = scope.spawn(move || capture(err));
             let writer = scope.spawn(move || -> std::io::Result<()> {
                 if let Some(mut pipe) = input {
+                    pipe.write_all(&self.binary)?;
                     for line in &self.lines {
                         pipe.write_all(line.as_bytes())?;
                         pipe.write_all(b"\n")?
@@ -186,6 +189,18 @@ impl Call {
                         && s.ends_with("compare against your wallet software before trusting."))
                     && !s.starts_with("note: the fingerprints shown are privacy-sensitive")
             });
+            if self.tool == CliTab::Me && self.verb == "sysw" {
+                // The released reader prints the comparison digest on stderr.
+                let mut lines = diagnostics.lines().filter(|l| l.starts_with("digest:"));
+                let line = lines.next().ok_or(UNKNOWN)?;
+                if lines.next().is_some() {
+                    return Err(UNKNOWN.into());
+                }
+                return Ok(Reply {
+                    output: Zeroizing::new(line.as_bytes().to_vec()),
+                    warning: false,
+                });
+            }
             if self.tool == CliTab::Mt && self.verb == "decode" {
                 // mt writes binary-transaction hex to stdout and the JSON report to stderr.
                 let j: serde_json::Value = serde_json::from_slice(&notes).map_err(|_| UNKNOWN)?;

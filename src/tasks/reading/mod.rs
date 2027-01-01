@@ -509,3 +509,16 @@ impl Reader {
         self.changed(second);
     }
 }
+
+/// Check one public text part without claiming the whole set is complete.
+pub(super) fn public_part(value: &str) -> bool {
+    let kind = match value.get(..3) {
+        Some("mk1") => Kind::Key,
+        Some("md1") => Kind::Policy,
+        Some("mr1") => Kind::Refugium,
+        _ => return false,
+    };
+    value.bytes().all(|b| b.is_ascii_alphanumeric())
+        && !private(kind, value)
+        && part(kind, value).is_some_and(|v| !v.corrected)
+}
