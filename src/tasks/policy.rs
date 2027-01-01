@@ -14,7 +14,6 @@ use serde_json::Value;
 use std::collections::BTreeSet;
 
 const COIN_MSG: &str = "Coin type and network disagree.";
-const NO_KEY: &str = "Anyone can spend by this path once its condition is met. No key is needed.";
 const COIN_HELP:&str="Go on when an origin path's coin type (0h or 1h) disagrees with its key or the network; the output is for the run's network, every path is kept as written, and a warning is printed each time";
 const EXP_HELP: &str = "Admit key-less paths and unsorted-where-sorted-was-legal, with a warning";
 const SOURCE: &str = "Choose one policy source.";
@@ -306,8 +305,9 @@ impl Source {
                     .ok_or(UNKNOWN)?;
                 lines.push(format!("Template · {template}"));
                 let mut count = 0;
+                let value = plain_origins(&self.value);
                 for t in pieces.filter(|s| !s.starts_with("--fingerprint ")) {
-                    if !secrets::proven_public(t) || !self.value.contains(t) {
+                    if !secrets::proven_public(t) || !value.contains(&plain_origins(t)) {
                         return Err(UNKNOWN.into());
                     }
                     count += 1;
@@ -358,6 +358,15 @@ impl Source {
                 return Err(UNKNOWN.into());
             }
             lines.push(format!("Fee rate {rate} sat/vB · Per-path estimates, rounded separately. Final transaction cost unchecked."));
+            if let Some(key) = v.get("keypath_spend").filter(|k| !k.is_null()) {
+                let n = |k: &str| key[k].as_u64().ok_or(UNKNOWN);
+                lines.push(format!(
+                    "Key path · Key 1 alone · {} vB · {} sats",
+                    n("vbytes")?,
+                    n("sats")?
+                ));
+                lines.push("The paths below are the script paths. They count their own keys from key[0], without Key 1.".into());
+            }
             let rows = v["conditions"]
                 .as_array()
                 .filter(|r| !r.is_empty())
@@ -382,11 +391,30 @@ impl Source {
                 ));
             }
         }
-        if replies.iter().any(|reply| reply.warning) {
+        for text in [NO_KEY, FAR] {
+            if replies.iter().any(|reply| reply.remarks.contains(&text)) {
+                lines.push(text.into())
+            }
+        }
+        let marked = |reply: &Reply| reply.warning || !reply.remarks.is_empty();
+        if replies.iter().any(marked) {
             lines.push("Program warning · Check each origin, spending condition and coordinator before use. No export available.".into())
         }
         Ok(lines)
     }
+}
+/// The same text with every origin in lower case and with ' for h (BIP 380).
+fn plain_origins(s: &str) -> String {
+    let mut pieces = s.split('[');
+    let mut out = pieces.next().unwrap_or("").to_owned();
+    for piece in pieces {
+        let (origin, rest) = piece.split_once(']').unwrap_or(("", piece));
+        out.push('[');
+        out.push_str(&origin.to_ascii_lowercase().replace('h', "'"));
+        out.push(']');
+        out.push_str(rest);
+    }
+    out
 }
 fn display_net(s: &str) -> &str {
     match s {
@@ -610,11 +638,12 @@ impl Policy {
         }
         if !self.result.is_empty() {
             ui.heading(
-                if self
-                    .result
-                    .iter()
-                    .any(|v| v.starts_with("Exception used") || v.starts_with("Program warning"))
-                {
+                if self.result.iter().any(|v| {
+                    v.starts_with("Exception used")
+                        || v.starts_with("Program warning")
+                        || v == UNTIED
+                        || v == FAR
+                }) {
                     "Completed with warnings"
                 } else {
                     "Completed"

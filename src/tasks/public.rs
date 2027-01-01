@@ -24,6 +24,29 @@ pub(super) type Check<T> = Result<T, String>;
 pub(super) const UNKNOWN: &str =
     "No reliable result. Check the program output before trying again.";
 pub(super) const STALE: &str = "The program changed. Review again.";
+pub(super) const UNTIED: &str = "Wallet binding · Unchecked. A key card names no wallet. Compare another address that you know before you trust these cards.";
+pub(super) const FAR: &str = "Date or height lock · Far ahead. Check the number in the policy before you pay to this wallet.";
+pub(super) const NO_KEY: &str =
+    "Anyone can spend by this path once its condition is met. No key is needed.";
+/// A line that the pinned md and mk print beside a sound result, with what the
+/// page must say about it ("" for nothing). `None` is a line not known here.
+fn remark(s: &str) -> Option<&'static str> {
+    if s.starts_with("note: after(") || s.starts_with("note: a hash path opens only with ") {
+        Some("")
+    } else if s.starts_with("warning: after(") && s.contains(" Until then nobody can use ") {
+        Some(FAR)
+    } else if s.starts_with("warning: no key card names its wallet, ")
+        || s.starts_with("warning: the key card names no wallet, ")
+        || s.starts_with("note: the card names no wallet: ")
+        || (s.starts_with("note: key card ") && s.contains(" names no wallet; its key is one of "))
+    {
+        Some(UNTIED)
+    } else if s.contains(" -- a spend path that needs no key. ") {
+        Some(NO_KEY)
+    } else {
+        None
+    }
+}
 const LIMIT: u64 = 2 * 1024 * 1024;
 
 pub(super) fn digest(path: &Path) -> Check<sha256::Hash> {
@@ -174,15 +197,20 @@ impl Call {
             }
             writer.join().map_err(|_| UNKNOWN)?.map_err(|_| UNKNOWN)?;
             let diagnostics = std::str::from_utf8(&notes).map_err(|_| UNKNOWN)?;
+            let mut remarks: Vec<_> = diagnostics.lines().filter_map(remark).collect();
+            remarks.sort();
+            remarks.dedup();
             let warning = diagnostics.lines().any(|s| {
                 !s.is_empty()
+                    && remark(s).is_none_or(|r| r == NO_KEY)
                     && !s.starts_with("note: stdout is watch-only")
                     && s != "note: stdout is a keyless descriptor template (no keys)"
                     && !(s.starts_with("note: the keys make wallet ")
                         && s.contains("key cards name it:"))
                     && !(s.starts_with("note: the key makes wallet ")
                         && s.contains("and the key card names it:"))
-                    && !(s.starts_with("note: address 0 (chain 0, index 0) is ")
+                    && !((s.starts_with("note: address 0 (chain 0, index 0) is ")
+                        || s.starts_with("note: address 1 (chain 0, index 1) is "))
                         && s.ends_with("compare against your wallet software before trusting."))
                     && !s.starts_with("note: the fingerprints shown are privacy-sensitive")
             });
@@ -201,9 +229,14 @@ impl Call {
                 return Ok(Reply {
                     output: Zeroizing::new(count.to_string().into_bytes()),
                     warning: false,
+                    remarks: vec![],
                 });
             }
-            Ok(Reply { output, warning })
+            Ok(Reply {
+                output,
+                warning,
+                remarks,
+            })
         })
     }
 }
@@ -221,7 +254,9 @@ fn capture(stream: impl Read) -> Check<Zeroizing<Vec<u8>>> {
 }
 pub(super) struct Reply {
     pub output: Zeroizing<Vec<u8>>,
+    /// A line that this page does not know.
     pub warning: bool,
+    pub remarks: Vec<&'static str>,
 }
 impl Reply {
     pub fn json(&self) -> Check<serde_json::Value> {

@@ -231,12 +231,14 @@ impl Address {
         {
             return Err(UNKNOWN.into());
         }
-        let verdict = if addr == self.expected {
+        // Capitals, as in a QR code, spell the same bech32 address.
+        let same = self.expected.parse().is_ok_and(|e| parsed == e);
+        let verdict = if same {
             "Address · Matches"
         } else {
             "Address differs. Check branch and index."
         };
-        Ok(vec![
+        let mut lines = vec![
             format!(
                 "Network {net} · {} · index {}",
                 if self.branch == Some(1) {
@@ -250,7 +252,7 @@ impl Address {
             self.expected.clone(),
             "Derived address".into(),
             addr.to_owned(),
-            if addr != self.expected {
+            if !same {
                 "Address · Differs"
             } else {
                 "Comparison"
@@ -258,7 +260,12 @@ impl Address {
             .into(),
             verdict.into(),
             "No balance checked.".into(),
-        ])
+            "This does not say that the address is safe. If a device of this set was lost, stolen or out of your control, do not receive here."
+                .into(),
+        ];
+        let shown = r.remarks.iter().filter(|s| !s.is_empty());
+        lines.extend(shown.map(|s| s.to_string()));
+        Ok(lines)
     }
 }
 
@@ -427,6 +434,11 @@ impl Checks {
             let count = r.json()?.as_u64().ok_or(UNKNOWN)?;
             result.push(format!("Offline transaction · {count} warnings · Inputs, signatures, network and payment unchecked. Transaction withheld."));
         }
+        // BIP 380 writes a hardened step with h or '. Hex has no case.
+        let spell = |label: &str, s: &str| match label {
+            "Key" => s.to_owned(),
+            _ => s.to_ascii_lowercase().replace('h', "'"),
+        };
         let mut compared = false;
         let mut conflict = false;
         for (label, actual, expected) in checks {
@@ -434,7 +446,7 @@ impl Checks {
                 "Unchecked"
             } else {
                 compared = true;
-                if actual == expected {
+                if spell(label, &actual) == spell(label, expected) {
                     "Matches"
                 } else {
                     conflict = true;
@@ -457,6 +469,8 @@ impl Checks {
             }
             .into(),
         );
+        let shown = r.remarks.iter().filter(|s| !s.is_empty());
+        result.extend(shown.map(|s| s.to_string()));
         Ok(result)
     }
     fn finish(&mut self, v: Check<Vec<String>>) {
@@ -482,7 +496,8 @@ impl Checks {
             return false;
         }
         if !self.result.is_empty() {
-            ui.heading(if self.kind == Some(Kind::Transaction) {
+            let marked = self.result.iter().any(|s| s == UNTIED || s == FAR);
+            ui.heading(if marked || self.kind == Some(Kind::Transaction) {
                 "Completed with warnings"
             } else {
                 "Completed"
