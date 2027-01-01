@@ -230,7 +230,23 @@ pub(super) struct Plan {
 }
 impl Plan {
     pub fn execute(&self, cancel: &AtomicBool) -> Check<Vec<Reply>> {
-        self.calls.iter().map(|c| c.invoke(cancel)).collect()
+        let mut results = vec![];
+        for c in &self.calls {
+            let reply = c.invoke(cancel)?;
+            if c.tool == CliTab::Mk && c.verb == "encode" {
+                let groups = super::keys::encoded(&reply.json()?)?;
+                results.push(reply);
+                for group in groups {
+                    let mut check = c.clone();
+                    check.verb = "decode";
+                    check.args = vec!["--in".into(), "-".into(), "--json".into()];
+                    results.push(check.with_lines(group)?.invoke(cancel)?);
+                }
+            } else {
+                results.push(reply)
+            }
+        }
+        Ok(results)
     }
 }
 

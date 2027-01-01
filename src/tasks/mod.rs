@@ -1,6 +1,8 @@
 //! Opt-in, memory-only task navigation. The original form state is never a
 //! source for a task. Only closing the job can return to those forms.
 mod catalog;
+mod files;
+mod keys;
 mod program;
 mod public;
 mod reading;
@@ -48,6 +50,7 @@ pub(crate) struct Desk {
     query: String,
     reader: reading::Reader,
     checks: reading::checks::Checks,
+    pub(crate) keys: keys::Keys,
     transfer: Option<bool>,
     programs: BTreeMap<CliTab, Program>,
 }
@@ -66,6 +69,7 @@ impl Desk {
     fn begin(&mut self, screen: Screen) {
         self.reader = reading::Reader::default();
         self.checks = Default::default();
+        self.keys = Default::default();
         self.transfer = None;
         self.job = Some(screen);
         self.page = Page::Job;
@@ -82,6 +86,7 @@ impl Desk {
     fn end(&mut self) -> bool {
         self.reader = reading::Reader::default();
         self.checks = Default::default();
+        self.keys = Default::default();
         self.transfer = None;
         self.job = None;
         self.page = Page::Tasks;
@@ -99,6 +104,12 @@ impl Desk {
     }
 
     pub fn show(&mut self, ctx: &Context, experts: &str) -> bool {
+        if self.keys.busy() {
+            CentralPanel::default().show(ctx, |ui| {
+                self.keys.show(ui, &self.programs);
+            });
+            return false;
+        }
         if self.checks.run.busy() {
             CentralPanel::default().show(ctx, |ui| {
                 self.checks.show(
@@ -242,7 +253,15 @@ impl Desk {
             self.page = Page::Leave;
         }
         let checks = !self.private && matches!(screen.id, "read/3" | "read/4");
-        if checks {
+        let keys = !self.private && screen.id == "policy/1";
+        if keys {
+            if self.keys.show(ui, &self.programs) {
+                self.request(Next::Home)
+            }
+            if self.keys.run.reviewing() {
+                return;
+            }
+        } else if checks {
             if self.checks.show(ui, &self.programs, screen.id == "read/4") {
                 self.request(Next::Home)
             }
@@ -323,13 +342,14 @@ impl Desk {
                 });
             });
         }
-        if !reader && !checks {
+        if !reader && !checks && !keys {
             ui.label("This step is a guide. End the job to use the current forms.");
         }
         ui.horizontal_wrapped(|ui| {
             if ui.button("Back to tasks").clicked() {
                 if reader
                     || checks
+                    || keys
                     || entries()
                         .any(|e| e.has(screen) && self.programs[&e.tool].available(e.command))
                 {
@@ -403,6 +423,18 @@ impl Desk {
     }
 
     fn links(&mut self, ui: &mut Ui, hits: &[Entry]) {
+        if self.job.is_none()
+            && hits
+                .iter()
+                .any(|e| e.tool == CliTab::Mk && e.command == "encode")
+        {
+            for flag in ["--in", "--keys"] {
+                if ui.button(format!("Public keys file {flag}")).clicked() {
+                    self.begin(screens().find(|s| s.id == "policy/1").unwrap());
+                    self.keys.file(flag);
+                }
+            }
+        }
         for e in hits {
             ui.horizontal_wrapped(|ui| {
                 if ui.link(e.command).clicked() {

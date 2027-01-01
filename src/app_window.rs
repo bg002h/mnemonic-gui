@@ -266,6 +266,14 @@ impl MnemonicGuiApp {
         self.tasks = Some(crate::tasks::Desk::new(&self.app_state));
     }
 
+    #[cfg(feature = "test-hooks")]
+    pub fn pause_after_first_staged_file_for_test(&mut self) {
+        self.tasks.as_mut().expect("task window").keys.pause = true;
+    }
+    #[cfg(feature = "test-hooks")]
+    pub fn fail_after_publish_for_test(&mut self) {
+        self.tasks.as_mut().expect("task window").keys.interrupt = true;
+    }
     pub fn new_headless_tasks(
         app_state: AppState,
         _loaded: Option<PersistedState>,

@@ -79,6 +79,9 @@ impl Entry {
         }
         let contains = |word: &str| word.to_lowercase().contains(needle);
         contains(&format!("{} {}", self.tool.bin_name(), self.command))
+            || (self.tool == CliTab::Mk
+                && self.command == "encode"
+                && ["--in", "--keys", "mk encode --keys", "mk encode --in"].contains(&needle))
             || (self.old_names != "-" && contains(self.old_names))
             || screens().any(|s| self.has(s) && (contains(s.title) || contains(s.shortcut)))
             || (self.command == "inspect"
