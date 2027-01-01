@@ -159,3 +159,56 @@ fn a_linked_set_shows_its_units_and_readable_paths() {
     require(&h, "@2 · m/270028'/1'/34'");
     absent(&h, "PathComponent");
 }
+
+#[test]
+#[ignore = "requires released MR_BIN"]
+fn a_loss_keeps_the_verdict_and_asks_for_new_observations_on_disagreement() {
+    let bad = loss(
+        "Signet",
+        &[PAIR],
+        "270000",
+        "1790000000",
+        &[MINE, LOST, MINE, MINE],
+    );
+    require(&bad, "Act now");
+    require(&bad, "sweep order: shape 0");
+    require(&bad, "The height and median time disagree.");
+    require(&bad, "Get a new observation");
+    absent(&bad, "Apply --accept-tip once");
+    let good = pair(&[MINE, LOST, MINE, MINE]);
+    absent(&good, "The height and median time disagree.");
+}
+
+#[test]
+#[ignore = "requires released MR_BIN"]
+fn the_live_hot_child_is_named_in_either_card_order() {
+    let hot = include_str!("fixtures/tasks/chain/hot.card");
+    for (later, child, shape, count) in [
+        (
+            include_str!("fixtures/tasks/chain/hot-short.card"),
+            0,
+            "f5b4b4fb96333161",
+            5,
+        ),
+        (
+            include_str!("fixtures/tasks/chain/hot-addendum.card"),
+            0,
+            "f5b4b4fb96333161",
+            7,
+        ),
+        (
+            include_str!("fixtures/tasks/chain/hot-successor.card"),
+            1,
+            "8cc49fbc9df2ae16",
+            5,
+        ),
+    ] {
+        for cards in [[hot, later], [later, hot]] {
+            let mut answers = vec![MINE; count];
+            answers[4] = LOST;
+            let h = set(&cards, &answers);
+            require(&h, "Act now");
+            require(&h,&format!("sweep order: the hot wallet that is child 24/{child} of seed B and shape 1 of card {shape}"));
+        }
+    }
+}

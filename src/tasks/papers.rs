@@ -399,7 +399,10 @@ impl Papers {
             details.push(format!("Independent address · {}", self.evidence.reference));
             if self.evidence.spend == Some(true) {
                 details.push("For comparison only. Do not receive here.".into());
-                details.push(member::SKIPPED.into())
+                details.push(member::SKIPPED.into());
+                if calls.len() == 1 {
+                    details.push(self.comparison_scope()?);
+                }
             }
             if self.evidence.deadline {
                 details.push("Exception used · --accept-deadline".into())
@@ -459,6 +462,18 @@ impl Papers {
                     .ok_or(UNKNOWN)?;
                 self.emergency = lines[verdict].starts_with("EMERGENCY");
                 result.push(lines[verdict].into());
+                // lost-or-stolen reports the verdict but does not run the tip
+                // guard used by current. Preserve the verdict in either case.
+                let tip = mr_codec::eval::Tip {
+                    height: i64::from(unsigned(&self.height)?),
+                    time: i64::from(unsigned(&self.time)?),
+                };
+                let net = self.net.ok_or(CHAIN)?.parse().map_err(|_| CHAIN)?;
+                let check = mr_codec::tip::check_tip(net, tip, mr_codec::tip::TipMode::WarnOnly);
+                if !matches!(check,Ok(v) if v.outcome==mr_codec::guard::Outcome::Pass) {
+                    result.push(TIP.into());
+                    result.push("Get a new observation from your node and repeat the assessment. The timing below may be wrong.".into());
+                }
                 result.extend(
                     lines
                         .iter()
@@ -876,5 +891,82 @@ mod tests {
             .unwrap()
             .iter()
             .any(|s| s == "Exception used · --accept-tip"));
+    }
+
+    #[test]
+    #[ignore = "requires released MR_BIN"]
+    fn every_plate_signer_pair_agrees_with_the_loss_program() {
+        use Holding::*;
+        // Seat 1 has an incident in every row so the otherwise uneventful
+        // pairs also exercise the program. P and S denote destroyed items.
+        let choices = [Destroyed, Missing, Held, Elsewhere, Never];
+        let destruction = [
+            ["PS", "P", "P", "P", "PS"],
+            ["S", "", "", "", ""],
+            ["S", "", "", "", ""],
+            ["S", "", "", "", ""],
+            ["PS", "", "", "", "PS"],
+        ];
+        let mut a = page();
+        a.mode = Some("loss");
+        a.complete = true;
+        let p = program();
+        for (i, plate) in choices.into_iter().enumerate() {
+            for (j, signer) in choices.into_iter().enumerate() {
+                a.items = vec![
+                    Item {
+                        plate: Some(plate),
+                        signer: Some(signer),
+                    },
+                    Item {
+                        plate: Some(Missing),
+                        signer: Some(Held),
+                    },
+                ];
+                let mut expected = vec!["--network", "signet", a.cards.trim()];
+                if i == 1 {
+                    expected.push("ms1@0")
+                }
+                if j == 1 {
+                    expected.push("signer@0")
+                }
+                expected.push("ms1@1");
+                if destruction[i][j].contains('P') {
+                    expected.extend(["--destroyed", "ms1@0"])
+                }
+                if destruction[i][j].contains('S') {
+                    expected.extend(["--destroyed", "signer@0"])
+                }
+                expected.extend([
+                    "--held",
+                    if i == 2 || j == 2 { "@0,@1" } else { "@1" },
+                    "--height",
+                    "270000",
+                    "--time",
+                    "1745700000",
+                ]);
+                let plan = a.plan("inherit/1", &p).unwrap();
+                assert_eq!(plan.calls[0].args, expected, "plate {i}, signer {j}");
+                let direct = std::process::Command::new(std::env::var_os("MR_BIN").unwrap())
+                    .arg("lost-or-stolen")
+                    .args(expected)
+                    .output()
+                    .unwrap();
+                assert!(direct.status.success(), "plate {i}, signer {j}");
+                let output = String::from_utf8(direct.stdout).unwrap();
+                let replies = plan.execute(&AtomicBool::new(false)).unwrap();
+                let shown = a.summarize("inherit/1", &replies).unwrap();
+                assert_eq!(
+                    a.emergency,
+                    output.lines().any(|line| line.starts_with("EMERGENCY."))
+                );
+                for line in output.lines().filter(|l| !l.is_empty()) {
+                    assert!(
+                        shown.iter().any(|s| s == line),
+                        "plate {i}, signer {j} omitted {line}"
+                    );
+                }
+            }
+        }
     }
 }

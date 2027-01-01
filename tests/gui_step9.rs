@@ -304,3 +304,49 @@ fn a_refused_period_or_slot_says_why_and_old_money_is_still_found() {
         "This card has no such period.",
     );
 }
+
+#[test]
+#[ignore = "requires released MR_BIN"]
+fn only_a_confirmed_receipt_declares_the_kits_updated() {
+    for spend in [false, true] {
+        let review = pair(spend, "3", "15", BASE_ADDRESS).fill();
+        for flag in ["--open-slot", "--beyond-horizon"] {
+            if spend {
+                require(&review, flag);
+            } else {
+                absent(&review, flag);
+            }
+        }
+    }
+    for (cards, keys, checks, address, digest) in [
+        (
+            [ADDENDUM, BASE],
+            ADDENDUM_KEYS,
+            ADDENDUM_CHECKS,
+            ADDENDUM_ADDRESS,
+            "5d45d1560819f5ad",
+        ),
+        (
+            [SUCCESSOR, BASE],
+            SUCCESSOR_KEYS,
+            SUCCESSOR_CHECKS,
+            SUCCESSOR_ADDRESS,
+            "26ad3b5d30da5640",
+        ),
+    ] {
+        let mut look = linked(&cards, keys, checks, address);
+        let pending = look.fill();
+        absent(&pending, "--kits-updated");
+        absent(&pending, "Run member comparison");
+        look.kits = true;
+        let receive = look.fill();
+        require(&receive, &format!("--kits-updated {digest}"));
+        absent(&receive, "--open-slot");
+        absent(&receive, "--beyond-horizon");
+        look.spend = true;
+        look.kits = false;
+        let find = look.fill();
+        require(&find, "--for-spend");
+        absent(&find, "--kits-updated");
+    }
+}

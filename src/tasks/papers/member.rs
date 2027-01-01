@@ -169,13 +169,11 @@ impl Papers {
                 // `mr address` gives none for a retired card with its successor
                 // beside it. Old money is there, so compare on the card itself.
                 let mut address = bound("address", spend)?;
-                if later {
+                if later && !spend {
                     address
                         .args
                         .extend(["--kits-updated".into(), digest.clone()]);
-                    if !spend {
-                        member.args.extend(["--kits-updated".into(), digest]);
-                    }
+                    member.args.extend(["--kits-updated".into(), digest]);
                 }
                 for c in [&mut member, &mut address] {
                     self.observe(c)?;
@@ -200,6 +198,11 @@ impl Papers {
                     member
                         .args
                         .extend(["--for-spend".into(), "--open-slot".into()]);
+                    if later {
+                        // mr address requires an affirmative kit declaration even
+                        // for comparison. Use the spend-only member's public pair.
+                        return Ok(("member comparison", vec![member]));
+                    }
                     address
                         .args
                         .extend(["--open-slot".into(), "--beyond-horizon".into()]);
@@ -212,6 +215,43 @@ impl Papers {
             _ => Err(UNKNOWN.into()),
         }
     }
+    pub(super) fn comparison_scope(&self) -> Check<String> {
+        let e = &self.evidence;
+        let branch = if e.change.ok_or(UNKNOWN)? {
+            "change"
+        } else {
+            "receive"
+        };
+        Ok(format!("Compare from the spend-only member · Period {} · Shape {} · Slot {} · {branch} branch · Index {}",unsigned(&e.period)?,unsigned(&self.shape)?,unsigned(&self.slot)?,unsigned(&e.index)?))
+    }
+
+    fn comparison_address(&self, reply: &Reply) -> Check<String> {
+        let e = &self.evidence;
+        if e.spend != Some(true) || self.set()?.cards[0].header.link.is_none() {
+            return Err(UNKNOWN.into());
+        }
+        let json = reply.json()?;
+        let pair = json.as_array().filter(|a| a.len() == 2).ok_or(UNKNOWN)?;
+        // Do not infer the branch from array order.
+        let mut selected = None;
+        for change in [false, true] {
+            let item = pair
+                .iter()
+                .find(|v| v["internal"] == change && v["active"] == false)
+                .ok_or(UNKNOWN)?;
+            let desc = item["desc"].as_str().ok_or(UNKNOWN)?;
+            if change == e.change.ok_or(UNKNOWN)? {
+                selected = Some(desc);
+            }
+        }
+        let i = u64::from(unsigned(&e.index)?);
+        let network = self.net.ok_or(CHAIN)?.parse().map_err(|_| CHAIN)?;
+        mr_codec::export::addresses(selected.ok_or(UNKNOWN)?, [i, i], network)
+            .map_err(|_| UNKNOWN)?
+            .pop()
+            .ok_or_else(|| UNKNOWN.into())
+    }
+
     pub(super) fn member_result(&self, id: &str, replies: &[Reply]) -> Check<Vec<String>> {
         let e = &self.evidence;
         let text =
@@ -295,34 +335,39 @@ impl Papers {
                 );
             }
             "inherit/3" => {
-                if replies.len() != 2 || replies[0].output.is_empty() {
-                    return Err(UNKNOWN.into());
-                }
-                let prefix = format!(
-                    "member ({}, {}):",
-                    unsigned(&e.period)?,
-                    unsigned(&self.slot)?
-                );
-                let member = text
-                    .lines()
-                    .find(|l| l.starts_with(&prefix))
-                    .ok_or(UNKNOWN)?;
-                let branch = if e.change == Some(true) {
-                    "change"
+                let (member, actual) = if let [reply] = replies {
+                    (self.comparison_scope()?, self.comparison_address(reply)?)
                 } else {
-                    "receive"
+                    if replies.len() != 2 || replies[0].output.is_empty() {
+                        return Err(UNKNOWN.into());
+                    }
+                    let prefix = format!(
+                        "member ({}, {}):",
+                        unsigned(&e.period)?,
+                        unsigned(&self.slot)?
+                    );
+                    let member = text
+                        .lines()
+                        .find(|l| l.starts_with(&prefix))
+                        .ok_or(UNKNOWN)?;
+                    let branch = if e.change == Some(true) {
+                        "change"
+                    } else {
+                        "receive"
+                    };
+                    let label = format!(
+                        "address ({branch}, index {}, shape {} ",
+                        unsigned(&e.index)?,
+                        unsigned(&self.shape)?
+                    );
+                    let actual = text
+                        .lines()
+                        .find(|l| l.starts_with(&label))
+                        .and_then(|l| l.rsplit_once(": "))
+                        .ok_or(UNKNOWN)?
+                        .1;
+                    (member.to_owned(), actual.to_owned())
                 };
-                let label = format!(
-                    "address ({branch}, index {}, shape {} ",
-                    unsigned(&e.index)?,
-                    unsigned(&self.shape)?
-                );
-                let actual = text
-                    .lines()
-                    .find(|l| l.starts_with(&label))
-                    .and_then(|l| l.rsplit_once(": "))
-                    .ok_or(UNKNOWN)?
-                    .1;
                 let parsed = actual
                     .parse::<bitcoin::Address<bitcoin::address::NetworkUnchecked>>()
                     .map_err(|_| UNKNOWN)?;
@@ -333,7 +378,7 @@ impl Papers {
                 if e.deadline {
                     lines.push("Exception used · --accept-deadline".into())
                 }
-                lines.push(member.into());
+                lines.push(member);
                 lines.push(format!(
                     "{} · Height {} · Median time {}",
                     self.net.ok_or(CHAIN)?,
