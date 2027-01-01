@@ -483,3 +483,302 @@ fn an_unrelated_first_card_identifies_the_bad_row() {
     wait_for(&mut h, "Key 1 conflicts with this policy.");
     assert_no_verdict(&h);
 }
+
+// ---- Rows for equal spellings, locks, untied cards and paths without a key. ----
+fn fx(name: &str) -> String {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/tasks/spellings");
+    std::fs::read_to_string(format!("{dir}/{name}"))
+        .unwrap()
+        .trim()
+        .to_owned()
+}
+fn end(h: &mut Window) -> String {
+    let until = Instant::now() + Duration::from_secs(20);
+    loop {
+        let t = words(h);
+        if [
+            "Completed",
+            "No reliable result",
+            "Refused",
+            "Check the",
+            "Differs",
+            "conflicts",
+        ]
+        .iter()
+        .any(|w| t.contains(w))
+            && !t.contains("Running ")
+        {
+            return t;
+        }
+        assert!(Instant::now() < until, "no end: {t}");
+        std::thread::sleep(Duration::from_millis(10));
+        h.step();
+    }
+}
+/// The part of the page between the question and the tool list.
+fn part(t: &str) -> String {
+    let i = ["Completed", "No reliable result", "Refused", "Check the "]
+        .iter()
+        .filter_map(|w| t.find(w))
+        .min()
+        .unwrap_or(0);
+    t[i..].chars().take(9000).collect()
+}
+fn wallet(policy: &str, cards: &str, address: &str, index: &str) -> String {
+    let mut h = question(VERIFY);
+    fill(&mut h, "Policy", policy);
+    fill(&mut h, "Keys", cards);
+    fill(&mut h, "Expected address", address);
+    fill(&mut h, "Index", index);
+    click(&mut h, "Signet");
+    click(&mut h, "Receive");
+    review_keys(&mut h);
+    click(&mut h, RUN_CHECK);
+    part(&end(&mut h))
+}
+fn read(question: &str) -> Window {
+    let mut h = open("Read a damaged backup", "Which card is this?");
+    click(&mut h, question);
+    h
+}
+const SAME: &str = "Would I get the same address?";
+const BELONG: &str = "Does the reading belong here?";
+
+#[test]
+#[ignore = "requires the pinned public programs"]
+fn a1_right_cards_of_a_wallet_with_a_date_or_hash_lock_match() {
+    let mut bad = vec![];
+    for w in ["plain", "older", "after", "hash"] {
+        let t = wallet(
+            &fx(&format!("{w}.pol")),
+            &fx(&format!("{w}.tied")),
+            &fx(&format!("{w}.addr")),
+            "0",
+        );
+        println!("A1 {w}: {t}");
+        if !t.contains("Address · Matches") {
+            bad.push(w);
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+#[test]
+#[ignore = "requires the pinned public programs"]
+fn a2_a_policy_card_with_a_date_or_hash_lock_can_be_read() {
+    let mut bad = vec![];
+    for w in ["plain", "older", "after", "hash"] {
+        let mut h = read(BELONG);
+        click(&mut h, "Policy card");
+        fill(&mut h, "Confirmed record", &fx(&format!("{w}.pol")));
+        click(&mut h, "Compare records");
+        click(&mut h, "Run comparison");
+        let t = part(&end(&mut h));
+        println!("A2 {w}: {t}");
+        if !t.contains("Record · Readable") {
+            bad.push(w);
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+#[test]
+#[ignore = "requires the pinned public programs"]
+fn a3_a_lock_far_ahead_matches_and_is_named() {
+    let mut h = read(BELONG);
+    click(&mut h, "Policy card");
+    fill(&mut h, "Confirmed record", &fx("far.pol"));
+    click(&mut h, "Compare records");
+    click(&mut h, "Run comparison");
+    let t = part(&end(&mut h));
+    println!("A3 {t}");
+    assert!(t.contains("Record · Readable") && t.contains("Far ahead"));
+}
+#[test]
+#[ignore = "requires the pinned public programs"]
+fn b_untied_cards_can_be_compared_and_keep_their_warning() {
+    let mut bad = vec![];
+    for cards in ["untied.txt", "plain.half"] {
+        let t = wallet(&fx("plain.pol"), &fx(cards), &fx("plain.addr"), "0");
+        println!("B {cards}: {t}");
+        if !(t.contains("Address · Matches") && t.contains("names no wallet")) {
+            bad.push(cards);
+        }
+    }
+    let mut h = read(SAME);
+    fill(&mut h, "Keys", &fx("one.untied"));
+    fill(
+        &mut h,
+        "Expected address",
+        "tb1q6rz28mcfaxtmd6v789l9rrlrusdprr9pqcpvkl",
+    );
+    fill(&mut h, "Index", "0");
+    click(&mut h, "Signet");
+    click(&mut h, "Receive");
+    click(&mut h, "Compare address");
+    click(&mut h, "Run address");
+    let t = part(&end(&mut h));
+    println!("B one: {t}");
+    if !(t.contains("Address · Matches") && t.contains("names no wallet")) {
+        bad.push("one");
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+#[test]
+#[ignore = "requires the pinned public programs"]
+fn c1_an_address_in_capitals_is_the_same_address() {
+    let t = wallet(
+        &fx("plain.pol"),
+        &fx("plain.tied"),
+        &fx("plain.addr").to_uppercase(),
+        "0",
+    );
+    println!("C1 {t}");
+    assert!(t.contains("Address · Matches") && !t.contains("differs"));
+    let t = wallet(&fx("plain.pol"), &fx("plain.tied"), &fx("older.addr"), "0");
+    assert!(t.contains("Address · Differs"));
+}
+#[test]
+#[ignore = "requires the pinned public programs"]
+fn c2_the_same_origin_or_number_in_another_spelling_matches() {
+    let mut bad = vec![];
+    for (card, record, field, value) in [
+        (
+            "Key card",
+            fx("one.untied"),
+            "Expected origin",
+            "73c5da0a/84h/1h/0h",
+        ),
+        (
+            "Key card",
+            fx("one.untied"),
+            "Expected origin",
+            "73C5DA0A/84'/1'/0'",
+        ),
+        ("Policy card", fx("plain.pol"), "Expected policy", "UP"),
+    ] {
+        let mut h = read(BELONG);
+        click(&mut h, card);
+        fill(&mut h, "Confirmed record", &record);
+        let value = if value == "UP" {
+            fx("plain.id").to_uppercase()
+        } else {
+            value.into()
+        };
+        fill(&mut h, field, &value);
+        click(&mut h, "Compare records");
+        click(&mut h, "Run comparison");
+        let t = part(&end(&mut h));
+        println!("C2 {value}: {t}");
+        if t.contains("Differs") || !t.contains("· Matches") {
+            bad.push(value);
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+#[test]
+#[ignore = "requires the pinned public programs"]
+fn d_a_descriptor_with_h_in_its_origins_is_read() {
+    let mut h = policy();
+    source(&mut h, "Descriptor", &concrete().replace('\'', "h"));
+    click(&mut h, "Signet");
+    click(&mut h, "Build policy");
+    click(&mut h, "Run policy");
+    let t = part(&end(&mut h));
+    println!("D {t}");
+    assert!(t.contains("Completed") && t.contains("Key 2 ·"));
+}
+#[test]
+#[ignore = "requires the pinned public programs"]
+fn e_key_cards_that_were_only_read_do_not_match_anything() {
+    let mut h = open("Set up a shared wallet", FIRST);
+    fill(&mut h, "Key cards in order", &CARDA.replace('\n', " "));
+    click(&mut h, "Check each key");
+    click(&mut h, "Run comparison");
+    let t = part(&end(&mut h));
+    println!("E {t}");
+    assert!(t.contains("Completed") && !t.contains("Matches"));
+}
+#[test]
+#[ignore = "requires the pinned public programs"]
+fn f_the_key_path_of_a_taproot_wallet_has_its_cost() {
+    let mut h = question(PATHS);
+    source(
+        &mut h,
+        "Descriptor",
+        &format!("tr({A}/<0;1>/*,pk({B}/<0;1>/*))"),
+    );
+    click(&mut h, "Signet");
+    fill(&mut h, "Fee rate", "2");
+    click(&mut h, COMPARE);
+    click(&mut h, RUN);
+    let t = part(&end(&mut h));
+    println!("F {t}");
+    assert!(t.contains("58 vB") && t.contains("116 sats"));
+}
+#[test]
+#[ignore = "requires the pinned public programs"]
+fn g_a_descriptor_path_without_a_key_is_named() {
+    let mut h = policy();
+    let d = format!(
+        "wsh(or_i(pk({A}/<0;1>/*),and_v(v:older(144),sha256({}))))",
+        "11".repeat(32)
+    );
+    source(&mut h, "Descriptor", &d);
+    click(&mut h, "Signet");
+    click(&mut h, "Build policy");
+    click(&mut h, "Run policy");
+    let t = part(&end(&mut h));
+    println!("G {t}");
+    assert!(t.contains(NO_KEY));
+}
+#[test]
+#[ignore = "requires the pinned public programs"]
+fn p2_private_text_closes_every_new_field() {
+    let seed = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
+    let wif = "cMahea7zqjxrtgAbB7LSGbcQUr1uX1ojuat9jZodMN87JcbXMTcA";
+    let xprv = "tprv8ZgxMBicQKsPe5YMU9gHen4Ez3ApihUfykaqUorj9t6FDqy3nP6eoXiAo2ssvpAjoLroQxHqr3R5nE3a5dU3DHTjTgJDd7zrbniJr6nrCzd";
+    for bad in [
+        seed.to_owned(),
+        wif.into(),
+        xprv.into(),
+        seed.replace(' ', "\n"),
+        seed.to_uppercase(),
+        seed.replace(' ', ","),
+    ] {
+        for (q, field) in [
+            (VERIFY, "Policy"),
+            (VERIFY, "Keys"),
+            (VERIFY, "Expected address"),
+            (VERIFY, "Index"),
+            (BUILD, "Policy tree"),
+            (BUILD, "Descriptor"),
+            (BUILD, "Spend path"),
+            (BUILD, "Preset"),
+            (BUILD, "Specification"),
+            (FIRST, "Key cards in order"),
+            (PATHS, "Miniscript"),
+            (PATHS, "Fee rate"),
+        ] {
+            let mut h = open("Set up a shared wallet", FIRST);
+            if q != FIRST {
+                click(&mut h, q);
+            }
+            if matches!(
+                field,
+                "Policy tree"
+                    | "Descriptor"
+                    | "Spend path"
+                    | "Preset"
+                    | "Specification"
+                    | "Miniscript"
+            ) {
+                choose(&mut h, field);
+            }
+            if field == "Fee rate" {
+                choose(&mut h, "Miniscript");
+            }
+            fill(&mut h, field, &bad);
+            let t = words(&h);
+            assert!(t.contains("This looks private"), "{field}");
+        }
+    }
+}

@@ -534,7 +534,12 @@ impl Transfer {
                                 .ok()
                                 .map(|s| zeroize::Zeroizing::new(s.to_string()));
                         }
-                        self.result = lines
+                        self.result = lines;
+                        for message in v.iter().flat_map(|reply| &reply.remarks) {
+                            if !message.is_empty() && !self.result.iter().any(|l| l == message) {
+                                self.result.push(message.to_string())
+                            }
+                        }
                     }
                     Err(e) => self.run.error = Some(e),
                 }
