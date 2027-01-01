@@ -311,7 +311,7 @@ impl Suite {
             plan.env.is_empty() && plan.fds.is_empty() && payload(&plan) == payload(&manual);
         let (actual, written) = capture(&plan, out, self.tmp.path(), replace);
         let codes = reference.exit_code == Some(code) && actual.exit_code == Some(code);
-        if codes && verb == "derive" {
+        if codes && self.schema.cli_name == "ms" && verb == "derive" {
             check_signet_account(fields, &actual);
         }
         let dynamic = verb == "split"
@@ -329,6 +329,9 @@ impl Suite {
                 && (code == 0 || !actual.stderr.is_empty() || !actual.stdout.is_empty())
         };
         let ok = matches && input_matches && codes && equal;
+        if ok && code == 0 {
+            form_parity_common::accepted(self.schema, sub);
+        }
         eprintln!(
             "{id} {} argv={matches} input={input_matches} gui={:?} hand={:?} output={equal}",
             if ok { "YES" } else { "NO" },

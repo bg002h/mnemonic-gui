@@ -150,3 +150,12 @@ pub fn logical(argv: &[String]) -> BTreeMap<&str, Vec<&str>> {
     }
     fields
 }
+
+/// Nextest runs the comparisons in separate processes. A fresh directory for
+/// this run collects only static schema names. Repeated successes are harmless.
+pub fn accepted(schema: &Schema, sub: &SubcommandSchema) {
+    if let Some(dir) = std::env::var_os("GUI_FORM_COVERAGE") {
+        let name = format!("{}-{}", schema.cli_name, sub.name);
+        std::fs::write(std::path::PathBuf::from(dir).join(name), []).unwrap();
+    }
+}
