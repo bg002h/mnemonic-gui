@@ -28,6 +28,20 @@ use super::{
 /// positionals.
 const NO_POSITIONALS: &[PositionalArgSchema] = &[];
 
+// Reading an existing passphrase differs from creating one. Without
+// this flag, these commands trim the ends and tell the holder.
+const READ_PASSPHRASE_EXACT: FlagSchema = FlagSchema {
+    name: "--passphrase-exact",
+    kind: FlagKind::Boolean,
+    required: false,
+    repeating: false,
+    help: "Keep spaces, tabs and a byte-order mark at either end of the passphrase. \
+           Leave this unchecked to remove them with a notice.",
+    secret: false,
+    default_value: None,
+    global: false,
+};
+
 // ─── Shared dropdown option lists ───────────────────────────────────────
 
 const NETWORKS: &[&str] = &["mainnet", "testnet", "signet", "regtest"];
@@ -878,6 +892,7 @@ const RESTORE_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    READ_PASSPHRASE_EXACT,
     FlagSchema {
         name: "--out",
         kind: FlagKind::Path {
@@ -1105,6 +1120,7 @@ const VERIFY_NONCE_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    READ_PASSPHRASE_EXACT,
     FlagSchema {
         name: "--language",
         kind: FlagKind::Dropdown(LANGUAGES_UNSET),
@@ -1295,6 +1311,7 @@ const VERIFY_BUNDLE_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    READ_PASSPHRASE_EXACT,
     FlagSchema {
         name: "--account",
         kind: FlagKind::Number {
@@ -2337,6 +2354,7 @@ const SLIP39_COMBINE_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    READ_PASSPHRASE_EXACT,
     FlagSchema {
         name: "--to",
         kind: FlagKind::Dropdown(SLIP39_TO_SHAPES),
@@ -3500,6 +3518,7 @@ const XPUB_SEARCH_PATH_OF_XPUB_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    READ_PASSPHRASE_EXACT,
     FlagSchema {
         name: "--target-xpub",
         kind: FlagKind::Text,
@@ -3661,6 +3680,7 @@ const XPUB_SEARCH_ACCOUNT_OF_DESCRIPTOR_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    READ_PASSPHRASE_EXACT,
     FlagSchema {
         name: "--descriptor",
         kind: FlagKind::Text,
@@ -3937,6 +3957,12 @@ const XPUB_SEARCH_PASSPHRASE_OF_XPUB_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    FlagSchema {
+        help: "Keep spaces, tabs and a byte-order mark at either end of the typed passphrase. \
+               Leave this unchecked to remove them with a notice. Lines in the candidates file \
+               are always used exactly as written.",
+        ..READ_PASSPHRASE_EXACT
+    },
     // toolkit v0.46.0: scan a file of candidate passphrases (one per line);
     // first match against --target-xpub wins. A PATH (non-secret) — the file
     // itself holds secret candidates. Mirrors the --decrypt-password-file shape.
@@ -4156,6 +4182,7 @@ const XPUB_SEARCH_ADDRESS_OF_SEED_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    READ_PASSPHRASE_EXACT,
     FlagSchema {
         name: "--language",
         kind: FlagKind::Dropdown(LANGUAGES),
@@ -5725,6 +5752,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 // run.
 pub const SCHEMA: Schema = Schema {
     cli_name: "mnemonic",
-    pinned_version: "mnemonic 0.118.0",
+    pinned_version: "mnemonic 0.119.0",
     subcommands: SUBCOMMANDS,
 };

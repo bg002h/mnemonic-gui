@@ -23,6 +23,21 @@ fn mr_argv(verb: &str, vals: Vec<(&str, FlagValue)>) -> Vec<String> {
 }
 
 #[test]
+fn mr_exact_applies_once_to_all_passphrase_files() {
+    for verb in ["verify", "member", "address", "export"] {
+        let argv = mr_argv(verb, vec![
+            ("--passphrase-file", row("1", "first.txt")),
+            ("--passphrase-file", row("2", "second.txt")),
+            ("--passphrase-exact", FlagValue::Boolean(true)),
+        ]);
+        assert_eq!(argv.iter().filter(|t| *t == "--passphrase-exact").count(), 1, "{verb}");
+        for path in ["1=first.txt", "2=second.txt"] {
+            assert!(argv.windows(2).any(|w| w == ["--passphrase-file", path]), "{verb}");
+        }
+    }
+}
+
+#[test]
 fn seat_rows_emit_one_n_equals_value_token_each() {
     let a = mr_argv("verify", vec![("--passphrase-file", row("2", "/p/pp.txt"))]);
     assert!(a.windows(2).any(|w| w == ["--passphrase-file", "2=/p/pp.txt"]), "{a:?}");

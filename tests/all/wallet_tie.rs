@@ -466,6 +466,43 @@ fn gui_tie_box_does_not_come_back_by_itself() {
     assert!(!h.state().form_state["md:descriptor"].has_value(flag));
 }
 
+/// Keeping the spaces can select another wallet even when the text or
+/// file has not changed. An approval given in either mode is specific to it.
+#[test]
+fn changing_passphrase_handling_clears_wallet_approvals_both_ways() {
+    use mnemonic_gui::form::invocation::PASSPHRASE_EXACT;
+    use mnemonic_gui::form::wallet_tick::{WalletTicks, WENT_OFF};
+    for (sch, verb, approvals) in [
+        (&schema::mnemonic::SCHEMA, "restore", "--accept-tie-mismatch --allow-mismatch"),
+        (&schema::mr::SCHEMA, "member", "--accept-tie-mismatch --accept-unconfirmed-seeds"),
+        (&schema::mr::SCHEMA, "address", "--accept-tie-mismatch --accept-unconfirmed-seeds"),
+        (&schema::mr::SCHEMA, "export", "--accept-unconfirmed-seeds"),
+    ] {
+        let sub = sub(sch, verb);
+        for was_exact in [false, true] {
+            let mut ticks = WalletTicks::default();
+            let mut pairs: Vec<_> = approvals.split_whitespace().map(|name| (name, TICK)).collect();
+            if was_exact {
+                pairs.push((PASSPHRASE_EXACT, TICK));
+            }
+            let mut state = FormState::from_pairs(pairs);
+            ticks.check(verb, sch, sub, &mut state);
+            assert!(!ticks.check(verb, sch, sub, &mut state));
+            if was_exact {
+                state.values.retain(|(k, _)| k != PASSPHRASE_EXACT);
+            } else {
+                state.values.push((PASSPHRASE_EXACT.into(), TICK));
+            }
+            assert!(ticks.check(verb, sch, sub, &mut state), "{verb} from exact={was_exact}");
+            assert_eq!(state.has_value(PASSPHRASE_EXACT), !was_exact);
+            for flag in approvals.split_whitespace() {
+                assert!(!state.has_value(flag), "{verb} {flag}");
+                assert_eq!(ticks.line(verb, flag), Some(WENT_OFF), "{verb} {flag}");
+            }
+        }
+    }
+}
+
 /// The fields that leave a tick on, form by form. None of them can change a wallet, a
 /// card, a key, a seed or a network; `--index`, `--count`, `--chain` and `--change` pick
 /// addresses of the wallet that was looked at. The rest are consents of their own. A field

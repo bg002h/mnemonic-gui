@@ -5,6 +5,9 @@ All notable changes to `mnemonic-gui` are recorded here. Follows
 
 ## Unreleased
 
+Upgrading the GUI alone is not enough: before every Run the GUI refuses a `mnemonic` older than 0.119.0, an `md` older than 0.30.0, an `ms` older than 0.29.0, an `mk` older than 0.27.0, an `mr` older than 0.1.0-alpha.9, an `mt` older than 0.7.0 or an `me` older than 0.20.0.
+
+- Use `--passphrase-exact` to keep spaces at the ends of a passphrase during recovery. The box is available on `mnemonic restore`, `slip39 combine`, `verify-bundle`, `verify-nonce` and the four `xpub-search` forms that take a passphrase. On `mr verify`, `member`, `address` and `export` it applies to every passphrase file. Changing it clears any approval to proceed with mismatched or unconfirmed keys. The box starts unchecked and is never saved.
 - Clear form asks first, removes entries and the result, and immediately updates the saved draft when saving is enabled.
 - Name the md1 policy cards on the md address form.
 - Expand Field help on the form to read the field descriptions offline.

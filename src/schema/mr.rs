@@ -9,6 +9,18 @@ use super::{FlagKind, FlagSchema, NumberMax, PathDialog, PositionalArgSchema, Sc
 /// The ten word-list names `mr` accepts after `--seed-language N=`.
 pub(crate) const LANG_MS: &[&str] = &["english", "japanese", "korean", "spanish", "chinese-simplified", "chinese-traditional", "french", "italian", "czech", "portuguese"];
 
+const PASSPHRASE_EXACT: FlagSchema = FlagSchema {
+    name: "--passphrase-exact",
+    kind: FlagKind::Boolean,
+    required: false,
+    repeating: false,
+    help: "Keep spaces and tabs at either end of every passphrase in this command. \
+           Leave this unchecked to remove them with a notice.",
+    secret: false,
+    default_value: None,
+    global: false,
+};
+
 // `mr decode`
 const DECODE_FLAGS: &[FlagSchema] = &[
     FlagSchema {
@@ -382,6 +394,7 @@ const VERIFY_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    PASSPHRASE_EXACT,
     FlagSchema {
         name: "--seat-check",
         kind: FlagKind::Text,
@@ -551,6 +564,7 @@ const MEMBER_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    PASSPHRASE_EXACT,
     FlagSchema {
         name: "--height",
         kind: FlagKind::Number {
@@ -955,6 +969,7 @@ const ADDRESS_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    PASSPHRASE_EXACT,
     FlagSchema {
         name: "--height",
         kind: FlagKind::Number {
@@ -1288,6 +1303,7 @@ const EXPORT_FLAGS: &[FlagSchema] = &[
         default_value: None,
         global: false,
     },
+    PASSPHRASE_EXACT,
     FlagSchema {
         name: "--height",
         kind: FlagKind::Number {
