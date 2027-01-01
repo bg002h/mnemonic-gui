@@ -4,6 +4,7 @@
 //! nextest runs each test in its own process; the tests rely on that (they set
 //! environment variables and the current folder), so do not run this program
 //! with `cargo test`.
+//! `every_file_is_listed` fails for a file in this folder with no `mod` line.
 //!
 //! A new test file goes here, as a module. These stay programs of their own in
 //! `tests/`:
@@ -54,6 +55,7 @@ mod default_form_state;
 mod descriptor_non_canonical_default_path_notice;
 mod detect_all_identity;
 mod dropdown_id_salt;
+mod every_file_is_listed;
 mod exit_badge;
 #[cfg(unix)]
 mod exit_scheme;
