@@ -104,7 +104,7 @@ mod tests {
         assert!(TOOLS.windows(2).all(|w| w[0].bin_name() < w[1].bin_name()));
         let all: Vec<_> = screens().collect();
         assert_eq!(all.len(), 40);
-        for group in all.chunks_exact(4) {
+        for group in all.as_chunks::<4>().0 {
             for (step, s) in group.iter().enumerate() {
                 assert_eq!(s.title, group[0].title);
                 assert!(s.id.ends_with(&format!("/{}", step + 1)));
