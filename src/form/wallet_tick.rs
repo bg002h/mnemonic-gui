@@ -122,7 +122,7 @@ impl WalletTicks {
                 _ if token.len() > name.len() => Some(&token[name.len() + 1..]),
                 _ => tokens.next(),
             };
-            if HOW_IT_IS_WRITTEN.contains(&name) || is_never_saved_flag(name) {
+            if HOW_IT_IS_WRITTEN.contains(&name) || is_never_saved_flag(sch.cli_name, sub.name, name) {
                 continue;
             }
             (name, value).hash(&mut hasher);

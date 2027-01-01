@@ -1,4 +1,4 @@
-//! Pinned schema for the `me` CLI (v0.18.0).
+//! Pinned schema for the `me` CLI (v0.19.0).
 //!
 //! First written from the pinned binary's `gui-schema` JSON and `--help` text; hand edits
 //! are fine. `tests/schema_mirror.rs` is the drift gate (flag names), and
@@ -257,17 +257,6 @@ const SYSW_PACK_FLAGS: &[FlagSchema] = &[
         global: false,
     },
     FlagSchema {
-        name: "--allow-unsigned-inputs",
-        kind: FlagKind::Boolean,
-        required: false,
-        repeating: false,
-        help: "Admit a `tx:` record with an input carrying NEITHER a \
-               scriptSig NOR a witness (FORWARD_PLAN §2.1).",
-        secret: false,
-        default_value: None,
-        global: false,
-    },
-    FlagSchema {
         name: "--allow-weak",
         kind: FlagKind::Boolean,
         required: false,
@@ -398,6 +387,19 @@ const SYSW_PACK_FLAGS: &[FlagSchema] = &[
         help: "Admit a hashlock PREIMAGE into this payload: an ms1 kind-0x03 \
                plate string, or a `phrase:` record carrying a hashlock phrase \
                and its method.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--parent",
+        kind: FlagKind::Path {
+            stdio_sentinel: false,
+            dialog: PathDialog::Open,
+        },
+        required: false,
+        repeating: true,
+        help: "The transaction that made a pay-to-anchor output which a payment here spends: a file with its raw hex, signed or not. Repeatable. No plate is cut from it.",
         secret: false,
         default_value: None,
         global: false,
@@ -572,6 +574,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 
 pub const SCHEMA: Schema = Schema {
     cli_name: "me",
-    pinned_version: "me 0.18.0",
+    pinned_version: "me 0.19.0",
     subcommands: SUBCOMMANDS,
 };

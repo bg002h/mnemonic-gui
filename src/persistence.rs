@@ -203,13 +203,20 @@ fn empty_row(key: &str, k: &str, v: &FlagValue) -> Option<FlagValue> {
     }
 }
 
+/// [`crate::form::invocation::is_never_saved_flag`] for the form saved under
+/// `key` (`<program>:<subcommand>`).
+fn is_never_saved(key: &str, flag: &str) -> bool {
+    let (cli, sub) = key.split_once(':').unwrap_or((key, ""));
+    crate::form::invocation::is_never_saved_flag(cli, sub, flag)
+}
+
 pub(crate) fn redact_form(key: &str, state: &FormState) -> FormState {
     let values: Vec<(String, FlagValue)> = state
         .values
         .iter()
         // Brian 2026-11-30: a confirm-gated override is never saved.
         // Nor is the `--replace` tick.
-        .filter(|(k, _)| !crate::form::invocation::is_never_saved_flag(k))
+        .filter(|(k, _)| !is_never_saved(key, k))
         // One choice for the whole tab: saved as `mr_network`.
         .filter(|(k, _)| !is_mr_network(key, k))
         .filter_map(|(k, v)| {
@@ -555,9 +562,8 @@ pub fn load(path: &Path) -> Option<PersistedState> {
     // Brian 2026-11-30: a confirm-gated override in a hand-edited file never
     // comes back ticked (save never writes one).
     // Nor does `--replace`.
-    for st in parsed.form_state_per_subcommand.values_mut() {
-        st.values
-            .retain(|(k, _)| !crate::form::invocation::is_never_saved_flag(k));
+    for (key, st) in parsed.form_state_per_subcommand.iter_mut() {
+        st.values.retain(|(k, _)| !is_never_saved(key, k));
     }
     if seed {
         parsed.load_notice = Some(SAVED_SEED_REMOVED.to_string());

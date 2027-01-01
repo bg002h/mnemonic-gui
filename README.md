@@ -21,7 +21,7 @@ beyond display. The CLI remains the byte-exact source of truth.
 
 ## Status
 
-Latest release: `mnemonic-gui-v0.77.0` (2026-12-31), tracking
+Latest release: `mnemonic-gui-v0.78.0` (2027-01-01), tracking
 `mnemonic-toolkit-v0.118.0`. The GUI is a mature cross-platform overlay for
 all seven constellation CLIs (`mnemonic` / `md` / `ms` / `mk` / `mr` / `mt` / `me`): every
 subcommand is form-driven from a hand-maintained `gui-schema` mirror, guarded
@@ -33,6 +33,11 @@ workflow runs, so the other gates run after a merge.
 
 Recent releases:
 
+- **v0.78.0** — pins `mk` 0.26.0, `mt` 0.7.0 and `me` 0.19.0. **`mt encode`
+  makes no strings when no node can check the signatures, unless `--offline`
+  is ticked, and this window never saves that tick.** `mk encode` has a box
+  `--short-path`, and `mt encode` and `me sysw-pack` a field `--parent`. See
+  CHANGELOG.
 - **v0.77.0** — pins `mnemonic` 0.118.0. **`md1` cards with keys hold the parent
   fingerprint of each key. The programs that this window names do not read such
   cards made by earlier releases, and earlier releases do not read the new
@@ -200,7 +205,7 @@ rather than failing the whole install.
 To install just the GUI from source at the latest release:
 
 ```sh
-cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.77.0 mnemonic-gui
+cargo install --locked --git https://github.com/bg002h/mnemonic-gui --tag mnemonic-gui-v0.78.0 mnemonic-gui
 ```
 
 The GUI subprocess-runs the seven CLIs (`mnemonic`, `md`, `ms`, `mk`, `mr`, `mt`, `me`). If you skip the
@@ -211,12 +216,12 @@ release pins (its `pinned-upstream.toml`):
 cargo install --locked --git https://github.com/bg002h/mnemonic-toolkit     --tag mnemonic-toolkit-v0.118.0                           mnemonic-toolkit
 cargo install --locked --git https://github.com/bg002h/descriptor-mnemonic  --tag descriptor-mnemonic-md-cli-v0.29.0  --features cli-compiler md-cli
 cargo install --locked --git https://github.com/bg002h/mnemonic-secret      --tag ms-cli-v0.28.0                                      ms-cli
-cargo install --locked --git https://github.com/bg002h/mnemonic-key         --tag mk-cli-v0.25.0                                      mk-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-key         --tag mk-cli-v0.26.0                                      mk-cli
 # mr: no release archive; cargo builds it from the source
 cargo install --locked --git https://github.com/bg002h/mnemonic-refugium    --tag mr-cli-v0.1.0-alpha.9                               mr-cli
-cargo install --locked --git https://github.com/bg002h/mnemonic-transaction --tag mt-cli-v0.6.0                                       mt-cli
+cargo install --locked --git https://github.com/bg002h/mnemonic-transaction --tag mt-cli-v0.7.0                                       mt-cli
 # me: prefer the release archive (it carries the me-preview sidecar that `me bundle --preview` needs)
-cargo install --locked --git https://github.com/bg002h/mnemonic-engrave     --tag v0.18.0                                             mnemonic-engrave
+cargo install --locked --git https://github.com/bg002h/mnemonic-engrave     --tag v0.19.0                                             mnemonic-engrave
 ```
 
 **Upgrading the GUI alone is not enough.** Before every Run, the GUI asks the

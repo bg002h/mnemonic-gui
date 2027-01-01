@@ -1,4 +1,4 @@
-//! Pinned schema for the `mk` CLI (mk-cli-v0.25.0).
+//! Pinned schema for the `mk` CLI (mk-cli-v0.26.0).
 //!
 //! Scope: `inspect` (from v0.1) plus `encode`, `decode`, `verify`, `vectors`;
 //! `repair` (backfilled into the mirror at v0.6 — it shipped in v0.4 but was
@@ -135,6 +135,16 @@ const ENCODE_FLAGS: &[FlagSchema] = &[
         required: false,
         repeating: false,
         help: "Take an origin path as it stands, also when it begins with 44, 45, 48, 49, 84, 86 or 87 and the purpose, coin type, account or (for 48) script type has no hardening mark (`h` or `'`); under 45 only the purpose counts. Without this such a path is refused (exit 2). Such a wallet is one that no other wallet program shows by itself.",
+        secret: false,
+        default_value: None,
+        global: false,
+    },
+    FlagSchema {
+        name: "--short-path",
+        kind: FlagKind::Boolean,
+        required: false,
+        repeating: false,
+        help: "Write the path in its short form where it has one, so fewer characters to engrave. A program that does not know the form refuses the card: read the card with each program you will use before you rely on it.",
         secret: false,
         default_value: None,
         global: false,
@@ -720,6 +730,6 @@ const SUBCOMMANDS: &[SubcommandSchema] = &[
 
 pub const SCHEMA: Schema = Schema {
     cli_name: "mk",
-    pinned_version: "mk 0.25.0",
+    pinned_version: "mk 0.26.0",
     subcommands: SUBCOMMANDS,
 };

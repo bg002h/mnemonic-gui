@@ -188,8 +188,8 @@ fn recipe(dir: &Path, program: &str, cli: &str, sub: &str, flag: &str, random: b
 /// so its rows do not need `md`.
 fn me_md1() -> Vec<String> {
     vec![
-        "md1pud2ksgqyq802guyqqcq92pq7gcgphaexpvgw6p56gmdg3vdcf5c3dp55r3h0xmpqec5g8jav59yw0j75d".to_string(),
-        "md1pud2ksg8mrq8rzqwugura78ajxxdldjw7qcremsslu7lf938j7ezz82nnyqgp84zgtgadc45le7u6uxr".to_string(),
+        "md1pu0y3qgqyq802guyqqcqd29qqqqqqq8jxzqdlwfstzrksdxjxm2ytrwzdxytgd9qudmekcgyqzydaf9k5xzle".to_string(),
+        "md1pu0y3qgxw9ra3sr33q8wywp7lr7errxlke80qvpuacg07005jcne0v3pr4fejqyqn63y95kv3wxr9ujetdg".to_string(),
     ]
 }
 

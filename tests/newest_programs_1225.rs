@@ -171,10 +171,38 @@ fn flags_that_mt_dropped_are_not_sent() {
         ("decode", "--transaction", FlagValue::Path("/tmp/t".into())),
         ("encode", "--json", FlagValue::Boolean(true)),
         ("inspect", "--quiet", FlagValue::Boolean(true)),
-        ("verify", "--offline", FlagValue::Boolean(true)),
     ] {
         let s = sub(&schema::mt::SCHEMA, form);
         let argv = assemble_argv(&schema::mt::SCHEMA, s, &FormState::from_pairs(vec![(flag, value)]));
         assert!(!argv.iter().any(|t| t == flag), "{form}: {argv:?}");
     }
+}
+
+/// `mk encode --short-path` makes a card that older programs refuse: the box is
+/// sent when ticked, and it never comes back ticked in a later session.
+#[test]
+fn gui_short_path() {
+    let (schema, flag) = (&schema::mk::SCHEMA, "--short-path");
+    let s = sub(schema, "encode");
+    for ticked in [false, true] {
+        let st = FormState::from_pairs(vec![(flag, FlagValue::Boolean(ticked))]);
+        let argv = assemble_argv(schema, s, &st);
+        assert_eq!(argv.iter().any(|t| t == flag), ticked, "{argv:?}");
+    }
+    let key = "mk:encode";
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("state.json");
+    let mut st = PersistedState { schema_version: persistence::SCHEMA_VERSION, ..Default::default() };
+    st.form_state_per_subcommand
+        .insert(key.into(), FormState::from_pairs(vec![(flag, FlagValue::Boolean(true))]));
+    let kept = || {
+        let loaded = persistence::load(&path).expect("load");
+        let form = loaded.form_state_per_subcommand.get(key);
+        form.is_some_and(|f| f.values.iter().any(|(k, _)| k == flag))
+    };
+    persistence::save(&st, &path).unwrap();
+    assert!(!std::fs::read_to_string(&path).unwrap().contains(flag), "saved");
+    assert!(!kept());
+    std::fs::write(&path, serde_json::to_string(&st).unwrap()).unwrap();
+    assert!(!kept(), "came back ticked");
 }

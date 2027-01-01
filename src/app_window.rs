@@ -1173,6 +1173,14 @@ impl MnemonicGuiApp {
                     ) {
                         ui.weak(line);
                     }
+                    if let Some(line) = crate::form::conditional::offline_box_line(
+                        sch.cli_name,
+                        sub.name,
+                        flag.name,
+                        state,
+                    ) {
+                        ui.weak(line);
+                    }
                     if let Some(line) = self.wallet_ticks.line(&key, flag.name) {
                         ui.colored_label(egui::Color32::from_rgb(220, 165, 0), line);
                     }

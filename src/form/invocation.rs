@@ -101,8 +101,10 @@ pub fn is_confirm_gated_flag(name: &str) -> bool {
 
 /// Consents whose name does not begin with `--accept` or `--allow`, nor end with
 /// `-exact` or `-ok`.
-const CONSENTS: [&str; 14] = [
+const CONSENTS: [&str; 15] = [
     UNTIED,
+    // mk encode: a card that older programs refuse.
+    "--short-path",
     crate::schema::out_existing::REPLACE_FLAG,
     // md: a wallet with a path that needs no signature.
     "--experimental",
@@ -126,8 +128,13 @@ const CONSENTS: [&str; 14] = [
 /// card, file, path or passphrase was not looked at. Unlike a confirm-gated box,
 /// these stay as set for the session. `tests/wallet_tie.rs` reads the schema and
 /// asks of every box whether it is one.
-pub fn is_never_saved_flag(name: &str) -> bool {
-    name.starts_with("--accept")
+///
+/// `mt encode --offline` is one in that form only: it makes strings though nobody
+/// checked the signatures. In the other verbs of `mt`, a dropped tick would ask a
+/// node that the holder said not to ask.
+pub fn is_never_saved_flag(cli: &str, sub: &str, name: &str) -> bool {
+    (cli, sub, name) == ("mt", "encode", "--offline")
+        || name.starts_with("--accept")
         || name.starts_with("--allow")
         || name.ends_with("-exact")
         || name.ends_with("-ok")
