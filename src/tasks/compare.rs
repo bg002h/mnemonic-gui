@@ -344,6 +344,24 @@ mod tests {
             compute(&page),
             number("696c 459c b9ea 97c8 41a8 9e43 1f2c 90e0").unwrap()
         );
+        for (parts, expected) in [
+            (
+                include_str!("../../tests/fixtures/tasks/spellings/after.pol"),
+                "65A5A8865AE36C38417FAC163BB54CB3",
+            ),
+            (
+                include_str!("../../tests/fixtures/tasks/spellings/hash.pol"),
+                "083C3D79FB2DA40A7E9624AF4113A112",
+            ),
+            (
+                include_str!("../../tests/fixtures/tasks/spellings/one.untied"),
+                "6B083AAF208871C1A4D8A17DDD02B36F",
+            ),
+        ] {
+            page.text = parts.into();
+            assert_eq!(compute(&page), number(expected).unwrap());
+        }
+        page.text = CARDS.into();
         page.sealed = Some(false);
         assert_eq!(
             compute(&page),
