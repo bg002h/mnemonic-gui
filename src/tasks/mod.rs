@@ -3,6 +3,7 @@
 mod catalog;
 mod files;
 mod keys;
+mod policy;
 mod program;
 mod public;
 mod reading;
@@ -51,6 +52,7 @@ pub(crate) struct Desk {
     reader: reading::Reader,
     checks: reading::checks::Checks,
     pub(crate) keys: keys::Keys,
+    policy: policy::Policy,
     transfer: Option<bool>,
     programs: BTreeMap<CliTab, Program>,
 }
@@ -70,6 +72,7 @@ impl Desk {
         self.reader = reading::Reader::default();
         self.checks = Default::default();
         self.keys = Default::default();
+        self.policy = Default::default();
         self.transfer = None;
         self.job = Some(screen);
         self.page = Page::Job;
@@ -87,6 +90,7 @@ impl Desk {
         self.reader = reading::Reader::default();
         self.checks = Default::default();
         self.keys = Default::default();
+        self.policy = Default::default();
         self.transfer = None;
         self.job = None;
         self.page = Page::Tasks;
@@ -104,6 +108,12 @@ impl Desk {
     }
 
     pub fn show(&mut self, ctx: &Context, experts: &str) -> bool {
+        if self.policy.run.busy() {
+            CentralPanel::default().show(ctx, |ui| {
+                self.policy.show(ui, &self.programs, self.job.unwrap().id);
+            });
+            return false;
+        }
         if self.keys.busy() {
             CentralPanel::default().show(ctx, |ui| {
                 self.keys.show(ui, &self.programs);
@@ -254,7 +264,15 @@ impl Desk {
         }
         let checks = !self.private && matches!(screen.id, "read/3" | "read/4");
         let keys = !self.private && screen.id == "policy/1";
-        if keys {
+        let policy = !self.private && matches!(screen.id, "policy/2" | "policy/3" | "policy/4");
+        if policy {
+            if self.policy.show(ui, &self.programs, screen.id) {
+                self.request(Next::Home)
+            }
+            if self.policy.run.reviewing() {
+                return;
+            }
+        } else if keys {
             if self.keys.show(ui, &self.programs) {
                 self.request(Next::Home)
             }
@@ -293,6 +311,14 @@ impl Desk {
             let first = screens().find(|s| s.title == screen.title).unwrap();
             if ui.button(first.question).clicked() {
                 self.begin(first)
+            }
+        }
+        if keys || policy {
+            for target in screens().filter(|s| s.title == screen.title && s.id != screen.id) {
+                if ui.button(target.question).clicked() {
+                    self.begin(target);
+                    return;
+                }
             }
         }
         if reader || checks {
@@ -342,7 +368,7 @@ impl Desk {
                 });
             });
         }
-        if !reader && !checks && !keys {
+        if !reader && !checks && !keys && !policy {
             ui.label("This step is a guide. End the job to use the current forms.");
         }
         ui.horizontal_wrapped(|ui| {
@@ -350,6 +376,7 @@ impl Desk {
                 if reader
                     || checks
                     || keys
+                    || policy
                     || entries()
                         .any(|e| e.has(screen) && self.programs[&e.tool].available(e.command))
                 {

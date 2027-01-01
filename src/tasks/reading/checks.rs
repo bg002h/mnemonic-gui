@@ -49,6 +49,48 @@ pub(in crate::tasks) fn parts(s: &str) -> Vec<String> {
     }
     rows.iter().map(|s| plain(Kind::Key, s)).collect()
 }
+pub(in crate::tasks) fn key_groups(rows: &[String]) -> Check<Vec<Vec<String>>> {
+    let mut groups = vec![];
+    let mut rest = rows;
+    while let Some(first) = rest.first() {
+        let count = part(Kind::Key, first).ok_or("Check the key cards.")?.count;
+        if count == 0 || count > rest.len() {
+            return Err("Missing part. Check the key cards.".into());
+        }
+        let (group, tail) = rest.split_at(count);
+        clean(Kind::Key, group)?;
+        groups.push(group.to_vec());
+        rest = tail;
+    }
+    Ok(groups)
+}
+pub(in crate::tasks) fn seating_error(args: &[String], stderr: &[u8]) -> Option<String> {
+    let text = std::str::from_utf8(stderr).ok()?;
+    if !text.contains("md: seating refused:") {
+        return None;
+    }
+    let i = args.iter().position(|v| v == "--from-mk1")?;
+    if let Some((_, unused)) = text.split_once("Cards left over") {
+        let groups = key_groups(&args[i + 1..]).ok()?;
+        let mut conflicts = vec![];
+        for (n, g) in groups.iter().enumerate() {
+            let Some(id) = part(Kind::Key, &g[0])?.set else {
+                continue;
+            };
+            if unused
+                .lines()
+                .any(|line| line.trim_start().starts_with(&format!("{id:05x} ")))
+            {
+                conflicts.push(format!("Key {} conflicts with this policy.", n + 1))
+            }
+        }
+        if !conflicts.is_empty() {
+            return Some(conflicts.join(" "));
+        }
+    }
+    text.contains("Unfilled slots")
+        .then(|| "Open seat. Add missing key cards.".into())
+}
 fn clean(kind: Kind, rows: &[String]) -> Check<()> {
     if read(kind, rows)?.corrected {
         return Err(UNRESOLVED.into());
@@ -56,7 +98,7 @@ fn clean(kind: Kind, rows: &[String]) -> Check<()> {
     Ok(())
 }
 
-#[derive(Default, Clone)]
+#[derive(Default, Clone, PartialEq)]
 pub(in crate::tasks) struct Address {
     pub policy: String,
     pub keys: String,
@@ -128,12 +170,7 @@ impl Address {
             )?;
             c.args.extend(policy);
             if !keys.is_empty() {
-                if !keys
-                    .iter()
-                    .all(|k| part(Kind::Key, k).is_some_and(|p| !p.corrected))
-                {
-                    return Err("Check the key cards.".into());
-                }
+                key_groups(&keys)?;
                 details.extend(keys.clone());
                 c.args.push("--from-mk1".into());
                 c.args.extend(keys)

@@ -143,6 +143,11 @@ impl Call {
             let output = stdout.join().map_err(|_| UNKNOWN)??;
             let notes = stderr.join().map_err(|_| UNKNOWN)??;
             if !status.success() {
+                if self.tool == CliTab::Md && self.verb == "address" && code == 2 {
+                    if let Some(s) = super::reading::checks::seating_error(&self.args, &notes) {
+                        return Err(format!("Refused · status {code} · {s}"));
+                    }
+                }
                 let mut reasons = vec![];
                 if (1..64).contains(&code) {
                     for (mask, text) in [
@@ -173,6 +178,8 @@ impl Call {
                 !s.is_empty()
                     && !s.starts_with("note: stdout is watch-only")
                     && s != "note: stdout is a keyless descriptor template (no keys)"
+                    && !(s.starts_with("note: the keys make wallet ")
+                        && s.contains("key cards name it:"))
                     && !(s.starts_with("note: the key makes wallet ")
                         && s.contains("and the key card names it:"))
                     && !(s.starts_with("note: address 0 (chain 0, index 0) is ")
