@@ -357,7 +357,7 @@ impl<'a> Suite<'a> {
                 && seal_layout(l) == seal_layout(r)
         } else {
             got.stdout == want.stdout
-                && got.stderr == want.stderr
+                && untimed(&got.stderr) == untimed(&want.stderr)
                 && wfiles == gfiles
                 && (code == 0 || !got.stderr.is_empty() || !got.stdout.is_empty())
         };
@@ -371,7 +371,7 @@ impl<'a> Suite<'a> {
             got.exit_code,
             want.exit_code,
             got.stdout == want.stdout,
-            got.stderr == want.stderr,
+            untimed(&got.stderr) == untimed(&want.stderr),
             wfiles == gfiles,
             if good { "ok" } else { "BAD" },
             pairs.iter().map(|(k, _)| *k).collect::<Vec<_>>().join(",")
@@ -383,6 +383,68 @@ impl<'a> Suite<'a> {
     fn finish(self) {
         assert!(self.failed.is_empty(), "cases {}", self.failed.join(","))
     }
+}
+
+/// A search prints times it measured, and two runs need not measure the same:
+/// `scan complete in 12ms`, `estimated 0.1 s`. Only such a number is left out;
+/// every other byte is still compared.
+fn untimed(stderr: &[u8]) -> Vec<u8> {
+    let Ok(text) = std::str::from_utf8(stderr) else {
+        return stderr.to_vec();
+    };
+    let mut out = String::new();
+    for line in text.split_inclusive('\n') {
+        let mut rest = line;
+        for (before, units) in [
+            ("  scan complete in ", &["ms\n", "s\n"][..]),
+            ("estimated ", &[" s to derive;", " s on "][..]),
+        ] {
+            while let Some(at) = rest.find(before) {
+                let (head, tail) = rest.split_at(at + before.len());
+                out.push_str(head);
+                let digits = tail
+                    .find(|c: char| !c.is_ascii_digit() && c != '.')
+                    .unwrap_or(tail.len());
+                let (number, after) = tail.split_at(digits);
+                if number.parse::<f64>().is_err() || !units.iter().any(|u| after.starts_with(u)) {
+                    out.push_str(number);
+                }
+                rest = after;
+            }
+        }
+        out.push_str(rest);
+    }
+    out.into_bytes()
+}
+
+#[test]
+fn only_measured_times_may_differ() {
+    let done = untimed(b"warning: x\n  scan complete in 12ms\n");
+    assert_eq!(done, untimed(b"warning: x\n  scan complete in 48ms\n"));
+    for other in [
+        &b"warning: y\n  scan complete in 12ms\n"[..],
+        b"warning: x\n  scan complete in 12 cards\n",
+        b"warning: x\n  scan complete in no time\n",
+        b"warning: x\n  scan complete in 12ms",
+        b"warning: x\n",
+    ] {
+        assert_ne!(done, untimed(other));
+    }
+    let estimate = |derive: &str, memory: &str, scan: &str| {
+        untimed(
+            format!(
+                "estimate: 161 candidate(s), estimated {derive} s to derive; memory estimated \
+                 {memory} MB\nscan estimate: 161 candidate(s); estimated {scan} s on 24 thread(s)\n"
+            )
+            .as_bytes(),
+        )
+    };
+    assert_eq!(estimate("0.0", "1", "0.0"), estimate("0.2", "1", "0.1"));
+    assert_ne!(estimate("0.0", "1", "0.0"), estimate("0.0", "2", "0.0"));
+    assert_ne!(
+        untimed(b"161 candidate(s), estimated 0.0 s to derive;"),
+        untimed(b"162 candidate(s), estimated 0.0 s to derive;")
+    );
 }
 
 #[test]
