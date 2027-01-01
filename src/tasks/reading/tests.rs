@@ -217,7 +217,10 @@ fn public_reader_from_the_window() {
     h.state_mut().reader.second = rows(OTHER);
     h.run();
     click(&mut h, "Compare with the plate");
-    assert!(h.query_by_label("Group 1 differs.").is_some());
+    assert!(h.query_by_label("Part 1 differs.").is_some());
+    for label in ["Part 1", "Part 2"] {
+        assert_eq!(h.query_all_by_label(label).count(), 2);
+    }
     assert!(h.query_by_label("Confirm reading").is_none());
     h.state_mut().reader.second = rows(KEY);
     click(&mut h, "Compare with the plate");

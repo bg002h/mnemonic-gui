@@ -36,7 +36,18 @@ fn hex(v: &str, n: usize) -> bool {
     v.len() == n && v.bytes().all(|x| x.is_ascii_hexdigit())
 }
 pub(in crate::tasks) fn parts(s: &str) -> Vec<String> {
-    s.split_whitespace().map(str::to_owned).collect()
+    let mut rows: Vec<String> = vec![];
+    for line in s.lines() {
+        for (i, token) in line.split_whitespace().enumerate() {
+            let head = token.get(..3).unwrap_or("").to_ascii_lowercase();
+            if i == 0 || matches!(head.as_str(), "mk1" | "md1" | "mt1" | "mr1") {
+                rows.push(token.to_owned());
+            } else if let Some(last) = rows.last_mut() {
+                last.push_str(token);
+            }
+        }
+    }
+    rows.iter().map(|s| plain(Kind::Key, s)).collect()
 }
 fn clean(kind: Kind, rows: &[String]) -> Check<()> {
     if read(kind, rows)?.corrected {
@@ -242,6 +253,7 @@ impl Checks {
             parts(&self.record)
         };
         clean(k, &rows)?;
+        let rows: Vec<_> = rows.iter().map(|v| plain(k, v)).collect();
         let mut details = vec!["No exceptions · Identity unchecked until compared".into()];
         if k != Kind::Refugium {
             details.push("Network · Not specified by this record".into())
@@ -487,7 +499,12 @@ impl Checks {
                     }
                 }
                 if !stop && ui.button("Compare records").clicked() {
-                    self.run.review(self.identity(p))
+                    let plan = self.identity(p);
+                    if plan.as_ref().is_err_and(|e| e == WRONG_DESK) {
+                        stop = true;
+                    } else {
+                        self.run.review(plan)
+                    }
                 }
             }
         }

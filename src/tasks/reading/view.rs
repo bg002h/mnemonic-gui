@@ -135,13 +135,13 @@ impl Reader {
                 for (name, r) in [("Original", a), ("Expected record", b)] {
                     ui.strong(name);
                     for (i, p) in r.parts.iter().enumerate() {
-                        ui.label(format!("Group {}", i + 1));
+                        ui.label(format!("Part {}", i + 1));
                         ui.add(egui::Label::new(egui::RichText::new(p).monospace()).wrap());
                     }
                 }
                 match compare(a, b) {
                     Verdict::Different(i) => {
-                        ui.label(format!("Group {i} differs."));
+                        ui.label(format!("Part {i} differs."));
                     }
                     Verdict::Unresolved => {
                         ui.label(UNRESOLVED);
@@ -159,7 +159,7 @@ impl Reader {
         }
     }
 
-    fn check(&mut self, kind: Kind, second: bool) {
+    pub(super) fn check(&mut self, kind: Kind, second: bool) {
         self.invalidate(second);
         let rows = if second { &self.second } else { &self.first };
         match read(kind, rows) {
@@ -183,7 +183,7 @@ impl Reader {
         for (i, dst) in rows.iter_mut().enumerate() {
             ui.push_id(("read-part", second, i), |ui| {
                 ui.horizontal_wrapped(|ui| {
-                    ui.label(format!("Part {} of {n}", i + 1));
+                    ui.label(format!("Row {}", i + 1));
                     if ui.add_enabled(i > 0, Button::new("Move up")).clicked() {
                         edit = Some(Edit::Swap(i, i - 1))
                     }

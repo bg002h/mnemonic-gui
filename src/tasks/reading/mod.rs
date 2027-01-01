@@ -1,9 +1,11 @@
 //! Public readings only. Use the wire-format libraries to check framing.
 //! Never infer a network, accept a repair or evaluate a wallet or payment.
+pub(super) mod checks;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod transcription;
 mod view;
-pub(super) mod checks;
 
 use crate::{app::CliTab, secrets};
 use zeroize::{Zeroize, Zeroizing};
@@ -51,15 +53,54 @@ fn private(kind: Kind, value: &str) -> bool {
     if secrets::holds_slip39_share(value) {
         return true;
     }
-    // An explicitly named Word Card uses the BIP39 alphabet. A phrase
-    // passing its own checksum takes precedence over a possible plate.
+    // On this named input a complete, uncorrected public plate can
+    // coincidentally satisfy the phrase checksum as well.
     if value.split_whitespace().take(25).count() > 24 {
         return false;
     }
     let lower = Zeroizing::new(value.to_lowercase());
-    bip39::Language::ALL
+    if !bip39::Language::ALL
         .iter()
         .any(|&language| bip39::Mnemonic::parse_in(language, lower.as_str()).is_ok())
+    {
+        return false;
+    }
+    let words: Vec<_> = lower.split_whitespace().collect();
+    !wc_codec::decode(&words).is_ok_and(|plate| {
+        !plate.truncated
+            && plate.raid.is_none()
+            && plate.wrong_words.is_empty()
+            && plate.repair.erasures_filled == 0
+            && matches!(
+                plate.kind,
+                wc_codec::SourceKind::Mk1Xpub | wc_codec::SourceKind::Md1Descriptor
+            )
+    })
+}
+
+/// While a Word Card is typed, its first 12 to 24 words can pass the seed
+/// phrase checksum by chance. `read` and a paste of several words apply it.
+fn private_typed(kind: Kind, value: &str) -> bool {
+    if kind.words() {
+        secrets::text_holds_private_key(value) || secrets::holds_slip39_share(value)
+    } else {
+        private(kind, value)
+    }
+}
+
+/// One spelling for one reading: no display groups, one letter case.
+/// A string of mixed case stays as it is, and its reader refuses it.
+fn plain(kind: Kind, value: &str) -> String {
+    if kind.words() {
+        let words: Vec<_> = value.split_whitespace().collect();
+        return words.join(" ").to_lowercase();
+    }
+    let joined = md_codec::encode::strip_display_separators(value);
+    if joined.chars().any(|c| c.is_ascii_lowercase()) {
+        joined
+    } else {
+        joined.to_ascii_lowercase()
+    }
 }
 
 struct Checked<'a> {
@@ -90,7 +131,12 @@ impl egui::TextBuffer for Checked<'_> {
         }
         let mut proposed = Zeroizing::new(self.dst.clone());
         let count = egui::TextBuffer::insert_text(&mut *proposed, value, at);
-        if private(self.kind, value) || private(self.kind, &proposed) {
+        let check = if value.split_whitespace().nth(1).is_some() {
+            private
+        } else {
+            private_typed
+        };
+        if check(self.kind, value) || check(self.kind, &proposed) {
             *self.stop = Some(WRONG_DESK);
             self.dst.zeroize();
             return 0;
@@ -101,7 +147,7 @@ impl egui::TextBuffer for Checked<'_> {
     }
     fn delete_char_range(&mut self, r: std::ops::Range<usize>) {
         egui::TextBuffer::delete_char_range(self.dst, r);
-        if private(self.kind, self.dst) {
+        if private_typed(self.kind, self.dst) {
             self.dst.zeroize();
             *self.stop = Some(WRONG_DESK);
         }
@@ -268,7 +314,7 @@ fn word_set(kind: Kind, rows: &[String]) -> Result<bool, String> {
                 PlateRole::ParityA => meta.n,
                 PlateRole::ParityB => meta.n + 1,
             };
-            if !positions.insert(pos) {
+            if positions.last().is_some_and(|last| *last > pos) || !positions.insert(pos) {
                 return Err(MIXED.into());
             }
         } else if rows.len() != 1 {
@@ -294,6 +340,13 @@ fn private_across_rows(kind: Kind, rows: &[String]) -> bool {
     rows.len() > 1 && private(kind, &Zeroizing::new(rows.join(" ")))
 }
 
+/// The set number that `mt` derives from a whole transaction.
+fn transaction_set(bytes: &[u8]) -> Option<u32> {
+    let tx: bitcoin::Transaction = bitcoin::consensus::deserialize(bytes).ok()?;
+    let id = tx.compute_wtxid().to_string();
+    mt_codec::string_layer::pipeline::content_id_from_wtxid_display(&id).ok()
+}
+
 fn read(kind: Kind, rows: &[String]) -> Result<Reading, String> {
     if rows.is_empty() || rows.len() > MAX_ROWS {
         return Err("Check the number of parts.".into());
@@ -309,7 +362,10 @@ fn read(kind: Kind, rows: &[String]) -> Result<Reading, String> {
     if private_across_rows(kind, rows) {
         return Err(WRONG_DESK.into());
     }
-    let parts: Vec<String> = rows.iter().map(|s| s.trim().to_owned()).collect();
+    let parts: Vec<String> = rows.iter().map(|s| plain(kind, s)).collect();
+    if parts.iter().any(|s| private(kind, s)) {
+        return Err(WRONG_DESK.into());
+    }
     if kind.words() {
         let corrected = word_set(kind, &parts)?;
         return Ok(Reading { parts, corrected });
@@ -352,9 +408,15 @@ fn read(kind: Kind, rows: &[String]) -> Result<Reading, String> {
             Kind::Key => mk_codec::decode(&refs).is_ok(),
             Kind::Policy if n == 1 && group.unwrap().0.is_none() => true,
             Kind::Policy => md_codec::reassemble(&refs).is_ok(),
-            Kind::Transaction => mt_codec::decode(&parts)
-                .is_ok_and(|v| v.unreadable.is_empty() && v.duplicates.is_empty()),
-            Kind::Refugium => n == 1 || mr_codec::chunked::check_set(&refs).is_ok(),
+            Kind::Transaction => mt_codec::decode(&parts).is_ok_and(|v| {
+                v.unreadable.is_empty()
+                    && v.duplicates.is_empty()
+                    && transaction_set(&v.bytes) == group.unwrap().0
+            }),
+            // The card does not name its network, so none is chosen or shown.
+            Kind::Refugium => mr_codec::network::Network::ALL
+                .into_iter()
+                .any(|net| mr_codec::chunked::decode_strings(&refs, net).is_ok()),
             _ => false,
         };
         if !valid {
@@ -415,7 +477,7 @@ impl Reader {
         let rows = if second { &self.second } else { &self.first };
         if self
             .kind
-            .is_some_and(|kind| private_across_rows(kind, rows))
+            .is_some_and(|kind| private_typed(kind, &Zeroizing::new(rows.join(" "))))
         {
             self.close_private();
         }
