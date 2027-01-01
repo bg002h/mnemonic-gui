@@ -24,7 +24,7 @@
 //!   logic `src/main.rs` uses), inside an `egui_kittest::Harness`.
 //! - [`Injected`] + [`drive`] — the **drive dispatch**: given an identity flag
 //!   and a value, drive the RENDERED widget via the matching P0 spike
-//!   primitive (`tests/spike_widget_drivers.rs`).
+//!   primitive (`tests/all/spike_widget_drivers.rs`).
 //!
 //! ## Why a single-flag render (not the whole form)
 //! P1's I1 invariant is the **render→store→argv wiring** of ONE flag, not the
@@ -377,7 +377,7 @@ pub fn drive(harness: &mut Harness<'static, FormState>, kind: IdentityKind, inje
 // I2 asserts the RENDERER faithfully applies `conditional()` (catches a
 // renderer↔rule DESYNC + that egui→AccessKit actually yields the expected
 // absent/disabled states). It does NOT re-assert the rule's *correctness* —
-// a wrong rule is owned by `tests/conditional_visibility.rs` /
+// a wrong rule is owned by `tests/all/conditional_visibility.rs` /
 // `gui_schema_conditional_drift.rs`.
 
 /// True iff the real form loop (`src/main.rs:624-647`) `continue`s `flag_name`
@@ -483,10 +483,10 @@ pub fn render_whole_form_harness(
 // Extended render path — positionals + action bar (visual track P1 / I1)
 // ════════════════════════════════════════════════════════════════════════
 //
-// Promoted VERBATIM from `tests/gui_render_faithfulness.rs` (where they began
+// Promoted VERBATIM from `tests/all/gui_render_faithfulness.rs` (where they began
 // as private fns; plan `IMPLEMENTATION_PLAN_gui_visual_screenshot_track.md`
 // P1 item I1), so the P3 faithfulness gate and the permanent form-snapshot
-// suite (`tests/gui_form_snapshots.rs`) render THE SAME extended whole form
+// suite (`tests/all/gui_form_snapshots.rs`) render THE SAME extended whole form
 // — flag grid + positionals + `[ Run ]` — through ONE shared code path.
 // Behavior-identical move: bodies unchanged, byte-for-byte.
 
@@ -649,7 +649,7 @@ pub fn visibility_projection(
 ///   - flags MODE-suppressed out of the generic loop ([`is_render_suppressed`]),
 ///   - **secret Boolean** `*-stdin` toggles, which render ALWAYS-disabled by the
 ///     v0.37.0 grey-out (governed by the renderer, NOT the conditional —
-///     `tests/greyout_stdin_toggles_v0_37_0.rs`), so their disabled state would
+///     `tests/all/greyout_stdin_toggles_v0_37_0.rs`), so their disabled state would
 ///     false-RED the conditional-faithfulness assertion.
 pub fn eligible_for_label_check(
     sub: &'static SubcommandSchema,
@@ -735,7 +735,7 @@ pub fn seed_composite(state: &mut FormState, flag_name: &str, node: &str, value:
 // The plan-P1 `base_state` above hand-seeds only the P1 vertical-slice subs.
 // P5 forces the rest: this section is the seed-table extension to **all 61
 // subcommands** (mnemonic 32 + md 10 + ms 10 + mk 9). It feeds the I1 wiring
-// round-trip sweep in `tests/ui_harness_sweep.rs`.
+// round-trip sweep in `tests/all/ui_harness_sweep.rs`.
 //
 // ## Why CANDIDATE bases (a Vec), not a single base — the coverage maximizer
 // The I1 round-trip can only be asserted for an identity flag that the form

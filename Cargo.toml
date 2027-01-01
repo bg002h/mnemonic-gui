@@ -162,3 +162,11 @@ proptest = "1"
 # it.
 [patch.crates-io]
 miniscript = { git = "https://github.com/rust-bitcoin/rust-miniscript", rev = "ff4732e5f75aa555682343cb180fa72ee3e8e9d5" }
+
+# Backtraces keep file and line; the rest of the debug information is most of
+# a build folder and nothing here reads it.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.test]
+debug = "line-tables-only"

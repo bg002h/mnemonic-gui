@@ -7,7 +7,7 @@ Schema-enumerated `egui_kittest` tests that exercise UI element functionality wi
 manual clicking. Design: `design/SPEC_gui_automated_ui_test_harness.md` +
 `design/IMPLEMENTATION_PLAN_gui_ui_test_harness.md` (+ `design/agent-reports/gui-ui-test-harness-*`).
 
-## What it gates (runs in CI via `cargo test --workspace`)
+## What it gates (runs in CI via `cargo nextest run --workspace`)
 The permanent, **deterministic** gate — no proptest randomness, no flake:
 
 | File | Invariant | What it catches |
@@ -30,7 +30,7 @@ variation over all 86 subs. They are the **one-time coverage bug-finder**, kept 
 randomness → no flake/shrink in the gate). Run on demand:
 
 ```sh
-cargo test --test ui_harness_sweep -- --ignored
+cargo nextest run --test all ui_harness_sweep:: --run-ignored ignored-only
 ```
 
 `failure_persistence: None` → no `proptest-regressions` file is written. `proptest` is a
@@ -39,12 +39,12 @@ cargo test --test ui_harness_sweep -- --ignored
 ## Running locally
 ```sh
 # the deterministic gate (what CI runs):
-cargo test --workspace --jobs 2          # --jobs 2 avoids a linker OOM on argv_assembler_slot under full parallel linking
+cargo nextest run --workspace
 
 # exercise the I4 real-CLI cells against installed binaries:
 MNEMONIC_BIN=$HOME/.cargo/bin/mnemonic MD_BIN=$HOME/.cargo/bin/md \
   MS_BIN=$HOME/.cargo/bin/ms MK_BIN=$HOME/.cargo/bin/mk \
-  cargo test --test ui_harness_i4_realcli
+  cargo nextest run --test all ui_harness_i4_realcli::
 ```
 
 ## Scope (what it does NOT do — by design)

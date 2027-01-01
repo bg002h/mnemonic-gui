@@ -144,6 +144,25 @@ def sha(p):
     return hashlib.sha256(open(p, "rb").read()).hexdigest()
 
 
+# Test files that are programs of their own; every other name is a module of
+# the program `all` (tests/all/main.rs).
+OWN_PROGRAM = {"secret_channels_t2", "secret_channels_t3prime", "secret_channels_t7"}
+
+
+def select(targets, fs):
+    """nextest arguments that run exactly `targets`, narrowed by filterset `fs`."""
+    own = [t for t in targets if t in OWN_PROGRAM]
+    mods = [t for t in targets if t not in OWN_PROGRAM]
+    args, sets = [], [f"binary(={t})" for t in own]
+    for t in own:
+        args += ["--test", t]
+    if mods:
+        args += ["--test", "all"]
+        sets.append(f"(binary(=all) & test(/^({'|'.join(mods)})::/))")
+    expr = " | ".join(sets)
+    return args + ["-E", f"({expr}) & ({fs})" if fs else expr]
+
+
 def main():
     flt = sys.argv[1] if len(sys.argv) > 1 else ""
     rows, bad = [], []
@@ -165,9 +184,7 @@ def main():
                 rows.append((name, "INVALID (does not build)", "-"))
                 bad.append(name)
                 continue
-            cmd = ["cargo", "nextest", "run", "--no-fail-fast"] + sum([["--test", t] for t in targets], [])
-            if fs:
-                cmd += ["-E", fs]
+            cmd = ["cargo", "nextest", "run", "--no-fail-fast"] + select(targets, fs)
             r = subprocess.run(cmd, capture_output=True, text=True, env=dict(os.environ, MUTATION_MARK=mark),
                                timeout=1800)
             out = r.stdout + r.stderr

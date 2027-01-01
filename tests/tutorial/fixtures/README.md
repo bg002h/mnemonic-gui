@@ -12,7 +12,7 @@ the watch-only descriptor / policy inputs the J3 (degrading vault) and J4
 **All fixtures are watch-only — they contain public xpubs + public hashlock
 digests only. No secret (BIP-39 phrase / entropy / xprv / WIF / ms1 / seedqr)
 material appears in any fixture** (the machine-asserted secret-allowlist in
-`tests/gui_tutorial_snapshots.rs` enforces this: the only secret-class values
+`tests/all/gui_tutorial_snapshots.rs` enforces this: the only secret-class values
 the harness ever drives are the three published test phrases S0/S1/S2, and they
 live as manifest literals, never in a fixture file — SPEC §7).
 

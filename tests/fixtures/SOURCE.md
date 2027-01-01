@@ -40,14 +40,14 @@ cp crates/mnemonic-toolkit/tests/export_wallet/<FIXTURE>.json \
 # 4. Run the GUI test that consumes it:
 cd /path/to/mnemonic-gui
 MNEMONIC_BIN=$(which mnemonic) \
-  cargo test --release --test runner_integration cell_1_mnemonic_export_wallet_byte_exact
+  cargo nextest run --release --test all runner_integration::cell_1_mnemonic_export_wallet_byte_exact
 
 # 5. Commit with reference to the toolkit cycle that drove the re-vendor.
 ```
 
-## Wave-3 wire-shape goldens (`tests/wire_shape_snapshot.rs`)
+## Wave-3 wire-shape goldens (`tests/all/wire_shape_snapshot.rs`)
 
-The W3-1 wire-shape regression cells (`tests/wire_shape_snapshot.rs`) do NOT
+The W3-1 wire-shape regression cells (`tests/all/wire_shape_snapshot.rs`) do NOT
 read vendored JSON envelope fixtures — they capture each `--json` envelope LIVE
 from the pinned toolkit binary and assert its full structural key-set. Two
 input blobs feed those cells:
@@ -64,7 +64,7 @@ test seed, no real funds) rather than fixtures.
 goldens are valid ONLY at the `Cargo.toml` `[dependencies] mnemonic-toolkit` pin
 (currently `mnemonic-toolkit-v0.117.0`). Every future toolkit-pin bump MUST
 re-run the 8 `wire_shape_snapshot` cells against the new binary IN THE SAME
-cycle (`MNEMONIC_BIN=$(which mnemonic) cargo test --test wire_shape_snapshot`);
+cycle (`MNEMONIC_BIN=$(which mnemonic) cargo nextest run --test all wire_shape_snapshot::`);
 a changed key-set is an intentional wire-shape evolution → update the assertion
 + bump the GUI in lockstep. CI runs these cells against the cargo-installed
 pinned binary (`schema-mirror.yml` `cargo-test-full-suite`), so a stale golden
@@ -87,16 +87,16 @@ REDs in CI even if it would pass a hand-written offline assertion.
 ## Test that consumes each fixture
 
 - `coldcard_generic_bip84_mainnet.json` →
-  `tests/runner_integration.rs::cell_1_mnemonic_export_wallet_byte_exact`.
+  `tests/all/runner_integration.rs::cell_1_mnemonic_export_wallet_byte_exact`.
   Drives `mnemonic export-wallet --format coldcard` via the GUI's
   argv-assembly + runner; asserts stdout byte-equals the fixture. ALSO →
-  `tests/wire_shape_snapshot.rs::wireshape_import_wallet_coldcard_singlesig`
+  `tests/all/wire_shape_snapshot.rs::wireshape_import_wallet_coldcard_singlesig`
   (live `import-wallet --format coldcard --json` envelope-shape capture).
 - `wallet_import/bsms-2line-multi-2of3.txt` →
-  `tests/wire_shape_snapshot.rs::wireshape_import_wallet_bsms_multisig`
+  `tests/all/wire_shape_snapshot.rs::wireshape_import_wallet_bsms_multisig`
   (live `import-wallet --format bsms --json` envelope-shape capture).
 - `descriptor_builder/*.json` (the 5 archetype spec goldens, node-tree
-  builder SPEC §4 gate 3) → `tests/tree_round_trip.rs`. Round-trip law
+  builder SPEC §4 gate 3) → `tests/all/tree_round_trip.rs`. Round-trip law
   (a) `to(from(j)) == j` per fixture + the live exit-0 leg through
   `build-descriptor --spec - --json` (the staleness tether — fixture
   immutability is CYCLE-scoped per the presets SPEC; if the exit-0 leg
