@@ -83,7 +83,16 @@ impl Address {
         let keys = parts(&self.keys);
         let label = if branch == 0 { "receive" } else { "change" };
         let mut details = vec![
-            format!("Network {net} · {label} · index {idx} · count 1"),
+            format!(
+                "Network {} · {} · index {idx} · count 1",
+                match net {
+                    "signet" => "Signet",
+                    "regtest" => "Regtest",
+                    "testnet" => "Testnet",
+                    _ => "Mainnet",
+                },
+                if branch == 0 { "Receive" } else { "Change" }
+            ),
             format!("Expected address {}", self.expected),
             "No exceptions · Key origins as recorded · Identity unchecked".into(),
         ];
@@ -193,6 +202,12 @@ impl Address {
             self.expected.clone(),
             "Derived address".into(),
             addr.to_owned(),
+            if addr != self.expected {
+                "Address · Differs"
+            } else {
+                "Comparison"
+            }
+            .into(),
             verdict.into(),
             "No balance checked.".into(),
         ])

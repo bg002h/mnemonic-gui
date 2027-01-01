@@ -172,6 +172,11 @@ impl Call {
             let warning = diagnostics.lines().any(|s| {
                 !s.is_empty()
                     && !s.starts_with("note: stdout is watch-only")
+                    && s != "note: stdout is a keyless descriptor template (no keys)"
+                    && !(s.starts_with("note: the key makes wallet ")
+                        && s.contains("and the key card names it:"))
+                    && !(s.starts_with("note: address 0 (chain 0, index 0) is ")
+                        && s.ends_with("compare against your wallet software before trusting."))
                     && !s.starts_with("note: the fingerprints shown are privacy-sensitive")
             });
             if self.tool == CliTab::Mt && self.verb == "decode" {
@@ -299,7 +304,7 @@ impl Run {
             } else if ui.button("Stop").clicked() {
                 work.stop.store(true, Ordering::Release)
             }
-            ui.ctx().request_repaint_after(Duration::from_millis(20));
+            ui.ctx().request_repaint_after(Duration::from_millis(500));
             return None;
         }
         ui.heading("What will happen");
@@ -322,7 +327,12 @@ impl Run {
             let stop = Arc::new(AtomicBool::new(false));
             let signal = stop.clone();
             let frozen = plan.clone();
-            let t = thread::spawn(move || frozen.execute(&signal));
+            let context = ui.ctx().clone();
+            let t = thread::spawn(move || {
+                let outcome = frozen.execute(&signal);
+                context.request_repaint();
+                outcome
+            });
             self.work = Some(Work {
                 stop,
                 thread: Some(t),
