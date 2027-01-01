@@ -1076,7 +1076,9 @@ fn holds_transaction(value: &str) -> bool {
                 >= WHOLE_KEY_MIN
         })
     };
-    holds_card(value, "mt1")
+    // A complete validated extended public key can contain mt1 by chance.
+    (holds_card(value, "mt1")
+        && !(matches!(value.len(), 111 | 112) && parses_as_extended_public_key(value)))
         || psbt(value)
         || regrouped(value).iter().any(|g| psbt(g))
         || value.split(|c: char| !c.is_ascii_hexdigit()).any(|w| w.len() >= Shape::TX_HEX)
@@ -1649,4 +1651,36 @@ pub fn schema_secret_flag_names() -> &'static std::collections::BTreeSet<&'stati
         }
         names
     })
+}
+
+#[cfg(test)]
+mod card_like_key_tests {
+    use super::*;
+    use bitcoin::bip32::{Xpriv, Xpub};
+    use bitcoin::secp256k1::Secp256k1;
+
+    #[test]
+    fn mt1_inside_a_checked_public_key_is_not_a_transaction() {
+        let key = "tpubDC9kPf7KZNngJ3asHFi1UtQhZtjVRimYLGNgcjicKy5mffmT1nntRdauRhefwG8xcMbCy2Mk5DMFqaYsoXB5MBSuZ6YvfGAcVegMzMwV4ed";
+        assert!(key.parse::<Xpub>().is_ok());
+        assert!(holds_card(key, "mt1"));
+        assert!(!text_has_secret_shape(key));
+        for bad in [format!("{key}!"), format!("{}1", &key[..key.len()-1]), format!("{key} mt1qqqqqqqqqqqqqqqqqqqq")] {
+            assert!(holds_transaction(&bad));
+        }
+    }
+
+    proptest::proptest! {
+        #[test]
+        fn random_signet_extended_keys_stay_distinct(seed in proptest::array::uniform32(proptest::prelude::any::<u8>())) {
+            let private = Xpriv::new_master(bitcoin::Network::Signet, &seed).unwrap();
+            let public = Xpub::from_priv(&Secp256k1::new(), &private).to_string();
+            let secret = zeroize::Zeroizing::new(private.to_string());
+            assert!(!holds_transaction(&public));
+            assert!(!parses_as_extended_public_key(&secret));
+            assert!(text_has_secret_shape(&secret));
+            let mixed = zeroize::Zeroizing::new(format!("{public} {}", secret.as_str()));
+            assert!(text_has_secret_shape(&mixed));
+        }
+    }
 }

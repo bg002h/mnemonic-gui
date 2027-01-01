@@ -636,14 +636,20 @@ fn xpub_search_sibling_key_fields_mask_private_keys() {
 /// (`C1-dash`: the GUI has no stdin of its own to forward).
 #[test]
 fn aos_each_source_alone_plans_or_refuses_dash() {
-    let env = |n: &str| (n == "AOS_SET").then(|| ENV_VALUE.to_string());
+    let env = |n: &str| match n {
+        "AOS_SET" => Some(ENV_VALUE.to_string()),
+        "AOS_CARD" => Some(MS1.to_string()),
+        _ => None,
+    };
     let mut states: Vec<(String, bool, FormState)> = Vec::new();
     for (flag_name, literal) in [
         ("--phrase", PHRASE),
         ("--ms1", MS1),
         ("--passphrase", PASSPHRASE),
     ] {
-        for v in [literal, "@env:AOS_SET", "-"] {
+        // `--ms1` takes only a card, also from a variable.
+        let set = if flag_name == "--ms1" { "@env:AOS_CARD" } else { "@env:AOS_SET" };
+        for v in [literal, set, "-"] {
             let mut s = FormState::from_pairs(vec![
                 ("--target-address", FlagValue::Text(TARGET.into())),
                 ("--network", FlagValue::Dropdown("mainnet".into())),

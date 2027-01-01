@@ -1334,6 +1334,29 @@ pub fn plan_with(
         user_env,
         PlanOptions::default(),
     )?;
+    // Check the resolved card, never the environment reference. Diagnostics
+    // and repair must still accept damaged input. Empty rows preserve seats.
+    if schema.cli_name == "mnemonic" && !matches!(sub.name, "inspect" | "repair") {
+        for (source, value) in sources.iter().zip(&planned.resolved) {
+            if source.key.ends_with(" --ms1")
+                && value.values().iter().any(|v| {
+                    // `mnemonic` skips blanks, `-` and `,` between the characters.
+                    let mut card =
+                        v.chars().filter(|c| !c.is_whitespace() && !matches!(c, '-' | ','));
+                    !v.is_empty()
+                        && !"ms1".chars().all(|p| {
+                            card.next().is_some_and(|c| c.eq_ignore_ascii_case(&p))
+                        })
+                })
+            {
+                return Err(Refusal::new(
+                    "ms1-prefix",
+                    &source.key,
+                    "Expected an ms1 seed card here. Check the prefix and try again.",
+                ));
+            }
+        }
+    }
     let plan = materialize(&assembled, &planned);
     if plan.stdin.is_some()
         && state.values.iter().any(|(_, value)| {

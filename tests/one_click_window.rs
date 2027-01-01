@@ -890,7 +890,7 @@ fn help_step_5_clears_the_result_before_the_folder_is_closed() {
     let step = texts.iter().position(|t| t.starts_with("5. ")).unwrap();
     assert_eq!(
         texts[step],
-        "5. Press \"Clear result\". If you copied the ms1 seed card, copy something else. Then close the folder. Everything in it is gone for good. If a command says the folder is busy, close the programs that use it and run all three again."
+        "5. Press \"Clear result\". If you copied the ms1 seed card, copy something else and delete the card from your clipboard history if you have one. Then close the folder. Everything in it is gone for good. If a command says the folder is busy, close the programs that use it and run all three again."
     );
     assert!(texts[step + 1].starts_with("sudo umount /run/seed"));
 }

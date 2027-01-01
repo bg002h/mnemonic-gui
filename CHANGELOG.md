@@ -3,6 +3,16 @@
 All notable changes to `mnemonic-gui` are recorded here. Follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## Unreleased
+
+- Clear form asks first, removes entries and the result, and immediately updates the saved draft when saving is enabled.
+- Name the md1 policy cards on the md address form.
+- Expand Field help on the form to read the field descriptions offline.
+- Warn when all --ms1 rows are blank and omitted from a wallet command.
+- Check the ms1 prefix before using seed cards for wallet import, bundle verification or key searches.
+- Explain how to remove a copied ms1 card from clipboard history in the RAM folder instructions.
+- Allow validated extended public keys containing mt1 without weakening the other clipboard and draft checks.
+
 ## mnemonic-gui [0.78.0] — 2027-01-01
 
 Upgrading the GUI alone is not enough: before every Run the GUI refuses a `mnemonic` older than 0.118.0, an `md` older than 0.29.0, an `ms` older than 0.28.0, an `mk` older than 0.26.0, an `mr` older than 0.1.0-alpha.9, an `mt` older than 0.7.0 or an `me` older than 0.19.0 (the floors of `mk`, `mt` and `me` move). Install all seven pinned CLI versions: they are listed in the README's "Install" section. `mr` has no release archive, so the constellation installer does not install it: use the `cargo install` line in that section.
