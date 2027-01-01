@@ -64,6 +64,15 @@ pub type Window = Harness<'static, MnemonicGuiApp>;
 
 /// The whole window on the `mnemonic` form `sub`, over what was loaded.
 pub fn window(sub: &str, loaded: PersistedState, size: [f32; 2]) -> Window {
+    window_with_path(sub, loaded, size, None)
+}
+
+pub fn window_with_path(
+    sub: &str,
+    loaded: PersistedState,
+    size: [f32; 2],
+    path: Option<PathBuf>,
+) -> Window {
     let f = |p: &str| Detected::Found(PathBuf::from(p));
     let found = AppState {
         mnemonic_detect: f("/pinned/mnemonic"),
@@ -75,7 +84,7 @@ pub fn window(sub: &str, loaded: PersistedState, size: [f32; 2]) -> Window {
         me_detect: f("/pinned/me"),
         active_tab: CliTab::Mnemonic,
     };
-    let mut app = MnemonicGuiApp::new_headless(found, Some(loaded), None);
+    let mut app = MnemonicGuiApp::new_headless(found, Some(loaded), path);
     app.active_subcommand.insert(CliTab::Mnemonic, sub.to_string());
     let mut h = Harness::builder()
         .with_size(egui::Vec2::from(size))

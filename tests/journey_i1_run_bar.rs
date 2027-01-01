@@ -120,7 +120,7 @@ fn buttons_in_the_window(h: &Harness<'_, MnemonicGuiApp>, size: [f32; 2]) -> Res
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, size.into()).expand(0.5);
     // Nothing of the bar may be under the result area.
     let result = rect(h, RESULT_TOP);
-    for b in ["Run", "Copy command (POSIX)", "Copy command (Windows)"] {
+    for b in ["Run", "Clear form", "Copy command (POSIX)", "Copy command (Windows)"] {
         let r = rect(h, b);
         if !screen.contains_rect(r) || r.max.y > result.min.y + 0.5 {
             return Err(format!("{b} is at {r:?}, the result starts at {}", result.min.y));

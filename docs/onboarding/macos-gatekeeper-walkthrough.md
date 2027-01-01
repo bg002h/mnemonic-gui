@@ -60,6 +60,6 @@ same key, so an older one offered in its place passes both commands. If the line
 names another version, or none, do not use the files.
 
 The first command proves who published the checksums; the second that your
-archive (for example `mnemonic-gui-v0.63.1-aarch64-macos.tar.gz`) matches
+archive (for example `mnemonic-gui-v0.78.0-aarch64-macos.tar.gz`) matches
 them. Verify before the first launch: the Gatekeeper steps above only tell
 macOS to trust the binary.

@@ -277,17 +277,27 @@ fn painted(shape: &egui::Shape, out: &mut Vec<(egui::Pos2, String)>) {
     }
 }
 
-fn read(h: &Window, sub: &SubcommandSchema) -> Shown {
+fn read(h: &Window, bin: &str, sub: &SubcommandSchema) -> Shown {
     let mut texts = Vec::new();
     for s in &h.output().shapes {
         painted(&s.shape, &mut texts);
     }
-    let names: BTreeSet<&str> =
-        sub.flags.iter().map(|f| f.name).chain(sub.positional_args.iter().map(|p| p.name)).collect();
+    // The text drawn beside a field, and the name of the field.
+    let names: Vec<(&str, &str)> = sub
+        .flags
+        .iter()
+        .map(|f| (f.name, f.name))
+        .chain(sub.positional_args.iter().map(|p| {
+            (mnemonic_gui::form::widget::positional_label(bin, sub.name, p.name), p.name)
+        }))
+        .collect();
     let name_of = |line: &str| {
         // A positional is drawn as `name *...`: needed, repeating.
         let bare = line.trim_end_matches("...").trim_end_matches(" *").trim_end();
-        [line, bare].into_iter().find(|l| names.contains(l)).map(str::to_string)
+        [line, bare]
+            .into_iter()
+            .find_map(|l| names.iter().find(|(drawn, _)| *drawn == l))
+            .map(|(_, name)| name.to_string())
     };
     let mut shown = Shown::default();
     let mut field: Option<String> = None;
@@ -439,7 +449,7 @@ fn compare(
     bad: &mut Vec<String>,
 ) {
     let (h, key) = open(tab, sch, sub, st);
-    let shown = read(&h, sub);
+    let shown = read(&h, sch.cli_name, sub);
     let st = &h.state().form_state[&key];
     let argv = assemble_argv(sch, sub, st);
     let said = said(sch, sub, &argv);

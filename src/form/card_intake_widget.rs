@@ -66,6 +66,12 @@ fn forget_rows(ctx: &egui::Context, cli: &str, sub: &str, from: usize, to: usize
     }
 }
 
+/// Forget the first `rows` rows and the sort refusal (the form was cleared).
+pub fn forget(ctx: &egui::Context, cli: &str, sub: &str, rows: usize) {
+    forget_rows(ctx, cli, sub, 0, rows);
+    ctx.data_mut(|d| d.remove::<String>(refusal_id(cli, sub)));
+}
+
 /// Render the intake on `cli sub`, if that form has one.
 pub fn render(ui: &mut egui::Ui, cli: &str, sub: &SubcommandSchema, state: &mut FormState) {
     if card_intake::targets_for(cli, sub.name).is_none() {

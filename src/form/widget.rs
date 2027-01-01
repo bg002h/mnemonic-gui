@@ -367,6 +367,14 @@ fn insert_secret_rows(
     ctx.request_repaint();
 }
 
+/// Use a descriptive label without changing the CLI argument or its editor id.
+pub fn positional_label(bin: &str, sub: &str, name: &'static str) -> &'static str {
+    match (bin, sub, name) {
+        ("md", "address", "phrases") => "md1 policy cards",
+        _ => name,
+    }
+}
+
 /// Render a PUBLIC positional: one box, or for a repeating one a box for each
 /// value, with ✖ beside each of several and "+ add" once the first holds a
 /// value. A private key pasted here is shown as typed (FIX seed-visible R1),
