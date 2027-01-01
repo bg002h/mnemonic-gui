@@ -5,6 +5,7 @@ use super::{
     CliTab,
 };
 use egui::Ui;
+use std::collections::BTreeSet;
 mod member;
 pub(super) use member::DEADLINE;
 use mr_codec::{card::Card, chain::Chain};
@@ -12,6 +13,8 @@ const CHAIN: &str = "A later card may be missing. Resolve the chain first.";
 const STALE_TIP: &str = "These observations may be stale. Get new figures.";
 pub(super) const TIP: &str = "The height and median time disagree. Check both observations.";
 const LOSS: &str = "Move nothing yet. Read the result first.";
+const HOT_DEVICE: &str = "Hot device, its own seed plate, or anything synced with it";
+const OTHER_ITEMS: &str = "This page asks about seed plates, signers and the hot device only. It does not assess a lost or stolen root plate. Every seed made from that root is then at risk.";
 const TIME_CHANGE: &str =
     "This changes which period or slot you rely on. Review the old and new bounds.";
 
@@ -127,7 +130,12 @@ impl Set {
                 lines.extend(report.lines);
             }
             for (seat, path) in c.card_seats().paths.iter().enumerate() {
-                lines.push(format!("@{seat} · {path:?}"))
+                let steps: String = path
+                    .components
+                    .iter()
+                    .map(|s| format!("/{}{}", s.value, if s.hardened { "'" } else { "" }))
+                    .collect();
+                lines.push(format!("@{seat} · m{steps}"))
             }
         }
         for (a, b) in self.chain.links() {
@@ -135,17 +143,45 @@ impl Set {
         }
         lines
     }
+    /// The live card that names every seat of the live set: the latest addendum,
+    /// or the base when there is none. `mr` takes items by this card's seats.
+    fn newest(&self) -> Check<usize> {
+        (0..self.cards.len())
+            .filter(|&i| !self.chain.is_retired(i))
+            .find(|&i| self.cards[i].seat_letters.len() == usize::from(self.chain.next_seat()))
+            .ok_or_else(|| CHAIN.into())
+    }
+    /// The hot seat of the live set. `mr` takes its losses as `hot` only.
+    fn hot(&self) -> Option<usize> {
+        (0..self.cards.len())
+            .filter(|&i| !self.chain.is_retired(i))
+            .find_map(|i| mr_codec::chain::hot_seat(&self.cards[i]))
+            .map(usize::from)
+    }
+    /// The seats that the shapes of the first card use.
+    fn first_seats(&self) -> Check<BTreeSet<u32>> {
+        let mut seats = BTreeSet::new();
+        for k in 0..=self.cards[0].header.more_shapes.len() {
+            let shape = self.cards[0].shape(k).map_err(|_| CHAIN)?;
+            seats.extend(shape.seats().into_iter().map(u32::from));
+        }
+        Ok(seats)
+    }
 }
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Holding {
     Destroyed,
     Missing,
     Held,
+    Elsewhere,
+    Never,
 }
+/// Both things that can spend for one seat. Each needs its own answer.
+/// The hot seat has one answer, kept in `signer`.
 #[derive(Default)]
 struct Item {
-    signer: bool,
-    state: Option<Holding>,
+    plate: Option<Holding>,
+    signer: Option<Holding>,
 }
 #[derive(Default)]
 pub(super) struct Papers {
@@ -197,6 +233,12 @@ impl Papers {
         }
         Ok(call)
     }
+    fn first_call(&self, p: &Programs, verb: &'static str) -> Check<Call> {
+        let mut call = self.base(p, verb)?;
+        call.args
+            .extend(card_parts(self.cards.lines().next().ok_or(CHAIN)?, "mr1")?);
+        Ok(call)
+    }
     fn observe(&self, c: &mut Call) -> Check<()> {
         if self.fresh != Some(true) {
             return Err(STALE_TIP.into());
@@ -213,35 +255,63 @@ impl Papers {
         Ok(())
     }
     fn loss(&self, p: &Programs, set: &Set) -> Check<Call> {
-        if set.chain.live_bases() != [0] || (0..set.cards.len()).any(|i| set.chain.is_retired(i)) {
-            return Err(
-                "Assess one live set at a time. Give its base first and all its addenda.".into(),
-            );
-        }
-        if self.items.len() != usize::from(set.chain.next_seat())
-            || self.items.iter().any(|i| i.state.is_none())
-        {
+        // Name the seats on the live card that has them all, whatever the order given.
+        let first = set.newest()?;
+        if self.items.len() != usize::from(set.chain.next_seat()) {
             return Err("Answer for every item.".into());
         }
         let mut c = self.base(p, "lost-or-stolen")?;
-        c.args
-            .extend(card_parts(self.cards.lines().next().ok_or(CHAIN)?, "mr1")?);
+        c.args.extend(card_parts(
+            self.cards.lines().nth(first).ok_or(CHAIN)?,
+            "mr1",
+        )?);
         let mut held = vec![];
         let mut destroyed = vec![];
+        let mut missing = false;
+        let hot = set.hot();
         for (i, item) in self.items.iter().enumerate() {
-            let name = format!("{}@{i}", if item.signer { "signer" } else { "ms1" });
-            match item.state.ok_or("Answer for every item.")? {
-                Holding::Missing => c.args.push(name),
-                Holding::Destroyed => destroyed.push(name),
-                Holding::Held => held.push(format!("@{i}")),
+            if hot == Some(i) {
+                match item.signer.ok_or("Answer for every item.")? {
+                    Holding::Missing => {
+                        missing = true;
+                        c.args.push("hot".into())
+                    }
+                    Holding::Destroyed | Holding::Never => destroyed.push("hot".into()),
+                    Holding::Held => held.push(format!("@{i}")),
+                    Holding::Elsewhere => (),
+                }
+                continue;
+            }
+            let plate = item.plate.ok_or("Answer for every item.")?;
+            let signer = item.signer.ok_or("Answer for every item.")?;
+            // The seed is gone when no plate and no signer of it is left.
+            let gone = [plate, signer]
+                .iter()
+                .all(|s| matches!(s, Holding::Destroyed | Holding::Never));
+            for (kind, state) in [("ms1", plate), ("signer", signer)] {
+                let name = format!("{kind}@{i}");
+                match state {
+                    Holding::Missing => {
+                        missing = true;
+                        c.args.push(name)
+                    }
+                    Holding::Destroyed => destroyed.push(name),
+                    Holding::Never if gone => destroyed.push(name),
+                    _ => (),
+                }
+            }
+            if plate == Holding::Held || signer == Holding::Held {
+                held.push(format!("@{i}"))
             }
         }
-        if held.len() == self.items.len() {
+        if !missing && destroyed.is_empty() {
             return Err("No item reported missing or destroyed.".into());
         }
-        for r in self.cards.lines().skip(1) {
-            c.args
-                .extend(["--card".into(), card_parts(r, "mr1")?.join(" ")]);
+        for (i, r) in self.cards.lines().enumerate() {
+            if i != first {
+                c.args
+                    .extend(["--card".into(), card_parts(r, "mr1")?.join(" ")]);
+            }
         }
         for d in destroyed {
             c.args.extend(["--destroyed".into(), d]);
@@ -306,12 +376,10 @@ impl Papers {
                         );
                     }
                     Some("existing") => {
-                        let set = self.set()?;
-                        if set.cards.len() != 1 {
-                            return Err(CHAIN.into());
-                        }
+                        self.set()?;
                         calls.push(self.card_call(p, "decode")?);
-                        c = self.card_call(p, "units")?;
+                        // `mr units` reads one card.
+                        c = self.first_call(p, "units")?;
                         c.args
                             .extend(["--shape".into(), unsigned(&self.shape)?.to_string()]);
                     }
@@ -330,14 +398,18 @@ impl Papers {
         if id == "inherit/3" {
             details.push(format!("Independent address · {}", self.evidence.reference));
             if self.evidence.spend == Some(true) {
-                details.push("For comparison only. Do not receive here.".into())
+                details.push("For comparison only. Do not receive here.".into());
+                details.push(member::SKIPPED.into())
             }
             if self.evidence.deadline {
                 details.push("Exception used · --accept-deadline".into())
             }
         }
         if id == "inherit/4" {
-            details.push("Watch-only heir file preview. No scan. No file written. Signing and missing children excluded.".into())
+            details.push("Watch-only heir file preview. No scan. No file written. Signing and missing children excluded.".into());
+            if self.cards.lines().count() > 1 {
+                details.push(member::ONE_CARD.into())
+            }
         }
         if let Some(role) = self.evidence.role {
             details.push(format!("Role · {role}"))
@@ -460,37 +532,38 @@ impl Papers {
         if let Ok(set) = self.set() {
             self.items
                 .resize_with(usize::from(set.chain.next_seat()), Item::default);
+            let hot = set.hot();
             for (i, item) in self.items.iter_mut().enumerate() {
                 ui.push_id(i, |ui| {
                     ui.label(format!("Seat @{i}"));
-                    if ui
-                        .selectable_value(&mut item.signer, false, "Seed plate")
-                        .changed()
-                        | ui.selectable_value(&mut item.signer, true, "Signer")
-                            .changed()
-                    {
-                        item.state = None
+                    let questions = if hot == Some(i) {
+                        vec![(HOT_DEVICE, &mut item.signer)]
+                    } else {
+                        vec![
+                            ("Seed plate", &mut item.plate),
+                            ("Signer", &mut item.signer),
+                        ]
+                    };
+                    for (kind, state) in questions {
+                        ui.push_id(kind, |ui| {
+                            ui.label(kind);
+                            ui.label(
+                                "Do you know it was destroyed? If you are not sure, it counts as stolen.",
+                            );
+                            for (answer, text) in [
+                                (Holding::Destroyed, "Destroyed, I am sure"),
+                                (Holding::Missing, "Lost, stolen or not sure"),
+                                (Holding::Held, "I have it in my hand"),
+                                (Holding::Elsewhere, "Another person has it"),
+                                (Holding::Never, "There never was one"),
+                            ] {
+                                ui.selectable_value(state, Some(answer), text);
+                            }
+                        });
                     }
-                    ui.label(
-                        "Do you know it was destroyed? If you are not sure, it counts as stolen.",
-                    );
-                    ui.selectable_value(
-                        &mut item.state,
-                        Some(Holding::Destroyed),
-                        "Destroyed, I am sure",
-                    );
-                    ui.selectable_value(
-                        &mut item.state,
-                        Some(Holding::Missing),
-                        "Lost, stolen or not sure",
-                    );
-                    ui.selectable_value(
-                        &mut item.state,
-                        Some(Holding::Held),
-                        "I have it in my hand",
-                    );
                 });
             }
+            ui.label(OTHER_ITEMS);
             ui.checkbox(&mut self.none_grown, "No seeds grown from another seat");
         }
     }
@@ -621,6 +694,7 @@ impl Papers {
             ui.label("One complete card per line. Give all linked cards. Include later cards and changes.");
             if before != self.cards {
                 self.evidence.hot = None;
+                self.evidence.kits = None;
                 self.complete = false;
                 self.items.clear();
                 self.none_grown = false;
@@ -723,6 +797,12 @@ mod tests {
         let v = a.plan(id, &program())?.execute(&AtomicBool::new(false))?;
         a.summarize(id, &v)
     }
+    pub(super) fn both(state: Holding) -> Item {
+        Item {
+            plate: Some(state),
+            signer: Some(state),
+        }
+    }
     #[test]
     #[ignore = "requires released MR_BIN"]
     fn public_kit_preview() {
@@ -768,22 +848,17 @@ mod tests {
             run(&mut a, "inherit/1").unwrap();
         }
         a.mode = Some("loss");
-        a.items = vec![
-            Item::default(),
-            Item {
-                state: Some(Holding::Held),
-                ..Default::default()
-            },
-        ];
+        a.items = vec![Item::default(), both(Holding::Held)];
         assert!(a.plan("inherit/1", &program()).is_err());
-        a.items[0].state = Some(Holding::Missing);
+        a.items[0] = both(Holding::Missing);
         let lines = run(&mut a, "inherit/1").unwrap();
         assert!(
             a.emergency
                 && lines[0].starts_with("EMERGENCY.")
                 && lines.iter().any(|s| s == "sweep order: shape 0")
         );
-        a.items[0].state = Some(Holding::Destroyed);
+        a.items[0].plate = Some(Holding::Destroyed);
+        a.items[0].signer = Some(Holding::Held);
         assert!(
             run(&mut a, "inherit/1").unwrap()[0].starts_with("no seat is left") && !a.emergency
         );

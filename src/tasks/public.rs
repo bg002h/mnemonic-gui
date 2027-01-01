@@ -30,11 +30,12 @@ pub(super) const NO_KEY: &str =
     "Anyone can spend by this path once its condition is met. No key is needed.";
 /// A line that the pinned md and mk print beside a sound result, with what the
 /// page must say about it ("" for nothing). `None` is a line not known here.
+pub(super) const FIRST_DEPOSIT: &str = "Check this address on the signer before the first deposit.";
 fn remark(s: &str) -> Option<&'static str> {
     if s.starts_with("a Coldcard signs as the first registered wallet with the same keys") {
         Some("On a Coldcard, start from this member’s registered wallet. Another wallet can use the same keys.")
     } else if s.starts_with("before the first deposit to this shape, check this address") {
-        Some("Check this address on the signer before the first deposit.")
+        Some(FIRST_DEPOSIT)
     } else if s.starts_with("compare seat checks: ") {
         Some("Compare each seat check with the independent kit record.")
     } else if s.starts_with("mr: this card is compromised:") {
@@ -43,6 +44,16 @@ fn remark(s: &str) -> Option<&'static str> {
         Some("Seat check differs. Stop and check the key and the independent seat record.")
     } else if s.starts_with("mr: the set id is ") {
         Some("Set ID differs. Check the original card.")
+    } else if s.starts_with("mr: every kit must hold the card with digest ") {
+        Some("Every kit must have this card before you receive on it.")
+    } else if s.starts_with("mr: card ") && s.contains(" is retired: successor ") {
+        Some("This card was replaced. Give the card that replaced it first to receive money.")
+    } else if s.starts_with("mr: epoch ") && s.contains("beyond the heir's default scan") {
+        Some("An heir’s search does not reach this period. Do not receive here. Choose an earlier period.")
+    } else if s.starts_with("mr: epoch ") && s.contains("does not exist on this card") {
+        Some("This card has no such period.")
+    } else if s.starts_with("mr: slot ") && s.ends_with(": open") {
+        Some("This slot is open. A key can spend sooner than the plan says. Do not receive here. Choose another slot.")
     } else if s.starts_with("mr: the card digest is ") {
         Some("Card digest differs. Check the original engraving.")
     } else if s == "override: --accept-deadline" {

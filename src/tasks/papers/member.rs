@@ -1,6 +1,5 @@
 //! Seat and period evidence on the public desk.
 use super::*;
-use std::collections::BTreeSet;
 pub(in crate::tasks) const DEADLINE: &str =
     "This period is over or ends soon. Do not receive here. Choose a later period.";
 const ONLY: &str = "For comparison only. Do not receive here.";
@@ -8,6 +7,12 @@ const ANCESTRY: &str = "Parentage unchecked. A seat match alone cannot prove it.
 const HOT:&str="Has the hot device of this set, or anything synced with it, been lost, stolen or out of your control?";
 const BIND: &str = "Give each seat once with its complete public key and independent seat check.";
 const PAST: &str = "Earlier periods are outside this range.";
+const KITS: &str = "Did every holder confirm that their kit has the first card given here?";
+const NO_KITS: &str =
+    "Do not receive here until every kit has this card. Otherwise an heir may never find the money.";
+pub(super) const ONE_CARD: &str =
+    "This preview covers the first card only. Review each other card of the set with that card first.";
+pub(super) const SKIPPED: &str = "Receive checks for open slots, the heir’s search range and updated kits are skipped. This comparison is not for receiving.";
 #[derive(Default)]
 pub(super) struct Evidence {
     keys: String,
@@ -19,6 +24,7 @@ pub(super) struct Evidence {
     discover: Option<bool>,
     pub(super) spend: Option<bool>,
     pub(super) hot: Option<bool>,
+    pub(super) kits: Option<bool>,
     change: Option<bool>,
     period: String,
     index: String,
@@ -51,12 +57,30 @@ impl Evidence {
             ..Default::default()
         }
     }
-    fn bind(&self, call: &mut Call, n: u8) -> Check<()> {
+    fn bind(&self, call: &mut Call, set: &Set) -> Check<()> {
+        let wanted = set.first_seats()?;
+        let own = set.cards[0].set_id().to_hex();
         for (flag, text) in [("--keys", &self.keys), ("--seat-check", &self.checks)] {
             let mut seen = BTreeSet::new();
             for line in text.lines() {
+                // The kit prints `--seat-check SET_ID:@0=sc:…`. Take that spelling too.
+                let mut line = line.trim();
+                let mut id = String::new();
+                if flag == "--seat-check" {
+                    line = line.strip_prefix(flag).unwrap_or(line).trim();
+                    if let Some((prefix, rest)) =
+                        line.split_once(':').filter(|(_, rest)| rest.contains('='))
+                    {
+                        let prefix = digits(prefix, 16).or_else(|_| digits(prefix, 8))?;
+                        if !own.starts_with(&prefix) {
+                            return Err("Set ID differs. Check the original card.".into());
+                        }
+                        id = format!("{prefix}:");
+                        line = rest;
+                    }
+                }
                 let (i, value) = seat(line)?;
-                if i >= n.into() || !seen.insert(i) {
+                if !wanted.contains(&i) || !seen.insert(i) {
                     return Err(BIND.into());
                 }
                 let normalized = if flag == "--keys" {
@@ -69,9 +93,9 @@ impl Evidence {
                     format!("sc:{}", digits(check, 32)?)
                 };
                 call.args
-                    .extend([flag.into(), format!("@{i}={normalized}")]);
+                    .extend([flag.into(), format!("{id}@{i}={normalized}")]);
             }
-            if seen.len() != usize::from(n) {
+            if seen != wanted {
                 return Err(BIND.into());
             }
         }
@@ -89,14 +113,18 @@ impl Papers {
     pub(super) fn member_plan(&self, id: &str, p: &Programs) -> Check<(&'static str, Vec<Call>)> {
         let set = self.set()?;
         let e = &self.evidence;
-        let bound = |verb| -> Check<Call> {
-            let mut c = self.card_call(p, verb)?;
-            e.bind(&mut c, set.chain.next_seat())?;
+        let bound = |verb, alone: bool| -> Check<Call> {
+            let mut c = if alone {
+                self.first_call(p, verb)?
+            } else {
+                self.card_call(p, verb)?
+            };
+            e.bind(&mut c, &set)?;
             Ok(c)
         };
         match id {
             "issue/4" => {
-                let mut c = bound("verify")?;
+                let mut c = bound("verify", false)?;
                 for (k, v) in [("--set-id", &e.set_id), ("--digest", &e.digest)] {
                     let value = digits(v, 16).map_err(|_| {
                         "Enter the set ID and card digest from independent records."
@@ -106,7 +134,8 @@ impl Papers {
                 Ok(("seat check", vec![c]))
             }
             "inherit/4" => {
-                let mut c = bound("export")?;
+                // The keys are those of the first card, and `mr` takes one key per seat.
+                let mut c = bound("export", true)?;
                 let (a, b) = e.range()?;
                 c.args.extend(["--epochs".into(), format!("{a}..{b}")]);
                 if !e.discover.ok_or("Choose child discovery.")? {
@@ -129,8 +158,25 @@ impl Papers {
                     .map_err(|_| CHAIN)?;
                 addr.require_network(net.to_bitcoin())
                     .map_err(|_| "Check the address network.")?;
-                let mut member = bound("member")?;
-                let mut address = bound("address")?;
+                // An addendum or a successor: `mr` asks for its digest before it
+                // gives an address to receive on.
+                let later = set.cards[0].header.link.is_some();
+                let digest = set.cards[0].digest().to_hex();
+                if later && !spend && !e.kits.ok_or(KITS)? {
+                    return Err(NO_KITS.into());
+                }
+                let mut member = bound("member", false)?;
+                // `mr address` gives none for a retired card with its successor
+                // beside it. Old money is there, so compare on the card itself.
+                let mut address = bound("address", spend)?;
+                if later {
+                    address
+                        .args
+                        .extend(["--kits-updated".into(), digest.clone()]);
+                    if !spend {
+                        member.args.extend(["--kits-updated".into(), digest]);
+                    }
+                }
                 for c in [&mut member, &mut address] {
                     self.observe(c)?;
                     for (flag, value) in [
@@ -151,7 +197,12 @@ impl Papers {
                     address.args.push("--change".into())
                 }
                 if spend {
-                    member.args.push("--for-spend".into());
+                    member
+                        .args
+                        .extend(["--for-spend".into(), "--open-slot".into()]);
+                    address
+                        .args
+                        .extend(["--open-slot".into(), "--beyond-horizon".into()]);
                     if e.deadline {
                         address.args.push("--accept-deadline".into());
                     }
@@ -168,15 +219,24 @@ impl Papers {
         let mut lines = vec![];
         match id {
             "issue/4" => {
-                for required in ["set id: matches", "card digest: matches", "verify: passed"] {
+                for required in ["set id: matches", "card digest: matches"] {
                     if !text.lines().any(|l| l == required) {
                         return Err(UNKNOWN.into());
                     }
+                }
+                // With more cards the line goes on with what was not compared.
+                let passed = text
+                    .lines()
+                    .find(|l| *l == "verify: passed" || l.starts_with("verify: passed, but "))
+                    .ok_or(UNKNOWN)?;
+                if passed != "verify: passed" {
+                    lines.push(passed.into());
                 }
                 lines.extend(
                     text.lines()
                         .filter(|l| {
                             l.starts_with("seat @")
+                                || l.starts_with("card ")
                                 || l.starts_with("set id:")
                                 || l.starts_with("card digest:")
                                 || l.starts_with("this set may have addenda:")
@@ -189,15 +249,24 @@ impl Papers {
             }
             "inherit/4" => {
                 let (a, b) = e.range()?;
-                let scope = format!("epochs {a} … {b} (--epochs)");
-                if !text.lines().any(|s| s.starts_with(&scope)) {
+                let ranged = format!("epochs {a} … {b} (--epochs)");
+                let one = "epochs 0 … 0 (this card has no epoch axis)";
+                let single = (a, b) == (0, 0) && text.lines().any(|s| s.starts_with(one));
+                if !single && !text.lines().any(|s| s.starts_with(&ranged)) {
                     return Err(UNKNOWN.into());
+                }
+                if self.cards.lines().count() > 1 {
+                    lines.push(ONE_CARD.into())
                 }
                 lines.push("Watch-only heir file preview. No file written. No scan performed. It cannot sign.".into());
                 if a > 0 {
                     lines.push(PAST.into())
                 }
-                lines.push(format!("Periods after {b} are outside this range."));
+                lines.push(if single {
+                    "This card has one period only.".into()
+                } else {
+                    format!("Periods after {b} are outside this range.")
+                });
                 lines.push(
                     if e.discover == Some(true) {
                         "Discovery requested. Public keys alone cannot discover seed children."
@@ -258,7 +327,8 @@ impl Papers {
                     .parse::<bitcoin::Address<bitcoin::address::NetworkUnchecked>>()
                     .map_err(|_| UNKNOWN)?;
                 if e.spend == Some(true) {
-                    lines.push(ONLY.into())
+                    lines.push(ONLY.into());
+                    lines.push(SKIPPED.into())
                 }
                 if e.deadline {
                     lines.push("Exception used · --accept-deadline".into())
@@ -306,7 +376,12 @@ impl Papers {
             }
         }
         for message in replies.iter().flat_map(|r| &r.remarks) {
-            if !message.is_empty() && *message != TIP && !lines.iter().any(|s| s == message) {
+            let receive = *message == FIRST_DEPOSIT && e.spend == Some(true);
+            if !receive
+                && !message.is_empty()
+                && *message != TIP
+                && !lines.iter().any(|s| s == message)
+            {
                 lines.push(message.to_string())
             }
         }
@@ -358,6 +433,11 @@ impl Papers {
                 ui.label(HOT);
                 ui.selectable_value(&mut e.hot, Some(false), "No");
                 ui.selectable_value(&mut e.hot, Some(true), "Yes or not sure");
+                if e.spend == Some(false) {
+                    ui.label(KITS);
+                    ui.selectable_value(&mut e.kits, Some(true), "Every kit has it");
+                    ui.selectable_value(&mut e.kits, Some(false), "Not every kit, or not sure");
+                }
                 "Compare member and address"
             }
         }
@@ -374,6 +454,7 @@ impl Papers {
             e.deadline = false;
             e.offered = false;
             e.hot = None;
+            e.kits = None;
             self.run.error = None;
         }
         if e.spend == Some(true) {
@@ -408,7 +489,7 @@ impl Papers {
 
 #[cfg(test)]
 mod member_tests {
-    use super::super::tests::{page, run};
+    use super::super::tests::{both, page, run};
     use super::*;
     const ADDRESS: &str = "tb1qceanvmqqwpdc8djdx7wp48qyteswdc42nydhmnqc4mcpy223a5xq8xcltq";
     fn kit() -> Papers {
@@ -475,19 +556,12 @@ mod member_tests {
     fn paper_review_all_items_reported() {
         let mut a = kit();
         a.mode = Some("loss");
-        a.items = (0..2)
-            .map(|_| Item {
-                state: Some(Holding::Missing),
-                ..Default::default()
-            })
-            .collect();
+        a.items = (0..2).map(|_| both(Holding::Missing)).collect();
         let result = run(&mut a, "inherit/1").unwrap();
         assert!(a.emergency && result[0].starts_with("EMERGENCY."));
-        for item in &mut a.items {
-            item.state = Some(Holding::Destroyed)
-        }
+        a.items = (0..2).map(|_| both(Holding::Destroyed)).collect();
         let result = run(&mut a, "inherit/1").unwrap();
-        assert!(!a.emergency && result[0].starts_with("no seat is left"));
+        assert!(!a.emergency && !result.iter().any(|s| s.contains("spends as before")));
     }
 
     #[test]

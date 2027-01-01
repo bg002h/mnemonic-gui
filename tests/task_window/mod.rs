@@ -28,7 +28,8 @@ pub fn open(task: &str, question: &str, node: Option<std::path::PathBuf>) -> Win
         md_detect: Detected::NotFound,
         mk_detect: Detected::NotFound,
         ms_detect: Detected::NotFound,
-        mr_detect: Detected::NotFound,
+        mr_detect: std::env::var_os("MR_BIN")
+            .map_or(Detected::NotFound, |path| Detected::Found(path.into())),
     };
     let mut app = MnemonicGuiApp::new_headless_tasks(state, None, None);
     if let Some(path) = node {
@@ -72,6 +73,17 @@ pub fn click(h: &mut Window, label: &str) {
     h.query_all_by_label(label)
         .find(|n| n.is_clickable() && !n.is_disabled())
         .unwrap_or_else(|| panic!("missing enabled action: {label}\nshown: {}", words(h)))
+        .click();
+    h.run();
+}
+/// Click the n-th control of that name, for a question asked more than once.
+#[track_caller]
+#[allow(dead_code)]
+pub fn nth(h: &mut Window, label: &str, n: usize) {
+    h.query_all_by_label(label)
+        .filter(|x| x.is_clickable() && !x.is_disabled())
+        .nth(n)
+        .unwrap_or_else(|| panic!("missing action {n}: {label}"))
         .click();
     h.run();
 }
