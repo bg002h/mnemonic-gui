@@ -97,6 +97,7 @@ jobs:
           cargo install --locked \
             --git https://github.com/bg002h/descriptor-mnemonic \
             --tag "$TAG" \
+            --features cli-compiler \
             md-cli
 
       - name: install-ms-cli
@@ -241,6 +242,20 @@ jobs:
       # parity-test enforcement at its own build time. The GUI-side
       # backstop lives in tests/all/secret_taxonomy_pin.rs (runs as part
       # of cargo-test-full-suite below; no env-var needed).
+
+      # Use the measured Linux release files, the pinned mr tag and both
+      # md variants. The installed release md has no policy compiler.
+      - name: compare-forms-with-pinned-programs
+        env:
+          MNEMONIC_BIN: ${{ env.PINNED_BIN_DIR }}/mnemonic
+          ME_BIN: ${{ env.PINNED_BIN_DIR }}/me
+          MK_BIN: ${{ env.PINNED_BIN_DIR }}/mk
+          MT_BIN: ${{ env.PINNED_BIN_DIR }}/mt
+          MS_BIN: ${{ env.PINNED_BIN_DIR }}/ms
+          MD_MINIMAL_BIN: ${{ env.PINNED_BIN_DIR }}/md
+          MD_BIN: md
+          MR_BIN: mr
+        run: python3 -IB ci/check-forms.py
 
       - name: disk-before-full-suite
         run: df -h / "$GITHUB_WORKSPACE" || true

@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "wrapper": "wsh",
+  "root": {
+    "or_d": [
+      {
+        "pk": "[73c5da0a/84'/1'/0']tpubDC8msFGeGuwnKG9Upg7DM2b4DaRqg3CUZa5g8v2SRQ6K4NSkxUgd7HsL2XVWbVm39yBA4LAxysQAm397zwQSQoQgewGiYZqrA9DsP4zbQ1M"
+      },
+      {
+        "and_v": [
+          {
+            "wrap": {
+              "w": "v",
+              "sub": {
+                "pkh": "[b8688df1/84'/1'/0']tpubDDA3frU31t8hSUKpX7UmhvJuDGG1r7UNzx85fQ49Xa15ax6Yby2sLQYCwCDWgdXQeb4iK8EZGKwRHDdKZTgvpHNi5WeUQn5ZBpEFSnM8FkE"
+              }
+            }
+          },
+          {
+            "older": 144
+          }
+        ]
+      }
+    ]
+  }
+}

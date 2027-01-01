@@ -293,6 +293,8 @@ fn ci_workflow_snapshot() {
         "install-me-cli",
         "install-mr-cli",
         "cargo-test-schema-mirror",
+        "compare-forms-with-pinned-programs",
+        "python3 -IB ci/check-forms.py",
         // Phase C.3 v0.2: per-CLI gui-schema smoke steps assert that
         // each installed binary exposes a SPEC §7 `gui-schema` subcommand
         // emitting `{version:1, cli:<name>, ...}`. If the smoke step is
@@ -316,8 +318,8 @@ fn ci_workflow_snapshot() {
     }
 
     // gui90-ci-mr-mirror-skips: mr is built from source at its pinned tag
-    // (mnemonic-refugium is public), and `MR_BIN: mr` is set on both the
-    // schema-mirror step and the full-suite step. Without it the mr real-binary
+    // (mnemonic-refugium is public), and `MR_BIN: mr` is set on the
+    // mirror, form comparisons and full suite. Without it the mr real-binary
     // tests skip visibly and pass, so a workflow that drops the variable would
     // go green while checking nothing.
     let mr_bin_lines = body
@@ -325,8 +327,8 @@ fn ci_workflow_snapshot() {
         .filter(|l| !l.trim_start().starts_with('#') && l.trim() == "MR_BIN: mr")
         .count();
     assert_eq!(
-        mr_bin_lines, 2,
-        "schema-mirror.yml must set `MR_BIN: mr` on cargo-test-schema-mirror and cargo-test-full-suite"
+        mr_bin_lines, 3,
+        "schema-mirror.yml needs MR_BIN on the mirror, form comparisons and full suite"
     );
     // gui#90 review fold (s1 I4): the installer's release mt and me are the
     // binaries `measured_with.json` records; copying the cargo-built ones over

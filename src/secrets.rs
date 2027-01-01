@@ -985,13 +985,22 @@ fn text_words(value: &str) -> impl Iterator<Item = &str> {
 /// 11 seed words of one language in a row: all words of the shortest phrase
 /// but the last, as `mnemonic final-word` takes them.
 fn holds_phrase(value: &str) -> bool {
+    has_word_run(value, 11)
+}
+
+#[cfg(feature = "gui")]
+pub(crate) fn task_private_words(value: &str) -> bool {
+    has_word_run(value, 12) || holds_slip39_share(value)
+}
+
+fn has_word_run(value: &str, minimum: usize) -> bool {
     let mut runs = [0usize; bip39::Language::ALL.len()];
     text_words(value).any(|w| {
         let languages = seed_word_languages(w);
         for (i, run) in runs.iter_mut().enumerate() {
             *run = if languages & (1 << i) != 0 { *run + 1 } else { 0 };
         }
-        runs.iter().any(|r| *r >= 11)
+        runs.iter().any(|r| *r >= minimum)
     })
 }
 
@@ -1058,7 +1067,7 @@ fn longest_hex(value: &str, digests: &[&str]) -> usize {
 
 /// A SLIP-39 share: 20 words of that list in a row (it shares most of its
 /// words with no BIP-39 list).
-fn holds_slip39_share(value: &str) -> bool {
+pub(crate) fn holds_slip39_share(value: &str) -> bool {
     let mut run = 0;
     text_words(value).any(|w| {
         let w = zeroize::Zeroizing::new(w.to_lowercase());

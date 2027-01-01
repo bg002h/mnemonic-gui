@@ -287,7 +287,7 @@ where
 /// The program must not live on without the window, with the secrets it was
 /// given: Linux kills it when the thread that started it ends. That is the
 /// window's own thread, which waits for it. (No secret is run elsewhere.)
-fn die_with_the_window(cmd: &mut Command) {
+pub(crate) fn die_with_the_window(cmd: &mut Command) {
     #[cfg(target_os = "linux")]
     {
         use std::os::unix::process::CommandExt;

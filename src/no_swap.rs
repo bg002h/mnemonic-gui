@@ -134,15 +134,24 @@ pub fn start_without_swap() {
     let Ok(program) = std::env::current_exe() else {
         return;
     };
-    let mut args = std::env::args_os();
-    let mut again = Command::new(program);
+    // Only a failed exec returns here.
+    let _ = restart_command(&program, std::env::args_os()).exec();
+    // It had set SIGPIPE to the default, which would end us on a closed pipe.
+    unsafe { libc::signal(libc::SIGPIPE, libc::SIG_IGN) };
+}
+
+#[cfg(target_os = "linux")]
+fn restart_command(
+    program: &Path,
+    mut args: impl Iterator<Item = std::ffi::OsString>,
+) -> std::process::Command {
+    use std::os::unix::process::CommandExt;
+    let mut again = std::process::Command::new(program);
     if let Some(name) = args.next() {
         again.arg0(name);
     }
-    // `exec` returns only when it failed: go on as we are.
-    let _ = again.args(args).env(TRIED, "1").exec();
-    // It had set SIGPIPE to the default, which would end us on a closed pipe.
-    unsafe { libc::signal(libc::SIGPIPE, libc::SIG_IGN) };
+    again.args(args).env(TRIED, "1");
+    again
 }
 
 #[cfg(not(target_os = "linux"))]
@@ -157,4 +166,16 @@ pub fn needs_notice() -> bool {
 #[cfg(not(target_os = "linux"))]
 pub fn needs_notice() -> bool {
     false
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn task_switch_survives_the_no_swap_restart() {
+    let args = ["other-name", "--tasks", "--debug"].map(std::ffi::OsString::from);
+    let cmd = restart_command(Path::new("/test/gui"), args.into_iter());
+    assert_eq!(cmd.get_program(), "/test/gui");
+    assert!(cmd.get_args().eq(["--tasks", "--debug"]));
+    assert!(cmd
+        .get_envs()
+        .any(|(key, value)| key == TRIED && value == Some("1".as_ref())));
 }
