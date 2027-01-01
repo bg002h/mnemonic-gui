@@ -27,9 +27,22 @@ pub(super) struct Evidence {
     pub(super) deadline: bool,
     pub(super) offered: bool,
 }
+fn digits(s: &str, len: usize) -> Check<String> {
+    let value: String = s
+        .chars()
+        .filter(|c| !c.is_whitespace() && *c != '-')
+        .collect();
+    if !crate::secrets::is_hex_of(&value, &[len]) {
+        return Err(BIND.into());
+    }
+    Ok(value.to_ascii_lowercase())
+}
 fn seat(line: &str) -> Check<(u32, &str)> {
-    let (s, value) = line.split_once('=').ok_or(BIND)?;
-    Ok((unsigned(s.strip_prefix('@').ok_or(BIND)?)?, value))
+    let (s, value) = line.trim().split_once('=').ok_or(BIND)?;
+    Ok((
+        unsigned(s.trim_end().strip_prefix('@').ok_or(BIND)?)?,
+        value.trim(),
+    ))
 }
 impl Evidence {
     pub(super) fn purpose_only(spend: Option<bool>) -> Self {
@@ -46,21 +59,17 @@ impl Evidence {
                 if i >= n.into() || !seen.insert(i) {
                     return Err(BIND.into());
                 }
-                if flag == "--keys" {
-                    if value.trim().is_empty()
-                        || !value
-                            .split_whitespace()
-                            .all(|s| s.starts_with("mk1") && public_part(s))
-                    {
+                let normalized = if flag == "--keys" {
+                    card_parts(value, "mk1").map_err(|_| BIND)?.join(" ")
+                } else {
+                    let (kind, check) = value.split_once(':').ok_or(BIND)?;
+                    if !kind.eq_ignore_ascii_case("sc") {
                         return Err(BIND.into());
                     }
-                } else if !value
-                    .strip_prefix("sc:")
-                    .is_some_and(|v| crate::secrets::is_hex_of(&v.replace('-', ""), &[32]))
-                {
-                    return Err(BIND.into());
-                }
-                call.args.extend([flag.into(), line.into()]);
+                    format!("sc:{}", digits(check, 32)?)
+                };
+                call.args
+                    .extend([flag.into(), format!("@{i}={normalized}")]);
             }
             if seen.len() != usize::from(n) {
                 return Err(BIND.into());
@@ -89,12 +98,10 @@ impl Papers {
             "issue/4" => {
                 let mut c = bound("verify")?;
                 for (k, v) in [("--set-id", &e.set_id), ("--digest", &e.digest)] {
-                    if !crate::secrets::is_hex_of(v, &[16]) {
-                        return Err(
-                            "Enter the set ID and card digest from independent records.".into()
-                        );
-                    }
-                    c.args.extend([k.into(), v.to_ascii_lowercase()]);
+                    let value = digits(v, 16).map_err(|_| {
+                        "Enter the set ID and card digest from independent records."
+                    })?;
+                    c.args.extend([k.into(), value]);
                 }
                 Ok(("seat check", vec![c]))
             }
@@ -172,6 +179,9 @@ impl Papers {
                             l.starts_with("seat @")
                                 || l.starts_with("set id:")
                                 || l.starts_with("card digest:")
+                                || l.starts_with("this set may have addenda:")
+                                || l.starts_with("warning:")
+                                || l.starts_with("the key plates name this wallet:")
                         })
                         .map(String::from),
                 );
@@ -199,9 +209,18 @@ impl Papers {
                 lines.extend(
                     text.lines()
                         .filter(|l| {
-                            ["epochs ", "network: ", "card ", "bound: ", "seatings: "]
-                                .iter()
-                                .any(|s| l.starts_with(s))
+                            [
+                                "epochs ",
+                                "network: ",
+                                "card ",
+                                "bound: ",
+                                "seatings: ",
+                                "skipped: ",
+                                "warning: ",
+                                "if a scan below finds nothing",
+                            ]
+                            .iter()
+                            .any(|s| l.starts_with(s))
                         })
                         .map(String::from),
                 );
@@ -280,6 +299,11 @@ impl Papers {
         }
         if self.tip_exception {
             lines.push("Exception used · --accept-tip".into())
+        }
+        for line in replies.iter().flat_map(|r| &r.warnings) {
+            if !lines.contains(line) {
+                lines.push(line.clone());
+            }
         }
         for message in replies.iter().flat_map(|r| &r.remarks) {
             if !message.is_empty() && *message != TIP && !lines.iter().any(|s| s == message) {
@@ -444,5 +468,63 @@ mod member_tests {
         assert!(
             past.iter().any(|l| l == ONLY) && past.iter().any(|l| l.contains("--accept-deadline"))
         );
+    }
+
+    #[test]
+    #[ignore = "requires released MR_BIN"]
+    fn paper_review_all_items_reported() {
+        let mut a = kit();
+        a.mode = Some("loss");
+        a.items = (0..2)
+            .map(|_| Item {
+                state: Some(Holding::Missing),
+                ..Default::default()
+            })
+            .collect();
+        let result = run(&mut a, "inherit/1").unwrap();
+        assert!(a.emergency && result[0].starts_with("EMERGENCY."));
+        for item in &mut a.items {
+            item.state = Some(Holding::Destroyed)
+        }
+        let result = run(&mut a, "inherit/1").unwrap();
+        assert!(!a.emergency && result[0].starts_with("no seat is left"));
+    }
+
+    #[test]
+    #[ignore = "requires released MR_BIN"]
+    fn paper_review_display_spellings() {
+        let mut a = kit();
+        a.cards = a.cards.to_ascii_uppercase();
+        a.cards.insert(12, ' ');
+        a.evidence.keys = a
+            .evidence
+            .keys
+            .to_ascii_uppercase()
+            .replace("MK1P", "MK1P-");
+        a.evidence.checks = a.evidence.checks.to_ascii_uppercase().replace('-', " ");
+        a.evidence.set_id.insert(8, '-');
+        a.evidence.digest.insert(4, ' ');
+        assert!(run(&mut a, "issue/4")
+            .unwrap()
+            .iter()
+            .any(|s| s == "card digest: matches"));
+        a.evidence.checks = a.evidence.checks.replace("0033", "0011");
+        assert!(run(&mut a, "issue/4")
+            .unwrap_err()
+            .contains("Seat check differs"));
+    }
+
+    #[test]
+    #[ignore = "requires released MR_BIN"]
+    fn paper_review_member_advice() {
+        let mut a = kit();
+        a.evidence.hot = Some(false);
+        let lines = run(&mut a, "inherit/3").unwrap();
+        assert!(lines.iter().any(|s| s.contains("Coldcard")));
+        assert!(lines.iter().any(|s| s.contains("key @0 alone spends now")));
+        a.evidence.hot = Some(true);
+        assert!(run(&mut a, "inherit/3")
+            .unwrap_err()
+            .contains("compromised"));
     }
 }

@@ -31,7 +31,21 @@ pub(super) const NO_KEY: &str =
 /// A line that the pinned md and mk print beside a sound result, with what the
 /// page must say about it ("" for nothing). `None` is a line not known here.
 fn remark(s: &str) -> Option<&'static str> {
-    if s == "override: --accept-deadline" {
+    if s.starts_with("a Coldcard signs as the first registered wallet with the same keys") {
+        Some("On a Coldcard, start from this member’s registered wallet. Another wallet can use the same keys.")
+    } else if s.starts_with("before the first deposit to this shape, check this address") {
+        Some("Check this address on the signer before the first deposit.")
+    } else if s.starts_with("compare seat checks: ") {
+        Some("Compare each seat check with the independent kit record.")
+    } else if s.starts_with("mr: this card is compromised:") {
+        Some("This card is compromised. Do not register or fund it. Do not use its addresses as sweep destinations.")
+    } else if s.starts_with("mr: seat @") && s.contains("not `--seat-check`") {
+        Some("Seat check differs. Stop and check the key and the independent seat record.")
+    } else if s.starts_with("mr: the set id is ") {
+        Some("Set ID differs. Check the original card.")
+    } else if s.starts_with("mr: the card digest is ") {
+        Some("Card digest differs. Check the original engraving.")
+    } else if s == "override: --accept-deadline" {
         Some(super::papers::DEADLINE)
     } else if s.contains("tip height") && s.contains("disagree") {
         Some(super::papers::TIP)
@@ -236,6 +250,19 @@ impl Call {
             let code = status.code().ok_or(UNKNOWN)?;
             let output = stdout.join().map_err(|_| UNKNOWN)??;
             let notes = stderr.join().map_err(|_| UNKNOWN)??;
+            if self.tool == CliTab::Mr && !status.success() {
+                let reason = std::str::from_utf8(&notes)
+                    .map_err(|_| UNKNOWN)?
+                    .lines()
+                    .filter(|l| l.starts_with("mr: "))
+                    .find_map(remark);
+                if let Some(message) = reason {
+                    return Err(format!(
+                        "Refused · mr {} · status {code} · {message}",
+                        self.verb
+                    ));
+                }
+            }
             if self.tool == CliTab::Mr
                 && matches!(self.verb, "current" | "member" | "address")
                 && !self.args.iter().any(|s| s == "--accept-tip")
@@ -314,12 +341,25 @@ impl Call {
                         && s.ends_with("compare against your wallet software before trusting."))
                     && !s.starts_with("note: the fingerprints shown are privacy-sensitive")
             });
-            let warnings: Vec<_> = diagnostics
+            let mut warnings: Vec<_> = diagnostics
                 .lines()
                 .filter(|s| self.tool == CliTab::Mt && remark(s).is_none())
                 .filter_map(|s| s.strip_prefix("WARNING: "))
                 .map(str::to_owned)
                 .collect();
+            if self.tool == CliTab::Mr {
+                // On success these are public advice lines, separate from the
+                // command examples, descriptors and progress also on stderr.
+                for line in diagnostics.lines().filter(|s| s.starts_with("warning: ")) {
+                    if line.len() > 2048
+                        || line.chars().any(char::is_control)
+                        || super::papers::private_output(line)
+                    {
+                        return Err(UNKNOWN.into());
+                    }
+                    warnings.push(line.to_owned());
+                }
+            }
             if self.tool == CliTab::Me && self.verb == "sysw" {
                 // The released reader prints the comparison digest on stderr.
                 let mut lines = diagnostics.lines().filter(|l| l.starts_with("digest:"));
@@ -378,7 +418,7 @@ pub(super) struct Reply {
     pub output: Zeroizing<Vec<u8>>,
     /// A line that this page does not know.
     pub warning: bool,
-    /// The headlines of mt that `remarks` does not say.
+    /// Public warnings from a successful report, including seat and deadline details.
     pub warnings: Vec<String>,
     pub remarks: Vec<&'static str>,
 }

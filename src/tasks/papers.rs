@@ -17,7 +17,7 @@ const TIME_CHANGE: &str =
 
 // Procedure pages use the bare type name and item names like ms1@0.
 // Leave longer alphanumeric tokens intact for the private-record check.
-fn private_output(text: &str) -> bool {
+pub(super) fn private_output(text: &str) -> bool {
     let mut screened = String::with_capacity(text.len());
     for token in text.split_inclusive(|c: char| !c.is_ascii_alphanumeric()) {
         if token.trim_end_matches(|c: char| !c.is_ascii_alphanumeric()) == "ms1" {
@@ -66,6 +66,18 @@ fn date(seconds: u32) -> String {
     }
     unreachable!()
 }
+// Use the same display spelling at the codec boundary and in the reviewed call.
+fn card_parts(text: &str, prefix: &str) -> Check<Vec<String>> {
+    let parts = super::reading::checks::parts(text);
+    if parts.is_empty()
+        || !parts
+            .iter()
+            .all(|v| v.starts_with(prefix) && public_part(v))
+    {
+        return Err(CHAIN.into());
+    }
+    Ok(parts)
+}
 struct Set {
     cards: Vec<Card>,
     chain: Chain,
@@ -75,11 +87,8 @@ impl Set {
         let network = net.parse().map_err(|_| CHAIN)?;
         let mut cards = vec![];
         for line in text.lines() {
-            let parts: Vec<_> = line.split_whitespace().collect();
-            if parts.is_empty()
-                || cards.len() >= 32
-                || !parts.iter().all(|s| s.starts_with("mr1") && public_part(s))
-            {
+            let parts = card_parts(line, "mr1")?;
+            if cards.len() >= 32 {
                 return Err(CHAIN.into());
             }
             cards.push(mr_codec::chunked::decode_strings(&parts, network).map_err(|_| CHAIN)?);
@@ -105,15 +114,18 @@ impl Set {
         ];
         for (i, c) in self.cards.iter().enumerate() {
             let state = if self.chain.is_retired(i) {
-                "Retired seats"
+                "Retired card · Check which seats carry over"
             } else {
-                "Surviving seats"
+                "Surviving seats on this card"
             };
             lines.push(format!(
                 "Card {} · {state} · {}",
                 i + 1,
                 c.set_id().to_hex()
             ));
+            if let Some(report) = mr_codec::chain::report(&self.cards, i) {
+                lines.extend(report.lines);
+            }
             for (seat, path) in c.card_seats().paths.iter().enumerate() {
                 lines.push(format!("@{seat} · {path:?}"))
             }
@@ -177,14 +189,11 @@ impl Papers {
     fn card_call(&self, p: &Programs, verb: &'static str) -> Check<Call> {
         let mut call = self.base(p, verb)?;
         let mut rows = self.cards.lines();
-        call.args.extend(
-            rows.next()
-                .ok_or(CHAIN)?
-                .split_whitespace()
-                .map(String::from),
-        );
+        call.args
+            .extend(card_parts(rows.next().ok_or(CHAIN)?, "mr1")?);
         for row in rows {
-            call.args.extend(["--card".into(), row.into()]);
+            call.args
+                .extend(["--card".into(), card_parts(row, "mr1")?.join(" ")]);
         }
         Ok(call)
     }
@@ -215,14 +224,8 @@ impl Papers {
             return Err("Answer for every item.".into());
         }
         let mut c = self.base(p, "lost-or-stolen")?;
-        c.args.extend(
-            self.cards
-                .lines()
-                .next()
-                .ok_or(CHAIN)?
-                .split_whitespace()
-                .map(String::from),
-        );
+        c.args
+            .extend(card_parts(self.cards.lines().next().ok_or(CHAIN)?, "mr1")?);
         let mut held = vec![];
         let mut destroyed = vec![];
         for (i, item) in self.items.iter().enumerate() {
@@ -237,14 +240,20 @@ impl Papers {
             return Err("No item reported missing or destroyed.".into());
         }
         for r in self.cards.lines().skip(1) {
-            c.args.extend(["--card".into(), r.into()]);
+            c.args
+                .extend(["--card".into(), card_parts(r, "mr1")?.join(" ")]);
         }
         for d in destroyed {
             c.args.extend(["--destroyed".into(), d]);
         }
-        if !held.is_empty() {
-            c.args.extend(["--held".into(), held.join(",")]);
-        }
+        c.args.extend([
+            "--held".into(),
+            if held.is_empty() {
+                "none".into()
+            } else {
+                held.join(",")
+            },
+        ]);
         if self.none_grown {
             c.args.extend(["--grown".into(), "none".into()]);
         }
@@ -291,13 +300,10 @@ impl Papers {
                         self.scheme.ok_or("Choose a scheme.")?.into(),
                     ]),
                     Some("extend") => {
-                        let parts: Vec<_> = self.policy.split_whitespace().collect();
-                        if parts.is_empty()
-                            || !parts.iter().all(|s| s.starts_with("md1") && public_part(s))
-                        {
-                            return Err("An existing policy needs its complete card.".into());
-                        }
-                        c.args.extend(parts.into_iter().map(String::from));
+                        c.args.extend(
+                            card_parts(&self.policy, "md1")
+                                .map_err(|_| "An existing policy needs its complete card.")?,
+                        );
                     }
                     Some("existing") => {
                         let set = self.set()?;
@@ -369,7 +375,7 @@ impl Papers {
                 let lines: Vec<_> = text.lines().collect();
                 let verdict = lines
                     .iter()
-                    .position(|l| l.contains("EMERGENCY"))
+                    .position(|l| l.starts_with("EMERGENCY"))
                     .or_else(|| {
                         lines.iter().position(|l| {
                             !l.is_empty()
@@ -379,7 +385,7 @@ impl Papers {
                         })
                     })
                     .ok_or(UNKNOWN)?;
-                self.emergency = lines[verdict].contains("EMERGENCY");
+                self.emergency = lines[verdict].starts_with("EMERGENCY");
                 result.push(lines[verdict].into());
                 result.extend(
                     lines
@@ -396,12 +402,15 @@ impl Papers {
                             l.starts_with("set id:")
                                 || l.starts_with("card digest:")
                                 || l.starts_with("seat map")
+                                || l.starts_with("this set may have addenda:")
+                                || l.starts_with("warning:")
                         })
                         .map(String::from),
                 );
             } else {
                 result.extend(text.lines().map(String::from))
             }
+            result.extend(r.warnings.iter().cloned());
             for message in &r.remarks {
                 if !message.is_empty() && *message != TIP {
                     result.push(message.to_string())
@@ -731,7 +740,7 @@ mod tests {
         assert!(run(&mut a, "issue/2")
             .unwrap()
             .iter()
-            .any(|s| s.contains("Surviving seats")));
+            .any(|s| s.contains("Surviving seats on this card")));
         a.mode = Some("new");
         a.scheme = Some("owner-heir-tr");
         assert!(run(&mut a, "issue/1")
@@ -754,8 +763,10 @@ mod tests {
             .unwrap()
             .iter()
             .any(|s| s.starts_with("unit 0")));
-        a.mode = Some("for-an-heir");
-        run(&mut a, "inherit/1").unwrap();
+        for role in ["for-an-heir", "for-a-co-signer", "the-first-sitting"] {
+            a.mode = Some(role);
+            run(&mut a, "inherit/1").unwrap();
+        }
         a.mode = Some("loss");
         a.items = vec![
             Item::default(),
