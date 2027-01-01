@@ -284,7 +284,10 @@ impl Desk {
     fn question(&mut self, ui: &mut Ui) {
         let start = self.job.expect("job on question page");
         let reader = !self.private && start.id == "read/1";
-        let tx = !self.private && start.id.starts_with("transaction/");
+        // Without the required mt the page is a guide and accepts no transaction.
+        let tx = !self.private
+            && start.id.starts_with("transaction/")
+            && self.programs[&CliTab::Mt].executable.is_some();
         let papers = !self.private
             && matches!(
                 start.id,
