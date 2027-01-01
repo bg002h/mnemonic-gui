@@ -31,7 +31,9 @@ pub(super) const NO_KEY: &str =
 /// A line that the pinned md and mk print beside a sound result, with what the
 /// page must say about it ("" for nothing). `None` is a line not known here.
 fn remark(s: &str) -> Option<&'static str> {
-    if s.contains("tip height") && s.contains("disagree") {
+    if s == "override: --accept-deadline" {
+        Some(super::papers::DEADLINE)
+    } else if s.contains("tip height") && s.contains("disagree") {
         Some(super::papers::TIP)
     } else if s.starts_with("this set may have addenda:") {
         Some("Check for addenda. Keep all cards of this set together.")
@@ -243,6 +245,16 @@ impl Call {
                     .any(|l| remark(l) == Some(super::papers::TIP))
             {
                 return Err(super::papers::TIP.into());
+            }
+            if self.tool == CliTab::Mr
+                && matches!(self.verb, "member" | "address")
+                && code == 8
+                && std::str::from_utf8(&notes)
+                    .map_err(|_| UNKNOWN)?
+                    .lines()
+                    .any(|l| remark(l) == Some(super::papers::DEADLINE))
+            {
+                return Err(super::papers::DEADLINE.into());
             }
             if !status.success() {
                 if self.tool == CliTab::Md && self.verb == "address" && code == 2 {

@@ -285,8 +285,17 @@ impl Desk {
         let start = self.job.expect("job on question page");
         let reader = !self.private && start.id == "read/1";
         let tx = !self.private && start.id.starts_with("transaction/");
-        let papers =
-            !self.private && matches!(start.id, "inherit/1" | "inherit/2" | "issue/1" | "issue/2");
+        let papers = !self.private
+            && matches!(
+                start.id,
+                "inherit/1"
+                    | "inherit/2"
+                    | "issue/1"
+                    | "issue/2"
+                    | "inherit/3"
+                    | "inherit/4"
+                    | "issue/4"
+            );
         let compare = !self.private && matches!(start.id, "compare/1" | "compare/2" | "compare/3");
         let screen = if compare {
             screens().find(|s| s.id == self.compare.screen()).unwrap()
@@ -308,6 +317,14 @@ impl Desk {
         let keys = !self.private && screen.id == "policy/1";
         let policy = !self.private && matches!(screen.id, "policy/2" | "policy/3" | "policy/4");
         if papers {
+            if screen.id == "inherit/3"
+                && self.papers.run.error.as_deref() == Some(papers::DEADLINE)
+            {
+                self.begin(screens().find(|s| s.id == "inherit/2").unwrap());
+                self.papers.run.error = Some(papers::DEADLINE.into());
+                ui.ctx().request_repaint();
+                return;
+            }
             if self.papers.show(ui, &self.programs, screen.id) {
                 self.request(Next::Home)
             }

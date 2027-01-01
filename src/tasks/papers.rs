@@ -5,6 +5,8 @@ use super::{
     CliTab,
 };
 use egui::Ui;
+mod member;
+pub(super) use member::DEADLINE;
 use mr_codec::{card::Card, chain::Chain};
 const CHAIN: &str = "A later card may be missing. Resolve the chain first.";
 const STALE_TIP: &str = "These observations may be stale. Get new figures.";
@@ -136,6 +138,7 @@ struct Item {
 #[derive(Default)]
 pub(super) struct Papers {
     pub run: Run,
+    evidence: member::Evidence,
     net: Option<&'static str>,
     cards: String,
     complete: bool,
@@ -315,9 +318,24 @@ impl Papers {
                 self.set()?;
                 ("chain review", vec![self.card_call(p, "decode")?])
             }
-            _ => return Err(UNKNOWN.into()),
+            _ => self.member_plan(id, p)?,
         };
         let mut details = vec!["Public records only · No wallet changes".into()];
+        if id == "inherit/3" {
+            details.push(format!("Independent address · {}", self.evidence.reference));
+            if self.evidence.spend == Some(true) {
+                details.push("For comparison only. Do not receive here.".into())
+            }
+            if self.evidence.deadline {
+                details.push("Exception used · --accept-deadline".into())
+            }
+        }
+        if id == "inherit/4" {
+            details.push("Watch-only heir file preview. No scan. No file written. Signing and missing children excluded.".into())
+        }
+        if let Some(role) = self.evidence.role {
+            details.push(format!("Role · {role}"))
+        }
         for c in &calls {
             details.push(format!("{} · {}", c.verb, c.args.join(" ")))
         }
@@ -338,6 +356,9 @@ impl Papers {
     }
 
     fn summarize(&mut self, id: &str, replies: &[Reply]) -> Check<Vec<String>> {
+        if matches!(id, "inherit/3" | "inherit/4" | "issue/4") {
+            return self.member_result(id, replies);
+        }
         let mut result = vec![];
         for r in replies {
             let text = std::str::from_utf8(&r.output).map_err(|_| UNKNOWN)?;
@@ -508,6 +529,11 @@ impl Papers {
             }
             if !self.run.reviewing() && self.result.is_empty() {
                 self.tip_exception = false;
+                self.evidence.deadline = false;
+            }
+            if self.run.error.as_deref() == Some(DEADLINE) && self.evidence.spend == Some(true) {
+                self.evidence.offered = true;
+                self.run.error = None;
             }
             if self.run.error.as_deref() == Some(TIP) {
                 self.tip_offered = true;
@@ -524,16 +550,53 @@ impl Papers {
                 ui.label(text);
             }
             ui.label("Program status 0 · No wallet changes");
+            if id == "inherit/4" && ui.button("Change scope").clicked() {
+                *self = Self::default();
+                return false;
+            }
             if ui.button("Edit").clicked() {
                 *self = Self::default();
             }
             return ui.button("Finish").clicked();
+        }
+        if self.tip_offered && self.fresh == Some(true) {
+            ui.label(TIP);
+            ui.label("--accept-tip changes this check");
+            ui.label(format!(
+                "Height {} · Median time {}",
+                self.height, self.time
+            ));
+            ui.label(TIME_CHANGE);
+            ui.label("Accept a tip whose height and time disagree with this release's anchor by more than 180 days");
+            if ui.button("Apply --accept-tip once").clicked() {
+                self.tip_exception = true;
+                self.tip_offered = false;
+                self.run.review(self.plan(id, p));
+                if !self.run.reviewing() {
+                    self.tip_exception = false;
+                }
+                return false;
+            }
+            if ui.button("Go back").clicked() {
+                self.tip_offered = false;
+                self.fresh = None;
+                self.run.error = None;
+            }
+            return false;
+        }
+        if id == "inherit/3" && self.evidence.offered {
+            self.deadline_sheet(ui, p);
+            return false;
+        }
+        if id == "inherit/3" && !self.purpose(ui) {
+            return false;
         }
         let old = self.net;
         network(ui, &mut self.net);
         if old != self.net {
             *self = Self {
                 net: self.net,
+                evidence: member::Evidence::purpose_only(self.evidence.spend),
                 ..Default::default()
             }
         }
@@ -548,6 +611,7 @@ impl Papers {
             self.closed |= field(ui, "Cards", &mut self.cards, true);
             ui.label("One complete card per line. Give all linked cards. Include later cards and changes.");
             if before != self.cards {
+                self.evidence.hot = None;
                 self.complete = false;
                 self.items.clear();
                 self.none_grown = false;
@@ -600,33 +664,11 @@ impl Papers {
                 "List units"
             }
             "issue/2" => "Review chain",
+            "issue/4" | "inherit/3" | "inherit/4" => self.evidence_fields(ui, id),
             _ => return false,
         };
         if self.closed {
             return false;
-        }
-        if self.tip_offered && self.fresh == Some(true) {
-            ui.label("--accept-tip changes this check");
-            ui.label(format!(
-                "Height {} · Median time {}",
-                self.height, self.time
-            ));
-            ui.label(TIME_CHANGE);
-            ui.label("Accept a tip whose height and time disagree with this release's anchor by more than 180 days");
-            if ui.button("Apply --accept-tip once").clicked() {
-                self.tip_exception = true;
-                self.tip_offered = false;
-                self.run.review(self.plan(id, p));
-                if !self.run.reviewing() {
-                    self.tip_exception = false;
-                }
-                return false;
-            }
-            if ui.button("Go back").clicked() {
-                self.tip_offered = false;
-                self.fresh = None;
-                self.run.error = None;
-            }
         }
         if ui.button(action).clicked() {
             self.run.review(self.plan(id, p));
@@ -653,7 +695,7 @@ mod tests {
         .into_iter()
         .collect()
     }
-    fn page() -> Papers {
+    pub(super) fn page() -> Papers {
         Papers {
             net: Some("signet"),
             cards: include_str!("../../tests/fixtures/tasks/mr.txt")
@@ -668,7 +710,7 @@ mod tests {
             ..Default::default()
         }
     }
-    fn run(a: &mut Papers, id: &str) -> Check<Vec<String>> {
+    pub(super) fn run(a: &mut Papers, id: &str) -> Check<Vec<String>> {
         let v = a.plan(id, &program())?.execute(&AtomicBool::new(false))?;
         a.summarize(id, &v)
     }
