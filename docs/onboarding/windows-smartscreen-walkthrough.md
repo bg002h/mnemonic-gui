@@ -46,7 +46,7 @@ names another version, or none, do not use the files.
 Then compare the archive's hash with its line in `SHA256SUMS`:
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\mnemonic-gui-v0.63.1-x86_64-windows.zip
+Get-FileHash -Algorithm SHA256 .\mnemonic-gui-v0.78.0-x86_64-windows.zip
 Select-String x86_64-windows.zip SHA256SUMS
 ```
 
