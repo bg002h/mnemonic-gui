@@ -181,7 +181,7 @@ jobs:
 
       # T10: the OS gate, a HARD failure against this repo's own workflows.
       - name: secret-channels-os-gate
-        run: cargo test --test secret_channels_t10
+        run: cargo nextest run --test all -E 'test(/^secret_channels_t10::/)' --no-fail-fast
 
       # T4: identity by sha256, every derived file re-derived and diffed,
       # schema coverage, and (--plans) test_plan.py + run_plans.py on the data.
@@ -200,7 +200,7 @@ jobs:
       # `mnemonic_toolkit::secret_taxonomy` per the v0.14.0 toolkit
       # release). The `MNEMONIC_GUI_UPSTREAM_ROOT` env var has no
       # remaining consumer in the test tree (`tests/fixtures/` is
-      # vendored; `tests/schema_mirror.rs::source_audit` was deleted).
+      # vendored; `tests/all/schema_mirror.rs::source_audit` was deleted).
 
       - name: smoke-gui-schema-mnemonic
         run: mnemonic gui-schema | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['version']>=1 and d['cli']=='mnemonic', d"
@@ -232,14 +232,14 @@ jobs:
           MT_BIN: mt
           ME_BIN: me
           MR_BIN: mr
-        run: cargo test --test schema_mirror
+        run: cargo nextest run --test all -E 'test(/^schema_mirror::/)' --no-fail-fast
 
       # v0.4.0: cargo-test-secrets-canonical-fallback step retired —
       # the GUI no longer scrapes upstream secret-class taxonomy via
       # build.rs. SECRET_* is now imported from mnemonic-toolkit's
       # pub mod secret_taxonomy (v0.14.0+); the toolkit owns the
       # parity-test enforcement at its own build time. The GUI-side
-      # backstop lives in tests/secret_taxonomy_pin.rs (runs as part
+      # backstop lives in tests/all/secret_taxonomy_pin.rs (runs as part
       # of cargo-test-full-suite below; no env-var needed).
 
       - name: disk-before-full-suite
@@ -266,7 +266,7 @@ jobs:
         env:
           MNEMONIC_BIN: mnemonic
           MK_BIN: mk
-        run: cargo nextest run --test journey_b_presets --run-ignored ignored-only --no-fail-fast
+        run: cargo nextest run --test all -E 'test(/^journey_b_presets::/)' --run-ignored ignored-only --no-fail-fast
 
       # nextest does not run doc-tests; this step keeps them.
       - name: cargo-test-doc

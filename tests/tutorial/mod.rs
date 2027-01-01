@@ -8,7 +8,7 @@
 //!
 //! **Everything is manifest-derived — nothing hardcodes 25 or 51.** The step
 //! table below drives:
-//!   - the capture harness (`tests/gui_tutorial_snapshots.rs`): per-step drives,
+//!   - the capture harness (`tests/all/gui_tutorial_snapshots.rs`): per-step drives,
 //!     shots (via `capture`), run mode, expected exit, intra-journey md1 chains;
 //!   - the corpus census `manifest-stems.txt` (every committed PNG + transcript
 //!     basename, emitted from [`corpus_manifest`]);
@@ -16,7 +16,7 @@
 //!
 //! **This module is egui-FREE** (no rasterizer, no `gui` feature needed) so the
 //! always-run census / allowlist / gate-negative unit tests compile and run
-//! under plain `cargo test`. Only the harness itself pulls the egui stack.
+//! in a plain test run. Only the harness itself pulls the egui stack.
 //!
 //! **P1.5 scope = the FULL corpus** (Ch 0 orientation + J1–J5). Shot-bearing
 //! steps total 25 / 50 committed shots (51 nominal; 1 modal trimmed, §5.3); additional `capture: false` transcript-only

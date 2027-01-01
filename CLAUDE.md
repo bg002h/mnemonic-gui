@@ -35,7 +35,7 @@ When GUI work surfaces an action item that affects a sibling codec or the toolki
 
 **Mirror invariant (companion to toolkit `CLAUDE.md`):** any toolkit CLI surface change (clap flag / option / subcommand / dropdown value add / remove / rename) MUST update `src/schema/mnemonic.rs` in lockstep — same PR if cross-repo authoring is feasible, otherwise a paired sibling PR. The `schema_mirror` test fires on pin bumps (`pinned-upstream.toml` bump) as a **lagging indicator**; the leading discipline is the paired-PR rule.
 
-When ingesting a toolkit pin bump, run `cargo test --test schema_mirror` FIRST. If it fails with missing flags, those represent accumulated lockstep gaps — address them inline in the pin-bump PR.
+When ingesting a toolkit pin bump, run `cargo nextest run --test all schema_mirror::` FIRST. If it fails with missing flags, those represent accumulated lockstep gaps — address them inline in the pin-bump PR.
 
 Historical case study (v0.27.0 + v0.27.1): neither toolkit cycle paired its CLI additions with a GUI schema-mirror update. The v0.11.1 pin bump v0.26.0 → v0.27.2 fired the drift gate against 8 accumulated missing flags (`bundle --import-json`, `--import-json-index`; `export-wallet --bsms-form`, `--from-import-json`, `--from-import-json-index`, `bsms` format, `BSMS_FORMS` enum; `import-wallet --bsms-round1`, `--bsms-verify-strict`). Phase 3 of v0.11.1 had to backfill all 8 in one go.
 
@@ -48,7 +48,7 @@ See toolkit `design/FOLLOWUPS.md` entry `gui-schema-mirror-lockstep-discipline` 
 - Design artifacts in `design/`: plan docs, session handoffs, `FOLLOWUPS.md` at repo root.
 - Per-phase TDD: tests written before impl. Per-phase reviewer-loop until 0 critical / 0 important.
 - Stage paths explicitly (no `git add -A`).
-- Pin bumps: update `pinned-upstream.toml` AND run `cargo test --test schema_mirror` before committing.
+- Pin bumps: update `pinned-upstream.toml` AND run `cargo nextest run --test all schema_mirror::` before committing.
 
 ## Parallel execution — this machine has 24 CPU cores
 
