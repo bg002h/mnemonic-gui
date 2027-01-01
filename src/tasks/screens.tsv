@@ -1,0 +1,40 @@
+read/1	Read a damaged backup	Which card is this?	Card parts	Key, policy, Refugium or transaction parts, or a Word Card that says key or policy. Seed card on the private desk.
+read/2	Read a damaged backup	Did I copy it correctly?	Second reading	Original and independent reading.
+read/3	Read a damaged backup	Does the reading belong here?	Expected record	Confirmed record and expected key, origin, policy or set.
+read/4	Read a damaged backup	Would I get the same address?	Address	Expected address, policy, keys, network, branch, index.
+make/1	Prepare a backup I can test	What am I backing up?	Words or public key	Words, entropy, seed QR or public account key.
+make/2	Prepare a backup I can test	Who must be present?	Share plan	Complete copy, XOR, Codex32 or grouped SLIP-39.
+make/3	Prepare a backup I can test	Which items go together?	Account and policy	Account, policy, slot order and backup type.
+make/4	Prepare a backup I can test	Can I rely on the copy?	Fresh reading	Fresh plate readings and expected records.
+recover/1	Find my old wallet	What survived?	Surviving records	Wallet file, descriptor, key, seed backup or incomplete words.
+recover/2	Find my old wallet	Which account did I use?	Address or account	Known address, key or descriptor and bounded search choices.
+recover/3	Find my old wallet	Can I rebuild the same wallet?	Descriptor	Policy, origin, account, order and expected identity.
+recover/4	Find my old wallet	What may I give the online computer?	Watch-only file	Public export format, range, branch and destination.
+policy/1	Set up a shared wallet	Whose key is whose?	Key cards	Key cards, single key or public keys file.
+policy/2	Set up a shared wallet	What should each person be able to do?	Spending rules	Descriptor, policy tree, preset or specification.
+policy/3	Set up a shared wallet	Will the policy fit our plan?	Policy	Paths, costs, key shape and network.
+policy/4	Set up a shared wallet	Can another person check my work?	Comparison address	Policy card, all key cards and known address.
+issue/1	Create or extend a Refugium	Where am I starting?	New or existing plan	New plan, policy extension or existing set.
+issue/2	Create or extend a Refugium	Which records are still in force?	Later cards	Original, siblings, later cards and changes.
+issue/3	Create or extend a Refugium	Which work belongs offline?	Root or child	New root, existing root, children or instructions.
+issue/4	Create or extend a Refugium	Is each seat the one we meant?	Seat records	Card set, role, public bindings and optional ancestry evidence.
+inherit/1	Use the papers someone left me	What can these papers tell me?	Kit or loss	Kit, role, loss or theft. For a loss also every card of the set, height and median time.
+inherit/2	Use the papers someone left me	Which period applies?	Height and time	Shape, slot, observed height and median time, lead and horizon.
+inherit/3	Use the papers someone left me	Am I looking at the right wallet?	Keys and reference	Period, slot, role, index, branch, keys and reference.
+inherit/4	Use the papers someone left me	What do I carry home?	Heir file	Heir file, approved scope, range and discovery choices.
+transaction/1	Check a transaction before storing it	What did I receive?	Transaction or PSBT	PSBT, transaction bytes or plate readings.
+transaction/2	Check a transaction before storing it	What do I want on the plate?	Signed bytes	Signed bytes, parent information, intended payments, text or QR.
+transaction/3	Check a transaction before storing it	Did I read the same transaction back?	Plate readings	Original and fresh readings.
+transaction/4	Check a transaction before storing it	Should I expose the final bytes?	Checked set	Checked set and destination.
+compare/1	Compare a backup with a device display	Which number do I have?	Public number	Public hash of a sealed-format payload or systemwide digest.
+compare/2	Compare a backup with a device display	Can I reconstruct the public check?	Public records	Ordered public records and sealed status.
+compare/3	Compare a backup with a device display	What did the agreement prove?	Device reading	Display reading, type and calculated number.
+compare/4	Compare a backup with a device display	What should I keep with a new copy?	Replacement plan	Original or replacement plan.
+media/1	Prepare files for a plate maker	Which records are safe to include?	Public records	Public plate list, image preview or one NFC record.
+media/2	Prepare files for a plate maker	Which format should travel?	Payload	Sealed payload or systemwide file.
+media/3	Prepare files for a plate maker	Did the right contents arrive?	Finished file	Finished file and expected digest.
+media/4	Prepare files for a plate maker	What about the previous contents?	Old contents	Leave alone or make overwrite image.
+special/1	Check a specific claim	Did the sender sign these words?	Exact message	Address, message bytes, format and signature.
+special/2	Check a specific claim	What does the signer report cover?	Signer report	Public example, input selector, report and transaction evidence.
+special/3	Check a specific claim	Which receiving information do I need?	Receiver	Silent-payment labels or Nostr public information.
+special/4	Check a specific claim	What needs a separate backup?	Derivation plan	Child type, length, index, dice settings or hashlock plan.

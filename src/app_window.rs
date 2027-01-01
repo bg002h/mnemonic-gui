@@ -51,6 +51,7 @@ const HIDDEN_STDERR_NOTE: &str =
 /// tab), per-(cli, subcommand) FormState, and the captured last-run
 /// stdout/stderr/argv. Output panel toggles per SPEC §B.10.
 pub struct MnemonicGuiApp {
+    tasks: Option<crate::tasks::Desk>,
     pub app_state: AppState,
     /// Active subcommand per tab. Keys are CliTab; values are subcommand
     /// names from the per-tab schema.
@@ -259,6 +260,23 @@ impl MnemonicGuiApp {
         app
     }
 
+    /// Select the task desk on a newly constructed window. It never reads
+    /// the current forms or their saved values.
+    pub fn open_tasks(&mut self) {
+        self.tasks = Some(crate::tasks::Desk::new(&self.app_state));
+    }
+
+    pub fn new_headless_tasks(
+        app_state: AppState,
+        _loaded: Option<PersistedState>,
+        _state_path: Option<PathBuf>,
+    ) -> Self {
+        // Match the opt-in launcher, which never reads the old draft.
+        let mut app = Self::new_headless(app_state, None, None);
+        app.open_tasks();
+        app
+    }
+
     /// Headless constructor. A supplied draft path is checked once (the pre-extraction
     /// `new()` body minus the three OS side-effects and minus
     /// `detect_all()`, which the caller injects). This is the harness
@@ -352,6 +370,7 @@ impl MnemonicGuiApp {
         }
 
         Self {
+            tasks: None,
             app_state,
             active_subcommand,
             form_state,
@@ -587,6 +606,19 @@ impl MnemonicGuiApp {
                 self.window_position = Some([outer.min.x, outer.min.y]);
             }
         });
+
+        if let Some(desk) = self.tasks.as_mut() {
+            let open_forms = desk.show(ctx, EXPERTS_NOTICE);
+            if !desk.in_job() {
+                self.clear_result();
+                self.drop_questions();
+            }
+            if open_forms {
+                self.tasks = None;
+                ctx.request_repaint();
+            }
+            return;
+        }
 
         // ── v0.36.0 autosave (after the geometry snapshot so the write
         // carries current-frame geometry). Change-gated: save_if_changed
@@ -2169,6 +2201,10 @@ impl eframe::App for MnemonicGuiApp {
     }
 
     fn on_exit(&mut self) {
+        if self.tasks.is_some() {
+            // A tasks-only session must never write the old draft.
+            self.state_path = None;
+        }
         tracing::info!("on_exit() called — clean shutdown via wayland close event");
         // ── v0.35.0 Phase-8 wiring: save state.json ──────────────────────
         // ORDER IS LOAD-BEARING (SPEC Decision 4 / R0-r1 I1): save FIRST,

@@ -1,0 +1,91 @@
+md	0.30.0	address	read/4,recover/4,policy/4	Derive bitcoin addresses from a wallet-policy-mode descriptor	md address [OPTIONS] <PHRASES|--template <TEMPLATE>|--from-mk1 <STRING>...>	-
+md	0.30.0	bytecode	policy/3	Dump the raw payload bits in an annotated layout	md bytecode [OPTIONS] <STRINGS|--in <FILE>>	-
+md	0.30.0	compile	policy/2	Compile a sub-Miniscript-Policy expression into a BIP 388 template	md compile [OPTIONS] --context <CTX> <EXPR>	-
+md	0.30.0	compose	policy/2	Lower an ORDERED list of spend paths to a BIP-388 template by FIXED rules (SPEC_wallet_policy_composer.md §5). The opposite of `compile`: no search, no cost model, the same text from every implementation	md compose [OPTIONS] --wrapper <WRAPPER> <--spend-path <SPEND_PATH>|--scheme <SCHEME>>	--path → --spend-path, --preset → --scheme
+md	0.30.0	decode	read/3	Decode one or more MD backup strings into a wallet policy template	md decode [OPTIONS] <STRINGS|--in <FILE>>	-
+md	0.30.0	decompose	recover/3,policy/2	Turn a CONCRETE output descriptor back into the pieces md engraves: the keyless BIP-388 template, one origin-notated key line per slot, and the per-slot --fingerprint flags.	md decompose [OPTIONS] <DESCRIPTORS|--in <FILE>>	-
+md	0.30.0	descriptor	recover/3,policy/3	Emit the CONCRETE output descriptor -- real keys, key origins and the BIP-380 checksum -- for pasting into a coordinator.	md descriptor [OPTIONS] <PHRASES|--template <TEMPLATE>|--from-mk1 <STRING>...>	-
+md	0.30.0	encode	policy/4	Encode a wallet policy into MD backup string(s)	md encode [OPTIONS] [TEMPLATE]	-
+md	0.30.0	gen-man	reference/md	Generate roff man pages for the whole `md` CLI tree into a directory.	md gen-man --out <DIR>	-
+md	0.30.0	inspect	read/1	Decode + pretty-print everything the codec sees	md inspect [OPTIONS] <STRINGS|--in <FILE>>	-
+md	0.30.0	shape-key	policy/3	Print a policy's shape key: the canonical, coordinator-independent summary the coordinator verdict table is keyed by (U+001F-separated: template, partitions, key-path kind)	md shape-key <PHRASES|--descriptor <DESCRIPTOR>>	-
+md	0.30.0	vectors	reference/md	Regenerate the project's test-vector corpus (maintainer tool)	md vectors [OPTIONS]	-
+md	0.30.0	verify	read/3,make/4,policy/4	Verify backup strings re-encode to a given template	md verify [OPTIONS] --template <TEMPLATE> <STRINGS|--in <FILE>>	-
+me	0.20.0	bundle	make/3,media/1	Validate a wallet backup's public strings and emit a plate manifest + checklist.	me bundle [OPTIONS]	-
+me	0.20.0	hash	compare/1,compare/2,compare/3	Re-derive the §6.6 public-data hash from your own cards.	me hash [OPTIONS] [RECORDS]...	-
+me	0.20.0	ndef	media/1	Convert one public md1/mk1/mt1 string to an NFC NDEF payload (what bare `me` does).	me ndef [OPTIONS]	-
+me	0.20.0	seal	compare/4,media/2	Encrypt a payload for delivery to SeedHammer II flash.	me seal [OPTIONS] [PAYLOAD]...	-
+me	0.20.0	sysw pack	transaction/2,media/2	Build the systemwide container: a `tx:` record (from `mt encode --qr`) becomes QR plates, `mt1` strings (from `mt encode`) become transaction TEXT plates.	me sysw pack [OPTIONS] [RECORDS]...	--passphrase-ask → Offline prompt only
+me	0.20.0	sysw show	compare/1,compare/3,media/3	Print what a container holds, and its digest	me sysw show [OPTIONS] [FILE]	--path-stdin → Choose a file
+me	0.20.0	sysw wipe	media/4	Emit a full-region overwrite image (spec §5.5)	me sysw wipe [OPTIONS]	-
+mk	0.27.0	address	read/4,policy/4	Render receive/change addresses controlled by a card's xpub (read-only)	mk address [OPTIONS] [MK1_STRINGS]...	-
+mk	0.27.0	decode	read/3	Decode mk1 strings back to xpub + origin metadata	mk decode [OPTIONS] [MK1_STRINGS]...	-
+mk	0.27.0	derive	recover/3	Derive a child xpub at a relative unhardened path from a card (read-only)	mk derive [OPTIONS] <--path <PATH>|--index <INDEX>> [MK1_STRINGS]...	-
+mk	0.27.0	encode	make/1,policy/1	Encode an xpub + origin metadata into one or more mk1 strings	mk encode [OPTIONS]	-
+mk	0.27.0	gen-man	reference/mk	Generate roff man pages for the CLI into a directory (`--out <DIR>`)	mk gen-man --out <DIR>	-
+mk	0.27.0	inspect	read/1,policy/1	Inspect mk1 strings: structural commentary in addition to decode	mk inspect [OPTIONS] [MK1_STRINGS]...	-
+mk	0.27.0	vectors	reference/mk	Print the test vectors of the mk1 format as JSON	mk vectors [OPTIONS]	-
+mk	0.27.0	verify	read/3,make/4,policy/1	Verify mk1 strings (BCH check + optional content match)	mk verify [OPTIONS] [MK1_STRINGS]...	-
+mnemonic	0.119.0	addresses	read/4,recover/4	list a wallet's receive/change addresses (batch, read-only)	mnemonic addresses [OPTIONS] --from <FROM> --address-type <ADDRESS_TYPE>	-
+mnemonic	0.119.0	build-descriptor	policy/2	build a validated wsh(...) descriptor + BIP-388 policy from a JSON policy-tree spec	mnemonic build-descriptor [OPTIONS]	--archetype → --scheme
+mnemonic	0.119.0	bundle	make/3	emit a 3-card engraving bundle from a phrase or xpub	mnemonic bundle [OPTIONS] --network <NETWORK>	--template → --scheme
+mnemonic	0.119.0	compare-cost	policy/3	compare wsh-vs-tr per-spending-condition cost for a miniscript or descriptor	mnemonic compare-cost [OPTIONS]	-
+mnemonic	0.119.0	convert	make/1	convert between seed/key formats (BIP-39 / BIP-32 / WIF / ms1 / mk1)	mnemonic convert [OPTIONS] --from <FROM> --to <TO>	--template → --scheme
+mnemonic	0.119.0	decode-address	read/4	decode a Bitcoin address → network(s) / script type / witness version / scriptPubKey	mnemonic decode-address [OPTIONS] <ADDRESS>	-
+mnemonic	0.119.0	derive-child	special/4	derive deterministic child entropy / keys from a master xprv (BIP-85)	mnemonic derive-child [OPTIONS] --from <FROM> --application <APPLICATION> --length <LENGTH> --index <INDEX>	-
+mnemonic	0.119.0	electrum-decrypt	recover/1	decrypt an Electrum field-encrypted secret (seed phrase / xprv) with a password	mnemonic electrum-decrypt [OPTIONS] --ciphertext <VALUE|-> <--decrypt-password <VALUE>|--decrypt-password-file <PATH>|--decrypt-password-stdin>	-
+mnemonic	0.119.0	export-wallet	recover/4	emit watch-only wallet artifacts (Bitcoin Core importdescriptors, BIP-388 wallet_policy)	mnemonic export-wallet [OPTIONS]	--template → --scheme
+mnemonic	0.119.0	final-word	recover/1	emit the set of BIP-39 last words that yield a valid checksum for an N-1 partial phrase	mnemonic final-word [OPTIONS] --from <phrase=<value-or-->>	-
+mnemonic	0.119.0	gen-man	reference/mnemonic	emit roff man pages for the whole CLI tree into a directory (clap-faithful)	mnemonic gen-man [OPTIONS] --out <DIR>	-
+mnemonic	0.119.0	import-wallet	recover/1	import a third-party wallet blob into an m-format bundle (BSMS, Bitcoin Core, Coldcard, descriptor, Electrum, Jade, Sparrow, Specter)	mnemonic import-wallet [OPTIONS]	-
+mnemonic	0.119.0	inspect	read/1	describe the contents of an m-format card (ms1 / mk1 / md1)	mnemonic inspect [OPTIONS] [STRING]...	-
+mnemonic	0.119.0	ms-shares combine	make/2	Combine ≥K codex32 shares back into the secret	mnemonic ms-shares combine [OPTIONS] --share <<ms1-share-or->>	-
+mnemonic	0.119.0	ms-shares split	make/2	Split a secret into N codex32 K-of-N shares (any K recombine)	mnemonic ms-shares split [OPTIONS] --from <phrase|entropy|ms1|seedqr=<value-or-->> --threshold <THRESHOLD> --shares <SHARES>	-
+mnemonic	0.119.0	nostr	special/3	Wrap an existing nostr key (npub/nsec) as Bitcoin addresses/descriptors/WIF	mnemonic nostr [OPTIONS] <--pubkey <PUBKEY>|--secret <SECRET>|--secret-file <SECRET_FILE>|--secret-stdin>	-
+mnemonic	0.119.0	repair	read/2	BCH error-correct a corrupted m-format card (ms1 / mk1 / md1 / mt1)	mnemonic repair [OPTIONS] [STRING]...	-
+mnemonic	0.119.0	restore	recover/3	emit a watch-only restore document from a seed or --md1 (including single-sig templates); give --cosigner and seed inputs as needed	mnemonic restore [OPTIONS]	--accept-search-time → --allow-search-time, --template → --scheme
+mnemonic	0.119.0	seed-xor combine	make/2	Combine N XOR shares back into a BIP-39 phrase	mnemonic seed-xor combine [OPTIONS] --share <SHARE> --shares <SHARES>	-
+mnemonic	0.119.0	seed-xor split	make/2	Split a BIP-39 phrase into N XOR shares (each a valid BIP-39 phrase)	mnemonic seed-xor split [OPTIONS] --from <phrase|entropy|ms1|seedqr=<value-or-->> --shares <SHARES>	-
+mnemonic	0.119.0	seedqr decode	make/1,recover/1	decode a SeedQR numeric string into a BIP-39 phrase	mnemonic seedqr decode [OPTIONS]	--digits → Offline SeedQR source
+mnemonic	0.119.0	seedqr encode	make/1	encode a BIP-39 phrase into a SeedQR numeric string	mnemonic seedqr encode [OPTIONS] --from <phrase|entropy|ms1|seedqr=<value-or-->>	-
+mnemonic	0.119.0	silent-payment	special/3	Derive a BIP-352 silent-payment receiver address (base + labeled) from a seed	mnemonic silent-payment [OPTIONS] <--secret <SECRET>|--secret-file <SECRET_FILE>|--secret-stdin>	-
+mnemonic	0.119.0	slip39 combine	make/2	Combine SLIP-39 shares back into the master secret: exactly as many as are needed	mnemonic slip39 combine [OPTIONS] --share <<slip39-mnemonic-or->>	-
+mnemonic	0.119.0	slip39 split	make/2	Split a master secret into SLIP-39 shares (1..=16 groups × 1..=16 members)	mnemonic slip39 split [OPTIONS] --from <phrase|entropy|ms1|seedqr=<value-or-->> --group-threshold <GROUP_THRESHOLD> --group <N,T>	-
+mnemonic	0.119.0	verify-bundle	make/4	round-trip-check an engraved bundle	mnemonic verify-bundle [OPTIONS] --network <NETWORK> [STRING]...	--accept-search-time → --allow-search-time, --template → --scheme
+mnemonic	0.119.0	verify-message	special/1	verify a Bitcoin message signature (legacy P2PKH signmessage + BIP-322 segwit/taproot)	mnemonic verify-message [OPTIONS] --address <ADDRESS> --signature <SIGNATURE> <--message <MESSAGE>|--message-file <MESSAGE_FILE>|--message-stdin>	--message-file → --message, --message-stdin → --message
+mnemonic	0.119.0	verify-nonce	special/2	check a signing device's nonces against RFC 6979 / BIP 340 with a test seed and the PSBT it signed	mnemonic verify-nonce [OPTIONS] --from <FROM>	-
+mnemonic	0.119.0	word-card	make/3,read/1	encode an mk1/md1 card as an engravable BIP-39 Word Card (+ optional RAID), or --decode one back	mnemonic word-card [OPTIONS] [WORD]...	-
+mnemonic	0.119.0	xpub-search account-of-descriptor	recover/2	Given a seed + descriptor, identify which cosigner role(s) and account(s) the seed plays in the descriptor	mnemonic xpub-search account-of-descriptor [OPTIONS] [MS1]...	-
+mnemonic	0.119.0	xpub-search address-of-seed	recover/2	Given one or more seeds + one or more target addresses, search the common paths (and, for multisig, the key-to-slot map) for the wallet that holds them, and print the `bundle` command that mints it	mnemonic xpub-search address-of-seed [OPTIONS] --target-address <ADDR> [MS1]...	-
+mnemonic	0.119.0	xpub-search address-of-xpub	recover/2	Given a single-sig xpub + one or more target addresses, find the chain/index under the xpub that produces each address	mnemonic xpub-search address-of-xpub [OPTIONS] --target-address <ADDR>	-
+mnemonic	0.119.0	xpub-search passphrase-of-xpub	recover/2	Given a seed + a specific passphrase + target xpub, verify whether the passphrase produces the xpub at a standard path. P1 with a mandatory passphrase group	mnemonic xpub-search passphrase-of-xpub [OPTIONS] --target-xpub <XPUB-OR-MK1> <--passphrase <PASSPHRASE>|--passphrase-stdin|--passphrase-candidates-file <PATH>> [MS1]...	-
+mnemonic	0.119.0	xpub-search path-of-xpub	recover/2	Given a seed + target xpub, find the BIP-32 path under the seed that produces the xpub	mnemonic xpub-search path-of-xpub [OPTIONS] --target-xpub <XPUB-OR-MK1> [MS1]...	-
+mr	0.1.0-alpha.10	address	inherit/3	Derive one address of a member, for checking	mr address [OPTIONS] --epoch <E> --slot <S> --index <I> --height <H> --time <T> <mr1>...	-
+mr	0.1.0-alpha.10	child	issue/3	Re-find a root's children, on the offline computer	mr child [OPTIONS] [MR1_CARD]...	-
+mr	0.1.0-alpha.10	create	issue/1,issue/2	Issue a new mr1 card from a template or preset	mr create [OPTIONS] [template]	--template-preset → --scheme
+mr	0.1.0-alpha.10	current	issue/2,inherit/2	Find the nearest epoch whose locks are at least a lead away	mr current [OPTIONS] --height <H> --time <T> --lead <L> <mr1>...	-
+mr	0.1.0-alpha.10	decode	read/1,issue/2,inherit/1	Print everything an mr1 card holds	mr decode [OPTIONS] <mr1>...	-
+mr	0.1.0-alpha.10	export	inherit/4	Export watch-only descriptors for a wallet or an heir	mr export [OPTIONS] <mr1>...	-
+mr	0.1.0-alpha.10	lost-or-stolen	inherit/1	Say what to do when a plate, signer, card or root plate is lost, stolen or destroyed, from the cards alone	mr lost-or-stolen [OPTIONS] --height <H> --time <T> [mr1 strings and ITEMs]...	-
+mr	0.1.0-alpha.10	member	issue/4,inherit/3	Print one member of the set as a descriptor, md1 card or policy	mr member [OPTIONS] --epoch <E> --slot <S> --height <H> --time <T> <mr1>...	-
+mr	0.1.0-alpha.10	procedure	issue/3,inherit/1,inherit/4	Print one procedure page by its name, or the list of pages	mr procedure [OPTIONS] [name]	-
+mr	0.1.0-alpha.10	repair	read/2	Correct up to 4 substituted characters per mr1 string	mr repair [OPTIONS] <mr1 strings>...	-
+mr	0.1.0-alpha.10	root	issue/3	Make a root from coin flips, dice rolls or pill draws, on the offline computer	mr root [OPTIONS] --letters <L,…> --from <FROM>	-
+mr	0.1.0-alpha.10	units	issue/1,inherit/1	List the units of a template or card	mr units [OPTIONS] [template|mr1]...	--template-preset → --scheme
+mr	0.1.0-alpha.10	upgrade	issue/1,issue/2	Issue an mr1 card that extends an existing md1 card	mr upgrade [OPTIONS] <md1 card>...	-
+mr	0.1.0-alpha.10	verify	read/3,issue/4,inherit/3	Re-read an engraved card and check it against ids, keys or seeds	mr verify [OPTIONS] [mr1]...	-
+ms	0.29.0	combine	make/2	Recombine K-of-N codex32 shares (from `ms split`) into the original secret.	ms combine [OPTIONS] <SHARES|--in <FILE>>	-
+ms	0.29.0	decode	recover/1	Decode an ms1 string back to its BIP-39 mnemonic and entropy bytes	ms decode [OPTIONS] [MS1]	-
+ms	0.29.0	derive	make/1	Derive the master fingerprint (+ account xpub with --origin-path) — read-only public derivation	ms derive [OPTIONS] [MS1]	--template → --origin-path
+ms	0.29.0	encode	make/1	Encode a BIP-39 mnemonic (or hex entropy) as an ms1 string for engraving	ms encode [OPTIONS] <--phrase <PHRASE>|--hex <HEX>|--in <FILE>>	-
+ms	0.29.0	gen-man	reference/ms	Generate roff man pages (one per subcommand) into a directory.	ms gen-man --out <DIR>	-
+ms	0.29.0	hashlock	special/4	Derive a hashlock preimage from a phrase (or take one), print the `hash:` record, and back the preimage up as an ms1 plate string	ms hashlock [OPTIONS] [MS1]	-
+ms	0.29.0	inspect	read/1	Inspect an ms1 string's structural fields and decoder verdict	ms inspect [OPTIONS] [MS1]	-
+ms	0.29.0	repair	read/2	Repair an ms1 string via BCH error correction (exit 20 = corrected, VERIFY before use).	ms repair [OPTIONS] <--ms1 <MS1>|--in <FILE>>	-
+ms	0.29.0	split	make/2	Split a secret (mnemonic / hex entropy) into N codex32 K-of-N shares.	ms split [OPTIONS] --threshold <K> --shares <N> <--phrase <PHRASE>|--hex <HEX>|--in <FILE>>	-
+ms	0.29.0	vectors	reference/ms	Print the SHA-pinned v0.1 test-vector corpus as JSON	ms vectors [OPTIONS]	-
+ms	0.29.0	verify	read/3,make/4	Verify an ms1 string is valid (and optionally round-trips against a phrase)	ms verify [OPTIONS] [MS1]	-
+mt	0.7.0	decode	transaction/4	Read `mt1` strings back and emit BROADCASTABLE HEX on stdout	mt decode [OPTIONS]	-
+mt	0.7.0	encode	transaction/2	Turn a signed transaction into engravable form.	mt encode [OPTIONS]	-
+mt	0.7.0	inspect	read/1,transaction/1,transaction/3	Report what is IN a set, a PSBT or a raw transaction. Queries a local node AUTOMATICALLY if one is reachable	mt inspect [OPTIONS]	-
+mt	0.7.0	verify	transaction/3	Check a set of `mt1` strings, and its signatures if a local node is reachable	mt verify [OPTIONS]	-

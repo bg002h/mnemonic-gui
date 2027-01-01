@@ -30,5 +30,7 @@ pub mod schema;
 pub mod schema_check;
 pub mod secrets;
 pub mod seed_place;
+#[cfg(feature = "gui")]
+mod tasks;
 pub mod tie_note;
 pub mod value_forms;

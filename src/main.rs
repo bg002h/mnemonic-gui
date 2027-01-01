@@ -41,6 +41,9 @@ struct Cli {
     /// `RUST_LOG=<filter>` env var overrides this when set.
     #[arg(long)]
     debug: bool,
+    /// Open the task chooser. Current forms remain available after ending a job.
+    #[arg(long)]
+    tasks: bool,
 }
 
 fn protect_or_warn(protect: impl FnOnce() -> std::io::Result<()>, mut log: impl std::io::Write) {
@@ -98,7 +101,13 @@ fn main() -> ExitCode {
     // applied via the ViewportBuilder (post-hoc ViewportCommand resize
     // flickers). The resolved path (not a re-resolution) travels into the
     // app so load and save can never diverge; `None` → never persist.
-    let state_path = persistence::default_state_path();
+    // Tasks never load or replace a legacy draft, even if the user later
+    // switches to the tab chooser in this window.
+    let state_path = if cli.tasks {
+        None
+    } else {
+        persistence::default_state_path()
+    };
     let loaded_state = state_path.as_deref().and_then(persistence::load);
     let window_size = loaded_state
         .as_ref()
@@ -121,7 +130,13 @@ fn main() -> ExitCode {
     let run = eframe::run_native(
         "mnemonic-gui",
         native_options,
-        Box::new(move |cc| Ok(Box::new(MnemonicGuiApp::new(cc, loaded_state, state_path)))),
+        Box::new(move |cc| {
+            let mut app = MnemonicGuiApp::new(cc, loaded_state, state_path);
+            if cli.tasks {
+                app.open_tasks();
+            }
+            Ok(Box::new(app))
+        }),
     );
     match run {
         Ok(()) => ExitCode::SUCCESS,
@@ -195,4 +210,12 @@ fn protection_failure_warns_and_returns() {
     assert!(log.is_empty());
     protect_or_warn(|| Err(std::io::ErrorKind::PermissionDenied.into()), &mut log);
     assert!(String::from_utf8(log).unwrap().contains("could not protect GUI memory"));
+}
+
+#[test]
+fn task_switch_is_explicit() {
+    assert!(!Cli::try_parse_from(["mnemonic-gui"]).unwrap().tasks);
+    let both = Cli::try_parse_from(["mnemonic-gui", "--debug", "--tasks"]).unwrap();
+    assert!(both.tasks && both.debug);
+    assert!(Cli::try_parse_from(["mnemonic-gui", "--tasks", "record"]).is_err());
 }
