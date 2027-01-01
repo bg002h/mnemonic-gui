@@ -17,12 +17,12 @@
  "mk": {
   "pinned_tag": "mk-cli-v0.26.0",
   "version": "0.26.0",
-  "sha256": "c273131d81a80e252ad7458090058558cb8294ae024bfe72c341388f5669918d"
+  "sha256": "85b5bfdb9b8189441566069574efb2c92b6a64069197bcd8a2c7f5d2dcc838ca"
  },
  "mt": {
   "pinned_tag": "mt-cli-v0.7.0",
   "version": "0.7.0",
-  "sha256": "1235cd588b81af083543456f497e8535533e98314a1d4c0038bc687fb8db621a"
+  "sha256": "3756ee441bbcd3b332cd96bc931055beb7272a7a9a7254f1e83782f2c02657fc"
  },
  "me": {
   "pinned_tag": "v0.19.0",
