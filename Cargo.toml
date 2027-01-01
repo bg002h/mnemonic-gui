@@ -19,7 +19,7 @@ readme = "README.md"
 # `gui-render` emit-mode (P2). Independent regeneration of the manual's form
 # renders is what makes the manual-gui `verify-examples-gui` gate real.
 default = ["gui"]
-gui = ["dep:eframe", "dep:egui", "dep:rfd"]
+gui = ["dep:eframe", "dep:egui", "dep:rfd", "dep:md-codec", "dep:mt-codec", "dep:mr-codec"]
 # Test-only seams in `form::secret_file` (a held pending load, a reader-start
 # hook, an OS override for the argv line). Off in every shipped build; the
 # integration tests turn it on through the self dev-dependency below.
@@ -95,6 +95,11 @@ unicode-normalization = "0.1"
 # `secret-taxonomy-public-api-promotion` FOLLOWUP for the full
 # architectural rationale.
 mnemonic-toolkit = { git = "https://github.com/bg002h/mnemonic-toolkit", tag = "mnemonic-toolkit-v0.119.0" }
+# Public card framing uses the existing md and mt revisions in Cargo.lock,
+# and the same revision as the pinned mr CLI. No new signing or node path.
+md-codec = { git = "https://github.com/bg002h/descriptor-mnemonic", rev = "060203b7588cb1ead72ea0e08a4cfefff4f2484f", optional = true }
+mt-codec = { git = "https://github.com/bg002h/mnemonic-transaction", rev = "4472fb3e60ad6c5aaeff1919bfaf32dd76463150", optional = true }
+mr-codec = { git = "https://github.com/bg002h/mnemonic-refugium", rev = "1a389484eb46402923d9dd5ef33827c80b8cc682", default-features = false, optional = true }
 # The word card reader: a card's words may also pass a BIP-39 checksum. Same
 # tag as the toolkit.
 wc-codec = { git = "https://github.com/bg002h/mnemonic-toolkit", tag = "mnemonic-toolkit-v0.119.0" }

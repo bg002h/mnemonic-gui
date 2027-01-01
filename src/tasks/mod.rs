@@ -2,6 +2,7 @@
 //! source for a task. Only closing the job can return to those forms.
 mod catalog;
 mod program;
+mod reading;
 
 use crate::{
     app::{AppState, CliTab},
@@ -44,6 +45,7 @@ pub(crate) struct Desk {
     job: Option<Screen>,
     pending: Next,
     query: String,
+    reader: reading::Reader,
     programs: BTreeMap<CliTab, Program>,
 }
 
@@ -59,6 +61,7 @@ impl Desk {
     }
 
     fn begin(&mut self, screen: Screen) {
+        self.reader = reading::Reader::default();
         self.job = Some(screen);
         self.page = Page::Job;
         self.query.clear();
@@ -72,6 +75,7 @@ impl Desk {
     /// Drop everything associated with this job, even when the next one
     /// happens to have the same title. Nothing is copied into the old forms.
     fn end(&mut self) -> bool {
+        self.reader = reading::Reader::default();
         self.job = None;
         self.page = Page::Tasks;
         self.query.clear();
@@ -204,7 +208,13 @@ impl Desk {
     }
 
     fn question(&mut self, ui: &mut Ui) {
-        let screen = self.job.expect("job on question page");
+        let start = self.job.expect("job on question page");
+        let reader = !self.private && start.id == "read/1";
+        let screen = if reader && self.reader.comparing() {
+            screens().find(|s| s.id == "read/2").unwrap()
+        } else {
+            start
+        };
         let step = screen.id.split_once('/').unwrap().1;
         ui.label(format!("{}   ·   Step {step} of 4", screen.title));
         ui.heading(screen.question);
@@ -214,7 +224,9 @@ impl Desk {
         } else if ui.button(PRIVATE).clicked() {
             self.page = Page::Leave;
         }
-        if step != "1" {
+        if reader {
+            self.reader.show(ui, &self.programs);
+        } else if step != "1" {
             ui.label("Start with the required records. No earlier check has been completed.");
             let first = screens().find(|s| s.title == screen.title).unwrap();
             if ui.button(first.question).clicked() {
@@ -254,10 +266,15 @@ impl Desk {
                 });
             });
         }
-        ui.label("This step is a guide. End the job to use the current forms.");
+        if !reader {
+            ui.label("This step is a guide. End the job to use the current forms.");
+        }
         ui.horizontal_wrapped(|ui| {
             if ui.button("Back to tasks").clicked() {
-                if entries().any(|e| e.has(screen) && self.programs[&e.tool].available(e.command)) {
+                if reader
+                    || entries()
+                        .any(|e| e.has(screen) && self.programs[&e.tool].available(e.command))
+                {
                     self.request(Next::Home)
                 } else {
                     // An unavailable task has no input, results or pending action.
