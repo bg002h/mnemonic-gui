@@ -8,6 +8,7 @@ use egui_kittest::Harness;
 use mnemonic_gui::app::{AppState, CliTab};
 use mnemonic_gui::app_window::MnemonicGuiApp;
 use mnemonic_gui::form::invocation::assemble_argv;
+use mnemonic_gui::form::secret_widget::SecretLineEdit;
 use mnemonic_gui::output_secrecy::{classify, WRITE_IT_DOWN_NOTE, WRITE_PHRASE_DOWN_NOTE};
 use mnemonic_gui::path_detect::Detected;
 use mnemonic_gui::persistence::{self, PersistedState};
@@ -18,9 +19,9 @@ fn sub(schema: &'static Schema, name: &str) -> &'static SubcommandSchema {
     schema.subcommands.iter().find(|s| s.name == name).unwrap()
 }
 
-/// Every form with a box that takes a passphrase or a path the program
-/// refuses otherwise.
-const EXACT: [(&Schema, &str, &str); 12] = [
+/// Every form that can preserve a path or passphrase exactly.
+/// Depending on the command, an unchecked passphrase is trimmed or refused.
+const EXACT: &[(&Schema, &str, &str)] = &[
     (&schema::mnemonic::SCHEMA, "addresses", "--passphrase-exact"),
     (&schema::mnemonic::SCHEMA, "bundle", "--passphrase-exact"),
     (&schema::mnemonic::SCHEMA, "bundle", "--path-exact"),
@@ -30,6 +31,18 @@ const EXACT: [(&Schema, &str, &str); 12] = [
     (&schema::mnemonic::SCHEMA, "derive-child", "--passphrase-exact"),
     (&schema::mnemonic::SCHEMA, "silent-payment", "--passphrase-exact"),
     (&schema::mnemonic::SCHEMA, "slip39-split", "--passphrase-exact"),
+    (&schema::mnemonic::SCHEMA, "restore", "--passphrase-exact"),
+    (&schema::mnemonic::SCHEMA, "slip39-combine", "--passphrase-exact"),
+    (&schema::mnemonic::SCHEMA, "verify-bundle", "--passphrase-exact"),
+    (&schema::mnemonic::SCHEMA, "verify-nonce", "--passphrase-exact"),
+    (&schema::mnemonic::SCHEMA, "xpub-search-account-of-descriptor", "--passphrase-exact"),
+    (&schema::mnemonic::SCHEMA, "xpub-search-address-of-seed", "--passphrase-exact"),
+    (&schema::mnemonic::SCHEMA, "xpub-search-passphrase-of-xpub", "--passphrase-exact"),
+    (&schema::mnemonic::SCHEMA, "xpub-search-path-of-xpub", "--passphrase-exact"),
+    (&schema::mr::SCHEMA, "verify", "--passphrase-exact"),
+    (&schema::mr::SCHEMA, "member", "--passphrase-exact"),
+    (&schema::mr::SCHEMA, "address", "--passphrase-exact"),
+    (&schema::mr::SCHEMA, "export", "--passphrase-exact"),
     (&schema::mk::SCHEMA, "encode", "--path-exact"),
     (&schema::ms::SCHEMA, "derive", "--passphrase-exact"),
     (&schema::me::SCHEMA, "sysw-pack", "--passphrase-exact"),
@@ -52,13 +65,35 @@ fn an_exact_box_is_sent_when_ticked_and_never_otherwise() {
         }
     }
     assert_eq!(found, EXACT.len(), "a form gained or lost a box");
-    for (schema, form, flag) in EXACT {
+    for &(schema, form, flag) in EXACT {
         let s = sub(schema, form);
         assert!(s.flags.iter().any(|f| f.name == flag && matches!(f.kind, FlagKind::Boolean)));
+        assert!(!assemble_argv(schema, s, &FormState::default()).iter().any(|t| t == flag));
         for ticked in [false, true] {
             let st = FormState::from_pairs(vec![(flag, FlagValue::Boolean(ticked))]);
             let argv = assemble_argv(schema, s, &st);
-            assert_eq!(argv.iter().any(|t| t == flag), ticked, "{form} {flag}: {argv:?}");
+            assert_eq!(argv.iter().filter(|t| *t == flag).count(), usize::from(ticked), "{form} {flag}");
+        }
+    }
+}
+
+/// The CLI decides whether to trim a passphrase. Even when the box is
+/// clear, the GUI must send both spaces and keep the text off argv.
+#[test]
+fn exact_passphrase_uses_the_private_input_without_trimming() {
+    for &(schema, form, flag) in EXACT {
+        if schema.cli_name != "mnemonic" || flag != "--passphrase-exact" {
+            continue;
+        }
+        for ticked in [false, true] {
+            let mut st = FormState::from_pairs(vec![(flag, FlagValue::Boolean(ticked))]);
+            st.secret_widgets
+                .insert("--passphrase".into(), vec![SecretLineEdit::from_text(" padded ")]);
+            let plan = mnemonic_gui::form::channels::plan(schema, sub(schema, form), &st, &|_| None, "linux")
+                .unwrap_or_else(|_| panic!("no private input plan for {form}"));
+            assert_eq!(plan.argv.iter().any(|t| t == flag), ticked, "{form}");
+            assert!(!plan.argv.iter().any(|t| t.contains("padded")), "{form}");
+            assert_eq!(plan.stdin.as_ref().map(|s| s.as_slice()), Some(&b" padded \r\n"[..]), "{form}");
         }
     }
 }
@@ -67,7 +102,7 @@ fn an_exact_box_is_sent_when_ticked_and_never_otherwise() {
 /// looked at: a box that came back ticked would let it through unseen.
 #[test]
 fn an_exact_box_is_not_kept_between_sessions() {
-    for (schema, form, flag) in EXACT {
+    for &(schema, form, flag) in EXACT {
         let key = format!("{}:{form}", schema.cli_name);
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("state.json");
@@ -205,4 +240,25 @@ fn gui_short_path() {
     assert!(!kept());
     std::fs::write(&path, serde_json::to_string(&st).unwrap()).unwrap();
     assert!(!kept(), "came back ticked");
+}
+
+#[test]
+fn recovery_exact_boxes_are_visible_and_clickable() {
+    use egui::accesskit::Role;
+    use mnemonic_gui::form::invocation::PASSPHRASE_EXACT;
+    for (tab, sch) in [(CliTab::Mnemonic, &schema::mnemonic::SCHEMA), (CliTab::Mr, &schema::mr::SCHEMA)] {
+        for sub in sch.subcommands.iter().filter(|s| s.flags.iter().any(|f| f.name == PASSPHRASE_EXACT)) {
+            let key = format!("{}:{}", sch.cli_name, sub.name);
+            let mut h = pane(tab, sub.name, &[sch.cli_name, sub.name], "");
+            let row = h.query_all_by_label(PASSPHRASE_EXACT).next()
+                .unwrap_or_else(|| panic!("no passphrase box on {key}")).raw_bounds().unwrap();
+            assert!(!h.state().form_state[&key].has_value(PASSPHRASE_EXACT), "{key}");
+            h.query_all_by_role(Role::CheckBox)
+                .find(|n| n.raw_bounds().is_some_and(|r| r.x0 >= row.x0 && r.y0 < row.y1 && r.y1 > row.y0))
+                .unwrap_or_else(|| panic!("no checkbox on {key}"))
+                .click();
+            h.run();
+            assert!(h.state().form_state[&key].has_value(PASSPHRASE_EXACT), "{key}");
+        }
+    }
 }

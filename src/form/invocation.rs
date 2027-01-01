@@ -72,8 +72,8 @@ pub const ALLOW_COIN_TYPE_MISMATCH: &str = "--allow-coin-type-mismatch";
 /// See [`ALLOW_COIN_TYPE_MISMATCH`].
 pub const ACCEPT_COIN_TYPE_MISMATCH: &str = "--accept-coin-type-mismatch";
 
-/// Takes a passphrase with a space at an end, which the program refuses
-/// otherwise (exit 8).
+/// Preserve spaces at either end of the passphrase. Without this flag, a
+/// command may trim them on recovery or refuse them on creation.
 pub const PASSPHRASE_EXACT: &str = "--passphrase-exact";
 
 /// Takes a path without its hardening marks, which the program refuses

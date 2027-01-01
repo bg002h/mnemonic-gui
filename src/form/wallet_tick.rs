@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::hash::{BuildHasher, Hash, Hasher};
 
 use crate::form::invocation::{
-    assemble_argv_with_secret_mask, is_never_saved_flag, ACCEPT_TIE_MISMATCH, UNTIED,
+    assemble_argv_with_secret_mask, is_never_saved_flag, ACCEPT_TIE_MISMATCH, PASSPHRASE_EXACT, UNTIED,
 };
 use crate::schema::{FlagKind, FormState, Schema, SeatValue, SubcommandSchema};
 
@@ -122,7 +122,14 @@ impl WalletTicks {
                 _ if token.len() > name.len() => Some(&token[name.len() + 1..]),
                 _ => tokens.next(),
             };
-            if HOW_IT_IS_WRITTEN.contains(&name) || is_never_saved_flag(sch.cli_name, sub.name, name) {
+            // On recovery the same text or file can select a different
+            // wallet when spaces are kept. The exact box stays set for the
+            // session, but changing it cancels approval of the previous wallet.
+            let changes_passphrase = name == PASSPHRASE_EXACT
+                && matches!((sch.cli_name, sub.name), ("mnemonic", "restore") | ("mr", _));
+            if HOW_IT_IS_WRITTEN.contains(&name)
+                || (!changes_passphrase && is_never_saved_flag(sch.cli_name, sub.name, name))
+            {
                 continue;
             }
             (name, value).hash(&mut hasher);

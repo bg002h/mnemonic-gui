@@ -1,20 +1,23 @@
 ## mnemonic slip39 combine --share  base_exit=0 depends=True 
      stdin `--share -`                        OK
      `--share @env:VAR`                       OK
+     `--share @fd:N`                          OK
      `--share-stdin`                          no (exit 64: error: unexpected argument '--share-stdin' found)
      `--share-file F`                         no (exit 64: error: unexpected argument '--share-file' found)
      `--in F`                                 no (exit 64: error: unexpected argument '--in' found)
-## mnemonic verify-bundle --slot @0.phrase=  base_exit=2 depends=False 
-## mnemonic verify-bundle --passphrase  base_exit=2 depends=False 
+## mnemonic verify-bundle --slot @0.phrase=  base_exit=2 depends=True Use a private channel next time:
+## mnemonic verify-bundle --passphrase  base_exit=2 depends=False Use a private channel next time:
 ## mnemonic xpub-search path-of-xpub --passphrase  base_exit=0 depends=True 
      stdin `--passphrase -`                   OK
      `--passphrase @env:VAR`                  OK
+     `--passphrase @fd:N`                     OK
      `--passphrase-stdin`                     OK
      `--passphrase-file F`                    no (exit 64: error: unexpected argument '--passphrase-file' found)
      `--in F`                                 no (exit 64: error: unexpected argument '--in' found)
 ## mnemonic xpub-search account-of-descriptor --passphrase  base_exit=0 depends=True 
      stdin `--passphrase -`                   OK
      `--passphrase @env:VAR`                  OK
+     `--passphrase @fd:N`                     OK
      `--passphrase-stdin`                     OK
      `--passphrase-file F`                    no (exit 64: error: unexpected argument '--passphrase-file' found)
      `--in F`                                 no (exit 64: error: unexpected argument '--in' found)
