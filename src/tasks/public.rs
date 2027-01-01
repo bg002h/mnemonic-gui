@@ -42,9 +42,16 @@ pub(super) struct Call {
     pub args: Vec<String>,
     // Only reviewed public card text, or validated BIP380 public keys.
     pub lines: Vec<String>,
+    auxiliary: Vec<Zeroizing<Vec<u8>>>,
     pub binary: Zeroizing<Vec<u8>>,
 }
 
+impl Drop for Call {
+    fn drop(&mut self) {
+        use zeroize::Zeroize;
+        self.lines.zeroize();
+    }
+}
 impl Call {
     pub fn new(
         programs: &Programs,
@@ -78,6 +85,7 @@ impl Call {
             args: args.iter().map(|s| s.to_string()).collect(),
             lines: vec![],
             binary: Zeroizing::default(),
+            auxiliary: vec![],
         })
     }
     pub fn with_lines(mut self, lines: Vec<String>) -> Check<Self> {
@@ -91,6 +99,22 @@ impl Call {
         self.lines = lines;
         Ok(self)
     }
+    pub fn file_input(&mut self, flag: &str, data: &str) -> Check<()> {
+        if !cfg!(target_os = "linux")
+            || data.is_empty()
+            || data.len() > LIMIT as usize
+            || self.auxiliary.len() >= 32
+        {
+            return Err("This record needs a supported Linux pipe and a bounded input.".into());
+        }
+        self.args.extend([
+            flag.into(),
+            format!("/dev/fd/{}", 70 + self.auxiliary.len()),
+        ]);
+        self.auxiliary
+            .push(Zeroizing::new(format!("{data}\n").into_bytes()));
+        Ok(())
+    }
     fn invoke(&self, cancel: &AtomicBool) -> Check<Reply> {
         if cancel.load(Ordering::Acquire) {
             return Err("Stopped".into());
@@ -100,6 +124,24 @@ impl Call {
         }
         let mut cmd = Command::new(&self.path);
         crate::runner::die_with_the_window(&mut cmd);
+        #[cfg(target_os = "linux")]
+        let pipes = {
+            use command_fds::{CommandFdExt, FdMapping};
+            let mut writers = vec![];
+            let mut mappings = vec![];
+            for (i, data) in self.auxiliary.iter().enumerate() {
+                let (reader, writer) = std::io::pipe().map_err(|_| UNKNOWN)?;
+                writers.push((writer, data));
+                mappings.push(FdMapping {
+                    parent_fd: reader.into(),
+                    child_fd: 70 + i as i32,
+                });
+            }
+            if !mappings.is_empty() {
+                cmd.fd_mappings(mappings).map_err(|_| UNKNOWN)?;
+            }
+            writers
+        };
         let mut child = cmd
             .arg(self.verb)
             .args(&self.args)
@@ -112,8 +154,14 @@ impl Call {
             .stderr(Stdio::piped())
             .spawn()
             .map_err(|_| UNKNOWN)?;
+        drop(cmd);
         let start = Instant::now();
         thread::scope(|scope| {
+            #[cfg(target_os = "linux")]
+            let extra: Vec<_> = pipes
+                .into_iter()
+                .map(|(mut w, data)| scope.spawn(move || w.write_all(data)))
+                .collect();
             let out = child.stdout.take().unwrap();
             let err = child.stderr.take().unwrap();
             let input = child.stdin.take();
@@ -174,6 +222,10 @@ impl Call {
                     self.verb,
                     reasons.join(", ")
                 ));
+            }
+            #[cfg(target_os = "linux")]
+            for job in extra {
+                job.join().map_err(|_| UNKNOWN)?.map_err(|_| UNKNOWN)?;
             }
             writer.join().map_err(|_| UNKNOWN)?.map_err(|_| UNKNOWN)?;
             let diagnostics = std::str::from_utf8(&notes).map_err(|_| UNKNOWN)?;
@@ -346,7 +398,15 @@ impl Run {
             return None;
         }
         ui.heading("What will happen");
-        ui.label("Public records · Offline · 0 hidden inputs · On screen only · No files written");
+        if plan.operation == "node check" {
+            ui.label("Separate check · Local node · No broadcast requested");
+        } else if plan.calls.iter().any(|c| c.tool == CliTab::Mt) {
+            ui.label("Offline · Transaction data concealed · No files written");
+        } else {
+            ui.label(
+                "Public records · Offline · 0 hidden inputs · On screen only · No files written",
+            );
+        }
         for c in &plan.calls {
             ui.label(format!(
                 "{} {} · {}",

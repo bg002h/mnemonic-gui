@@ -5,6 +5,9 @@ use egui::Ui;
 pub(in crate::tasks) fn field(ui: &mut Ui, label: &str, dst: &mut String, multi: bool) -> bool {
     entry(ui, label, dst, multi, Kind::Key)
 }
+pub(in crate::tasks) fn concealed(ui: &mut Ui, label: &str, dst: &mut String) -> bool {
+    entry(ui, label, dst, true, Kind::Transaction)
+}
 fn entry(ui: &mut Ui, label: &str, dst: &mut String, multi: bool, kind: Kind) -> bool {
     let caption = ui.label(label);
     let mut stop = None;
@@ -19,7 +22,7 @@ fn entry(ui: &mut Ui, label: &str, dst: &mut String, multi: bool, kind: Kind) ->
         egui::TextEdit::singleline(&mut input)
     };
     let response = edit
-        .password(kind.words())
+        .password(kind.words() || kind == Kind::Transaction)
         .desired_width(f32::INFINITY)
         .id_salt(label)
         .show(ui);

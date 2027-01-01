@@ -347,6 +347,13 @@ fn transaction_set(bytes: &[u8]) -> Option<u32> {
     mt_codec::string_layer::pipeline::content_id_from_wtxid_display(&id).ok()
 }
 
+pub(super) fn valid_transaction(rows: &[String]) -> Result<(), String> {
+    if read(Kind::Transaction, rows)?.corrected {
+        Err(UNRESOLVED.into())
+    } else {
+        Ok(())
+    }
+}
 fn read(kind: Kind, rows: &[String]) -> Result<Reading, String> {
     if rows.is_empty() || rows.len() > MAX_ROWS {
         return Err("Check the number of parts.".into());

@@ -8,6 +8,7 @@ mod policy;
 mod program;
 mod public;
 mod reading;
+mod transaction;
 
 use crate::{
     app::{AppState, CliTab},
@@ -55,6 +56,9 @@ pub(crate) struct Desk {
     pub(crate) keys: keys::Keys,
     policy: policy::Policy,
     compare: compare::Compare,
+    tx: transaction::Transfer,
+    #[cfg(feature = "test-hooks")]
+    pub(crate) node_stub: Option<std::path::PathBuf>,
     transfer: Option<bool>,
     programs: BTreeMap<CliTab, Program>,
 }
@@ -76,7 +80,12 @@ impl Desk {
         self.keys = Default::default();
         self.policy = Default::default();
         self.compare = Default::default();
+        self.tx = Default::default();
         self.transfer = None;
+        #[cfg(feature = "test-hooks")]
+        {
+            self.tx.test_node = self.node_stub.clone();
+        }
         self.job = Some(screen);
         self.page = Page::Job;
         self.query.clear();
@@ -95,6 +104,7 @@ impl Desk {
         self.keys = Default::default();
         self.policy = Default::default();
         self.compare = Default::default();
+        self.tx = Default::default();
         self.transfer = None;
         self.job = None;
         self.page = Page::Tasks;
@@ -115,6 +125,12 @@ impl Desk {
         if self.policy.run.busy() {
             CentralPanel::default().show(ctx, |ui| {
                 self.policy.show(ui, &self.programs, self.job.unwrap().id);
+            });
+            return false;
+        }
+        if self.tx.run.busy() {
+            CentralPanel::default().show(ctx, |ui| {
+                self.tx.show(ui, &self.programs, self.job.unwrap().id);
             });
             return false;
         }
@@ -258,6 +274,7 @@ impl Desk {
     fn question(&mut self, ui: &mut Ui) {
         let start = self.job.expect("job on question page");
         let reader = !self.private && start.id == "read/1";
+        let tx = !self.private && start.id.starts_with("transaction/");
         let compare = !self.private && matches!(start.id, "compare/1" | "compare/2" | "compare/3");
         let screen = if compare {
             screens().find(|s| s.id == self.compare.screen()).unwrap()
@@ -278,7 +295,14 @@ impl Desk {
         let checks = !self.private && matches!(screen.id, "read/3" | "read/4");
         let keys = !self.private && screen.id == "policy/1";
         let policy = !self.private && matches!(screen.id, "policy/2" | "policy/3" | "policy/4");
-        if compare {
+        if tx {
+            if self.tx.show(ui, &self.programs, screen.id) {
+                self.request(Next::Home)
+            }
+            if self.tx.run.reviewing() {
+                return;
+            }
+        } else if compare {
             if self.compare.show(ui, &self.programs) {
                 self.request(Next::Home)
             }
@@ -333,7 +357,7 @@ impl Desk {
                 self.begin(first)
             }
         }
-        if keys || policy {
+        if keys || policy || tx {
             for target in screens().filter(|s| s.title == screen.title && s.id != screen.id) {
                 if ui.button(target.question).clicked() {
                     self.begin(target);
@@ -388,7 +412,7 @@ impl Desk {
                 });
             });
         }
-        if !reader && !checks && !keys && !policy && !compare {
+        if !reader && !checks && !keys && !policy && !compare && !tx {
             ui.label("This step is a guide. End the job to use the current forms.");
         }
         ui.horizontal_wrapped(|ui| {
@@ -398,6 +422,7 @@ impl Desk {
                     || keys
                     || policy
                     || compare
+                    || tx
                     || entries()
                         .any(|e| e.has(screen) && self.programs[&e.tool].available(e.command))
                 {
