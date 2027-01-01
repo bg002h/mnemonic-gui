@@ -17,6 +17,17 @@ pub(super) struct Source {
     hash: bitcoin::hashes::sha256::Hash,
 }
 impl Source {
+    pub fn binary(path: &Path) -> Check<Zeroizing<Vec<u8>>> {
+        let (file, _) = platform::input(path).map_err(|_| SOURCE)?;
+        let mut data = Zeroizing::new(Vec::new());
+        file.take(CAP + 1)
+            .read_to_end(&mut data)
+            .map_err(|_| SOURCE)?;
+        if data.len() > CAP as usize || data.is_empty() {
+            return Err(SOURCE.into());
+        }
+        Ok(data)
+    }
     pub fn read(path: &Path) -> Check<(Self, Zeroizing<String>)> {
         use bitcoin::hashes::{sha256, Hash};
         let (file, stamp) = platform::input(path).map_err(|_| SOURCE)?;

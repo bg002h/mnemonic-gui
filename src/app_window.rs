@@ -267,6 +267,10 @@ impl MnemonicGuiApp {
     }
 
     #[cfg(feature = "test-hooks")]
+    pub fn set_node_program_for_test(&mut self, path: PathBuf) {
+        self.tasks.as_mut().expect("task window").node_stub = Some(path);
+    }
+    #[cfg(feature = "test-hooks")]
     pub fn pause_after_first_staged_file_for_test(&mut self) {
         self.tasks.as_mut().expect("task window").keys.pause = true;
     }

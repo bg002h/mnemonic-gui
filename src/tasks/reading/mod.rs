@@ -15,6 +15,7 @@ const MIXED: &str = "Cannot combine these records. Check the parts and their ord
 const UNRESOLVED: &str = "Leave this unresolved. Find another copy.";
 const MAX_ROW: usize = 8192;
 const TOO_LONG: &str = "That part is too long. Enter at most 8192 bytes.";
+const TOO_LONG_TX: &str = "That is too long. Enter at most 256 KiB.";
 const MAX_ROWS: usize = 256;
 const MAX_FILE: usize = 256 * 1024;
 
@@ -31,6 +32,13 @@ enum Kind {
 impl Kind {
     fn words(self) -> bool {
         matches!(self, Self::KeyWords | Self::PolicyWords)
+    }
+    /// How much one field takes. Sixty ordinary inputs make a transaction of 9 kB.
+    fn limit(self) -> (usize, &'static str) {
+        match self {
+            Self::Transaction => (MAX_FILE, TOO_LONG_TX),
+            _ => (MAX_ROW, TOO_LONG),
+        }
     }
     fn tool(self) -> CliTab {
         match self {
@@ -120,11 +128,12 @@ impl egui::TextBuffer for Checked<'_> {
         if self.stop.is_some() {
             return 0;
         }
-        if self.dst.len().saturating_add(value.len()) > MAX_ROW {
+        let (limit, too_long) = self.kind.limit();
+        if self.dst.len().saturating_add(value.len()) > limit {
             *self.stop = Some(if private(self.kind, value) {
                 WRONG_DESK
             } else {
-                TOO_LONG
+                too_long
             });
             self.dst.zeroize();
             return 0;
@@ -347,6 +356,13 @@ fn transaction_set(bytes: &[u8]) -> Option<u32> {
     mt_codec::string_layer::pipeline::content_id_from_wtxid_display(&id).ok()
 }
 
+pub(super) fn valid_transaction(rows: &[String]) -> Result<(), String> {
+    if read(Kind::Transaction, rows)?.corrected {
+        Err(UNRESOLVED.into())
+    } else {
+        Ok(())
+    }
+}
 fn read(kind: Kind, rows: &[String]) -> Result<Reading, String> {
     if rows.is_empty() || rows.len() > MAX_ROWS {
         return Err("Check the number of parts.".into());
@@ -508,4 +524,23 @@ impl Reader {
         }
         self.changed(second);
     }
+}
+
+/// One row of a public card, however it was spaced or capitalised.
+pub(super) fn public_row(value: &str) -> Option<String> {
+    let row = plain(Kind::Key, value);
+    public_part(&row).then_some(row)
+}
+
+/// Check one public text part without claiming the whole set is complete.
+pub(super) fn public_part(value: &str) -> bool {
+    let kind = match value.get(..3) {
+        Some("mk1") => Kind::Key,
+        Some("md1") => Kind::Policy,
+        Some("mr1") => Kind::Refugium,
+        _ => return false,
+    };
+    value.bytes().all(|b| b.is_ascii_alphanumeric())
+        && !private(kind, value)
+        && part(kind, value).is_some_and(|v| !v.corrected)
 }

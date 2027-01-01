@@ -30,8 +30,53 @@ pub(super) const NO_KEY: &str =
     "Anyone can spend by this path once its condition is met. No key is needed.";
 /// A line that the pinned md and mk print beside a sound result, with what the
 /// page must say about it ("" for nothing). `None` is a line not known here.
+pub(super) const FIRST_DEPOSIT: &str = "Check this address on the signer before the first deposit.";
 fn remark(s: &str) -> Option<&'static str> {
-    if s.starts_with("note: after(") || s.starts_with("note: a hash path opens only with ") {
+    if s.starts_with("a Coldcard signs as the first registered wallet with the same keys") {
+        Some("On a Coldcard, start from this member’s registered wallet. Another wallet can use the same keys.")
+    } else if s.starts_with("before the first deposit to this shape, check this address") {
+        Some(FIRST_DEPOSIT)
+    } else if s.starts_with("compare seat checks: ") {
+        Some("Compare each seat check with the independent kit record.")
+    } else if s.starts_with("mr: this card is compromised:") {
+        Some("This card is compromised. Do not register or fund it. Do not use its addresses as sweep destinations.")
+    } else if s.starts_with("mr: seat @") && s.contains("not `--seat-check`") {
+        Some("Seat check differs. Stop and check the key and the independent seat record.")
+    } else if s.starts_with("mr: the set id is ") {
+        Some("Set ID differs. Check the original card.")
+    } else if s.starts_with("mr: every kit must hold the card with digest ") {
+        Some("Every kit must have this card before you receive on it.")
+    } else if s.starts_with("mr: card ") && s.contains(" is retired: successor ") {
+        Some("This card was replaced. Give the card that replaced it first to receive money.")
+    } else if s.starts_with("mr: epoch ") && s.contains("beyond the heir's default scan") {
+        Some("An heir’s search does not reach this period. Do not receive here. Choose an earlier period.")
+    } else if s.starts_with("mr: epoch ") && s.contains("does not exist on this card") {
+        Some("This card has no such period.")
+    } else if s.starts_with("mr: slot ") && s.ends_with(": open") {
+        Some("This slot is open. A key can spend sooner than the plan says. Do not receive here. Choose another slot.")
+    } else if s.starts_with("mr: the card digest is ") {
+        Some("Card digest differs. Check the original engraving.")
+    } else if s == "override: --accept-deadline" {
+        Some(super::papers::DEADLINE)
+    } else if s.contains("tip height") && s.contains("disagree") {
+        Some(super::papers::TIP)
+    } else if s.starts_with("this set may have addenda:") {
+        Some("Check for addenda. Keep all cards of this set together.")
+    } else if s.starts_with("warning: key @") && s.contains("alone spends now") {
+        Some("A single key may spend now. Check the policy.")
+    } else if s.starts_with("me: this is the number the device shows for a ")
+        || s.starts_with("digest:")
+    {
+        Some("")
+    } else if s.starts_with("WARNING: possible dust at output ") {
+        Some("Possible dust. Check each amount with the signing wallet before engraving.")
+    } else if s.starts_with("WARNING: signatures not checked:") {
+        Some("Signatures unchecked.")
+    } else if s.starts_with("WARNING: the plate is good only while ") {
+        Some("The plate is usable only while every input stays unspent.")
+    } else if s.starts_with("WARNING: when you are done, verify the ENGRAVING") {
+        Some("Read back and compare the engraving itself.")
+    } else if s.starts_with("note: after(") || s.starts_with("note: a hash path opens only with ") {
         Some("")
     } else if s.starts_with("warning: after(") && s.contains(" Until then nobody can use ") {
         Some(FAR)
@@ -65,8 +110,16 @@ pub(super) struct Call {
     pub args: Vec<String>,
     // Only reviewed public card text, or validated BIP380 public keys.
     pub lines: Vec<String>,
+    auxiliary: Vec<Zeroizing<Vec<u8>>>,
+    pub binary: Zeroizing<Vec<u8>>,
 }
 
+impl Drop for Call {
+    fn drop(&mut self) {
+        use zeroize::Zeroize;
+        self.lines.zeroize();
+    }
+}
 impl Call {
     pub fn new(
         programs: &Programs,
@@ -99,6 +152,8 @@ impl Call {
             stamp,
             args: args.iter().map(|s| s.to_string()).collect(),
             lines: vec![],
+            binary: Zeroizing::default(),
+            auxiliary: vec![],
         })
     }
     pub fn with_lines(mut self, lines: Vec<String>) -> Check<Self> {
@@ -112,6 +167,22 @@ impl Call {
         self.lines = lines;
         Ok(self)
     }
+    pub fn file_input(&mut self, flag: &str, data: &str) -> Check<()> {
+        if !cfg!(target_os = "linux")
+            || data.is_empty()
+            || data.len() > LIMIT as usize
+            || self.auxiliary.len() >= 32
+        {
+            return Err("This record needs a supported Linux pipe and a bounded input.".into());
+        }
+        self.args.extend([
+            flag.into(),
+            format!("/dev/fd/{}", 70 + self.auxiliary.len()),
+        ]);
+        self.auxiliary
+            .push(Zeroizing::new(format!("{data}\n").into_bytes()));
+        Ok(())
+    }
     fn invoke(&self, cancel: &AtomicBool) -> Check<Reply> {
         if cancel.load(Ordering::Acquire) {
             return Err("Stopped".into());
@@ -121,10 +192,28 @@ impl Call {
         }
         let mut cmd = Command::new(&self.path);
         crate::runner::die_with_the_window(&mut cmd);
+        #[cfg(target_os = "linux")]
+        let pipes = {
+            use command_fds::{CommandFdExt, FdMapping};
+            let mut writers = vec![];
+            let mut mappings = vec![];
+            for (i, data) in self.auxiliary.iter().enumerate() {
+                let (reader, writer) = std::io::pipe().map_err(|_| UNKNOWN)?;
+                writers.push((writer, data));
+                mappings.push(FdMapping {
+                    parent_fd: reader.into(),
+                    child_fd: 70 + i as i32,
+                });
+            }
+            if !mappings.is_empty() {
+                cmd.fd_mappings(mappings).map_err(|_| UNKNOWN)?;
+            }
+            writers
+        };
         let mut child = cmd
             .arg(self.verb)
             .args(&self.args)
-            .stdin(if self.lines.is_empty() {
+            .stdin(if self.lines.is_empty() && self.binary.is_empty() {
                 Stdio::null()
             } else {
                 Stdio::piped()
@@ -133,8 +222,14 @@ impl Call {
             .stderr(Stdio::piped())
             .spawn()
             .map_err(|_| UNKNOWN)?;
+        drop(cmd);
         let start = Instant::now();
         thread::scope(|scope| {
+            #[cfg(target_os = "linux")]
+            let extra: Vec<_> = pipes
+                .into_iter()
+                .map(|(mut w, data)| scope.spawn(move || w.write_all(data)))
+                .collect();
             let out = child.stdout.take().unwrap();
             let err = child.stderr.take().unwrap();
             let input = child.stdin.take();
@@ -142,6 +237,7 @@ impl Call {
             let stderr = scope.spawn(move || capture(err));
             let writer = scope.spawn(move || -> std::io::Result<()> {
                 if let Some(mut pipe) = input {
+                    pipe.write_all(&self.binary)?;
                     for line in &self.lines {
                         pipe.write_all(line.as_bytes())?;
                         pipe.write_all(b"\n")?
@@ -165,7 +261,45 @@ impl Call {
             let code = status.code().ok_or(UNKNOWN)?;
             let output = stdout.join().map_err(|_| UNKNOWN)??;
             let notes = stderr.join().map_err(|_| UNKNOWN)??;
-            if !status.success() {
+            if self.tool == CliTab::Mr && !status.success() {
+                let reason = std::str::from_utf8(&notes)
+                    .map_err(|_| UNKNOWN)?
+                    .lines()
+                    .filter(|l| l.starts_with("mr: "))
+                    .find_map(remark);
+                if let Some(message) = reason {
+                    return Err(format!(
+                        "Refused · mr {} · status {code} · {message}",
+                        self.verb
+                    ));
+                }
+            }
+            if self.tool == CliTab::Mr
+                && matches!(self.verb, "current" | "member" | "address")
+                && !self.args.iter().any(|s| s == "--accept-tip")
+                && std::str::from_utf8(&notes)
+                    .map_err(|_| UNKNOWN)?
+                    .lines()
+                    .any(|l| remark(l) == Some(super::papers::TIP))
+            {
+                return Err(super::papers::TIP.into());
+            }
+            if self.tool == CliTab::Mr
+                && matches!(self.verb, "member" | "address")
+                && code == 8
+                && std::str::from_utf8(&notes)
+                    .map_err(|_| UNKNOWN)?
+                    .lines()
+                    .any(|l| remark(l) == Some(super::papers::DEADLINE))
+            {
+                return Err(super::papers::DEADLINE.into());
+            }
+            // mt looked at the chain and its answer is no: the report says why.
+            let answered = self.tool == CliTab::Mt
+                && self.verb == "inspect"
+                && code == 1
+                && !self.args.iter().any(|a| a == "--offline");
+            if !status.success() && !answered {
                 if self.tool == CliTab::Md && self.verb == "address" && code == 2 {
                     if let Some(s) = super::reading::checks::seating_error(&self.args, &notes) {
                         return Err(format!("Refused · status {code} · {s}"));
@@ -195,6 +329,10 @@ impl Call {
                     reasons.join(", ")
                 ));
             }
+            #[cfg(target_os = "linux")]
+            for job in extra {
+                job.join().map_err(|_| UNKNOWN)?.map_err(|_| UNKNOWN)?;
+            }
             writer.join().map_err(|_| UNKNOWN)?.map_err(|_| UNKNOWN)?;
             let diagnostics = std::str::from_utf8(&notes).map_err(|_| UNKNOWN)?;
             let mut remarks: Vec<_> = diagnostics.lines().filter_map(remark).collect();
@@ -214,6 +352,39 @@ impl Call {
                         && s.ends_with("compare against your wallet software before trusting."))
                     && !s.starts_with("note: the fingerprints shown are privacy-sensitive")
             });
+            let mut warnings: Vec<_> = diagnostics
+                .lines()
+                .filter(|s| self.tool == CliTab::Mt && remark(s).is_none())
+                .filter_map(|s| s.strip_prefix("WARNING: "))
+                .map(str::to_owned)
+                .collect();
+            if self.tool == CliTab::Mr {
+                // On success these are public advice lines, separate from the
+                // command examples, descriptors and progress also on stderr.
+                for line in diagnostics.lines().filter(|s| s.starts_with("warning: ")) {
+                    if line.len() > 2048
+                        || line.chars().any(char::is_control)
+                        || super::papers::private_output(line)
+                    {
+                        return Err(UNKNOWN.into());
+                    }
+                    warnings.push(line.to_owned());
+                }
+            }
+            if self.tool == CliTab::Me && self.verb == "sysw" {
+                // The released reader prints the comparison digest on stderr.
+                let mut lines = diagnostics.lines().filter(|l| l.starts_with("digest:"));
+                let line = lines.next().ok_or(UNKNOWN)?;
+                if lines.next().is_some() {
+                    return Err(UNKNOWN.into());
+                }
+                return Ok(Reply {
+                    output: Zeroizing::new(line.as_bytes().to_vec()),
+                    warning,
+                    warnings,
+                    remarks,
+                });
+            }
             if self.tool == CliTab::Mt && self.verb == "decode" {
                 // mt writes binary-transaction hex to stdout and the JSON report to stderr.
                 let j: serde_json::Value = serde_json::from_slice(&notes).map_err(|_| UNKNOWN)?;
@@ -229,12 +400,14 @@ impl Call {
                 return Ok(Reply {
                     output: Zeroizing::new(count.to_string().into_bytes()),
                     warning: false,
+                    warnings,
                     remarks: vec![],
                 });
             }
             Ok(Reply {
                 output,
                 warning,
+                warnings,
                 remarks,
             })
         })
@@ -256,6 +429,8 @@ pub(super) struct Reply {
     pub output: Zeroizing<Vec<u8>>,
     /// A line that this page does not know.
     pub warning: bool,
+    /// Public warnings from a successful report, including seat and deadline details.
+    pub warnings: Vec<String>,
     pub remarks: Vec<&'static str>,
 }
 impl Reply {
@@ -366,7 +541,15 @@ impl Run {
             return None;
         }
         ui.heading("What will happen");
-        ui.label("Public records · Offline · 0 hidden inputs · On screen only · No files written");
+        if plan.operation == "node check" {
+            ui.label("Separate check · Local node · No broadcast requested");
+        } else if plan.calls.iter().any(|c| c.tool == CliTab::Mt) {
+            ui.label("Offline · Transaction data concealed · No files written");
+        } else {
+            ui.label(
+                "Public records · Offline · 0 hidden inputs · On screen only · No files written",
+            );
+        }
         for c in &plan.calls {
             ui.label(format!(
                 "{} {} · {}",
