@@ -293,6 +293,10 @@ impl<'a> Suite<'a> {
             if id == "phrase-file" {
                 fs::create_dir(paths[0]).unwrap()
             }
+            // me refuses a preview directory that does not exist, once it has its helper.
+            if id == "preview" {
+                fs::create_dir(paths[0]).unwrap()
+            }
             let r = if gui {
                 mnemonic_gui::runner::run_plan_decoded(p, Path::new(&self.bin))
             } else {
