@@ -219,7 +219,7 @@ impl Desk {
         let columns = if ui.available_width() >= 620. { 2 } else { 1 };
         for pair in all.chunks(4 * columns) {
             ui.columns(columns, |cols| {
-                for (col, group) in cols.iter_mut().zip(pair.chunks_exact(4)) {
+                for (col, group) in cols.iter_mut().zip(pair.as_chunks::<4>().0) {
                     let first = group[0];
                     col.push_id(first.id, |ui| {
                         if ui

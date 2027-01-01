@@ -399,7 +399,13 @@ impl Keys {
                 ui.label("Exception used · Untied");
             }
             for (i, c) in self.outputs.iter().enumerate() {
-                ui.strong(format!("Row {} · Matches", i + 1));
+                // Entered cards are only read. New cards are compared with their rows.
+                let state = if self.mode == Input::Cards {
+                    "Readable"
+                } else {
+                    "Matches"
+                };
+                ui.strong(format!("Row {} · {state}", i + 1));
                 ui.label(c.key.canonical());
                 ui.label(format!(
                     "Wallet tie · {} · {} parts",

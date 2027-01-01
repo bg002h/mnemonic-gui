@@ -1766,8 +1766,8 @@ fn wallet_files_and_boundaries() {
 // ciphertext should differ. This check makes no decryption or device claim.
 fn seal_layout(bytes: &[u8]) -> Vec<u8> {
     let mut data = vec![];
-    let frames = bytes.chunks_exact(512);
-    assert!(!bytes.is_empty() && frames.remainder().is_empty());
+    let (frames, rest) = bytes.as_chunks::<512>();
+    assert!(!bytes.is_empty() && rest.is_empty());
     for frame in frames {
         assert!(frame.starts_with(b"UF2\n"));
         let n = u32::from_le_bytes(frame[16..20].try_into().unwrap()) as usize;

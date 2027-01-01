@@ -222,6 +222,10 @@ fn receive(expected: &str) -> Window {
     review(&h, "Receive");
     click(&mut h, "Run address");
     wait_for(&mut h, "No balance checked.");
+    wait_for(
+        &mut h,
+        "This does not say that the address is safe. If a device of this set was lost, stolen or out of your control, do not receive here.",
+    );
     require(&h, expected);
     require(&h, RECEIVE);
     h
@@ -264,6 +268,10 @@ fn try_change_demands_another_review_and_replaces_the_comparison() {
     assert!(!words(&h).contains("Matches"));
     click(&mut h, "Run address");
     wait_for(&mut h, "No balance checked.");
+    wait_for(
+        &mut h,
+        "This does not say that the address is safe. If a device of this set was lost, stolen or out of your control, do not receive here.",
+    );
     require(&h, "Matches");
     require(&h, CHANGE);
     require(&h, "Change");
