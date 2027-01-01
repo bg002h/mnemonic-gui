@@ -243,8 +243,25 @@ jobs:
       # backstop lives in tests/all/secret_taxonomy_pin.rs (runs as part
       # of cargo-test-full-suite below; no env-var needed).
 
+      # The installer above picks the portable md, which has a policy compiler.
+      # The form tests also need the released static md, which has none. The
+      # digest is fixed here, so a move of the md pin fails until it is renewed.
+      - name: install-md-without-compiler
+        env:
+          TAG: ${{ steps.pins.outputs.md_tag }}
+          SHA256: 5b6a77e9f159e8c989a8ed1f547680eed1c93dacc5ef20242b070d50e53d8f3f
+        run: |
+          file="md-${TAG##*-v}-x86_64-linux-musl.tar.gz"
+          mkdir "$RUNNER_TEMP/md-minimal"
+          cd "$RUNNER_TEMP/md-minimal"
+          curl -fsSL --proto '=https' --tlsv1.2 -O \
+            "https://github.com/bg002h/descriptor-mnemonic/releases/download/$TAG/$file"
+          echo "$SHA256  $file" | sha256sum -c -
+          tar -xzf "$file" md
+          echo "MD_MINIMAL=$PWD/md" >> "$GITHUB_ENV"
+
       # Use the measured Linux release files, the pinned mr tag and both
-      # md variants. The installed release md has no policy compiler.
+      # md variants.
       - name: compare-forms-with-pinned-programs
         env:
           MNEMONIC_BIN: ${{ env.PINNED_BIN_DIR }}/mnemonic
@@ -252,7 +269,7 @@ jobs:
           MK_BIN: ${{ env.PINNED_BIN_DIR }}/mk
           MT_BIN: ${{ env.PINNED_BIN_DIR }}/mt
           MS_BIN: ${{ env.PINNED_BIN_DIR }}/ms
-          MD_MINIMAL_BIN: ${{ env.PINNED_BIN_DIR }}/md
+          MD_MINIMAL_BIN: ${{ env.MD_MINIMAL }}
           MD_BIN: md
           MR_BIN: mr
         run: python3 -IB ci/check-forms.py
