@@ -1,0 +1,350 @@
+//! Review and execution for bounded, offline, public-only operations.
+use super::{
+    program::{required, Program},
+    CliTab,
+};
+use bitcoin::hashes::{sha256, Hash};
+use egui::Ui;
+use std::{
+    collections::BTreeMap,
+    io::{Read, Write},
+    path::{Path, PathBuf},
+    process::{Command, Stdio},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc,
+    },
+    thread,
+    time::{Duration, Instant},
+};
+use zeroize::Zeroizing;
+
+pub(super) type Programs = BTreeMap<CliTab, Program>;
+pub(super) type Check<T> = Result<T, String>;
+pub(super) const UNKNOWN: &str =
+    "No reliable result. Check the program output before trying again.";
+pub(super) const STALE: &str = "The program changed. Review again.";
+const LIMIT: u64 = 2 * 1024 * 1024;
+
+pub(super) fn digest(path: &Path) -> Check<sha256::Hash> {
+    let mut file = std::fs::File::open(path).map_err(|_| STALE)?;
+    let mut h = sha256::Hash::engine();
+    std::io::copy(&mut file, &mut h).map_err(|_| STALE)?;
+    Ok(sha256::Hash::from_engine(h))
+}
+
+#[derive(Clone)]
+pub(super) struct Call {
+    pub tool: CliTab,
+    pub verb: &'static str,
+    path: PathBuf,
+    stamp: sha256::Hash,
+    pub args: Vec<String>,
+    // Only reviewed public card text, or validated BIP380 public keys.
+    pub lines: Vec<String>,
+}
+
+impl Call {
+    pub fn new(
+        programs: &Programs,
+        tool: CliTab,
+        verb: &'static str,
+        args: &[&str],
+    ) -> Check<Self> {
+        let p = programs.get(&tool).ok_or(UNKNOWN)?;
+        let path = p
+            .executable
+            .as_ref()
+            .filter(|_| p.available(verb))
+            .ok_or_else(|| p.notice(tool))?
+            .clone();
+        let stamp = digest(&path)?;
+        if crate::cli_version::probe(path.to_str().ok_or(STALE)?)
+            .ok()
+            .is_none_or(|v| {
+                v.split_whitespace()
+                    .take(2)
+                    .ne([tool.bin_name(), required(tool)])
+            })
+        {
+            return Err(STALE.into());
+        }
+        Ok(Self {
+            tool,
+            verb,
+            path,
+            stamp,
+            args: args.iter().map(|s| s.to_string()).collect(),
+            lines: vec![],
+        })
+    }
+    pub fn with_lines(mut self, lines: Vec<String>) -> Check<Self> {
+        if lines.is_empty()
+            || lines
+                .iter()
+                .any(|s| s.is_empty() || s.contains(['\0', '\r', '\n']))
+        {
+            return Err("Check the input lines.".into());
+        }
+        self.lines = lines;
+        Ok(self)
+    }
+    fn invoke(&self, cancel: &AtomicBool) -> Check<Reply> {
+        if cancel.load(Ordering::Acquire) {
+            return Err("Stopped".into());
+        }
+        if digest(&self.path)? != self.stamp {
+            return Err(STALE.into());
+        }
+        let mut cmd = Command::new(&self.path);
+        crate::runner::die_with_the_window(&mut cmd);
+        let mut child = cmd
+            .arg(self.verb)
+            .args(&self.args)
+            .stdin(if self.lines.is_empty() {
+                Stdio::null()
+            } else {
+                Stdio::piped()
+            })
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(|_| UNKNOWN)?;
+        let start = Instant::now();
+        thread::scope(|scope| {
+            let out = child.stdout.take().unwrap();
+            let err = child.stderr.take().unwrap();
+            let input = child.stdin.take();
+            let stdout = scope.spawn(move || capture(out));
+            let stderr = scope.spawn(move || capture(err));
+            let writer = scope.spawn(move || -> std::io::Result<()> {
+                if let Some(mut pipe) = input {
+                    for line in &self.lines {
+                        pipe.write_all(line.as_bytes())?;
+                        pipe.write_all(b"\n")?
+                    }
+                }
+                Ok(())
+            });
+            let status = loop {
+                let poll = child.try_wait();
+                if let Ok(Some(s)) = poll {
+                    break s;
+                }
+                let stop = cancel.load(Ordering::Acquire);
+                if stop || poll.is_err() || start.elapsed() > Duration::from_secs(30) {
+                    let _ = child.kill();
+                    child.wait().map_err(|_| UNKNOWN)?;
+                    return Err(if stop { "Stopped" } else { UNKNOWN }.into());
+                }
+                thread::sleep(Duration::from_millis(8));
+            };
+            let code = status.code().ok_or(UNKNOWN)?;
+            let output = stdout.join().map_err(|_| UNKNOWN)??;
+            let notes = stderr.join().map_err(|_| UNKNOWN)??;
+            if !status.success() {
+                let mut reasons = vec![];
+                if (1..64).contains(&code) {
+                    for (mask, text) in [
+                        (1, "check differs"),
+                        (2, "invalid input"),
+                        (4, "verification incomplete"),
+                        (8, "refused"),
+                        (16, "correction"),
+                        (32, "I/O failure"),
+                    ] {
+                        if code & mask != 0 {
+                            reasons.push(text)
+                        }
+                    }
+                } else {
+                    reasons.push("no reliable result")
+                }
+                return Err(format!(
+                    "Refused · {} {} · status {code} · {}",
+                    self.tool.bin_name(),
+                    self.verb,
+                    reasons.join(", ")
+                ));
+            }
+            writer.join().map_err(|_| UNKNOWN)?.map_err(|_| UNKNOWN)?;
+            let diagnostics = std::str::from_utf8(&notes).map_err(|_| UNKNOWN)?;
+            let warning = diagnostics.lines().any(|s| {
+                !s.is_empty()
+                    && !s.starts_with("note: stdout is watch-only")
+                    && !s.starts_with("note: the fingerprints shown are privacy-sensitive")
+            });
+            if self.tool == CliTab::Mt && self.verb == "decode" {
+                // mt writes binary-transaction hex to stdout and the JSON report to stderr.
+                let j: serde_json::Value = serde_json::from_slice(&notes).map_err(|_| UNKNOWN)?;
+                let count = j["warnings"].as_array().ok_or(UNKNOWN)?.len();
+                if output.is_empty()
+                    || !output
+                        .iter()
+                        .all(|b| b.is_ascii_hexdigit() || b.is_ascii_whitespace())
+                    || j["strings"] != self.lines.len()
+                {
+                    return Err(UNKNOWN.into());
+                }
+                return Ok(Reply {
+                    output: Zeroizing::new(count.to_string().into_bytes()),
+                    warning: false,
+                });
+            }
+            Ok(Reply { output, warning })
+        })
+    }
+}
+
+fn capture(stream: impl Read) -> Check<Zeroizing<Vec<u8>>> {
+    let mut buf = Zeroizing::new(Vec::new());
+    stream
+        .take(LIMIT + 1)
+        .read_to_end(&mut buf)
+        .map_err(|_| UNKNOWN)?;
+    if buf.len() as u64 > LIMIT {
+        return Err(UNKNOWN.into());
+    }
+    Ok(buf)
+}
+pub(super) struct Reply {
+    pub output: Zeroizing<Vec<u8>>,
+    pub warning: bool,
+}
+impl Reply {
+    pub fn json(&self) -> Check<serde_json::Value> {
+        serde_json::from_slice(&self.output).map_err(|_| UNKNOWN.into())
+    }
+}
+
+#[derive(Clone)]
+pub(super) struct Plan {
+    pub operation: &'static str,
+    pub calls: Vec<Call>,
+    pub details: Vec<String>,
+}
+impl Plan {
+    pub fn execute(&self, cancel: &AtomicBool) -> Check<Vec<Reply>> {
+        self.calls.iter().map(|c| c.invoke(cancel)).collect()
+    }
+}
+
+struct Work {
+    stop: Arc<AtomicBool>,
+    thread: Option<thread::JoinHandle<Check<Vec<Reply>>>>,
+}
+impl Drop for Work {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Release);
+        if let Some(t) = self.thread.take() {
+            let _ = t.join();
+        }
+    }
+}
+
+#[derive(Default)]
+pub(super) struct Run {
+    plan: Option<Plan>,
+    work: Option<Work>,
+    pub error: Option<String>,
+}
+impl Run {
+    pub fn busy(&self) -> bool {
+        self.work.is_some()
+    }
+    pub fn reviewing(&self) -> bool {
+        self.plan.is_some()
+    }
+    pub fn review(&mut self, plan: Check<Plan>) {
+        if !self.busy() {
+            self.error = None;
+            match plan {
+                Ok(p) => self.plan = Some(p),
+                Err(e) => self.error = Some(e),
+            }
+        }
+    }
+    pub fn show(&mut self, ui: &mut Ui) -> Option<Vec<Reply>> {
+        if let Some(e) = &self.error {
+            ui.colored_label(ui.visuals().warn_fg_color, e);
+        }
+        let plan = self.plan.as_ref()?;
+        if let Some(work) = &mut self.work {
+            if work.thread.as_ref().unwrap().is_finished() {
+                let result = work
+                    .thread
+                    .take()
+                    .unwrap()
+                    .join()
+                    .unwrap_or_else(|_| Err(UNKNOWN.into()));
+                let cancelled = work.stop.load(Ordering::Acquire);
+                self.work = None;
+                self.plan = None;
+                ui.ctx().request_repaint();
+                if cancelled {
+                    self.error = Some("Stopped".into());
+                    return None;
+                }
+                return match result {
+                    Ok(replies) => Some(replies),
+                    Err(e) => {
+                        self.error = Some(e);
+                        None
+                    }
+                };
+            }
+            ui.label(format!("Running {}.", plan.operation));
+            if work.stop.load(Ordering::Acquire) {
+                ui.label("Still running. Do not start another copy.");
+            } else if ui.button("Stop").clicked() {
+                work.stop.store(true, Ordering::Release)
+            }
+            ui.ctx().request_repaint_after(Duration::from_millis(20));
+            return None;
+        }
+        ui.heading("What will happen");
+        ui.label("Public records · Offline · 0 hidden inputs · On screen only · No files written");
+        for c in &plan.calls {
+            ui.label(format!(
+                "{} {} · {}",
+                c.tool.bin_name(),
+                required(c.tool),
+                c.verb
+            ));
+        }
+        for text in &plan.details {
+            ui.label(text);
+        }
+        ui.label(
+            "Public keys and addresses can reveal wallet activity. No ownership or balance check.",
+        );
+        if ui.button(format!("Run {}", plan.operation)).clicked() {
+            let stop = Arc::new(AtomicBool::new(false));
+            let signal = stop.clone();
+            let frozen = plan.clone();
+            let t = thread::spawn(move || frozen.execute(&signal));
+            self.work = Some(Work {
+                stop,
+                thread: Some(t),
+            });
+            ui.ctx().request_repaint();
+        } else if ui.button("Edit").clicked() || ui.button("Cancel").clicked() {
+            self.plan = None;
+        }
+        None
+    }
+}
+
+pub(super) fn network(ui: &mut Ui, choice: &mut Option<&'static str>) {
+    ui.horizontal_wrapped(|ui| {
+        ui.label("Network");
+        for (label, key) in [
+            ("Mainnet", "mainnet"),
+            ("Testnet", "testnet"),
+            ("Signet", "signet"),
+            ("Regtest", "regtest"),
+        ] {
+            ui.selectable_value(choice, Some(key), label);
+        }
+    });
+}

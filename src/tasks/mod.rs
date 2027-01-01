@@ -2,6 +2,7 @@
 //! source for a task. Only closing the job can return to those forms.
 mod catalog;
 mod program;
+mod public;
 mod reading;
 
 use crate::{
@@ -46,6 +47,8 @@ pub(crate) struct Desk {
     pending: Next,
     query: String,
     reader: reading::Reader,
+    checks: reading::checks::Checks,
+    transfer: Option<bool>,
     programs: BTreeMap<CliTab, Program>,
 }
 
@@ -62,6 +65,8 @@ impl Desk {
 
     fn begin(&mut self, screen: Screen) {
         self.reader = reading::Reader::default();
+        self.checks = Default::default();
+        self.transfer = None;
         self.job = Some(screen);
         self.page = Page::Job;
         self.query.clear();
@@ -76,6 +81,8 @@ impl Desk {
     /// happens to have the same title. Nothing is copied into the old forms.
     fn end(&mut self) -> bool {
         self.reader = reading::Reader::default();
+        self.checks = Default::default();
+        self.transfer = None;
         self.job = None;
         self.page = Page::Tasks;
         self.query.clear();
@@ -92,6 +99,16 @@ impl Desk {
     }
 
     pub fn show(&mut self, ctx: &Context, experts: &str) -> bool {
+        if self.checks.run.busy() {
+            CentralPanel::default().show(ctx, |ui| {
+                self.checks.show(
+                    ui,
+                    &self.programs,
+                    self.job.is_some_and(|s| s.id == "read/4"),
+                );
+            });
+            return false;
+        }
         let old = self.page;
         let mut forms = false;
         egui::TopBottomPanel::top("task-header").show(ctx, |ui| {
@@ -224,13 +241,53 @@ impl Desk {
         } else if ui.button(PRIVATE).clicked() {
             self.page = Page::Leave;
         }
-        if reader {
+        let checks = !self.private && matches!(screen.id, "read/3" | "read/4");
+        if checks {
+            if self.checks.show(ui, &self.programs, screen.id == "read/4") {
+                self.request(Next::Home)
+            }
+            if self.checks.run.reviewing() {
+                return;
+            }
+        } else if reader {
+            if let Some(take) = &mut self.transfer {
+                ui.label("Choose what goes to Does the reading belong here?");
+                ui.checkbox(take, "Confirmed record");
+                ui.label("Public record · Original order · Network and ownership unchecked");
+                ui.label("Everything else stays behind.");
+                if ui
+                    .add_enabled(*take, Button::new("Take these items"))
+                    .clicked()
+                {
+                    let mut next = reading::checks::Checks::default();
+                    next.take(&self.reader);
+                    self.begin(screens().find(|s| s.id == "read/3").unwrap());
+                    self.checks = next;
+                } else if ui.button("Back").clicked() {
+                    self.transfer = None;
+                }
+                return;
+            }
             self.reader.show(ui, &self.programs);
         } else if step != "1" {
             ui.label("Start with the required records. No earlier check has been completed.");
             let first = screens().find(|s| s.title == screen.title).unwrap();
             if ui.button(first.question).clicked() {
                 self.begin(first)
+            }
+        }
+        if reader || checks {
+            for target in
+                screens().filter(|s| matches!(s.id, "read/3" | "read/4") && s.id != screen.id)
+            {
+                if ui.button(target.question).clicked() {
+                    if reader && self.reader.confirmed && target.id == "read/3" {
+                        self.transfer = Some(false)
+                    } else {
+                        self.begin(target)
+                    }
+                    return;
+                }
             }
         }
         ui.separator();
@@ -266,12 +323,13 @@ impl Desk {
                 });
             });
         }
-        if !reader {
+        if !reader && !checks {
             ui.label("This step is a guide. End the job to use the current forms.");
         }
         ui.horizontal_wrapped(|ui| {
             if ui.button("Back to tasks").clicked() {
                 if reader
+                    || checks
                     || entries()
                         .any(|e| e.has(screen) && self.programs[&e.tool].available(e.command))
                 {

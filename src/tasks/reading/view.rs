@@ -34,7 +34,7 @@ fn load(path: &Path, kind: Kind) -> Result<Vec<String>, &'static str> {
     Ok(rows.into_iter().map(str::to_owned).collect())
 }
 
-const KINDS: [(Kind, &str); 6] = [
+pub(super) const KINDS: [(Kind, &str); 6] = [
     (Kind::Key, "Key card"),
     (Kind::Policy, "Policy card"),
     (Kind::Refugium, "Refugium card"),

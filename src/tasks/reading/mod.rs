@@ -3,11 +3,12 @@
 #[cfg(test)]
 mod tests;
 mod view;
+pub(super) mod checks;
 
 use crate::{app::CliTab, secrets};
 use zeroize::{Zeroize, Zeroizing};
 
-const WRONG_DESK:&str="This looks private. It is off this screen, but this computer has seen it and the clipboard may still hold it. Copy something harmless to replace it. If this computer was ever online, treat it as known to others and plan to move that money to a new wallet.";
+pub(super) const WRONG_DESK:&str="This looks private. It is off this screen, but this computer has seen it and the clipboard may still hold it. Copy something harmless to replace it. If this computer was ever online, treat it as known to others and plan to move that money to a new wallet.";
 const MIXED: &str = "Cannot combine these records. Check the parts and their order.";
 const UNRESOLVED: &str = "Leave this unresolved. Find another copy.";
 const MAX_ROW: usize = 8192;
@@ -378,7 +379,7 @@ pub(super) struct Reader {
     second: Vec<String>,
     original: Option<Reading>,
     reading: Option<Reading>,
-    confirmed: bool,
+    pub(super) confirmed: bool,
     closed: bool,
     undo: Option<(bool, usize, usize)>,
     error: Option<String>,
