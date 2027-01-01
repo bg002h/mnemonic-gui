@@ -4,6 +4,7 @@ mod catalog;
 mod compare;
 mod files;
 mod keys;
+mod papers;
 mod policy;
 mod program;
 mod public;
@@ -56,6 +57,7 @@ pub(crate) struct Desk {
     pub(crate) keys: keys::Keys,
     policy: policy::Policy,
     compare: compare::Compare,
+    papers: papers::Papers,
     tx: transaction::Transfer,
     #[cfg(feature = "test-hooks")]
     pub(crate) node_stub: Option<std::path::PathBuf>,
@@ -80,6 +82,7 @@ impl Desk {
         self.keys = Default::default();
         self.policy = Default::default();
         self.compare = Default::default();
+        self.papers = Default::default();
         self.tx = Default::default();
         self.transfer = None;
         #[cfg(feature = "test-hooks")]
@@ -104,6 +107,7 @@ impl Desk {
         self.keys = Default::default();
         self.policy = Default::default();
         self.compare = Default::default();
+        self.papers = Default::default();
         self.tx = Default::default();
         self.transfer = None;
         self.job = None;
@@ -131,6 +135,12 @@ impl Desk {
         if self.tx.run.busy() {
             CentralPanel::default().show(ctx, |ui| {
                 self.tx.show(ui, &self.programs, self.job.unwrap().id);
+            });
+            return false;
+        }
+        if self.papers.run.busy() {
+            CentralPanel::default().show(ctx, |ui| {
+                self.papers.show(ui, &self.programs, self.job.unwrap().id);
             });
             return false;
         }
@@ -275,6 +285,8 @@ impl Desk {
         let start = self.job.expect("job on question page");
         let reader = !self.private && start.id == "read/1";
         let tx = !self.private && start.id.starts_with("transaction/");
+        let papers =
+            !self.private && matches!(start.id, "inherit/1" | "inherit/2" | "issue/1" | "issue/2");
         let compare = !self.private && matches!(start.id, "compare/1" | "compare/2" | "compare/3");
         let screen = if compare {
             screens().find(|s| s.id == self.compare.screen()).unwrap()
@@ -295,7 +307,14 @@ impl Desk {
         let checks = !self.private && matches!(screen.id, "read/3" | "read/4");
         let keys = !self.private && screen.id == "policy/1";
         let policy = !self.private && matches!(screen.id, "policy/2" | "policy/3" | "policy/4");
-        if tx {
+        if papers {
+            if self.papers.show(ui, &self.programs, screen.id) {
+                self.request(Next::Home)
+            }
+            if self.papers.run.reviewing() {
+                return;
+            }
+        } else if tx {
             if self.tx.show(ui, &self.programs, screen.id) {
                 self.request(Next::Home)
             }
@@ -357,7 +376,7 @@ impl Desk {
                 self.begin(first)
             }
         }
-        if keys || policy || tx {
+        if keys || policy || tx || papers {
             for target in screens().filter(|s| s.title == screen.title && s.id != screen.id) {
                 if ui.button(target.question).clicked() {
                     self.begin(target);
@@ -412,7 +431,7 @@ impl Desk {
                 });
             });
         }
-        if !reader && !checks && !keys && !policy && !compare && !tx {
+        if !reader && !checks && !keys && !policy && !compare && !tx && !papers {
             ui.label("This step is a guide. End the job to use the current forms.");
         }
         ui.horizontal_wrapped(|ui| {
@@ -422,6 +441,7 @@ impl Desk {
                     || keys
                     || policy
                     || compare
+                    || papers
                     || tx
                     || entries()
                         .any(|e| e.has(screen) && self.programs[&e.tool].available(e.command))

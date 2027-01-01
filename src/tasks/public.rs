@@ -31,7 +31,15 @@ pub(super) const NO_KEY: &str =
 /// A line that the pinned md and mk print beside a sound result, with what the
 /// page must say about it ("" for nothing). `None` is a line not known here.
 fn remark(s: &str) -> Option<&'static str> {
-    if s.starts_with("me: this is the number the device shows for a ") || s.starts_with("digest:") {
+    if s.contains("tip height") && s.contains("disagree") {
+        Some(super::papers::TIP)
+    } else if s.starts_with("this set may have addenda:") {
+        Some("Check for addenda. Keep all cards of this set together.")
+    } else if s.starts_with("warning: key @") && s.contains("alone spends now") {
+        Some("A single key may spend now. Check the policy.")
+    } else if s.starts_with("me: this is the number the device shows for a ")
+        || s.starts_with("digest:")
+    {
         Some("")
     } else if s.starts_with("WARNING: possible dust at output ") {
         Some("Possible dust. Check each amount with the signing wallet before engraving.")
@@ -226,6 +234,16 @@ impl Call {
             let code = status.code().ok_or(UNKNOWN)?;
             let output = stdout.join().map_err(|_| UNKNOWN)??;
             let notes = stderr.join().map_err(|_| UNKNOWN)??;
+            if self.tool == CliTab::Mr
+                && matches!(self.verb, "current" | "member" | "address")
+                && !self.args.iter().any(|s| s == "--accept-tip")
+                && std::str::from_utf8(&notes)
+                    .map_err(|_| UNKNOWN)?
+                    .lines()
+                    .any(|l| remark(l) == Some(super::papers::TIP))
+            {
+                return Err(super::papers::TIP.into());
+            }
             if !status.success() {
                 if self.tool == CliTab::Md && self.verb == "address" && code == 2 {
                     if let Some(s) = super::reading::checks::seating_error(&self.args, &notes) {
