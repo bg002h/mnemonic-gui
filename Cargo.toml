@@ -99,7 +99,7 @@ mnemonic-toolkit = { git = "https://github.com/bg002h/mnemonic-toolkit", tag = "
 # and the same revision as the pinned mr CLI. No new signing or node path.
 md-codec = { git = "https://github.com/bg002h/descriptor-mnemonic", rev = "060203b7588cb1ead72ea0e08a4cfefff4f2484f", optional = true }
 mt-codec = { git = "https://github.com/bg002h/mnemonic-transaction", rev = "4472fb3e60ad6c5aaeff1919bfaf32dd76463150", optional = true }
-mr-codec = { git = "https://github.com/bg002h/mnemonic-refugium", rev = "1a389484eb46402923d9dd5ef33827c80b8cc682", default-features = false, optional = true }
+mr-codec = { git = "https://github.com/bg002h/mnemonic-refugium", rev = "29c7aa38e52764d3ae92e8cf272f3fd7ec1af1ff", default-features = false, optional = true }
 # The word card reader: a card's words may also pass a BIP-39 checksum. Same
 # tag as the toolkit.
 wc-codec = { git = "https://github.com/bg002h/mnemonic-toolkit", tag = "mnemonic-toolkit-v0.119.0" }

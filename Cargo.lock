@@ -2495,8 +2495,8 @@ dependencies = [
 
 [[package]]
 name = "mr-codec"
-version = "0.1.0-alpha.10"
-source = "git+https://github.com/bg002h/mnemonic-refugium?rev=1a389484eb46402923d9dd5ef33827c80b8cc682#1a389484eb46402923d9dd5ef33827c80b8cc682"
+version = "0.1.0-alpha.11"
+source = "git+https://github.com/bg002h/mnemonic-refugium?rev=29c7aa38e52764d3ae92e8cf272f3fd7ec1af1ff#29c7aa38e52764d3ae92e8cf272f3fd7ec1af1ff"
 dependencies = [
  "aes",
  "aes-gcm",

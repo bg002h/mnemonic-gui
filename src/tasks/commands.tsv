@@ -60,20 +60,20 @@ mnemonic	0.119.0	xpub-search address-of-seed	recover/2	Given one or more seeds +
 mnemonic	0.119.0	xpub-search address-of-xpub	recover/2	Given a single-sig xpub + one or more target addresses, find the chain/index under the xpub that produces each address	mnemonic xpub-search address-of-xpub [OPTIONS] --target-address <ADDR>	-
 mnemonic	0.119.0	xpub-search passphrase-of-xpub	recover/2	Given a seed + a specific passphrase + target xpub, verify whether the passphrase produces the xpub at a standard path. P1 with a mandatory passphrase group	mnemonic xpub-search passphrase-of-xpub [OPTIONS] --target-xpub <XPUB-OR-MK1> <--passphrase <PASSPHRASE>|--passphrase-stdin|--passphrase-candidates-file <PATH>> [MS1]...	-
 mnemonic	0.119.0	xpub-search path-of-xpub	recover/2	Given a seed + target xpub, find the BIP-32 path under the seed that produces the xpub	mnemonic xpub-search path-of-xpub [OPTIONS] --target-xpub <XPUB-OR-MK1> [MS1]...	-
-mr	0.1.0-alpha.10	address	inherit/3	Derive one address of a member, for checking	mr address [OPTIONS] --epoch <E> --slot <S> --index <I> --height <H> --time <T> <mr1>...	-
-mr	0.1.0-alpha.10	child	issue/3	Re-find a root's children, on the offline computer	mr child [OPTIONS] [MR1_CARD]...	-
-mr	0.1.0-alpha.10	create	issue/1,issue/2	Issue a new mr1 card from a template or preset	mr create [OPTIONS] [template]	--template-preset → --scheme
-mr	0.1.0-alpha.10	current	issue/2,inherit/2	Find the nearest epoch whose locks are at least a lead away	mr current [OPTIONS] --height <H> --time <T> --lead <L> <mr1>...	-
-mr	0.1.0-alpha.10	decode	read/1,issue/2,inherit/1	Print everything an mr1 card holds	mr decode [OPTIONS] <mr1>...	-
-mr	0.1.0-alpha.10	export	inherit/4	Export watch-only descriptors for a wallet or an heir	mr export [OPTIONS] <mr1>...	-
-mr	0.1.0-alpha.10	lost-or-stolen	inherit/1	Say what to do when a plate, signer, card or root plate is lost, stolen or destroyed, from the cards alone	mr lost-or-stolen [OPTIONS] --height <H> --time <T> [mr1 strings and ITEMs]...	-
-mr	0.1.0-alpha.10	member	issue/4,inherit/3	Print one member of the set as a descriptor, md1 card or policy	mr member [OPTIONS] --epoch <E> --slot <S> --height <H> --time <T> <mr1>...	-
-mr	0.1.0-alpha.10	procedure	issue/3,inherit/1,inherit/4	Print one procedure page by its name, or the list of pages	mr procedure [OPTIONS] [name]	-
-mr	0.1.0-alpha.10	repair	read/2	Correct up to 4 substituted characters per mr1 string	mr repair [OPTIONS] <mr1 strings>...	-
-mr	0.1.0-alpha.10	root	issue/3	Make a root from coin flips, dice rolls or pill draws, on the offline computer	mr root [OPTIONS] --letters <L,…> --from <FROM>	-
-mr	0.1.0-alpha.10	units	issue/1,inherit/1	List the units of a template or card	mr units [OPTIONS] [template|mr1]...	--template-preset → --scheme
-mr	0.1.0-alpha.10	upgrade	issue/1,issue/2	Issue an mr1 card that extends an existing md1 card	mr upgrade [OPTIONS] <md1 card>...	-
-mr	0.1.0-alpha.10	verify	read/3,issue/4,inherit/3	Re-read an engraved card and check it against ids, keys or seeds	mr verify [OPTIONS] [mr1]...	-
+mr	0.1.0-alpha.11	address	inherit/3	Derive one address of a member, for checking	mr address [OPTIONS] --epoch <E> --slot <S> --index <I> --height <H> --time <T> <mr1>...	-
+mr	0.1.0-alpha.11	child	issue/3	Re-find a root's children, on the offline computer	mr child [OPTIONS] [MR1_CARD]...	-
+mr	0.1.0-alpha.11	create	issue/1,issue/2	Issue a new mr1 card from a template or preset	mr create [OPTIONS] [template]	--template-preset → --scheme
+mr	0.1.0-alpha.11	current	issue/2,inherit/2	Find the nearest epoch whose locks are at least a lead away	mr current [OPTIONS] --height <H> --time <T> --lead <L> <mr1>...	-
+mr	0.1.0-alpha.11	decode	read/1,issue/2,inherit/1	Print everything an mr1 card holds	mr decode [OPTIONS] <mr1>...	-
+mr	0.1.0-alpha.11	export	inherit/4	Export watch-only descriptors for a wallet or an heir	mr export [OPTIONS] <mr1>...	-
+mr	0.1.0-alpha.11	lost-or-stolen	inherit/1	Say what to do when a plate, signer, card or root plate is lost, stolen or destroyed, from the cards alone	mr lost-or-stolen [OPTIONS] --height <H> --time <T> [mr1 strings and ITEMs]...	-
+mr	0.1.0-alpha.11	member	issue/4,inherit/3	Print one member of the set as a descriptor, md1 card or policy	mr member [OPTIONS] --epoch <E> --slot <S> --height <H> --time <T> <mr1>...	-
+mr	0.1.0-alpha.11	procedure	issue/3,inherit/1,inherit/4	Print one procedure page by its name, or the list of pages	mr procedure [OPTIONS] [name]	-
+mr	0.1.0-alpha.11	repair	read/2	Correct up to 4 substituted characters per mr1 string	mr repair [OPTIONS] <mr1 strings>...	-
+mr	0.1.0-alpha.11	root	issue/3	Make a root from coin flips, dice rolls or pill draws, on the offline computer	mr root [OPTIONS] --letters <L,…> --from <FROM>	-
+mr	0.1.0-alpha.11	units	issue/1,inherit/1	List the units of a template or card	mr units [OPTIONS] [template|mr1]...	--template-preset → --scheme
+mr	0.1.0-alpha.11	upgrade	issue/1,issue/2	Issue an mr1 card that extends an existing md1 card	mr upgrade [OPTIONS] <md1 card>...	-
+mr	0.1.0-alpha.11	verify	read/3,issue/4,inherit/3	Re-read an engraved card and check it against ids, keys or seeds	mr verify [OPTIONS] [mr1]...	-
 ms	0.29.0	combine	make/2	Recombine K-of-N codex32 shares (from `ms split`) into the original secret.	ms combine [OPTIONS] <SHARES|--in <FILE>>	-
 ms	0.29.0	decode	recover/1	Decode an ms1 string back to its BIP-39 mnemonic and entropy bytes	ms decode [OPTIONS] [MS1]	-
 ms	0.29.0	derive	make/1	Derive the master fingerprint (+ account xpub with --origin-path) — read-only public derivation	ms derive [OPTIONS] [MS1]	--template → --origin-path
