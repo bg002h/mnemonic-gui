@@ -121,11 +121,11 @@ bin = "mk"
 workspace-member-path = "crates/mk-cli"
 
 [mr]
-# mr-cli v0.1.0-alpha.10 (mr 0.1.0-alpha.10). Step 1 of the mr tab: public verbs
+# mr-cli v0.1.0-alpha.11 (mr 0.1.0-alpha.11). Step 1 of the mr tab: public verbs
 # only. There is no mr release archive yet, so mr is in
 # channel_policy.json `unmeasured_clis` and has no secret channel.
 url = "https://github.com/bg002h/mnemonic-refugium"
-tag = "mr-cli-v0.1.0-alpha.10"
+tag = "mr-cli-v0.1.0-alpha.11"
 bin = "mr"
 workspace-member-path = "crates/mr-cli"
 
